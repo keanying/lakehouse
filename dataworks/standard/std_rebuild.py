@@ -438,7 +438,10 @@ WHERE j.rn = 1                                                                  
             '当日累计（旧 all_num 来自报表库预计算 dc_daycount）改为按流水窗口累加，不再依赖预计算表'])
 
 # ---------------------------------------------------------------- 应用模块开通
-_JSON = lambda k: f"CAST(GET_JSON_OBJECT(details, '$.{k}') AS DECIMAL(18,2)) / 100"
+_JSON = lambda k: f"CAST(j_{k} AS DECIMAL(18,2)) / 100"           # 扩展报文金额（分）：frm 里 JSON_TUPLE 一次解析成 j_* 列
+_JT = ("LATERAL VIEW OUTER JSON_TUPLE(x.details, 'receipt', 'agree', 'achievement_money', 'real_money') jd "
+       "AS j_receipt, j_agree, j_achievement_money, j_real_money\n"
+       "LATERAL VIEW OUTER JSON_TUPLE(x.time_details, 'start_time', 'end_time', 'stop_time') jt AS t_start_time, t_end_time, t_stop_time")
 proc('dwd_opr_module_open_di', '应用模块开通明细', '1行=1次模块开通（当日新开通）',
      'ods_opr_module_used_df、ods_opr_module_used_ext_df、ods_opr_module_used_log_df、ods_opr_module_price_df、dim_opr_module_package_df、dim_sup_staff_df',
      '商户开通应用模块：开通方式、有效期、合同 / 支付流水、签单人、实收 / 开票 / 业绩 / 终止实际消费金额、终止信息、第几次购买',
@@ -452,11 +455,11 @@ proc('dwd_opr_module_open_di', '应用模块开通明细', '1行=1次模块开�
          ('free_trial_flag', I, '状态类型', '是否试用过免费期：0-否 1-是', 'use_free'),
          ('buy_no', I, '维度属性', '该商户该模块第几次开通', 'CAST(buy_no AS INT)'),
          ('open_time', S, '时间', '开通时间', ts('create_time')),
-         ('valid_start_time', S, '时间', '有效期开始（终止记录优先，否则模块开始时间）', "COALESCE(FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, '$.start_time') AS BIGINT)), FROM_UNIXTIME(begin_time))"),
-         ('valid_end_time', S, '时间', '有效期结束', "COALESCE(FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, '$.end_time') AS BIGINT)), FROM_UNIXTIME(expire_time))"),
+         ('valid_start_time', S, '时间', '有效期开始（终止记录优先，否则模块开始时间）', "COALESCE(FROM_UNIXTIME(CAST(t_start_time AS BIGINT)), FROM_UNIXTIME(begin_time))"),
+         ('valid_end_time', S, '时间', '有效期结束', "COALESCE(FROM_UNIXTIME(CAST(t_end_time AS BIGINT)), FROM_UNIXTIME(expire_time))"),
          ('stop_type', I, '状态类型', '终止类型：1-作废 2-提前终止', 'stop_type'),
          ('stop_time', S, '时间', '终止时间（作废取 stop_time，否则取结束时间）',
-          "FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, IF(stop_type = 1, '$.stop_time', '$.end_time')) AS BIGINT))"),
+          "FROM_UNIXTIME(CAST(IF(stop_type = 1, t_stop_time, t_end_time) AS BIGINT))"),
          ('period_days', I, '维度属性', '资费周期天数：年 365 / 季 90 / 月 30', "CASE price_mode WHEN 1 THEN 365 WHEN 2 THEN 90 WHEN 3 THEN 30 END"),
          ('module_price_amt', DEC, '度量', '开通时资费（元）', yuan('price_fee')),
          ('contract_no', S, '外键', '合同编号', 'contract_no'), ('out_trade_no', S, '外键', '支付流水号', 'COALESCE(ext_trade_no, log_trade_no)'),
@@ -469,6 +472,8 @@ proc('dwd_opr_module_open_di', '应用模块开通明细', '1行=1次模块开�
          ('repayment_record', S, '维度属性', '回款记录', 'repayment_record'), ('sign_remark', S, '维度属性', '签单备注', 'sign_remark'),
      ],
      frm={'ods_opr_module_used_df': q("""
+SELECT x.*, j_receipt, j_agree, j_achievement_money, j_real_money, t_start_time, t_end_time, t_stop_time   -- 扩展报文一次解析
+FROM (
 SELECT u.*, mp.module_name, e.contract_no, e.out_trade_no AS ext_trade_no, e.sign_time, e.saleman, e.details, e.time_details, e.stop_type,
        e.repayment_record, e.sign_remark, lg.out_trade_no AS log_trade_no, pr.fee AS price_fee, pr.mode AS price_mode, st.staff_name, st.staff_group_name
 FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY member_id, module_id ORDER BY create_time, id) AS buy_no   -- 全量快照上算第几次开通
@@ -480,7 +485,9 @@ LEFT JOIN (SELECT *, ROW_NUMBER() OVER (PARTITION BY member_id, module_id ORDER 
            WHERE travel_date = '${bizdate}' AND type = 1 AND status = 2) lg ON lg.member_id = u.member_id AND lg.module_id = u.module_id AND lg.rk = 1   -- 最近一次已支付开通
 LEFT JOIN ods.ods_opr_module_price_df pr ON pr.id = lg.price_id AND pr.travel_date = '${bizdate}'                     -- 开通时资费
 LEFT JOIN dim.dim_sup_staff_df st ON st.staff_id = e.saleman                                                          -- 签单人
-WHERE FROM_UNIXTIME(u.create_time, 'yyyyMMdd') = '${bizdate}'                                                        -- 当日新开通""")},
+WHERE FROM_UNIXTIME(u.create_time, 'yyyyMMdd') = '${bizdate}'                                                        -- 当日新开通
+) x
+""" + _JT)},
      notes=['金额在扩展表 details（JSON：receipt 实收 / agree 开票 / achievement_money 业绩 / real_money 终止实际消费，单位分），按 JSON 解析（旧系统按字符串截取）',
             '签单人部门原取 OA 人员表（OA 下线），改为平台员工组'])
 
@@ -500,7 +507,7 @@ proc('dwd_opr_package_open_di', '套餐开通明细', '1行=1次套餐开通 / �
          ('valid_start_time', S, '时间', '开始时间', ts('begin_time')), ('valid_end_time', S, '时间', '结束时间', ts('end_time')),
          ('period_days', I, '维度属性', '周期天数 = 结束 − 开始', 'CAST(DATEDIFF(FROM_UNIXTIME(end_time), FROM_UNIXTIME(begin_time)) AS INT)'),
          ('stop_time', S, '时间', '终止时间（作废取 stop_time，否则取结束时间）',
-          "FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, IF(stop_type = 1, '$.stop_time', '$.end_time')) AS BIGINT))"),
+          "FROM_UNIXTIME(CAST(IF(stop_type = 1, t_stop_time, t_end_time) AS BIGINT))"),
          ('open_time', S, '时间', '开通时间', ts('add_time')),
          ('contract_no', S, '外键', '合同编号', 'contract_no'), ('sign_time', S, '时间', '签约时间', "IF(sign_time > 0, FROM_UNIXTIME(sign_time), NULL)"),
          ('out_trade_no', S, '外键', '支付流水号', 'out_trade_no'),
@@ -513,6 +520,8 @@ proc('dwd_opr_package_open_di', '套餐开通明细', '1行=1次套餐开通 / �
          ('repayment_record', S, '维度属性', '回款记录', 'repayment_record'), ('remark', S, '维度属性', '备注', 'remarks'),
      ],
      frm={'ods_opr_module_package_log_df': q("""
+SELECT x.*, j_receipt, j_agree, j_achievement_money, j_real_money, t_start_time, t_end_time, t_stop_time   -- 扩展报文一次解析
+FROM (
 SELECT l.*, x.stop_type, x.time_details, x.contract_no, x.sign_time, x.repayment_record, x.cooperation_mode, x.open_type,
        pk.package_name, pk.package_role, pk.package_fee_amt, s1.staff_name AS sale_name, s1.staff_group_name AS sale_group, s2.staff_name AS cs_name, s2.staff_group_name AS cs_group
 FROM ods.ods_opr_module_package_log_df l
@@ -521,7 +530,9 @@ LEFT JOIN (SELECT package_id, MAX(package_name) AS package_name, MAX(package_rol
            FROM dim.dim_opr_module_package_df WHERE package_id > 0 GROUP BY package_id) pk ON pk.package_id = l.package_id
 LEFT JOIN dim.dim_sup_staff_df s1 ON s1.staff_id = l.saleman                                                          -- 签单人
 LEFT JOIN dim.dim_sup_staff_df s2 ON s2.staff_id = l.customer_service                                                 -- 客服
-WHERE l.travel_date = '${bizdate}' AND FROM_UNIXTIME(l.add_time, 'yyyyMMdd') = '${bizdate}'                          -- 全量快照取当日开通""")},
+WHERE l.travel_date = '${bizdate}' AND FROM_UNIXTIME(l.add_time, 'yyyyMMdd') = '${bizdate}'                          -- 全量快照取当日开通
+) x
+""" + _JT)},
      legacy=['dwd_user_package_d_f'],
      notes=['套餐状态（有效 / 到期）查询时按 valid_end_time 与统计日比较得到，不在明细落；客服部门原取 OA（下线），改为员工组'])
 
@@ -575,19 +586,32 @@ SELECT o.*, s.scenic_name, s.scenic_type_code, s.scenic_type_name, s.province_na
        mp.account AS mp_account, mp.member_name AS mp_name, mp.province_name AS mp_province, mp.city_name AS mp_city, dp.district AS mp_area,
        mp.test_flag AS mp_test, mp.member_type_code AS mp_type
 FROM (
+    -- 第几单 = 近 2 年历史单数（本表历史分区计数，只扫资源中心订单）+ 当日内序号；不再每天对 2 年全量订单排序
     SELECT a.*,
-           ROW_NUMBER() OVER (PARTITION BY a.rc_supplier_id ORDER BY a.order_time) AS seq_supplier,   -- 近 2 年内序号（同旧口径）
-           ROW_NUMBER() OVER (PARTITION BY a.rc_purchase_id ORDER BY a.order_time) AS seq_purchase,
-           ROW_NUMBER() OVER (PARTITION BY a.scenic_id ORDER BY a.order_time) AS seq_land
+           ROW_NUMBER() OVER (PARTITION BY a.rc_supplier_id ORDER BY a.order_time) + COALESCE(hs.n, 0) AS seq_supplier,   -- 上架商第几单 = 当日序号 + 近 2 年历史单数
+           ROW_NUMBER() OVER (PARTITION BY a.rc_purchase_id ORDER BY a.order_time) + COALESCE(hp.n, 0) AS seq_purchase,   -- 采购商第几单 = 当日序号 + 近 2 年历史单数
+           ROW_NUMBER() OVER (PARTITION BY a.scenic_id ORDER BY a.order_time) + COALESCE(hl.n, 0) AS seq_land   -- 景区第几单 = 当日序号 + 近 2 年历史单数
     FROM (
         SELECT /*+ BROADCAST(p) */ o.*, p.sid AS rc_supplier_id, p.fid AS rc_purchase_id,
-               ROW_NUMBER() OVER (PARTITION BY COALESCE(NULLIF(o.remote_order_no, ''), o.order_no) ORDER BY o.travel_date DESC) AS rn_one   -- OTA 重试：远端单号唯一
+               ROW_NUMBER() OVER (PARTITION BY COALESCE(NULLIF(o.remote_order_no, ''), o.order_no) ORDER BY o.order_time DESC) AS rn_one   -- OTA 重试：远端单号唯一
         FROM dwd.dwd_ord_order_di o
         JOIN (SELECT DISTINCT CAST(sid AS BIGINT) AS sid, CAST(fid AS BIGINT) AS fid, CAST(ticket_id AS BIGINT) AS ticket_id
               FROM ods.ods_prd_resource_purchase_df WHERE travel_date = '${bizdate}') p
           ON p.ticket_id = o.ticket_id AND p.fid = o.buyer_id                     -- 采购商用资源中心采购的票下单
-        WHERE o.travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 732), 'yyyyMMdd') AND o.test_flag = 0 AND o.pay_status <> '2'
+        WHERE o.travel_date = '${bizdate}' AND o.test_flag = 0 AND o.pay_status <> '2'
     ) a
+    LEFT ANTI JOIN (SELECT DISTINCT COALESCE(NULLIF(remote_order_no, ''), order_no) AS uk FROM dwd.dwd_prd_resource_order_di
+                    WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 732), 'yyyyMMdd') AND travel_date < '${bizdate}') d
+           ON d.uk = COALESCE(NULLIF(a.remote_order_no, ''), a.order_no)      -- 之前已落过的重试单不再计
+    LEFT JOIN (SELECT supplier_id, COUNT(1) AS n FROM dwd.dwd_prd_resource_order_di
+               WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 732), 'yyyyMMdd') AND travel_date < '${bizdate}'
+               GROUP BY supplier_id) hs ON hs.supplier_id = a.rc_supplier_id
+    LEFT JOIN (SELECT purchase_member_id, COUNT(1) AS n FROM dwd.dwd_prd_resource_order_di
+               WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 732), 'yyyyMMdd') AND travel_date < '${bizdate}'
+               GROUP BY purchase_member_id) hp ON hp.purchase_member_id = a.rc_purchase_id
+    LEFT JOIN (SELECT scenic_id, COUNT(1) AS n FROM dwd.dwd_prd_resource_order_di
+               WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 732), 'yyyyMMdd') AND travel_date < '${bizdate}'
+               GROUP BY scenic_id) hl ON hl.scenic_id = a.scenic_id
     WHERE a.rn_one = 1
 ) o
 LEFT JOIN dim.dim_prd_scenic_df s ON s.scenic_id = o.scenic_id
@@ -604,8 +628,8 @@ LEFT JOIN (SELECT order_no, MAX(CAST(handle_status AS STRING)) AS fail_code, MAX
            WHERE travel_date = '${bizdate}' AND fail_flag = 1 GROUP BY order_no) api ON api.order_no = o.order_no
 LEFT JOIN (SELECT order_no, buyer_id, SUM(price_amt * ticket_qty) AS purchase_cost_amt FROM dwd.dwd_ord_order_distribution_di
            WHERE travel_date = '${bizdate}' GROUP BY order_no, buyer_id) dist ON dist.order_no = o.order_no AND dist.buyer_id = o.rc_purchase_id
-WHERE o.travel_date = '${bizdate}'                                                -- 序号在近 2 年上算好后，只落当日下单""")},
-     notes=['唯一订单：OTA 下单失败会重试，按 远端单号（无则平台单号）去重；上架商 / 采购商 / 景区的第几单在近 2 年订单上编号（同旧口径）',
+""")},
+     notes=['唯一订单：OTA 下单失败会重试，按 远端单号（无则平台单号）去重；上架商 / 采购商 / 景区的第几单 = 近 2 年历史单数 + 当日序号（同旧口径；只扫资源中心订单历史计数，不再每天对 2 年全量订单开窗排序）',
             '名称、地区、类型等属性按维表关联补齐（旧系统同样来自用户 / 景区维表）'])
 
 # ---------------------------------------------------------------- 零售：落到商品行

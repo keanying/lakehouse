@@ -50,13 +50,14 @@ def _():
       AND COALESCE(msg, '') NOT LIKE '%过期%'                           -- 剔除过期票的核销提示
       AND CAST(GET_JSON_OBJECT(ext_content, '$.is_first_used') AS INT) = 1   -- 只计首次入园"""
     return """
-WITH vt AS (   -- 当日首次入园的游客（游客轨迹 1 行 = 1 位游客 1 次动作）
-    SELECT ordernum AS order_no, CAST(idx AS INT) AS traveler_seq, tid AS ticket_id, CAST(apply_did AS BIGINT) AS supplier_id
+WITH mt AS (   -- 本月 1 日至统计日的首次入园游客：游客轨迹只扫一次，当日与本月指标共用
+    SELECT ordernum AS order_no, CAST(idx AS INT) AS traveler_seq, tid AS ticket_id, CAST(apply_did AS BIGINT) AS supplier_id,
+           IF(travel_date = '${bizdate}' AND FROM_UNIXTIME(insert_time, 'yyyyMMdd') = '${bizdate}', 1, 0) AS today_flag
     FROM ods.ods_ord_order_traveler_track_di
-    WHERE travel_date = '${bizdate}'
-      AND FROM_UNIXTIME(insert_time, 'yyyyMMdd') = '${bizdate}'
+    WHERE travel_date BETWEEN """ + MON1 + """ AND '${bizdate}'
       AND """ + first_used + """
 ),
+vt AS (SELECT * FROM mt WHERE today_flag = 1),   -- 当日首次入园
 tr AS (   -- 游客属性：近 90 天下单的游客明细（客源省、证件类型、年龄、下单渠道、证件 / 手机哈希）
     SELECT order_no, traveler_seq, scenic_id, CAST(province_code AS STRING) AS province_code, id_card_type, age, order_mode,
            IF(id_card_hash IS NULL AND phone_hash IS NULL, NULL, CONCAT(COALESCE(id_card_hash, '-'), '-', COALESCE(phone_hash, '-'))) AS person_key,
@@ -98,12 +99,7 @@ adv AS (   -- 提前预约：游玩日 = 统计日、近 10 天内下单且已�
       AND pay_status = '1'
       AND play_date = DATE_FORMAT(""" + BIZ + """, 'yyyy-MM-dd')
 ),
-mvt AS (   -- 本月 1 日至统计日的首次入园游客
-    SELECT ordernum AS order_no, CAST(idx AS INT) AS traveler_seq
-    FROM ods.ods_ord_order_traveler_track_di
-    WHERE travel_date BETWEEN """ + MON1 + """ AND '${bizdate}'
-      AND """ + first_used + """
-),
+mvt AS (SELECT order_no, traveler_seq FROM mt),
 mtr AS (   -- 本月下单的游客（证件 / 手机哈希作为同一游客的标识）
     SELECT order_no, traveler_seq, scenic_id, person_key FROM tr WHERE order_date >= """ + MON1 + """ AND person_key IS NOT NULL
 ),

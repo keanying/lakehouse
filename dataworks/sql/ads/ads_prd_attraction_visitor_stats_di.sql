@@ -16,19 +16,24 @@
 --   · 游客轨迹只读当日 / 本月分区并在源头过滤供应商与动作
 --   · 游客明细只取关联需要的列，按 订单号 + 游客序号 等值关联
 -- ================================================================================================
-WITH vt AS (                                                                      -- 当日首次入园的游客（游客轨迹 1 行 = 1 位游客 1 次动作）
+WITH mt AS (                                                                      -- 本月 1 日至统计日的首次入园游客：游客轨迹只扫一次，当日与本月指标共用
     SELECT ordernum AS order_no,                                                  -- 订单号
            CAST(idx AS INT) AS traveler_seq,                                      -- 订单内游客序号
            tid AS ticket_id,                                                      -- 票ID
-           CAST(apply_did AS BIGINT) AS supplier_id                               -- 供应商ID（租户ID）
+           CAST(apply_did AS BIGINT) AS supplier_id,                              -- 供应商ID（租户ID）
+           IF(
+               travel_date = '${bizdate}' AND FROM_UNIXTIME(insert_time, 'yyyyMMdd') = '${bizdate}',
+               1,
+               0
+           ) AS today_flag
     FROM ods.ods_ord_order_traveler_track_di
-    WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-      AND FROM_UNIXTIME(insert_time, 'yyyyMMdd') = '${bizdate}'
+    WHERE travel_date BETWEEN CONCAT(SUBSTR('${bizdate}', 1, 6), '01') AND '${bizdate}'
       AND apply_did = 38322930                                                    -- 西安博物院（供应商）
       AND track_action IN (1, 4)                                                  -- 入园核销类动作（沿用旧口径）
       AND COALESCE(msg, '') NOT LIKE '%过期%'                                       -- 剔除过期票的核销提示
       AND CAST(GET_JSON_OBJECT(ext_content, '$.is_first_used') AS INT) = 1        -- 只计首次入园
 ),
+vt AS (SELECT * FROM mt WHERE today_flag = 1),                                    -- 当日首次入园
 tr AS (                                                                           -- 游客属性：近 90 天下单的游客明细（客源省、证件类型、年龄、下单渠道、证件 / 手机哈希）
     SELECT order_no,
            traveler_seq,
@@ -89,16 +94,7 @@ adv AS (                                                                        
       AND pay_status = '1'
       AND play_date = DATE_FORMAT(TO_DATE('${bizdate}', 'yyyyMMdd'), 'yyyy-MM-dd')
 ),
-mvt AS (                                                                          -- 本月 1 日至统计日的首次入园游客
-    SELECT ordernum AS order_no,                                                  -- 订单号
-           CAST(idx AS INT) AS traveler_seq                                       -- 订单内游客序号
-    FROM ods.ods_ord_order_traveler_track_di
-    WHERE travel_date BETWEEN CONCAT(SUBSTR('${bizdate}', 1, 6), '01') AND '${bizdate}'
-      AND apply_did = 38322930                                                    -- 西安博物院（供应商）
-      AND track_action IN (1, 4)                                                  -- 入园核销类动作（沿用旧口径）
-      AND COALESCE(msg, '') NOT LIKE '%过期%'                                       -- 剔除过期票的核销提示
-      AND CAST(GET_JSON_OBJECT(ext_content, '$.is_first_used') AS INT) = 1        -- 只计首次入园
-),
+mvt AS (SELECT order_no, traveler_seq FROM mt),
 mtr AS (                                                                          -- 本月下单的游客（证件 / 手机哈希作为同一游客的标识）
     SELECT order_no,
            traveler_seq,

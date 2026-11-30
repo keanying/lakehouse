@@ -28,16 +28,10 @@ SELECT
     CAST(use_free AS INT)                                        AS free_trial_flag,  -- 是否试用过免费期
     CAST(buy_no AS INT)                                          AS buy_no,       -- 该商户该模块第几次开通
     FROM_UNIXTIME(create_time)                                   AS open_time,    -- 开通时间
-    COALESCE(FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, '$.start_time') AS BIGINT)),
-             FROM_UNIXTIME(begin_time)) AS valid_start_time,                      -- 有效期开始
-    COALESCE(FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, '$.end_time') AS BIGINT)),
-             FROM_UNIXTIME(expire_time)) AS valid_end_time,                       -- 有效期结束
+    COALESCE(FROM_UNIXTIME(CAST(t_start_time AS BIGINT)), FROM_UNIXTIME(begin_time)) AS valid_start_time,  -- 有效期开始
+    COALESCE(FROM_UNIXTIME(CAST(t_end_time AS BIGINT)), FROM_UNIXTIME(expire_time)) AS valid_end_time,  -- 有效期结束
     CAST(stop_type AS INT)                                       AS stop_type,    -- 终止类型
-    FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, IF(
-        stop_type = 1,
-        '$.stop_time',
-        '$.end_time'
-    )) AS BIGINT)) AS stop_time,                                                  -- 终止时间
+    FROM_UNIXTIME(CAST(IF(stop_type = 1, t_stop_time, t_end_time) AS BIGINT)) AS stop_time,  -- 终止时间
     CASE price_mode WHEN 1 THEN 365 WHEN 2 THEN 90 WHEN 3 THEN 30 END AS period_days,  -- 资费周期天数
     CAST(price_fee AS DECIMAL(18,2)) / 100                       AS module_price_amt,  -- 开通时资费（元）
     contract_no,                                                                  -- 合同编号
@@ -46,10 +40,10 @@ SELECT
     CAST(saleman AS BIGINT)                                      AS sale_man_id,  -- 签单人员工ID
     staff_name                                                   AS sale_man_name,  -- 签单人姓名
     staff_group_name                                             AS sale_man_group,  -- 签单人员工组
-    CAST(GET_JSON_OBJECT(details, '$.receipt') AS DECIMAL(18,2)) / 100 AS module_pay_amt,  -- 实收金额（元）
-    CAST(GET_JSON_OBJECT(details, '$.agree') AS DECIMAL(18,2)) / 100 AS module_invoice_amt,  -- 开票金额（元）
-    CAST(GET_JSON_OBJECT(details, '$.achievement_money') AS DECIMAL(18,2)) / 100 AS module_performance_amt,  -- 业绩金额（元）
-    CAST(GET_JSON_OBJECT(details, '$.real_money') AS DECIMAL(18,2)) / 100 AS module_actual_amt,  -- 终止时实际消费金额（元）
+    CAST(j_receipt AS DECIMAL(18,2)) / 100                       AS module_pay_amt,  -- 实收金额（元）
+    CAST(j_agree AS DECIMAL(18,2)) / 100                         AS module_invoice_amt,  -- 开票金额（元）
+    CAST(j_achievement_money AS DECIMAL(18,2)) / 100             AS module_performance_amt,  -- 业绩金额（元）
+    CAST(j_real_money AS DECIMAL(18,2)) / 100                    AS module_actual_amt,  -- 终止时实际消费金额（元）
     repayment_record,                                                             -- 回款记录
     sign_remark,                                                                  -- 签单备注
     CAST(NULL AS BIGINT)                                         AS package_open_id,  -- 套餐开通记录ID：此源表无此字段，置空
@@ -70,6 +64,15 @@ SELECT
     CAST(NULL AS STRING)                                         AS remark,       -- 备注：此源表无此字段，置空
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
+        SELECT x.*,                                                               -- 扩展报文一次解析
+               j_receipt,
+               j_agree,
+               j_achievement_money,
+               j_real_money,
+               t_start_time,
+               t_end_time,
+               t_stop_time
+        FROM (
         SELECT u.*,
                mp.module_name,                                                    -- 模块名称
                e.contract_no,                                                     -- 合同编号
@@ -104,6 +107,25 @@ FROM (
         LEFT JOIN ods.ods_opr_module_price_df pr ON pr.id = lg.price_id AND pr.travel_date = '${bizdate}'  -- 开通时资费
         LEFT JOIN dim.dim_sup_staff_df st ON st.staff_id = e.saleman              -- 签单人
         WHERE FROM_UNIXTIME(u.create_time, 'yyyyMMdd') = '${bizdate}'             -- 当日新开通
+        ) x                                                                       -- 汇总结果，外层再补维度名称
+        LATERAL VIEW OUTER JSON_TUPLE(
+            x.details,
+            'receipt',
+            'agree',
+            'achievement_money',
+            'real_money'
+        ) jd AS j_receipt,
+        j_agree,
+        j_achievement_money,
+        j_real_money
+        LATERAL VIEW OUTER JSON_TUPLE(
+            x.time_details,
+            'start_time',
+            'end_time',
+            'stop_time'
+        ) jt AS t_start_time,
+        t_end_time,
+        t_stop_time
     ) t
 UNION ALL
 -- (2) ods_opr_module_package_log_df
@@ -120,11 +142,7 @@ SELECT
     FROM_UNIXTIME(begin_time)                                    AS valid_start_time,  -- 有效期开始
     FROM_UNIXTIME(end_time)                                      AS valid_end_time,  -- 有效期结束
     CAST(stop_type AS INT)                                       AS stop_type,    -- 终止类型
-    FROM_UNIXTIME(CAST(GET_JSON_OBJECT(time_details, IF(
-        stop_type = 1,
-        '$.stop_time',
-        '$.end_time'
-    )) AS BIGINT)) AS stop_time,                                                  -- 终止时间
+    FROM_UNIXTIME(CAST(IF(stop_type = 1, t_stop_time, t_end_time) AS BIGINT)) AS stop_time,  -- 终止时间
     CAST(DATEDIFF(FROM_UNIXTIME(end_time), FROM_UNIXTIME(begin_time)) AS INT) AS period_days,  -- 资费周期天数
     CAST(NULL AS DECIMAL(18,2))                                  AS module_price_amt,  -- 开通时资费（元）：此源表无此字段，置空
     contract_no,                                                                  -- 合同编号
@@ -151,12 +169,21 @@ SELECT
     CAST(customer_service AS BIGINT)                             AS customer_service_id,  -- 客服员工ID
     cs_name                                                      AS customer_service_name,  -- 客服姓名
     cs_group                                                     AS customer_service_group,  -- 客服员工组
-    CAST(GET_JSON_OBJECT(details, '$.receipt') AS DECIMAL(18,2)) / 100 AS package_pay_amt,  -- 实收金额（元）
-    CAST(GET_JSON_OBJECT(details, '$.agree') AS DECIMAL(18,2)) / 100 AS package_invoice_amt,  -- 开票（协议）金额（元）
-    CAST(GET_JSON_OBJECT(details, '$.achievement_money') AS DECIMAL(18,2)) / 100 AS package_performance_amt,  -- 业绩金额（元）
+    CAST(j_receipt AS DECIMAL(18,2)) / 100                       AS package_pay_amt,  -- 实收金额（元）
+    CAST(j_agree AS DECIMAL(18,2)) / 100                         AS package_invoice_amt,  -- 开票（协议）金额（元）
+    CAST(j_achievement_money AS DECIMAL(18,2)) / 100             AS package_performance_amt,  -- 业绩金额（元）
     remarks                                                      AS remark,       -- 备注
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
+        SELECT x.*,                                                               -- 扩展报文一次解析
+               j_receipt,
+               j_agree,
+               j_achievement_money,
+               j_real_money,
+               t_start_time,
+               t_end_time,
+               t_stop_time
+        FROM (
         SELECT l.*,
                x.stop_type,                                                       -- 终止类型
                x.time_details,
@@ -180,4 +207,23 @@ FROM (
         LEFT JOIN dim.dim_sup_staff_df s1 ON s1.staff_id = l.saleman              -- 签单人
         LEFT JOIN dim.dim_sup_staff_df s2 ON s2.staff_id = l.customer_service     -- 客服
         WHERE l.travel_date = '${bizdate}' AND FROM_UNIXTIME(l.add_time, 'yyyyMMdd') = '${bizdate}'  -- 只取当日分区，并按条件过滤｜全量快照取当日开通
+        ) x                                                                       -- 汇总结果，外层再补维度名称
+        LATERAL VIEW OUTER JSON_TUPLE(
+            x.details,
+            'receipt',
+            'agree',
+            'achievement_money',
+            'real_money'
+        ) jd AS j_receipt,
+        j_agree,
+        j_achievement_money,
+        j_real_money
+        LATERAL VIEW OUTER JSON_TUPLE(
+            x.time_details,
+            'start_time',
+            'end_time',
+            'stop_time'
+        ) jt AS t_start_time,
+        t_end_time,
+        t_stop_time
     ) t
