@@ -18,7 +18,7 @@ SELECT
     CAST(lid AS BIGINT)                                          AS scenic_id,    -- 景区ID
     CAST(tid AS BIGINT)                                          AS ticket_id,    -- 票ID
     CAST(sale_channel AS INT)                                    AS sale_channel,  -- 销售渠道
-    CAST(price AS DECIMAL(18,2)) / 100                           AS group_price_amt,  -- 拼团价（元）
+    CAST(price AS DECIMAL(18,6)) / 100                           AS group_price_amt,  -- 拼团价（元）
     CAST(valid_mans AS BIGINT)                                   AS valid_man_qty,  -- 成团人数要求
     FROM_UNIXTIME(create_time)                                   AS order_time,   -- 拼团下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间

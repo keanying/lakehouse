@@ -42,6 +42,7 @@ a{color:var(--brand);cursor:pointer;text-decoration:none}a:hover{text-decoration
 .btn:disabled{opacity:.4;cursor:default;border-color:var(--line);color:inherit}
 .btn.pri{background:#000;border-color:#000;color:#c6ef4e}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip.zero{opacity:.45}
 .chip{height:26px;padding:0 11px;border:1px solid var(--line);border-radius:13px;background:#fff;cursor:pointer;color:var(--sub);font-size:12.5px}
 .chip:hover{border-color:var(--brand)}
 .chip.on{background:#000;border-color:#000;color:#c6ef4e}
@@ -455,11 +456,19 @@ function vTables(v,a,b){
    <select class="sel ${TS.rt?'act':''}" id="tr"><option value="">离线 + 实时</option><option value="0" ${TS.rt==='0'?'selected':''}>仅离线</option><option value="1" ${TS.rt==='1'?'selected':''}>仅实时</option></select>
    <span class="grow"></span><span class="cnt" id="tc"></span></div>
    <div class="split"><div class="pane"><div class="card tw" id="tl"></div></div><div class="pane"><div class="card det" id="td2"></div></div></div>`;
-  const filt=()=>{const q=TS.q.toLowerCase();return TB.filter(t=>(!TS.chg||CHG[t.short])&&(!TS.layer||t.b===TS.layer)&&(!TS.domain||t.domain===TS.domain)&&(!TS.rt||(TS.rt==='1')===t.rt)&&(!q||[t.name,t.cn,t.src,t.grain,t.keys,t.note].some(x=>String(x||'').toLowerCase().includes(q))||t.fields.some(f=>f.n.toLowerCase().includes(q))))};
+  /* 筛选：skip 指定不参与的条件（分层页签 / 只看改造的计数按「其余条件」实时计算） */
+  const filt=(skip)=>{const q=TS.q.toLowerCase();return TB.filter(t=>(skip==='chg'||!TS.chg||CHG[t.short])&&(skip==='layer'||!TS.layer||t.b===TS.layer)&&(!TS.domain||t.domain===TS.domain)&&(!TS.rt||(TS.rt==='1')===t.rt)&&(!q||[t.name,t.cn,t.src,t.grain,t.keys,t.note].some(x=>String(x||'').toLowerCase().includes(q))||t.fields.some(f=>f.n.toLowerCase().includes(q))))};
+  function counts(){
+    const B=filt('layer');                                   // 分层页签：除分层外的条件都生效
+    document.querySelectorAll('#lc .chip').forEach(c=>{const l=c.dataset.l,n=l?B.filter(t=>t.b===l).length:B.length,i=c.querySelector('i');if(i)i.textContent=n;c.classList.toggle('zero',!n)});
+    const ci=document.querySelector('#tchg i');if(ci)ci.textContent=filt('chg').filter(t=>CHG[t.short]).length;
+  }
   function list(){
-    const L=filt();$('#tc').textContent=`${L.length} / ${TB.length} 张表`;
+    const L=filt();$('#tc').textContent=`${L.length} / ${TB.length} 张表`;counts();
+    if(TS.sel&&!L.some(t=>t.short===TS.sel)){TS.sel=L.length?L[0].short:null;TS.tab='info';TS.fq='';list.redetail=true}   // 当前表被筛掉：右侧跟随到列表第一张
     $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted)">${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
     const s=$('#tl .sel');if(s&&!list.noScroll)s.scrollIntoView({block:'center'});
+    if(list.redetail&&typeof detail==='function'){list.redetail=false;detail()}
   }
   $('#tl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;TS.sel=tr.dataset.s;TS.tab='info';TS.fq='';list.noScroll=true;list();detail();list.noScroll=false};
   let tm;$('#tq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{TS.q=e.target.value.trim();list()},160)};

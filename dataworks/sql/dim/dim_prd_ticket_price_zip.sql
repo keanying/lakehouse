@@ -21,16 +21,16 @@ SELECT
     start_date,                                                                   -- 生效开始日期
     end_date,                                                                     -- 生效结束日期
     weekdays,                                                                     -- 适用星期
-    CAST(n_price AS DECIMAL(18,2)) / 100                         AS weekday_price_amt,  -- 平日价（元）
-    CAST(m_price AS DECIMAL(18,2)) / 100                         AS weekend_price_amt,  -- 周末价（元）
-    CAST(s_price AS DECIMAL(18,2)) / 100                         AS special_price_amt,  -- 特殊日期价（元）
+    CAST(n_price AS DECIMAL(18,6)) / 100                         AS weekday_price_amt,  -- 平日价（元）
+    CAST(m_price AS DECIMAL(18,6)) / 100                         AS weekend_price_amt,  -- 周末价（元）
+    CAST(s_price AS DECIMAL(18,6)) / 100                         AS special_price_amt,  -- 特殊日期价（元）
     IF(
         ptype = 1,
-        CAST(s_price AS DECIMAL(18,2)) / 100,
-        CAST(n_price AS DECIMAL(18,2)) / 100
+        CAST(s_price AS DECIMAL(18,6)) / 100,
+        CAST(n_price AS DECIMAL(18,6)) / 100
     ) AS cost_price_amt,                                                          -- 成本价（元）= 特殊日期取特殊价
-    CAST(l_price AS DECIMAL(18,2)) / 100                         AS sale_price_amt,  -- 零售价（元）
-    CAST(window_price AS DECIMAL(18,2)) / 100                    AS window_price_amt,  -- 窗口价（元）
+    CAST(l_price AS DECIMAL(18,6)) / 100                         AS sale_price_amt,  -- 零售价（元）
+    CAST(window_price AS DECIMAL(18,6)) / 100                    AS window_price_amt,  -- 窗口价（元）
     CAST(status AS INT)                                          AS price_status,  -- 审核状态
     CAST(storage AS BIGINT)                                      AS storage_qty,  -- 库存
     CAST(curr_price_rank AS INT)                                 AS curr_price_rank,  -- 统计日适用顺序

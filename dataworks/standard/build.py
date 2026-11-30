@@ -399,6 +399,9 @@ def build():
             c = rules.id_comment(f[4], str(f[7] or ''))
             if c:
                 f[7] = c
+    for f in fields:                                   # 价格精度：单价类字段 DECIMAL(18,6)（ODS 保持源库类型）
+        if f[0] != 'ODS' and rules.is_price(f[1], f[4]) and str(f[5]).upper().startswith('DECIMAL'):
+            f[5] = rules.PRICE
     return nodes, C, tables, fields, rows, logical, ods_of_source
 
 
@@ -971,6 +974,13 @@ def main():
     for t_, e_ in etl.items():
         if e_.get('kind') != 'di' and e_.get('sql'):
             e_['sql'] = etl_gen.annotate(sqlfmt.fmt(e_['sql']), t_, D_)
+    pcols = collections.defaultdict(set)               # 每张表的价格列：加工逻辑里的 DECIMAL(18,2) 同步改为 (18,6)
+    for f in fields:
+        if f[5] == rules.PRICE:
+            pcols[f[1].split('.')[-1]].add(f[4])
+    for t_, e_ in etl.items():
+        if e_.get('kind') != 'di' and e_.get('sql'):
+            e_['sql'] = rules.price_casts(e_['sql'], pcols.get(t_, set()))
     write_sql(etl, tables)
     live = {t['name'] for t in tables}
     bad_ref = sorted({(k, m) for k, v in etl.items() for m in re.findall(r'\b(?:ods|dim|dwd|dws)\.(\w+)', v.get('sql') or '') if m not in live})

@@ -34,7 +34,7 @@ SELECT  /*+ BROADCAST(app_dim) */
   package_src.id                            AS package_id,           -- 套餐包ID（源表主键 id）
   package_src.package_no                    AS package_no,           -- 套餐编号
   package_src.package_name                  AS package_name,         -- 套餐名称（如"基础版""专业版"）
-  ROUND(package_src.package_price / 100, 2) AS package_price_amt,    -- 套餐价格（元/年）
+  ROUND(package_src.package_price / 100, 6) AS package_price_amt,    -- 套餐价格（元/年）
   package_src.duration_days                 AS duration_day_qty,     -- 有效期（天）
   package_src.feature_permissions           AS feature_permission_list_desc,  -- 功能权限项列表
   package_src.resource_limits               AS resource_limit_desc,  -- 资源额度

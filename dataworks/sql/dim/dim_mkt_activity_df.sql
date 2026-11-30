@@ -21,7 +21,7 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS scenic_id,    -- 景区ID：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS ticket_id,    -- 票ID：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS product_id,   -- 产品ID：此源表无此字段，置空
-    CAST(price AS DECIMAL(18,2)) / 100                           AS activity_price_amt,  -- 活动价（元）
+    CAST(price AS DECIMAL(18,6)) / 100                           AS activity_price_amt,  -- 活动价（元）
     CAST(storage AS BIGINT)                                      AS storage_qty,  -- 活动库存
     CAST(quantity_sold AS BIGINT)                                AS sold_qty,     -- 已售数量（快照）
     FROM_UNIXTIME(`begin`)                                       AS begin_time,   -- 活动开始时间
@@ -43,7 +43,7 @@ SELECT
     CAST(lid AS BIGINT)                                          AS scenic_id,    -- 景区ID
     CAST(tid AS BIGINT)                                          AS ticket_id,    -- 票ID
     CAST(NULL AS BIGINT)                                         AS product_id,   -- 产品ID：此源表无此字段，置空
-    CAST(price AS DECIMAL(18,2)) / 100                           AS activity_price_amt,  -- 活动价（元）
+    CAST(price AS DECIMAL(18,6)) / 100                           AS activity_price_amt,  -- 活动价（元）
     CAST(storage AS BIGINT)                                      AS storage_qty,  -- 活动库存
     CAST(sold_num AS BIGINT)                                     AS sold_qty,     -- 已售数量（快照）
     FROM_UNIXTIME(`begin`)                                       AS begin_time,   -- 活动开始时间
@@ -65,7 +65,7 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS scenic_id,    -- 景区ID：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS ticket_id,    -- 票ID：此源表无此字段，置空
     CAST(pid AS BIGINT)                                          AS product_id,   -- 产品ID
-    CAST(price AS DECIMAL(18,2)) / 100                           AS activity_price_amt,  -- 活动价（元）
+    CAST(price AS DECIMAL(18,6)) / 100                           AS activity_price_amt,  -- 活动价（元）
     CAST(storage AS BIGINT)                                      AS storage_qty,  -- 活动库存
     CAST(quantity_sold AS BIGINT)                                AS sold_qty,     -- 已售数量（快照）
     FROM_UNIXTIME(`begin`)                                       AS begin_time,   -- 活动开始时间

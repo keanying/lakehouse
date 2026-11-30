@@ -21,13 +21,13 @@ SELECT
     CAST(module_status AS INT)                                   AS module_status,  -- 模块状态
     CAST(free_day AS INT)                                        AS module_free_day_qty,  -- 模块免费天数（0 = 不免费）
     IF(online_time > 0, FROM_UNIXTIME(online_time), NULL)        AS module_online_time,  -- 模块上线时间
-    CAST(module_fee AS DECIMAL(18,2)) / 100                      AS module_price_amt,  -- 模块当前资费
+    CAST(module_fee AS DECIMAL(18,6)) / 100                      AS module_price_amt,  -- 模块当前资费
     package_name,                                                                 -- 套餐名称
     CAST(role AS INT)                                            AS package_role,  -- 套餐适用角色
-    CAST(package_list_fee AS DECIMAL(18,2)) / 100                AS package_fee_amt,  -- 套餐标价（元）
+    CAST(package_list_fee AS DECIMAL(18,6)) / 100                AS package_fee_amt,  -- 套餐标价（元）
     CAST(unit AS INT)                                            AS package_month_qty,  -- 套餐时长（月）
     CAST(package_status AS INT)                                  AS package_status,  -- 套餐状态
-    CAST(package_fee AS DECIMAL(18,2)) / 100                     AS package_price_amt,  -- 套餐当前资费
+    CAST(package_fee AS DECIMAL(18,6)) / 100                     AS package_price_amt,  -- 套餐当前资费
     classify_name                                                AS package_classify_name,  -- 套餐分类名称
     CAST(classify_op_id AS BIGINT)                               AS operator_id,  -- 套餐分类最后操作人
     IF(classify_update_time > 0, FROM_UNIXTIME(classify_update_time), NULL) AS operate_time,  -- 套餐分类最后更新时间
