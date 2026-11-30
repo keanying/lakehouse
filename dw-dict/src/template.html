@@ -43,6 +43,10 @@ a{color:var(--brand);cursor:pointer;text-decoration:none}a:hover{text-decoration
 .btn.pri{background:#000;border-color:#000;color:#c6ef4e}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip.zero{opacity:.45}
+table.tl{table-layout:fixed;width:100%}
+.tl .row1{min-width:0}
+.tl .row1 .tl-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .row1 .pill{flex-shrink:0}
 .chip{height:26px;padding:0 11px;border:1px solid var(--line);border-radius:13px;background:#fff;cursor:pointer;color:var(--sub);font-size:12.5px}
 .chip:hover{border-color:var(--brand)}
 .chip.on{background:#000;border-color:#000;color:#c6ef4e}
@@ -466,7 +470,7 @@ function vTables(v,a,b){
   function list(){
     const L=filt();$('#tc').textContent=`${L.length} / ${TB.length} 张表`;counts();
     if(TS.sel&&!L.some(t=>t.short===TS.sel)){TS.sel=L.length?L[0].short:null;TS.tab='info';TS.fq='';list.redetail=true}   // 当前表被筛掉：右侧跟随到列表第一张
-    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted)">${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
+    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name" title="${esc(t.short)}">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}${t.rt&&/需求内/.test(t.note||'')?`<span class="pill g" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="需求内：3.0 财务报表今日段使用">需求内</span>`:t.rt&&/扩展 · 按需启用/.test(t.note||'')?`<span class="pill" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="扩展：当前需求未用到，定义先保留，需要时再接入">按需</span>`:''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted)">${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
     const s=$('#tl .sel');if(s&&!list.noScroll)s.scrollIntoView({block:'center'});
     if(list.redetail&&typeof detail==='function'){list.redetail=false;detail()}
   }
