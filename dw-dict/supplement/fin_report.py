@@ -10,7 +10,7 @@
 - 期初 / 期末是时点值、可按任意维度拆分（5.7）→ 应用层每个维度组合每天落日终余额，期初取区间首日前一天、期末取末日
 - 明细：交易时间、各维度、费用类型（付款 / 退款 / 结算）、业务流水号、业务订单号、关联订单号、票数、金额（原型明细列）；
   余额明细：交易时间、费用类型、所属账本、对方商户、业务流水号、业务订单号、关联订单号、变动金额、快照余额
-- 时效：今天实时、昨天及以前 T+1 定版，按日期分段拼接；余额报表始终实时（第六章）
+- 时效：今天实时、昨天及以前 T+1 定版，按日期分段拼接（第六章）；余额报表同样分段（2026-11-30 确认：实时只算今日，替代 6.3「余额报表始终实时」）
 - 未定义费用项进「待归类异常清单」（5.5）
 """
 import re
@@ -207,7 +207,7 @@ t('ADS', 'ads.ads_fin_order_report_dim_di', '订单报表多维汇总（日）',
   '（时点值不跨期相加，5.7）；按月粒度时每月取月初前一天 / 月末；区间为单日时日期降为筛选条件；预收 / 确认收入只开放收侧维度、预付 / 确认成本只开放付侧维度（4.3、4.4）', ORD_FIELDS + TD)
 t('ADS', 'ads.ads_fin_balance_report_di', '余额报表（日 × 账本）', 'travel_date × merchant_tenant_id × account_no', '天级增量', 'travel_date（YYYYMMDD）',
   'dws_fin_account_balance_df（期初 / 期末余额）+ dws_fin_merchant_balance_di（流入 / 流出、充值、提现、费用）',
-  '余额报表定版数据（对账、勾稽用；页面查询始终取 ads_fin_balance_report_rt，6.3）',
+  '余额报表历史段（昨日及以前，T+1 定版）：报表服务按日期分段拼接，历史段查本表、今日段查 ads_fin_balance_report_rt（2026-11-30 确认，替代 6.3「始终实时」）',
   'dws_fin_account_balance_df、dws_fin_merchant_balance_di、dim_fin_account_df', '',
   '维度：日期、账本（4.3）；期末 = 期初 + 流入 − 流出 恒等；充值、提现包含在流入 / 流出中，单列字段仅供下钻构成（3.6）', [
       ('merchant_tenant_id', 'BIGINT', '粒度键', '本方商户租户ID', 'dim_fin_account_df.subject_id', 'dim.dim_fin_account_df.subject_id'),
@@ -264,7 +264,7 @@ t('ADS', 'ads.ads_fin_unclassified_flow_di', '待归类资金流水异常清单'
       ('change_amt', 'DECIMAL(18,2)', '度量', '变动金额（元）', 'dwd_fin_balance_detail_di.change_amt', 'dwd.dwd_fin_balance_detail_di.change_amt'),
       ('related_no', 'STRING', '退化维度', '关联业务号', 'dwd_fin_balance_detail_di.related_no', 'dwd.dwd_fin_balance_detail_di.related_no')] + TD)
 
-# ---- 实时（今天段；余额报表始终实时）
+# ---- 实时（只算今日；昨日及以前取离线 T+1 定版，余额报表同样分段）
 t('ODS（实时）', 'ods.ods_fin_fund_flow_rt', '资金流水 binlog 流', '同源表，1行=1条源记录（CDC 变更流）', '实时（后缀待定）', '不落地：Flink CDC 源表，作业内直读 binlog',
   'pft-finance.t_fund_flow（Flink CDC 读 binlog）', '', '', 'dwd_fin_balance_detail_rt', RT_NOTE, '@copy:ods.ods_fin_fund_flow_di')
 t('ODS（实时）', 'ods.ods_ord_refund_detail_rt', '退款明细 binlog 流', '同源表，1行=1条源记录（CDC 变更流）', '实时（后缀待定）', '不落地：Flink CDC 源表，作业内直读 binlog',
@@ -277,18 +277,18 @@ t('DWD（实时）', 'dwd.dwd_fin_merchant_order_fund_rt', '实时商户订单�
   'dwd_fin_payment_rt、dwd_fin_refund_payment_rt、dwd_fin_frozen_rt、dwd_ord_order_rt、dwd_fin_payment_di、dwd_ord_ticket_di、dwd_ord_order_group_di、dim_fin_report_rule_f、dim_fin_settle_timing_df',
   'ads_fin_order_report_dim_rt、ads_fin_merchant_report_rt',
   RT_NOTE + '；StarRocks 异步物化视图（1 分钟刷新），与离线同一套 SQL 逻辑（7.3 明细与汇总同规则），今天段明细页与下钻取此表', '@copy:dwd.dwd_fin_merchant_order_fund_di')
-t('DWD（实时）', 'dwd.dwd_fin_balance_detail_rt', '实时商户余额明细', '1行=1个本方账户的 1 条资金流水', '实时（后缀待定）', 'StarRocks 按 travel_date 分区（保留全部历史）',
+t('DWD（实时）', 'dwd.dwd_fin_balance_detail_rt', '实时商户余额明细', '1行=1个本方账户的 1 条资金流水', '实时（后缀待定）', 'StarRocks 按 travel_date 日分区，只保留今日 + 昨日',
   'ods_fin_fund_flow_rt + lookup dim_fin_account_df / dim_fin_report_rule_f / dwd_fin_frozen_rt / dwd_fin_payment_rt', '同离线 dwd_fin_balance_detail_di',
   'ods_fin_fund_flow_rt、dim_fin_account_df、dim_fin_report_rule_f、dwd_fin_frozen_rt、dwd_fin_payment_rt', 'ads_fin_balance_report_rt',
-  RT_NOTE + '；余额报表始终实时（6.3），本表保留全部历史，余额明细页与下钻取此表', '@copy:dwd.dwd_fin_balance_detail_di')
+  RT_NOTE + '；只算今日：余额明细页与下钻今日查本表，昨日及以前查离线 dwd_fin_balance_detail_di（report_code 非空的行）', '@copy:dwd.dwd_fin_balance_detail_di')
 t('ADS（实时）', 'ads.ads_fin_order_report_dim_rt', '订单报表多维汇总（今日实时）', 'merchant_tenant_id × report_code × ' + DIMSTR + '（今日）', '实时（后缀待定）', 'StarRocks 按 travel_date 分区',
   'dwd_fin_merchant_order_fund_rt（今日发生）+ ads_fin_order_report_dim_di（昨日日终余额）', '同 ads_fin_order_report_dim_di',
   'dwd_fin_merchant_order_fund_rt、ads_fin_order_report_dim_di', '',
   '今日段：期间值取实时明细；今日日终余额 = 昨日 close_amt + 今日余额影响。报表服务按日期分段拼接（6.1）：历史段查 ads_fin_order_report_dim_di、今日段查本表，字段一致；'
   '页面底部提示「数据截至 HH:MM，当日仍在变动」（6.2）', '@copy:ads.ads_fin_order_report_dim_di')
-t('ADS（实时）', 'ads.ads_fin_balance_report_rt', '余额报表（实时 · 日 × 账本）', 'travel_date × merchant_tenant_id × account_no', '实时（后缀待定）', 'StarRocks 按 travel_date 分区（全部历史）',
+t('ADS（实时）', 'ads.ads_fin_balance_report_rt', '余额报表（实时 · 日 × 账本）', 'travel_date × merchant_tenant_id × account_no', '实时（后缀待定）', 'StarRocks 按 travel_date 日分区，只保留今日 + 昨日',
   'dwd_fin_balance_detail_rt', '同 ads_fin_balance_report_di', 'dwd_fin_balance_detail_rt', '',
-  '余额报表始终实时、不参与分段（6.3）：任意区间都查本表；某账户某天无流水时不出行，报表服务以前一有流水日的期末余额顺延', '@copy:ads.ads_fin_balance_report_di')
+  '今日段：由实时余额明细按账本汇总。报表服务按日期分段拼接：历史段查 ads_fin_balance_report_di（T+1 定版）、今日段查本表，字段一致；''今日某账户无流水时不出行，期初 / 期末取离线昨日 balance_close_amt 顺延（2026-11-30 确认，替代 6.3「余额报表始终实时」）', '@copy:ads.ads_fin_balance_report_di')
 t('ADS（实时）', 'ads.ads_fin_merchant_report_rt', '商户财务报表总览（今日实时）', 'merchant_tenant_id × 今日', '实时（后缀待定）', 'StarRocks 按 travel_date 分区',
   'ads_fin_order_report_dim_rt + ads_fin_balance_report_rt', '同 ads_fin_merchant_report_di（今日）', 'ads_fin_order_report_dim_rt、ads_fin_balance_report_rt', '',
   '今日段勾稽用', '@copy:ads.ads_fin_merchant_report_di')
@@ -601,7 +601,7 @@ LEFT JOIN pout po ON m.direction_type = 'OUT' AND po.batch_no = m.payment_batch_
 """)
 ETL['dwd_fin_balance_detail_rt'] = ('flink', hdr('dwd.dwd_fin_balance_detail_rt', '实时商户余额明细',
     ['与离线 dwd_fin_balance_detail_di 同口径同字段；只处理新增流水（流水不可变）', '归属规则、账户、冻结记录、支付记录 lookup（缓存 10 分钟）；规则命中多条时按具体程度取第一条'],
-    ['lookup join，StarRocks 主键模型表；保留全部历史分区（余额报表始终实时）']) + """
+    ['lookup join，StarRocks 主键模型表；只保留今日 + 昨日分区（昨日在离线定版前兜底，之后由离线 dwd_fin_balance_detail_di 提供）']) + """
 INSERT INTO sr_dwd_fin_balance_detail_rt
 SELECT
     DATE_FORMAT(f.create_time, 'yyyyMMdd')                           AS travel_date,
@@ -832,7 +832,7 @@ FROM b
 FULL OUTER JOIN f ON f.account_no = b.account_no;
 """)
 ETL['ads_fin_balance_report_rt'] = ('starrocks', hdr('ads.ads_fin_balance_report_rt', '余额报表（实时 · 日 × 账本）',
-    ['余额报表始终实时（6.3）：直接由实时余额明细（保留全部历史）按日 × 账本汇总', '期初 = 当日第一笔流水的变动前余额，期末 = 最后一笔的变动后余额（快照值，5.7）'],
+    ['今日段：由实时余额明细按日 × 账本汇总；昨日及以前查离线 ads_fin_balance_report_di（T+1 定版）', '期初 = 当日第一笔流水的变动前余额，期末 = 最后一笔的变动后余额（快照值，5.7）'],
     ['StarRocks 异步物化视图，按 travel_date 分区增量刷新']) + """
 CREATE MATERIALIZED VIEW IF NOT EXISTS ads.ads_fin_balance_report_rt
 PARTITION BY travel_date

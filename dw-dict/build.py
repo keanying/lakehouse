@@ -64,6 +64,9 @@ def main():
     data2, res, model = grain.rename(data2), grain.rename(res), grain.rename(model)
     etl = {grain.rename(k): grain.rename(v) for k, v in etl.items()}
     fin_new = [grain.rename(t) for t in fin_new]
+    from supplement import realtime     # 实时只算今日：分区只留两天、登记离线定版表、物化视图分区存活期
+    realtime.apply(data2)
+    realtime.mv_ttl(etl)
     D2 = etl_gen.Dict(data2)
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt

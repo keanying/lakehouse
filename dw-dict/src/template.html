@@ -297,7 +297,7 @@ function ddl(t){
   let s=`CREATE TABLE IF NOT EXISTS ${t.name} (\n`+cols.map(f=>`  ${pad(f.n,w)}${pad(String(f.t),tw)} COMMENT '${q(f.c)}'`).join(',\n')+`\n)\nCOMMENT '${q(t.cn)}'`;
   if(parts.length)s+=`\nPARTITIONED BY (\n`+parts.map(f=>`  ${f.n} ${f.t} COMMENT '${q(f.c)}'`).join(',\n')+`\n)`+(parts.some(f=>f.auto)?`\n-- 注：字段清单未登记分区字段，按表清单「分区」列补出`:'');
   else if(t.part)s+=`\n-- 分区：${t.part}`;
-  s+=t.rt?`\n-- 实时表（流式写入）`:`\nSTORED AS ORC`;
+  s+=t.rt?`\n-- 实时表（Flink 流式写入 StarRocks）：只算今日；动态分区 dynamic_partition.time_unit = DAY、start = -1、end = 1（只保留今日 + 昨日，昨日在离线 T+1 定版后过期）`:`\nSTORED AS ORC`;
   return s+';';
 }
 const SQLKW=/\b(INSERT OVERWRITE TABLE|INSERT INTO|CREATE MATERIALIZED VIEW IF NOT EXISTS|REFRESH ASYNC EVERY|PARTITION|SELECT|FROM|LEFT JOIN|JOIN|ON|WHERE|AND|OR|GROUP BY|ORDER BY|UNION ALL|WITH|AS|CASE|WHEN|THEN|ELSE|END|IS NOT NULL|IS NULL|NOT|NULL|DISTINCT|OVER|PARTITION BY|INTERVAL|FOR SYSTEM_TIME AS OF|TABLE|DESCRIPTOR|BETWEEN|IN|VALUES)\b/g;
