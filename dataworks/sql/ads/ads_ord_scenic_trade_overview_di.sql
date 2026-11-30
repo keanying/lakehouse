@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×景区×门票
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：dws_ord_scenic_ticket_trade_di
+-- 上游：dws_ord_supplier_ticket_di
 -- 替代旧任务 15 个（上线对数一致后下线）：
 --   · 业务工厂/景区指标宽表/每日景区其他工作流/ads_daily_scenic_summary_d_i（SERVERLESS_SPARK_SQL，cron 00 30 03 * * ?）
 --   · 业务工厂/景区指标宽表/每日景区其他工作流/ads_daily_scenic_estimate_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）
@@ -68,7 +68,7 @@ SELECT
     SUM(reprint_ticket_qty)                                      AS reprint_ticket_qty,  -- 重打印票数（日）
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
-    -- dws_ord_scenic_ticket_trade_di
+    -- dws_ord_supplier_ticket_di
     SELECT
         scenic_id,                                                                -- 景区ID
         ticket_id,                                                                -- 票ID
@@ -112,7 +112,7 @@ FROM (
         SUM(revoke_cost_fee_amt)                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费（日）
         SUM(after_sale_cost_amt)                                     AS after_sale_cost_amt,  -- 售后支出金额（日）
         SUM(reprint_ticket_qty)                                      AS reprint_ticket_qty  -- 重打印票数（日）
-    FROM dws.dws_ord_scenic_ticket_trade_di
+    FROM dws.dws_ord_supplier_ticket_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
     GROUP BY scenic_id, ticket_id                                                 -- 按粒度键汇总
 ) u                                                                               -- 各来源合并后的明细

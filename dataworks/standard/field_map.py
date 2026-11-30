@@ -42,8 +42,8 @@ TIME = re.compile(r'^(year|month|week|quarter|day|hour|fulldate|stat_date|insert
 DERIVE = {   # 由已有字段直接派生的属性（查询 / 回流时计算）
     'is_around': '是否周边游客 = 取票人省（dwd_ord_order_di.taker_province_code）与景区所在省（dim_prd_scenic_df.province_code）相同',
     'mall_distinguish': '是否微商城订单 = dwd_ord_order_di.mall_supplier_id 非空',
-    'add_ticket_time': '加票时间 = dwd_ord_order_track_di 中 track_action = ADD_TICKET 的 action_time',
-    'based_on_order': '按订单统计口径标志：出入园按核销（dwd_ord_verify_di）为 1，按闸机流水（dwd_trf_scenic_inout_di）为 0',
+    'add_ticket_time': '加票时间 = dwd_ord_order_action_di 中 track_action = ADD_TICKET 的 action_time',
+    'based_on_order': '按订单统计口径标志：出入园按核销（dwd_ord_order_action_di）为 1，按闸机流水（dwd_trf_scenic_inout_di）为 0',
     'avg_stay_minutes': '平均停留时长（分钟）= ads_trf_scenic_passenger_flow_di.stay_minutes_qty / stay_person_qty（按景区 / 日汇总后相除）',
     'dimension_type': '维度类型：行转列配置（导出时把标准表的维度列名写入，如 order_mode / pay_mode / scenic_id），回流任务按配置展开',
     'dimension_value': '维度取值：与 dimension_type 配对，取标准表对应维度列的值（行转列）',
@@ -51,18 +51,19 @@ DERIVE = {   # 由已有字段直接派生的属性（查询 / 回流时计算�
 }
 # 跨表引用：旧导出表里的属性列，标准里在另一张表（不在该导出对应标准表的上游链上）；(匹配 标准表 + 旧表 的正则, 标准表, 标准字段, 说明)
 XREF = {
+    'vertify_datetime': [(r'order_verify|verify', 'dwd_ord_order_action_di', 'action_time', '核销时间 = 订单操作明细 VERIFY 行的操作时间')],
     'customer_country': [(r'channel_aids', 'ads_sup_customer_company_df', 'customer_country', '客户公司宽表')],
     'customer_province': [(r'channel_aids', 'ads_sup_customer_company_df', 'customer_province', '客户公司宽表')],
     'customer_city': [(r'channel_aids', 'ads_sup_customer_company_df', 'customer_city', '客户公司宽表')],
     'customer_type': [(r'channel_aids', 'ads_sup_customer_company_df', 'customer_type', '客户公司宽表')],
     'user_land_topic': [(r'channel_aids', 'ads_sup_customer_company_df', 'user_land_topic', '客户公司宽表')],
-    'user_contract_model': [(r'package', 'dwd_opr_package_open_di', 'cooperation_mode', '套餐开通明细的合作模式'),
+    'user_contract_model': [(r'package', 'dwd_opr_product_open_di', 'cooperation_mode', '套餐开通明细的合作模式'),
                             (r'channel_aids', 'ads_sup_customer_company_df', 'user_contract_model', '客户公司宽表')],
     'start_time': [(r'service_business|service_merchant', 'dwd_sup_service_merchant_di', 'cooperation_date', '合作开始日期')],
     'product_category': [(r'retail', 'dwd_opr_retail_order_di', 'goods_category', '零售商品分类（商品行带出）')],
     'age': [(r'tourist_sex_age|tourist_instance', 'dwd_ord_traveler_di', 'age', '游客明细的年龄（按岁）；汇总表只存年龄段')],
     'main_tid': [(r'report_full_summary', 'dws_ord_package_sub_ticket_di', 'main_ticket_id', '套票主票：查套票子票汇总')],
-    'sub_merchant_id': [(r'report_full_summary', 'dwd_ord_allinone_card_trade_di', 'sub_merchant_id', '子商户：一卡通交易明细')],
+    'sub_merchant_id': [(r'report_full_summary', 'dwd_ord_card_trade_di', 'sub_merchant_id', '子商户：一卡通交易明细')],
     'spare_field1': [(r'landtravel', 'ads_cus_landtravel_verify_di', 'special_person_module_flag', '旧预留列改名：是否开通特定人员模块')],
     'spare_field2': [(r'landtravel', 'ads_cus_landtravel_verify_di', 'identity_code_verify_flag', '旧预留列改名：是否开通身份动态码核销')],
     'spare_field3': [(r'landtravel', 'ads_cus_landtravel_verify_di', 'jl_verify_num_13', '旧预留列改名：景旅认证-居住证核验人数')],

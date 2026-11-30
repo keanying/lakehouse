@@ -10,6 +10,7 @@
 -- ================================================================================================
 INSERT OVERWRITE TABLE ads.ads_ord_annual_card_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     card_product_id,                                                              -- 年卡产品ID
     SUM(card_sale_qty)                                           AS card_sale_qty,  -- 年卡售卡数（日）
@@ -20,6 +21,7 @@ SELECT
 FROM (
     -- dws_ord_annual_card_di
     SELECT
+        supplier_id,                                                              -- 供应商ID（租户ID）
         scenic_id,                                                                -- 景区ID
         card_product_id,                                                          -- 年卡产品ID
         SUM(card_sale_qty)                                           AS card_sale_qty,  -- 年卡售卡数（日）
@@ -28,6 +30,6 @@ FROM (
         SUM(card_verify_qty)                                         AS card_verify_qty  -- 年卡核销次数（日）
     FROM dws.dws_ord_annual_card_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-    GROUP BY scenic_id, card_product_id                                           -- 按粒度键汇总
+    GROUP BY supplier_id, scenic_id, card_product_id                              -- 按粒度键汇总
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, card_product_id                                               -- 按粒度键汇总
+GROUP BY supplier_id, scenic_id, card_product_id                                  -- 按粒度键汇总

@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×商户×景区×门票
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：dws_ord_scenic_ticket_trade_di、dws_sup_member_di
+-- 上游：dws_ord_supplier_ticket_di、dws_sup_member_di
 -- 替代旧任务 29 个（上线对数一致后下线）：
 --   · 数据平台/平台湖仓工作流/商户数据中心/ads_s_company_channel_instance_stat_1h_i_workflow（EMR_SPARK_SQL，cron 00 00 00 * * ?）
 --   · 业务工厂/商户数据中心/ADS/ads_s_company_channel_instance_stat_d_f（EMR_SPARK_SQL，cron 00 30 02 * * ?）
@@ -50,9 +50,9 @@ SELECT
     MAX(onshelf_product_qty)                                     AS onshelf_product_qty,  -- 在售产品数（日快照）
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
-    -- dws_ord_scenic_ticket_trade_di
+    -- dws_ord_supplier_ticket_di
     SELECT
-        CAST(-1 AS BIGINT)                                           AS member_id,  -- 商户ID：此来源不区分，取 -1（不适用）
+        supplier_id                                                  AS member_id,  -- 商户ID
         scenic_id,                                                                -- 景区ID
         ticket_id,                                                                -- 票ID
         SUM(order_order_qty)                                         AS order_order_qty,  -- 预订订单数（日）
@@ -73,9 +73,9 @@ FROM (
         CAST(0 AS BIGINT)                                            AS new_distributor_qty,  -- 新增分销商数（日）：此来源不产出，补0
         CAST(NULL AS BIGINT)                                         AS distributor_total_qty,  -- 分销商总数（日快照）：此来源不产出，补空
         CAST(NULL AS BIGINT)                                         AS onshelf_product_qty  -- 在售产品数（日快照）：此来源不产出，补空
-    FROM dws.dws_ord_scenic_ticket_trade_di
+    FROM dws.dws_ord_supplier_ticket_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-    GROUP BY scenic_id, ticket_id                                                 -- 按粒度键汇总
+    GROUP BY supplier_id, scenic_id, ticket_id                                    -- 按粒度键汇总
     UNION ALL
     -- dws_sup_member_di
     SELECT

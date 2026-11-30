@@ -34,7 +34,7 @@ src_order_status_log AS (                         -- 来源「子单状态流转
     NULL AS refund_amt,                           -- 退款金额：此来源不产出，补空
     NULL AS verify_ticket_qty,                    -- 核销票数：此来源不产出，补空
     NULL AS pay_ticket_qty                        -- 支付票数：此来源不产出，补空
-  FROM dwd.dwd_ord_order_status_log_di s          -- 来源表「子单状态流转明细」
+  FROM (SELECT * FROM dwd.dwd_ord_status_log_di WHERE status_object = 'ORDER') s  -- 来源表「子单状态流转明细」
   WHERE s.travel_date = '${bizdate}'              -- 只取当日分区
   GROUP BY sku_id, sku_id, seller_tenant_id       -- 按粒度键汇总
 ),

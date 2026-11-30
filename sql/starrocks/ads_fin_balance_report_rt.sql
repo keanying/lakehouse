@@ -23,5 +23,5 @@ SELECT travel_date, merchant_tenant_id, account_no,
        SUM(IF(report_code = 'EXPENSE' AND change_amt < 0, -change_amt, 0))  AS expense_out_amt,  -- 费用支出（二期 · 费用收支报表）
        SUM(IF(report_code = 'UNCLASSIFIED', 1, 0))                   AS unclassified_flow_qty,  -- 待归类流水笔数（应为 0）
        NOW()                                                         AS update_time  -- 最近一次刷新时间
-FROM dwd.dwd_fin_balance_detail_rt
+FROM dwd.dwd_fin_fund_flow_rt
 GROUP BY travel_date, merchant_tenant_id, account_no;                             -- 按粒度键汇总

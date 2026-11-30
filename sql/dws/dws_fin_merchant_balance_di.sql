@@ -13,6 +13,6 @@ SELECT merchant_tenant_id, account_no, report_code, fee_type_name, flow_type, fe
        -SUM(IF(change_amt < 0, change_amt, 0))                       AS fund_out_amt,  -- 资金流出
        COUNT(flow_no)                                                AS fund_flow_qty,  -- 流水笔数
        DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time        -- ETL 加载时间
-FROM dwd.dwd_fin_balance_detail_di
+FROM (SELECT * FROM dwd.dwd_fin_fund_flow_di WHERE report_code IS NOT NULL) dwd_fin_fund_flow_di
 WHERE travel_date = '${bizdate}'                                                  -- 只取当日分区
 GROUP BY merchant_tenant_id, account_no, report_code, fee_type_name, flow_type, fee_item_code;  -- 按粒度键汇总

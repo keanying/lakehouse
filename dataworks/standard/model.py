@@ -38,12 +38,12 @@ def dims(*ks):
 
 # ---------------------------------------------------------------- 指标（口径）：编码 -> (英文名, 中文名, 业务域, 类型, 业务口径, 计算公式, 单位, 来源明细表, 旧系统字段)
 ACTIONS = [('order', '预订', '下单时间', 'dwd_ord_order_di', '统计日内下单且已支付的订单（含之后取消的；不含未支付、测试单）'),
-           ('pay', '支付', '支付时间', 'dwd_ord_order_track_di', '统计日内支付成功的订单（含加票支付）'),
-           ('cancel', '取消', '取消时间', 'dwd_ord_order_track_di', '统计日内取消（退票）的订单，按取消票数计'),
-           ('verify', '验证', '验证时间', 'dwd_ord_verify_di', '统计日内验证（核销）的订单'),
-           ('finish', '完结', '完结时间', 'dwd_ord_order_track_di', '统计日内过期自动完结的订单'),
-           ('revoke', '撤销', '撤销时间', 'dwd_ord_order_track_di', '统计日内撤销（验证后撤改）的订单'),
-           ('print', '取票', '取票时间', 'dwd_ord_order_track_di', '统计日内取票（打印）的订单')]
+           ('pay', '支付', '支付时间', 'dwd_ord_order_action_di', '统计日内支付成功的订单（含加票支付）'),
+           ('cancel', '取消', '取消时间', 'dwd_ord_order_action_di', '统计日内取消（退票）的订单，按取消票数计'),
+           ('verify', '验证', '验证时间', 'dwd_ord_order_action_di', '统计日内验证（核销）的订单'),
+           ('finish', '完结', '完结时间', 'dwd_ord_order_action_di', '统计日内过期自动完结的订单'),
+           ('revoke', '撤销', '撤销时间', 'dwd_ord_order_action_di', '统计日内撤销（验证后撤改）的订单'),
+           ('print', '取票', '取票时间', 'dwd_ord_order_action_di', '统计日内取票（打印）的订单')]
 MEASURES = [('order_qty', '订单数', '单', 'BIGINT', 'COUNT(DISTINCT 订单号)'), ('ticket_qty', '票数', '张', 'BIGINT', 'SUM(票数)'),
             ('sale_amt', '金额', '元', 'DECIMAL(18,2)', 'SUM(销售单价 × 票数) / 100'), ('cost_amt', '成本金额', '元', 'DECIMAL(18,2)', 'SUM(结算单价 × 票数) / 100')]
 LEGACY_ALIAS = {'order': 'order_num / ordernum / order_ticket / sale_money / order_cost_money / mo_order_* / no_mo_order_*',
@@ -59,18 +59,18 @@ for i, (a, an, tcol, src, kou) in enumerate(ACTIONS):
             continue
         METRICS.append((f'L{i + 1:02d}{j + 1}', f'{a}_{m}', f'{an}{mn}', 'ord', '原子指标', f'{kou}；{mn}按{tcol}归日', f'{an}{mn} = {f}；条件：{an}时间在统计日内，排除测试订单（is_test=1）', unit, typ, src, LEGACY_ALIAS[a]))
 METRICS += [
-    ('L081', 'after_sale_ticket_qty', '售后票数', 'ord', '原子指标', '统计日内发生售后（部分退 / 改签）的票数', '售后票数 = SUM(售后票数)', '张', 'BIGINT', 'dwd_ord_order_track_di', 'after_sale_ticket_num / mo_after_sale_ticket_num'),
-    ('L082', 'after_sale_refund_amt', '售后退回金额', 'ord', '原子指标', '售后退回给购买方的金额', '售后退回金额 = SUM(售后退款) / 100', '元', 'DECIMAL(18,2)', 'dwd_ord_order_track_di', 'after_sale_refund_money'),
-    ('L083', 'after_sale_income_amt', '售后收入金额', 'ord', '原子指标', '售后产生的手续费等收入', '售后收入金额 = SUM(售后手续费) / 100', '元', 'DECIMAL(18,2)', 'dwd_ord_order_track_di', 'after_sale_income_money / service_money'),
+    ('L081', 'after_sale_ticket_qty', '售后票数', 'ord', '原子指标', '统计日内发生售后（部分退 / 改签）的票数', '售后票数 = SUM(售后票数)', '张', 'BIGINT', 'dwd_ord_order_action_di', 'after_sale_ticket_num / mo_after_sale_ticket_num'),
+    ('L082', 'after_sale_refund_amt', '售后退回金额', 'ord', '原子指标', '售后退回给购买方的金额', '售后退回金额 = SUM(售后退款) / 100', '元', 'DECIMAL(18,2)', 'dwd_ord_order_action_di', 'after_sale_refund_money'),
+    ('L083', 'after_sale_income_amt', '售后收入金额', 'ord', '原子指标', '售后产生的手续费等收入', '售后收入金额 = SUM(售后手续费) / 100', '元', 'DECIMAL(18,2)', 'dwd_ord_order_action_di', 'after_sale_income_money / service_money'),
     ('L091', 'traveler_qty', '游客人数', 'cus', '原子指标', '订单上登记的游客人数（主子单分别计）', '游客人数 = COUNT(游客记录)；按行为（预订 / 核销）分别统计', '人', 'BIGINT', 'dwd_ord_traveler_di', 'mo_total / no_mo_total / total / mo_male_age_* …（28 个透视列）'),
     ('L092', 'buyer_qty', '购买人数', 'cus', '原子指标', '统计期内下单的取票人去重人数（证件号哈希），日存位图，任意周期 BITMAP_UNION_COUNT', '购买人数 = COUNT(DISTINCT 买家ID)；买家ID = 取票人证件号哈希，日存位图，任意周期 BITMAP_UNION_COUNT', '人', 'BITMAP', 'dwd_ord_order_di', 'COUNT(DISTINCT personid)（各表各算）'),
     ('L101', 'enter_qty', '入园人次', 'trf', '原子指标', '统计期内闸机 / 手持机入园验证人次', '入园人次 = COUNT(入园记录)', '人次', 'BIGINT', 'dwd_trf_scenic_inout_di', 'in_num / enter_num / terminal_pass'),
     ('L102', 'exit_qty', '出园人次', 'trf', '原子指标', '统计期内出园人次', '出园人次 = COUNT(出园记录)', '人次', 'BIGINT', 'dwd_trf_scenic_inout_di', 'out_num'),
     ('L103', 'in_park_qty', '在园人数', 'trf', '原子指标', '截至统计时点在园人数（快照）', '在园人数 = 累计入园人次 − 累计出园人次（当日）', '人', 'BIGINT', 'dwd_trf_scenic_inout_di', 'in_park / remain'),
-    ('L111', 'card_sale_qty', '年卡售卡数', 'ord', '原子指标', '统计日内售出（支付成功）的年卡张数', '年卡售卡数 = COUNT(年卡交易) 条件：交易类型=售卡', '张', 'BIGINT', 'dwd_ord_annual_card_trade_di', 'annual_card_order'),
-    ('L112', 'card_sale_amt', '年卡售卡金额', 'ord', '原子指标', '售卡支付金额', '年卡售卡金额 = SUM(支付金额) / 100', '元', 'DECIMAL(18,2)', 'dwd_ord_annual_card_trade_di', ''),
-    ('L113', 'card_verify_qty', '年卡核销次数', 'ord', '原子指标', '年卡入园核销次数', '年卡核销次数 = COUNT(年卡核销记录)', '次', 'BIGINT', 'dwd_ord_verify_di', 'annual_card_checked'),
-    ('L114', 'card_active_qty', '年卡激活数', 'ord', '原子指标', '统计日内激活的年卡数', '年卡激活数 = COUNT(激活申请) 条件：审核通过', '张', 'BIGINT', 'dwd_ord_annual_card_trade_di', ''),
+    ('L111', 'card_sale_qty', '年卡售卡数', 'ord', '原子指标', '统计日内售出（支付成功）的年卡张数', '年卡售卡数 = COUNT(年卡交易) 条件：交易类型=售卡', '张', 'BIGINT', 'dwd_ord_card_trade_di', 'annual_card_order'),
+    ('L112', 'card_sale_amt', '年卡售卡金额', 'ord', '原子指标', '售卡支付金额', '年卡售卡金额 = SUM(支付金额) / 100', '元', 'DECIMAL(18,2)', 'dwd_ord_card_trade_di', ''),
+    ('L113', 'card_verify_qty', '年卡核销次数', 'ord', '原子指标', '年卡入园核销次数', '年卡核销次数 = COUNT(年卡核销记录)', '次', 'BIGINT', 'dwd_ord_order_action_di', 'annual_card_checked'),
+    ('L114', 'card_active_qty', '年卡激活数', 'ord', '原子指标', '统计日内激活的年卡数', '年卡激活数 = COUNT(激活申请) 条件：审核通过', '张', 'BIGINT', 'dwd_ord_card_trade_di', ''),
     ('L121', 'park_entry_qty', '入场车次', 'opr', '原子指标', '停车场入场车次（5 个厂商统一口径）', '入场车次 = COUNT(入场记录)', '车次', 'BIGINT', 'dwd_opr_parking_record_di', 'entry_num'),
     ('L122', 'park_exit_qty', '出场车次', 'opr', '原子指标', '停车场出场车次', '出场车次 = COUNT(出场记录)', '车次', 'BIGINT', 'dwd_opr_parking_record_di', 'exit_num'),
     ('L123', 'park_fee_amt', '停车收费金额', 'opr', '原子指标', '出场时实收停车费', '停车收费金额 = SUM(实收金额) / 100', '元', 'DECIMAL(18,2)', 'dwd_opr_parking_record_di', 'pay_money'),
@@ -86,7 +86,7 @@ METRICS += [
     ('L152', 'new_distributor_qty', '新增分销商数', 'sup', '原子指标', '统计日内新建立分销关系的分销商数', '新增分销商数 = COUNT(DISTINCT 分销商) 条件：关系建立日=统计日', '家', 'BIGINT', 'dim_sup_member_relation_zip', 'distributor_add_count'),
     ('L153', 'distributor_total_qty', '分销商总数', 'sup', '原子指标', '截至统计日有效分销关系数（快照）', '分销商总数 = COUNT(有效分销关系)', '家', 'BIGINT', 'dim_sup_member_relation_zip', 'distributor_total_count'),
     ('L154', 'onshelf_product_qty', '在售产品数', 'sup', '原子指标', '截至统计日上架状态的门票数（快照）', '在售产品数 = COUNT(门票) 条件：状态=上架', '个', 'BIGINT', 'dim_prd_ticket_df', 'product_onshelf'),
-    ('L155', 'module_open_qty', '模块开通数', 'opr', '原子指标', '统计日内商户开通应用模块 / 套餐的次数', '模块开通数 = COUNT(开通记录)', '次', 'BIGINT', 'dwd_opr_module_open_di', 'module_open'),
+    ('L155', 'module_open_qty', '模块开通数', 'opr', '原子指标', '统计日内商户开通应用模块 / 套餐的次数', '模块开通数 = COUNT(开通记录)', '次', 'BIGINT', 'dwd_opr_product_open_di', 'module_open'),
     ('L161', 'contract_amt', '合同金额', 'sup', '原子指标', '统计日签订的合同金额', '合同金额 = SUM(合同金额)', '元', 'DECIMAL(18,2)', 'dwd_sup_contract_event_di', 'htje'),
     ('L162', 'invoice_amt', '开票金额', 'sup', '原子指标', '统计日开票金额', '开票金额 = SUM(开票金额) 条件：事件=开票', '元', 'DECIMAL(18,2)', 'dwd_sup_contract_event_di', 'kpje'),
     ('L163', 'payback_amt', '回款金额', 'sup', '原子指标', '统计日回款金额', '回款金额 = SUM(回款金额) 条件：事件=回款', '元', 'DECIMAL(18,2)', 'dwd_sup_contract_event_di', 'hkje / paid_amount'),
@@ -96,15 +96,15 @@ METRICS += [
     ('L182', 'page_uv_qty', '页面访客数', 'trf', '原子指标', '访问用户去重人数，日存位图，任意周期 BITMAP_UNION_COUNT', '页面访客数 = COUNT(DISTINCT 游客ID)；日存位图，任意周期 BITMAP_UNION_COUNT', '人', 'BITMAP', 'dwd_trf_page_view_di', 'uv'),
     ('L191', 'hotel_room_night_qty', '酒店间夜数', 'opr', '原子指标', '绿云酒店系统统计日入住间夜', '间夜数 = SUM(入住间夜)', '间夜', 'BIGINT', 'dwd_opr_hotel_order_df', 'room_nights'),
     ('L192', 'hotel_revenue_amt', '酒店营收', 'opr', '原子指标', '统计日客房营收', '酒店营收 = SUM(客房收入)', '元', 'DECIMAL(18,2)', 'dwd_opr_hotel_order_df', 'revenue'),
-    ('L204', 'order_avg_ticket_price', '预订票均价', 'ord', '计算指标', '预订金额 / 预订票数', '预订票均价 = 预订金额/预订票数', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'ticket_avg_price / mo_ticket_avg_price'),
-    ('L205', 'pay_avg_ticket_price', '支付票均价', 'ord', '计算指标', '支付金额 / 支付票数', '支付票均价 = 支付金额/支付票数', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'avg_price'),
-    ('L206', 'verify_avg_ticket_price', '验证票均价', 'ord', '计算指标', '验证金额 / 验证票数', '验证票均价 = 验证金额/验证票数', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'verify_avg_price'),
-    ('L207', 'order_profit_amt', '预订毛利', 'ord', '计算指标', '预订金额 − 预订成本金额', '预订毛利 = 预订金额 - 预订成本金额', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'profit_money'),
-    ('L208', 'cancel_profit_amt', '取消毛利', 'ord', '计算指标', '取消金额 − 取消成本金额', '取消毛利 = 取消金额 - 取消成本金额', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'cancel_profit_money'),
-    ('L209', 'verify_profit_amt', '验证毛利', 'ord', '计算指标', '验证金额 − 验证成本金额', '验证毛利 = 验证金额 - 验证成本金额', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'verify_profit_money'),
-    ('L201', 'cancel_ticket_rate', '退票率', 'ord', '计算指标', '取消票数 / 预订票数', '退票率 = 取消票数*100/预订票数', '%', 'DECIMAL(20,6)', 'dws_ord_scenic_ticket_trade_di', 'refund_ratio（各表分别计算）'),
-    ('L202', 'verify_ticket_rate', '核销率', 'ord', '计算指标', '验证票数 / 预订票数', '核销率 = 验证票数*100/预订票数', '%', 'DECIMAL(20,6)', 'dws_ord_scenic_ticket_trade_di', 'verify_rate'),
-    ('L203', 'avg_order_amt', '客单价', 'ord', '计算指标', '预订金额 / 预订订单数', '客单价 = 预订金额/预订订单数', '元', 'DECIMAL(18,2)', 'dws_ord_scenic_ticket_trade_di', 'avg_price'),
+    ('L204', 'order_avg_ticket_price', '预订票均价', 'ord', '计算指标', '预订金额 / 预订票数', '预订票均价 = 预订金额/预订票数', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'ticket_avg_price / mo_ticket_avg_price'),
+    ('L205', 'pay_avg_ticket_price', '支付票均价', 'ord', '计算指标', '支付金额 / 支付票数', '支付票均价 = 支付金额/支付票数', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'avg_price'),
+    ('L206', 'verify_avg_ticket_price', '验证票均价', 'ord', '计算指标', '验证金额 / 验证票数', '验证票均价 = 验证金额/验证票数', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'verify_avg_price'),
+    ('L207', 'order_profit_amt', '预订毛利', 'ord', '计算指标', '预订金额 − 预订成本金额', '预订毛利 = 预订金额 - 预订成本金额', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'profit_money'),
+    ('L208', 'cancel_profit_amt', '取消毛利', 'ord', '计算指标', '取消金额 − 取消成本金额', '取消毛利 = 取消金额 - 取消成本金额', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'cancel_profit_money'),
+    ('L209', 'verify_profit_amt', '验证毛利', 'ord', '计算指标', '验证金额 − 验证成本金额', '验证毛利 = 验证金额 - 验证成本金额', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'verify_profit_money'),
+    ('L201', 'cancel_ticket_rate', '退票率', 'ord', '计算指标', '取消票数 / 预订票数', '退票率 = 取消票数*100/预订票数', '%', 'DECIMAL(20,6)', 'dws_ord_supplier_ticket_di', 'refund_ratio（各表分别计算）'),
+    ('L202', 'verify_ticket_rate', '核销率', 'ord', '计算指标', '验证票数 / 预订票数', '核销率 = 验证票数*100/预订票数', '%', 'DECIMAL(20,6)', 'dws_ord_supplier_ticket_di', 'verify_rate'),
+    ('L203', 'avg_order_amt', '客单价', 'ord', '计算指标', '预订金额 / 预订订单数', '客单价 = 预订金额/预订订单数', '元', 'DECIMAL(18,2)', 'dws_ord_supplier_ticket_di', 'avg_price'),
 ]
 M = {x[1]: x for x in METRICS}
 
@@ -371,44 +371,41 @@ t('dwd_ord_order_distribution_di', '订单分销链明细', '1行=1张订单×1�
     ('order_time', 'STRING', '时间', '下单时间', 'ordertime'), ('test_flag', 'INT', '状态类型', '是否测试订单', 'is_test')),
   ['dwd_split_d_i', 'dwd_order_split_d_i', 'dwd_ord_split_order_details_di', 'dwd_ord_order_distribute_detail_di', 'dwd_ord_order_distribute_summary_di', 'dwd_order_track_split_d_i',
    'dws_distribution_aggregation_d_i'])
-t('dwd_ord_order_track_di', '订单操作明细', '1行=1次订单操作（支付 / 修改 / 取消 / 撤销 / 完结 / 取票 / 售后）', 'ods_ord_order_track_di、dwd_ord_order_di',
-  '订单状态变化事件；取消、撤销、完结、售后、取票指标的明细来源', F(('track_id', 'BIGINT', '主键', '操作记录ID', 'id'), ('order_no', 'STRING', '外键', '订单号', 'ordernum / order_id'),
-    ('track_action', 'STRING', '状态类型', '操作：PAY-支付 / MODIFY-修改 / CANCEL-取消 / REVOKE-撤销 / FINISH-完结 / PRINT-取票 / AFTER_SALE-售后', 'action / track_action'),
-    ('action_time', 'STRING', '时间', '操作时间', 'insertTime / ctime / dtime'), ('ticket_qty', 'BIGINT', '度量', '本次操作票数（取消 / 撤销 / 售后为变动票数）', 'tnum / cancel_ticket / revoke_ticket'),
-    ('left_ticket_qty', 'BIGINT', '度量', '操作后剩余票数', 'left_num'), ('sale_amt', 'DECIMAL(18,2)', '度量', '本次操作金额（元）', 'cancel_sale_money / revoke_sale_money'),
-    ('cost_amt', 'DECIMAL(18,2)', '度量', '本次操作成本（元）', 'cancel_cost_money / revoke_cost_money'), ('refund_amt', 'DECIMAL(18,2)', '度量', '退回金额（元）', 'after_sale_refund_money'),
-    ('service_fee_amt', 'DECIMAL(18,2)', '度量', '手续费收入（元）', 'service_money / after_sale_income_money'), ('operator_id', 'BIGINT', '外键', '操作人ID', 'oper_member / operate_id'),
-    ('terminal_no', 'STRING', '外键', '操作终端', 'terminal'), ('scenic_id', 'BIGINT', '外键', '景区ID', 'lid'), ('ticket_id', 'BIGINT', '外键', '票ID', 'tid'),
-    ('order_role', 'STRING', '状态类型', '主子单', 'mo / no_mo'),
-    ('supplier_id', 'BIGINT', '外键', '供应商ID（租户ID）（订单退化维度）', 'aid'), ('distributor_id', 'BIGINT', '外键', '一级分销商ID（订单退化维度）', 'distributor_1_id'),
+t('dwd_ord_order_action_di', '订单操作明细（含核销）', '1行=1次订单操作（支付 / 加票 / 修改 / 取消 / 撤销 / 完结 / 取票 / 售后 / 核销）', 'ods_ord_order_track_di、ods_ord_order_traveler_track_di、dwd_ord_order_di',
+  '订单轨迹的全部动作一张表：原「订单操作明细」与「核销明细」同源（同一张轨迹表、同一粒度：一次操作），合并后核销只是 track_action = VERIFY 的行；'
+  '核销专属列（核销票数按旧 ods_track_tnum 规则、终端类型、分终端、年卡、游客数）只在 VERIFY 行有值；订单退化维度一次带齐。'
+  '使用：按 track_action 过滤后汇总；核销指标用 verify_ticket_qty > 0 的 VERIFY 行（部分来源的核销回传不计票）',
+  F(('action_id', 'BIGINT', '主键', '操作记录ID（轨迹ID）', 'id / track_id / verify_id'), ('order_no', 'STRING', '外键', '订单号', 'ordernum / order_id'),
+    ('main_order_no', 'STRING', '外键', '主票订单号（订单退化维度）', 'main_order_id'),
+    ('track_action', 'STRING', '状态类型', '操作：BOOK-下单 / PAY-支付 / ADD_TICKET-加票 / MODIFY-修改 / CANCEL-取消 / PRINT-取票 / REPRINT-重打印 / VERIFY-核销 / REVOKE-撤销 / REVOKE_MODIFY-撤改 / EXPIRE-过期 / FINISH-完结 / AFTER_SALE-售后', 'action / track_action'),
+    ('action_time', 'STRING', '时间', '操作时间（核销行即验证时间）', 'insertTime / ctime / dtime / verify_time'),
+    ('ticket_qty', 'BIGINT', '度量', '本次操作票数（取消 / 撤销 / 售后为变动票数）', 'tnum / cancel_ticket / revoke_ticket'),
+    ('left_ticket_qty', 'BIGINT', '度量', '操作后剩余票数', 'left_num'), ('sale_amt', 'DECIMAL(18,2)', '度量', '本次操作金额（元）= 票数 × 售价', 'cancel_sale_money / revoke_sale_money'),
+    ('cost_amt', 'DECIMAL(18,2)', '度量', '本次操作成本（元）= 票数 × 结算价', 'cancel_cost_money / revoke_cost_money'), ('refund_amt', 'DECIMAL(18,2)', '度量', '退回金额（元，售后行）', 'after_sale_refund_money'),
+    ('service_fee_amt', 'DECIMAL(18,2)', '度量', '手续费收入（元，售后行）', 'service_money / after_sale_income_money'),
+    ('verify_ticket_qty', 'BIGINT', '度量', '核销票数（仅 VERIFY 行）：action=5 时有 need_write_num 取之，否则非 53/54/32/85 来源取 tnum；action=33 且来源 32/85 取 tnum；其余 0', 'tnum / verify_num / verify_ticket'),
+    ('verify_sale_amt', 'DECIMAL(18,2)', '度量', '核销金额（元，仅 VERIFY 行）= 核销票数 × 售价', 'verify_sale_money'),
+    ('verify_cost_amt', 'DECIMAL(18,2)', '度量', '核销成本（元，仅 VERIFY 行）= 核销票数 × 结算价', 'verify_cost_money / cost_money'),
+    ('verify_type', 'STRING', '状态类型', '验证方式（仅 VERIFY 行）：ANNUAL_CARD-年卡 / OTA_CALLBACK-外部回传 / 其余为轨迹来源编码', 'track_action / source'),
+    ('terminal_type', 'INT', '状态类型', '操作终端类型（轨迹 source：云票务 / 手持机 / MINI 检票机 / 闸机 / PC 平台 / 小程序 …）', 'source / terminal_type'),
+    ('terminal_no', 'STRING', '外键', '操作 / 验证终端号', 'terminal'), ('branch_terminal_no', 'STRING', '外键', '分终端号', 'branchterminal / branch_terminal'),
+    ('operator_id', 'BIGINT', '外键', '操作人ID', 'oper_member / operate_id / opid'),
+    ('annual_card_flag', 'INT', '状态类型', '是否年卡核销（仅 VERIFY 行）：0-否 1-是', 'card_no'),
+    ('traveler_qty', 'BIGINT', '度量', '本次核销游客人数（仅 VERIFY 行，游客轨迹按订单汇总）', 'visitors'),
+    ('scenic_id', 'BIGINT', '外键', '景区ID', 'lid / land_id'), ('ticket_id', 'BIGINT', '外键', '票ID', 'tid'), ('order_role', 'STRING', '状态类型', '主子单', 'mo / no_mo'),
+    ('supplier_id', 'BIGINT', '外键', '供应商ID（租户ID）（订单退化维度）', 'aid / sid'), ('distributor_id', 'BIGINT', '外键', '一级分销商ID（订单退化维度）', 'distributor_1_id / reseller_id'),
     ('order_mode', 'INT', '外键', '下单渠道（订单退化维度）', 'ordermode'), ('pay_mode', 'INT', '外键', '支付方式（订单退化维度）', 'paymode'),
     ('team_flag', 'INT', '状态类型', '是否团队订单（订单退化维度）', 'is_team'), ('taker_province_code', 'STRING', '维度属性', '取票人客源省（订单退化维度）', 'ticket_taker_province'),
     ('taker_city_code', 'STRING', '维度属性', '取票人客源市（订单退化维度）', 'ticket_taker_city'), ('taker_district_code', 'STRING', '维度属性', '取票人客源区县（订单退化维度）', 'ticket_taker_country'),
     ('test_flag', 'INT', '状态类型', '是否测试订单', 'is_test')),
-  ['dwd_order_track_d_i', 'dws_ord_order_track_wide_di'])
-t('dwd_ord_verify_di', '核销明细', '1行=1次验证（含年卡核销）', 'ods_ord_order_track_di、ods_ord_order_traveler_track_di、dwd_ord_order_di',
-  '验证时间、验证票数、验证终端、验证游客；替代 7 张验证 / 游客验证表', F(('verify_id', 'BIGINT', '主键', '验证记录ID', 'id / verify_id'), ('order_no', 'STRING', '外键', '订单号', 'ordernum / order_id'),
-    ('main_order_no', 'STRING', '外键', '主票订单号', 'main_order_id'), ('order_role', 'STRING', '状态类型', '主子单', 'mo / no_mo'),
-    ('scenic_id', 'BIGINT', '外键', '景区ID', 'lid / land_id'), ('ticket_id', 'BIGINT', '外键', '票ID', 'tid'), ('supplier_id', 'BIGINT', '外键', '供应商ID（租户ID）', 'sid / aid'),
-    ('distributor_id', 'BIGINT', '外键', '一级分销商ID', 'reseller_id / distributor_id'), ('order_mode', 'INT', '外键', '下单渠道', 'ordermode'),
-    ('verify_time', 'STRING', '时间', '验证时间', 'dtime / verify_time / vertify_time'), ('verify_ticket_qty', 'BIGINT', '度量', '本次验证票数', 'tnum / verify_num / verify_ticket'),
-    ('verify_sale_amt', 'DECIMAL(18,2)', '度量', '本次验证金额（元）', 'verify_sale_money'), ('verify_cost_amt', 'DECIMAL(18,2)', '度量', '本次验证成本（元）', 'verify_cost_money / cost_money'),
-    ('verify_type', 'STRING', '状态类型', '验证方式：闸机 / 手持机 / 人工 / OTA 回传 / 年卡', 'track_action / source'),
-    ('terminal_type', 'INT', '状态类型', '验证终端类型（订单轨迹 source：云票务 / 手持机 / MINI 检票机 / 闸机 / PC 平台 / 小程序 …）', 'source / terminal_type'),
-    ('terminal_no', 'STRING', '外键', '验证终端号', 'terminal'), ('branch_terminal_no', 'STRING', '外键', '分终端号', 'branchterminal / branch_terminal'),
-    ('operator_id', 'BIGINT', '外键', '操作员ID', 'oper_member / opid'), ('annual_card_flag', 'INT', '状态类型', '是否年卡核销：0-否 1-是', 'card_no'),
-    ('traveler_qty', 'BIGINT', '度量', '本次验证游客人数', 'visitors'),
-    ('pay_mode', 'INT', '外键', '支付方式（订单退化维度）', 'paymode'), ('team_flag', 'INT', '状态类型', '是否团队订单（订单退化维度）', 'is_team'),
-    ('taker_province_code', 'STRING', '维度属性', '取票人客源省（订单退化维度）', 'ticket_taker_province'), ('taker_city_code', 'STRING', '维度属性', '取票人客源市（订单退化维度）', 'ticket_taker_city'),
-    ('taker_district_code', 'STRING', '维度属性', '取票人客源区县（订单退化维度）', 'ticket_taker_country'),
-    ('test_flag', 'INT', '状态类型', '是否测试订单', 'is_test')),
-  ['dwd_order_verify_d_i', 'dwd_order_verify_d_i_v8', 'dwd_ord_verification_detail_di', 'dwd_ord_traveler_verification_details_di', 'dwd_tourist_verify_d_i',
-   'dwd_tourist_verify_d_i_temp', 'dws_ord_traveler_verify_log_wide_di'])
+  ['dwd_order_track_d_i', 'dws_ord_order_track_wide_di', 'dwd_order_verify_d_i', 'dwd_order_verify_d_i_v8', 'dwd_ord_verification_detail_di',
+   'dwd_ord_traveler_verification_details_di', 'dwd_tourist_verify_d_i', 'dwd_tourist_verify_d_i_temp', 'dws_ord_traveler_verify_log_wide_di'])
 t('dwd_ord_traveler_di', '订单游客明细', '1行=1张订单×1位游客', 'ods_ord_order_traveler_di、ods_ord_order_traveler_ext_di、dim_opr_idcard_area_f、dim_opr_phone_area_f',
   '游客证件（哈希 + 掩码）、性别、年龄段、客源省市（证件 / 手机号解析）；画像类指标的唯一明细来源',
   F(('order_no', 'STRING', '主键', '订单号', 'ordernum / order_id'), ('traveler_seq', 'INT', '主键', '订单内游客序号', 'idx / id'),
     ('scenic_id', 'BIGINT', '外键', '景区ID', 'lid / land_id'), ('ticket_id', 'BIGINT', '外键', '票ID', 'tid'), ('order_role', 'STRING', '状态类型', '主子单', 'mo / no_mo'),
     ('team_flag', 'INT', '状态类型', '是否团队订单（订单退化维度）', 'is_team'),
+    ('supplier_id', 'BIGINT', '外键', '供应商ID（租户ID）（订单退化维度）', 'aid / apply_did'),
     ('order_mode', 'INT', '外键', '下单渠道编码（订单退化维度），关联 dim_trf_channel_f', 'ordermode'),
     ('pay_mode', 'INT', '外键', '支付方式编码（订单退化维度），关联 dim_fin_pay_channel_f', 'paymode'),
     ('ticket_price_amt', 'DECIMAL(18,2)', '度量', '游客所持票的销售单价（元，订单带出；实名制 1 人 1 票，画像按人汇总金额用）', 'tprice'),
@@ -455,45 +452,45 @@ import sys as _sys  # noqa: E402
 proc_model.register(t, F, _sys.modules[__name__])
 
 # ======================= DWS =======================
-t('dws_ord_scenic_ticket_trade_di', '景区门票交易日汇总', '1行=1天×景区×门票×供应商×分销商×下单渠道×支付方式×主子单×团散',
-  'dwd_ord_order_di、dwd_ord_order_track_di、dwd_ord_verify_di、dwd_ord_order_distribution_di',
+t('dws_ord_supplier_ticket_di', '供应商门票交易日汇总', '1行=1天×供应商×景区×门票×分销商×下单渠道×支付方式×主子单×团散×客源省',
+  'dwd_ord_order_di、dwd_ord_order_action_di、dwd_ord_order_distribution_di',
   '预订 / 支付 / 取消 / 验证 / 完结 / 撤销 / 取票 / 售后 × 订单数 / 票数 / 金额 / 成本 统一口径；替代 预定验证报表、终端分销、节假日分析、商户日统计 等 40+ 张汇总表',
   dims('scenic_id', 'ticket_id', 'supplier_id', 'distributor_id', 'order_mode', 'pay_mode', 'order_role', 'team_type') + mets(*TRADE),
   [r'^dws_(daily|monthly|yearly|hourly)_report_(summary|ticket_summary|full_summary)', 'dws_report_checked_d_i', 'dws_report_order_d_i', 'dws_ord_supplier_overview_di',
    'dws_mps_prd_report_summary_di', 'dws_mps_sup_report_summary_di', 'dws_mps_trf_report_summary_di', 'dws_ord_scenic_type_performance_di', 'dws_ord_region_performance_di',
    'dws_order_info_holiday_analysis_d_f', 'dws_verify_info_holiday_analysis_d_f', 'dws_user_report_order_month_d_f', 'dws_company_distributor_order_d_f',
    'dws_cus_order_channel_aids_d_f', 'dws_ord_tourist_overview_di', r'^cache_tmp_(order|verify)_holiday'])
-t('dws_ord_scenic_ticket_trade_hrs', '景区门票交易小时汇总', '1行=1小时×景区×门票×下单渠道×主子单', 'dwd_ord_order_di、dwd_ord_verify_di',
-  '分时预订 / 验证；替代分时报表与 1 小时实时表', dims('scenic_id', 'ticket_id', 'order_mode', 'order_role', 'stat_hour') + mets(*act('order', 'verify', 'cancel')),
+t('dws_ord_supplier_ticket_hrs', '供应商门票交易小时汇总', '1行=1小时×供应商×景区×门票×下单渠道×主子单', 'dwd_ord_order_di、dwd_ord_order_action_di',
+  '分时预订 / 验证；替代分时报表与 1 小时实时表', dims('supplier_id', 'scenic_id', 'ticket_id', 'order_mode', 'order_role', 'stat_hour') + mets(*act('order', 'verify', 'cancel')),
   [r'^dws_daily_report_summary_hour', r'^dws_daily_report_ticket_summary_hour', 'ads_plat_yesterday_order_hour_d_i'], part='travel_date')
 t('dws_ord_scenic_traveler_profile_di', '景区游客画像日汇总', '1行=1天×景区×门票×行为（预订 / 核销）×主子单×客源省市×性别×年龄段×同行人数段',
-  'dwd_ord_traveler_di、dwd_ord_order_di、dwd_ord_verify_di', '把旧系统 28 个透视列（主子单 × 性别 × 年龄段）和同行人数 4 段改为行，任意维度组合都能查',
-  dims('scenic_id', 'ticket_id', 'behavior_type', 'order_role', 'team_type', 'province_code', 'city_code', 'gender', 'age_group', 'fellow_group') + mets('traveler_qty', 'order_order_qty', 'order_ticket_qty', 'verify_ticket_qty'),
+  'dwd_ord_traveler_di、dwd_ord_order_di、dwd_ord_order_action_di', '把旧系统 28 个透视列（主子单 × 性别 × 年龄段）和同行人数 4 段改为行，任意维度组合都能查',
+  dims('supplier_id', 'scenic_id', 'ticket_id', 'behavior_type', 'order_role', 'team_type', 'province_code', 'city_code', 'gender', 'age_group', 'fellow_group') + mets('traveler_qty', 'order_order_qty', 'order_ticket_qty', 'verify_ticket_qty'),
   ['dws_ord_traveler_booking_wide_di'])
 t('dws_ord_scenic_pre_booking_di', '景区提前预订日汇总', '1行=1天（游玩日）×景区×门票×主子单×提前预订天数段', 'dwd_ord_order_di',
-  '按游玩日看提前多少天下单；含预约预估', dims('scenic_id', 'ticket_id', 'order_role', 'advance_day_group') + mets('order_order_qty', 'order_ticket_qty', 'order_sale_amt'),
+  '按游玩日看提前多少天下单；含预约预估', dims('supplier_id', 'scenic_id', 'ticket_id', 'order_role', 'advance_day_group') + mets('order_order_qty', 'order_ticket_qty', 'order_sale_amt'),
   ['dws_datav_preplay_estimate_day_d_f'])
-t('dws_ord_package_sub_ticket_di', '套票子票预约使用日汇总', '1行=1天×主票×子票', 'dwd_ord_order_di、dwd_ord_verify_di', '套票子票的预约与使用',
-  dims('scenic_id', 'main_ticket_id', 'sub_ticket_id') + mets('order_ticket_qty', 'verify_ticket_qty'),
+t('dws_ord_package_sub_ticket_di', '套票子票预约使用日汇总', '1行=1天×主票×子票', 'dwd_ord_order_di、dwd_ord_order_action_di', '套票子票的预约与使用',
+  dims('supplier_id', 'scenic_id', 'main_ticket_id', 'sub_ticket_id') + mets('order_ticket_qty', 'verify_ticket_qty'),
   ['dws_ord_scenic_package_sub_ticket_use_di', 'dws_ord_scenic_pkg_sub_ticket_reserve_di'])
 t('dws_trf_scenic_inout_hrs', '景区出入园小时汇总', '1行=1小时×景区×闸机组×终端', 'dwd_trf_scenic_inout_di', '入园 / 出园人次与在园快照；日 / 周 / 月由时间表汇总，替代 5 套出入园周期表',
-  dims('scenic_id', 'gate_group_id', 'terminal_no', 'stat_hour') + mets('enter_qty', 'exit_qty', 'in_park_qty'),
+  dims('supplier_id', 'scenic_id', 'gate_group_id', 'terminal_no', 'stat_hour') + mets('enter_qty', 'exit_qty', 'in_park_qty'),
   [r'^dws_scenic_inout_', r'^dws_(daily|hourly|monthly|yearly)_terminal_pass', r'^dws_(daily|hourly|monthly|yearly)_report_terminal_pass', r'^dws_(daily|monthly|yearly)_report_(ticket_)?branch_terminal',
    'dws_tps_sup_trf_tourist_di', 'dws_tps_sup_trf_tourist_min', 'dws_trf_tourist_in_out_1d_qty_di'], part='travel_date')
-t('dws_ord_annual_card_di', '年卡日汇总', '1行=1天×景区×年卡产品', 'dwd_ord_annual_card_trade_di、dwd_ord_verify_di', '售卡、激活、核销；园区一卡通见 dws_ord_allinone_card_di',
-  dims('scenic_id', 'card_product_id') + mets('card_sale_qty', 'card_sale_amt', 'card_active_qty', 'card_verify_qty'),
+t('dws_ord_annual_card_di', '年卡日汇总', '1行=1天×景区×年卡产品', 'dwd_ord_card_trade_di、dwd_ord_order_action_di', '售卡、激活、核销；园区一卡通见 dws_ord_allinone_card_di',
+  dims('supplier_id', 'scenic_id', 'card_product_id') + mets('card_sale_qty', 'card_sale_amt', 'card_active_qty', 'card_verify_qty'),
   [r'^dws_(daily|monthly|yearly)_report_annual_card'])
 proc_model.register_dws(t, _sys.modules[__name__])
 t('dws_opr_parking_hrs', '停车小时汇总', '1行=1小时×景区×停车场×厂商', 'dwd_opr_parking_record_di', '入场 / 出场车次、收费、停车时长',
   dims('scenic_id', 'parking_lot_code', 'parking_vendor', 'stat_hour') + mets('park_entry_qty', 'park_exit_qty', 'park_fee_amt', 'park_minute_qty'),
   [r'^dws_scenic_park_'], part='travel_date')
 t('dws_opr_retail_di', '零售日汇总', '1行=1天×景区×门店×零售系统×商品×支付方式', 'dwd_opr_retail_order_di', '二消零售销售与退货；替代 3 个零售系统 × 日 / 月 / 年 的 21 张表',
-  dims('scenic_id', 'shop_code', 'retail_vendor', 'goods_code', 'pay_mode') + mets('retail_order_qty', 'retail_item_qty', 'retail_sale_amt', 'retail_refund_amt'),
+  dims('supplier_id', 'scenic_id', 'shop_code', 'retail_vendor', 'goods_code', 'pay_mode') + mets('retail_order_qty', 'retail_item_qty', 'retail_sale_amt', 'retail_refund_amt'),
   [r'^dws_(prd|sup)_xisland_retail_summary_'])
 t('dws_opr_hotel_di', '酒店日汇总', '1行=1天×酒店', 'dwd_opr_hotel_order_df', '绿云酒店在住间夜与客房营收（来自酒店订单明细）', dims('hotel_code') + mets('hotel_room_night_qty', 'hotel_revenue_amt'),
   ['dws_sup_hotel_summary_di'])
 t('dws_fin_account_trans_di', '账户收支日汇总', '1行=1天×账户×科目', 'dwd_fin_trade_journal_di', '财务平衡：收入、支出、日终余额', dims('account_id', 'subject_code') + mets('account_income_amt', 'account_expense_amt', 'account_balance_amt'), [])
-t('dws_sup_member_di', '商户经营日汇总', '1行=1天×商户', 'dwd_sup_member_login_di、dim_sup_member_relation_zip、dim_prd_ticket_df、dwd_opr_module_open_di',
+t('dws_sup_member_di', '商户经营日汇总', '1行=1天×商户', 'dwd_sup_member_login_di、dim_sup_member_relation_zip、dim_prd_ticket_df、dwd_opr_product_open_di',
   '登录、分销商新增 / 总数、在售产品、模块开通', dims('member_id') + mets('login_member_qty', 'new_distributor_qty', 'distributor_total_qty', 'onshelf_product_qty', 'module_open_qty'),
   [r'^dws_cus_company_', r'^dws_company_package', 'dws_micromessage_page_view_d_f'])
 t('dws_sup_contract_di', '合同日汇总', '1行=1天×合同', 'dwd_sup_contract_event_di、dim_sup_contract_df', '合同、开票、回款', dims('contract_no') + mets('contract_amt', 'invoice_amt', 'payback_amt'),
@@ -504,31 +501,31 @@ t('dws_trf_page_view_di', '页面访问日汇总', '1行=1天×页面', 'dwd_trf
 
 # ======================= ADS（日粒度；周期在查询时关联 dim_opr_period_f） =======================
 ADS_NOTE = '日粒度存储；本周 / 本月 / 本年 / 节假日 / 自定义区间及环比、同比在查询时关联 dim_opr_period_f 计算'
-t('ads_ord_scenic_trade_overview_di', '景区经营概览', '1行=1天×景区×门票', 'dws_ord_scenic_ticket_trade_di',
+t('ads_ord_scenic_trade_overview_di', '景区经营概览', '1行=1天×景区×门票', 'dws_ord_supplier_ticket_di',
   '景区 / 门票的预订、支付、取消、核销、售后与退票率、核销率、客单价；' + ADS_NOTE,
   dims('scenic_id', 'ticket_id') + mets(*act('order', 'pay', 'cancel', 'verify', 'finish', 'revoke'), 'after_sale_refund_amt', 'buyer_qty', 'cancel_ticket_rate', 'verify_ticket_rate', 'avg_order_amt'),
   ['ads_daily_scenic_summary_d_i', 'ads_daily_scenic_estimate_d_f', r'^ads_(daily|monthly|yearly)_ticket_refund_ratio', r'^ads_(daily|monthly|yearly)_scenic_toi', 'ads_toi_count_d_i',
    'ads_booking_sum_d_f', 'ads_ord_order_booking_metric_di', 'ads_ord_trade_metrics_di', r'^ads_order_holiday_analysis_', r'^ads_verify_holiday_analysis_',
    'ads_everyday_land_booking_number_d_i', 'ads_data_center_report_order_summary_d_i', 'ads_data_center_report_order_summary_o_f', 'ads_order_play_d_f',
    'ads_prd_attraction_visitor_stats_di', 'ads_travel_team_summary_d_f', 'ads_travel_product_summary_d_f'])
-t('ads_ord_scenic_channel_di', '景区渠道与分销结构', '1行=1天×景区×门票×下单渠道×分销商×支付方式', 'dws_ord_scenic_ticket_trade_di',
+t('ads_ord_scenic_channel_di', '景区渠道与分销结构', '1行=1天×景区×门票×下单渠道×分销商×支付方式', 'dws_ord_supplier_ticket_di',
   '渠道、分销商、支付方式的结构与排名；旧系统按 景区 / 票 / 省份 / 全渠道 × 日 / 月 / 年 拆成 20+ 张表，统一为一张；' + ADS_NOTE,
   dims('scenic_id', 'ticket_id', 'order_mode', 'distributor_id', 'pay_mode') + mets(*act('order', 'pay', 'verify', 'cancel')),
   [r'^ads_(daily|monthly|yearly)_(scenic_|ticket_|scenic_ticket_)?(province_)?channel', r'^ads_(daily|monthly|yearly)_(ticket_)?full_channel', 'ads_selling_channel_d_i', 'ads_channel_rank_d_f',
    'ads_channel_rank_d_i', 'ads_plat_distribution_d_f', r'^ads_(daily|monthly|yearly)_supplier_distributor_stat', 'ads_operate_pay_distri_num_d_f'])
 t('ads_cus_scenic_traveler_profile_di', '景区游客画像', '1行=1天×景区×门票×行为×主子单×团散×客源省市×性别×年龄段×同行人数段', 'dws_ord_scenic_traveler_profile_di',
   '预订 / 核销游客的客源地、性别年龄、同行人数、取票人画像；旧系统新旧两套共 60+ 张透视表统一为一张；' + ADS_NOTE,
-  dims('scenic_id', 'ticket_id', 'behavior_type', 'order_role', 'team_type', 'province_code', 'city_code', 'gender', 'age_group', 'fellow_group') + mets('traveler_qty', 'order_order_qty', 'order_ticket_qty', 'verify_ticket_qty'),
+  dims('supplier_id', 'scenic_id', 'ticket_id', 'behavior_type', 'order_role', 'team_type', 'province_code', 'city_code', 'gender', 'age_group', 'fellow_group') + mets('traveler_qty', 'order_order_qty', 'order_ticket_qty', 'verify_ticket_qty'),
   [r'^ads_(daily|monthly|yearly)_(scenic_)?(ticket_)?(province_)?(fellow_group|sex_age|tourist_|verify_tourist|verify_draw|ticket_verify_draw|order_draw|sub_order_draw|ticket_taker)',
    r'^ads_travel_(age_gender|togerter|tourists_source)', 'ads_tourist_user_persona_d_i', 'ads_tourist_count_d_f', 'ads_source_area_sell_d_f', 'ads_enter_into_tourist_land_distribute_d_i'])
 t('ads_ord_scenic_pre_booking_di', '景区提前预订', '1行=1天（游玩日）×景区×门票×主子单×提前天数段', 'dws_ord_scenic_pre_booking_di', '提前预订分布与预约预估；' + ADS_NOTE,
-  dims('scenic_id', 'ticket_id', 'order_role', 'advance_day_group') + mets('order_order_qty', 'order_ticket_qty', 'order_sale_amt'),
+  dims('supplier_id', 'scenic_id', 'ticket_id', 'order_role', 'advance_day_group') + mets('order_order_qty', 'order_ticket_qty', 'order_sale_amt'),
   [r'^ads_(daily|monthly|yearly)_(scenic_)?(ticket_)?pre_booking'])
-t('ads_trf_scenic_passenger_flow_di', '景区客流', '1行=1天×景区×闸机组', 'dws_trf_scenic_inout_hrs、dws_ord_scenic_ticket_trade_di', '入园、出园、在园峰值、核销人次；分时看 dws_trf_scenic_inout_hrs；' + ADS_NOTE,
+t('ads_trf_scenic_passenger_flow_di', '景区客流', '1行=1天×景区×闸机组', 'dws_trf_scenic_inout_hrs、dws_ord_supplier_ticket_di', '入园、出园、在园峰值、核销人次；分时看 dws_trf_scenic_inout_hrs；' + ADS_NOTE,
   dims('scenic_id', 'gate_group_id') + mets('enter_qty', 'exit_qty', 'in_park_qty', 'verify_ticket_qty'),
   ['ads_trf_scenic_passenger_flow_di', 'ads_trf_tourist_in_out_qty', r'^ads_datav_device_', 'ads_everyday_land_enter_into_number_d_i', 'ads_trf_cwd_scenic_traffic_oi'])
 t('ads_ord_annual_card_di', '年卡 / 一卡通经营', '1行=1天×景区×年卡产品', 'dws_ord_annual_card_di', '售卡、激活、核销；' + ADS_NOTE,
-  dims('scenic_id', 'card_product_id') + mets('card_sale_qty', 'card_sale_amt', 'card_active_qty', 'card_verify_qty'), [])
+  dims('supplier_id', 'scenic_id', 'card_product_id') + mets('card_sale_qty', 'card_sale_amt', 'card_active_qty', 'card_verify_qty'), [])
 t('ads_opr_parking_di', '停车经营', '1行=1天×景区×停车场', 'dws_opr_parking_hrs', '车次、收费、平均停车时长；' + ADS_NOTE,
   dims('scenic_id', 'parking_lot_code') + mets('park_entry_qty', 'park_exit_qty', 'park_fee_amt', 'park_minute_qty'), [])
 t('ads_opr_retail_di', '二消零售经营', '1行=1天×景区×门店×商品×支付方式', 'dws_opr_retail_di', '销售额、单数、件数、退款；旧系统 银豹 / 思迅 × 汇总 / 商品 / 支付渠道 × 日 / 月 / 年 共 15 张；' + ADS_NOTE,
@@ -538,12 +535,12 @@ t('ads_opr_hotel_di', '酒店经营', '1行=1天×酒店', 'dws_opr_hotel_di', '
 t('ads_fin_account_balance_di', '财务平衡', '1行=1天×账户×科目', 'dws_fin_account_trans_di', '账户收支与余额核对；' + ADS_NOTE,
   dims('account_id', 'subject_code') + mets('account_income_amt', 'account_expense_amt', 'account_balance_amt'),
   [r'^ads_daily_(trade_)?account_trans'])
-t('ads_sup_merchant_operation_di', '商户经营数据中心', '1行=1天×商户×景区×门票', 'dws_ord_scenic_ticket_trade_di、dws_sup_member_di',
+t('ads_sup_merchant_operation_di', '商户经营数据中心', '1行=1天×商户×景区×门票', 'dws_ord_supplier_ticket_di、dws_sup_member_di',
   '商户后台数据中心：订单、产品、渠道、分销商、供应商、游客统计；旧系统 s_company_* 24 张（含 1 小时实时 6 张）统一；' + ADS_NOTE,
   dims('member_id', 'scenic_id', 'ticket_id') + mets(*act('order', 'pay', 'verify', 'cancel'), 'new_distributor_qty', 'distributor_total_qty', 'onshelf_product_qty'),
  [r'^ads_(two_)?s_company_', r'^ads_ai_supplier_', r'^view_company_', r'^ads_(all_dis_member|distributor_add|distributor_total|supplier_total)_count', 'ads_product_onshelf_offshelf_d_i', 'ads_channel_commodity_repurchase_d_f',
    'dwd_all_dis_orders_d_f'])
-t('ads_sup_platform_operation_di', '平台经营（内部）', '1行=1天×商户', 'dws_sup_member_di、dws_ord_scenic_ticket_trade_di',
+t('ads_sup_platform_operation_di', '平台经营（内部）', '1行=1天×商户', 'dws_sup_member_di、dws_ord_supplier_di',
   '平台事业部 / 运营：模块开通、活跃商户、供应 GMV、三方采购；' + ADS_NOTE,
   dims('member_id') + mets('login_member_qty', 'module_open_qty', 'order_sale_amt', 'pay_sale_amt'),
   ['ads_company_order_month_summary_d_f', 'ads_marketing_department_supply_gmv_d_f', 'ads_module_open_rank_d_f', 'ads_operate_lv1_num_d_f', 'ads_plat_map_fly_d_f',

@@ -13,11 +13,12 @@
 --   · 数据平台/平台湖仓工作流/小岛零售/dws_sup_xisland_retail_summary_yr（SERVERLESS_SPARK_SQL，cron 00 30 06 * * ?）
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
---   · 来源：retail = dwd.dwd_opr_retail_order_di（零售订单（3 系统已在 DWD 归一））
+--   · 来源：retail = dwd.dwd_opr_retail_order_di（零售订单（3 系统已在 DWD 归一；绑定商户 = 供应商））
 -- ================================================================================================
 -- 取 -1 的维度列：该来源没有这个维度（如核销来源没有下单渠道），用 -1 表示「不适用」，按该维度分析时只看产出它的来源
 INSERT OVERWRITE TABLE dws.dws_opr_retail_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     shop_code,                                                                    -- 门店编码
     retail_vendor,                                                                -- 零售系统
@@ -35,8 +36,9 @@ SELECT
     SUM(retail_refund_profit_amt)                                AS retail_refund_profit_amt,  -- 零售退货利润金额
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
-    -- retail：零售订单（3 系统已在 DWD 归一）
+    -- retail：零售订单（3 系统已在 DWD 归一；绑定商户 = 供应商）
     SELECT
+        COALESCE(member_id, CAST(-1 AS BIGINT))                      AS supplier_id,  -- 供应商ID（租户ID）
         CAST(-1 AS BIGINT)                                           AS scenic_id,  -- 景区ID：此来源不区分，取 -1（不适用）
         shop_code,                                                                -- 门店编码
         retail_vendor,                                                            -- 零售系统
@@ -54,6 +56,6 @@ FROM (
         SUM(IF(refund_flag = 1, COALESCE(profit_amt, 0), 0))         AS retail_refund_profit_amt  -- 零售退货利润金额
     FROM dwd.dwd_opr_retail_order_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-    GROUP BY shop_code, retail_vendor, goods_code                                 -- 按粒度键汇总
+    GROUP BY COALESCE(member_id, CAST(-1 AS BIGINT)), shop_code, retail_vendor, goods_code  -- 按粒度键汇总
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, shop_code, retail_vendor, goods_code, pay_mode                -- 按粒度键汇总
+GROUP BY supplier_id, scenic_id, shop_code, retail_vendor, goods_code, pay_mode   -- 按粒度键汇总

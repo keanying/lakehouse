@@ -1,6 +1,6 @@
 -- dws.dws_inv_sku_stock_df  SKU 库存日快照
 -- 粒度：travel_date × sku_id × pool_no × play_date × room_type_code/show_time
--- 来源：dwd_inv_pool_snapshot_df + dim_inv_unit_df + dwd_inv_pool_change_di
+-- 来源：dwd_inv_pool_snapshot_df + dim_inv_unit_df + dwd_inv_stock_change_di
 -- 生成方式：手写（结构不适合按字段自动翻译）；业务规则：
 --   · 一行 = 一个库存池（池编号唯一确定 SKU、游玩日、房型、场次），库存量取池日快照
 --   · 已售 = 总量 − 可售 − 冻结；售罄 = 在售且可售为 0
@@ -34,7 +34,7 @@ chg AS (
            SUM(CASE WHEN change_type = 'PRE_DEDUCT' THEN ABS(frozen_change_qty) END) AS prededuct_qty,  -- 预扣量
            SUM(CASE WHEN change_type = 'CONFIRM' THEN ABS(frozen_change_qty) END)    AS prededuct_confirm_qty,  -- 预扣确认量
            SUM(CASE WHEN change_type = 'ROLLBACK' THEN ABS(frozen_change_qty) END)   AS prededuct_release_qty  -- 预扣释放量
-    FROM dwd.dwd_inv_pool_change_di WHERE travel_date = '${bizdate}'
+    FROM (SELECT * FROM dwd.dwd_inv_stock_change_di WHERE change_object = 'POOL') dwd_inv_stock_change_di WHERE travel_date = '${bizdate}'
     GROUP BY pool_no                                                              -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dws.dws_inv_sku_stock_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区

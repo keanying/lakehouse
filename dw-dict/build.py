@@ -39,6 +39,8 @@ def main():
     fin_etl, fin_new = fin_report.apply(data)
     from supplement import etl_fix
     dict_fixed = etl_fix.fix_dict(data)   # 客户字典里的字段定义错误（编码被标成金额）
+    from supplement import grain        # 分层调整：交易汇总粒度阶梯（字典层）+ 同粒度明细合并（生成后）
+    grain.add_ladder(data)
     res = checks.run(data, DOCS / 'source')
     model = ads_model.build(data, res)
     data2, changed = ads_model.apply_to_dictionary(data, model, res)
@@ -51,6 +53,15 @@ def main():
     # 自动生成里的「待确认」占位字段：按表补齐口径（行级替换 / 补关联 / 整表手写）
     for msg in etl_fix.apply(etl, D2, etl_gen.annotate):
         print('  etl_fix:', msg)
+    # 分层调整：订单级汇总补齐状态行的子单属性；同粒度明细合并（加工逻辑组装、读旧表处加类型过滤、全部产物改名）
+    grain.patch_ladder(etl)
+    grain.merge(etl, D2)
+    grain.patch_readers(etl)
+    grain.apply_dict(data2, grain.PENDING)
+    data2, res, model = grain.rename(data2), grain.rename(res), grain.rename(model)
+    etl = {grain.rename(k): grain.rename(v) for k, v in etl.items()}
+    fin_new = [grain.rename(t) for t in fin_new]
+    D2 = etl_gen.Dict(data2)
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt
     for t, e in etl.items():
@@ -63,10 +74,14 @@ def main():
         for kk, v in (('序号', n0 + k), ('类别', cat), ('问题', q), ('当前处理 / 建议', how), ('影响', imp)):
             r[tdi[kk]] = v
         data2['待确认事项']['rows'].append(r)
+    data2['待确认事项'] = grain.rename(data2['待确认事项'])     # 生成阶段追加的待确认事项同样改名
     for t, note in dict_fixed.items():
         changed[t] = (changed[t] + '；' if t in changed else '') + note
     for t in fin_new:
         changed.setdefault(t, '新增表（3.0 财务报表）')
+    changed = grain.rename(changed)
+    for t, note in grain.CHANGED.items():
+        changed[t] = (changed[t] + '；' if t in changed and note not in changed[t] else '') + note
     model.pop('_int')
     sql_root = ROOT.parent / 'sql'
     if sql_root.exists():
@@ -79,7 +94,7 @@ def main():
     ti = raw['表清单']['cols'].index('表名（库.表）')
     short = lambda s: str(s).split('.', 1)[-1]
     orig = {'changed': changed,
-            '表清单': {'cols': raw['表清单']['cols'], 'rows': [r for r in raw['表清单']['rows'] if short(r[ti]) in changed]},
+            '表清单': {'cols': raw['表清单']['cols'], 'rows': [r for r in raw['表清单']['rows'] if short(r[ti]) in changed or short(r[ti]) in grain.RENAME]},
             'ADS业务指标': raw['ADS业务指标']}
     meta = {'xlsx': xlsx.name, 'built': datetime.date.today().isoformat(), 'dict2': xlsx.stem + '_改造版.xlsx'}
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
