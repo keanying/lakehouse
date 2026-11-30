@@ -14,6 +14,7 @@
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 INSERT OVERWRITE TABLE dws.dws_ord_package_sub_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     main_ticket_id,                                                               -- 套票主票票ID
     sub_ticket_id,                                                                -- 套票子票票ID
@@ -23,6 +24,7 @@ SELECT
 FROM (
     -- pkg：套票子票：关联同日主票订单取主票票ID
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(main_ticket_id, CAST(-1 AS BIGINT))                 AS main_ticket_id,  -- 套票主票票ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS sub_ticket_id,  -- 套票子票票ID
@@ -38,12 +40,14 @@ FROM (
     WHERE test_flag = 0
       AND pay_status <> '2'
       AND order_role = 'SUB'
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(main_ticket_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT))
     UNION ALL
     -- pkg_vfy：子票核销
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(main_ticket_id, CAST(-1 AS BIGINT))                 AS main_ticket_id,  -- 套票主票票ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS sub_ticket_id,  -- 套票子票票ID
@@ -59,8 +63,9 @@ FROM (
       AND order_role = 'SUB'
       AND track_action = 'VERIFY'
       AND verify_ticket_qty > 0
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(main_ticket_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT))
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, main_ticket_id, sub_ticket_id                                 -- 按粒度键汇总
+GROUP BY supplier_id, scenic_id, main_ticket_id, sub_ticket_id                    -- 按粒度键汇总

@@ -24,6 +24,7 @@
 -- ================================================================================================
 INSERT OVERWRITE TABLE ads.ads_cus_scenic_traveler_profile_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
     behavior_type,                                                                -- 行为
@@ -48,6 +49,7 @@ SELECT
 FROM (
     -- dws_ord_scenic_traveler_profile_di
     SELECT
+        supplier_id,                                                              -- 供应商ID（租户ID）
         scenic_id,                                                                -- 景区ID
         ticket_id,                                                                -- 票ID
         behavior_type,                                                            -- 行为
@@ -70,7 +72,8 @@ FROM (
         SUM(verify_sale_amt)                                         AS verify_sale_amt  -- 验证金额（日）
     FROM dws.dws_ord_scenic_traveler_profile_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-    GROUP BY scenic_id,                                                           -- 按粒度键汇总
+    GROUP BY supplier_id,                                                         -- 按粒度键汇总
+             scenic_id,                                                           -- 景区ID
              ticket_id,                                                           -- 票ID
              behavior_type,                                                       -- 行为
              order_role,                                                          -- 主子单
@@ -84,7 +87,8 @@ FROM (
              order_mode,                                                          -- 下单渠道编码
              pay_mode                                                             -- 支付方式编码
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id,                                                               -- 按粒度键汇总
+GROUP BY supplier_id,                                                             -- 按粒度键汇总
+         scenic_id,                                                               -- 景区ID
          ticket_id,                                                               -- 票ID
          behavior_type,                                                           -- 行为
          order_role,                                                              -- 主子单

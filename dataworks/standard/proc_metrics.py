@@ -111,7 +111,7 @@ STAY_FRM = """(
           ON tr.order_no = s.ordernum AND tr.traveler_seq = s.traveler_seq
     ) t"""
 
-DIMS = {'trade_account_id': ('BIGINT', '交易账户ID'), 'account_book_id': ('BIGINT', '账本ID'), 'template_item_code': ('STRING', '账本专项费用项编码'),
+DIMS = {'order_no': ('STRING', '订单号（子单号）'), 'trade_account_id': ('BIGINT', '交易账户ID'), 'account_book_id': ('BIGINT', '账本ID'), 'template_item_code': ('STRING', '账本专项费用项编码'),
         'marketing_type': ('STRING', '营销方式：SECKILL-抢购 CUT_PRICE-砍价 GROUP_BOOKING-拼团 COUPON-优惠券 ALL_DIS-全民营销 DISTRIBUTOR-分销专员 RESOURCE_CENTER-资源中心 PARK_CARD-园区一卡通 ANNUAL_CARD-年卡 EXTERNAL_CODE-外部发码'),
         'aio_channel': ('INT', '一卡通操作渠道：0-未知 1-云票务 2-微商城 3-闸机 4-手持机 5-小程序 6-平台'),
         'terminal_type': ('INT', '验证终端类型（订单轨迹 source：云票务 / 手持机 / MINI 检票机 / 闸机 / PC 平台 / 小程序 …）；闸机流水分支不区分，取 -1')}
@@ -126,7 +126,7 @@ ADD = {
     'dws_trf_scenic_inout_hrs': (['ticket_id', 'terminal_type'], ['verify_order_qty', 'verify_ticket_qty', 'verify_person_qty', 'stay_minutes_qty', 'stay_person_qty']),
     'dws_opr_parking_hrs': ([], ['park_in_lot_qty']),
     'ads_trf_scenic_passenger_flow_di': ([], ['stay_minutes_qty', 'stay_person_qty']),
-    'dws_ord_scenic_ticket_trade_di': ([], ['pay_cost_amt', 'cancel_fee_amt', 'revoke_fee_amt'] + MPS_M),
+    'dws_ord_supplier_ticket_di': ([], ['pay_cost_amt', 'cancel_fee_amt', 'revoke_fee_amt'] + MPS_M),
     'ads_ord_scenic_trade_overview_di': ([], ['pay_cost_amt', 'cancel_fee_amt', 'revoke_fee_amt'] + MPS_M),
 }
 NOTE = {'dws_opr_hotel_di': '；预订 / 入住 × 单数、房间、人数、消费、实付（旧系统「取消」类恒为 0，标准按订单当前状态=取消计）',
@@ -148,12 +148,45 @@ def register(model):
         sp['fields'][k:k] = model.dims(*[d for d in ds if d not in have])
         sp['fields'] += model.mets(*[m for m in ms if m not in have])
         sp['note'] += NOTE.get(t, '')
+    # ---------------------------------------------------------------- 交易汇总的粒度阶梯：供应商×订单×日 → 供应商×票×日 → 供应商×日
+    tk = by.get('dws_ord_supplier_ticket_di')
+    if tk and 'dws_ord_supplier_order_di' not in by:
+        i = model.T.index(tk)
+        g = [f for f in tk['fields'] if f[2] == '粒度键']
+        model.T.insert(i, {'name': 'dws_ord_supplier_order_di', 'cn': '供应商订单交易日汇总',
+                           'grain': '1行=1天×供应商×订单（订单的景区 / 票 / 分销商 / 渠道 / 支付方式 / 主子单 / 团散 / 客源省随订单唯一，一并作为粒度键）',
+                           'up': 'dwd_ord_order_di、dwd_ord_order_action_di、dwd_ord_mps_detail_di',
+                           'note': '交易指标的最细汇总：每张订单每天一行，预订 / 支付 / 取消 / 核销 / 完结 / 撤销 / 取票 / 售后 × 订单数 / 票数 / 金额 / 成本、优惠与手续费；'
+                                   '唯一扫交易明细的汇总表，上层（供应商×票、供应商）由本表上卷，订单数按订单行求和即去重数（一张订单只落一个分组）',
+                           'fields': [g[0]] if g[0][0] == 'supplier_id' else [], 'legacy': [], 'part': 'travel_date'})
+        model.T.insert(model.T.index(tk) + 1, {'name': 'dws_ord_supplier_di', 'cn': '供应商交易日汇总', 'grain': '1行=1天×供应商',
+                           'up': 'dws_ord_supplier_ticket_di',
+                           'note': '供应商当日交易总数（商户经营总览、商户级报表）；由供应商×票汇总上卷，不再扫明细', 'fields': [], 'legacy': [], 'part': 'travel_date'})
+        ladder(model)
     if 'dwd_mkt_order_tag_di' in by and 'dws_mkt_order_tag_di' not in by:
         model.t('dws_mkt_order_tag_di', '订单营销方式日汇总', '1行=1天×供应商×景区×营销方式', 'dwd_mkt_order_tag_di',
                 '按营销方式（抢购 / 砍价 / 拼团 / 优惠券 / 全民营销 / 资源中心 / 一卡通 / 年卡 / 外部发码）汇总下单单数、票数、金额；替代旧 channel_aids 的营销标签列',
                 model.dims('supplier_id', 'scenic_id', 'marketing_type') + model.mets('order_order_qty', 'order_ticket_qty', 'order_sale_amt'), [])
     if 'dws_opr_hotel_di' in by:
         by['dws_opr_hotel_di']['grain'] = '1行=1天×酒店（在住间夜 + 当日预订 / 入住事件）'
+
+
+LADDER_ORDER_SRC = ('ord', 'trk', 'vfy', 'mps')      # 供应商×订单×日 的明细来源（带订单号的交易明细）
+
+
+def ladder(model):
+    """交易汇总阶梯同步（导出补全会往 供应商×票 加指标 / 维度，订单级与供应商级随之对齐）：
+    订单级 = 订单号 + 票级全部维度 + 票级里能由交易明细产出的指标；供应商级 = 供应商 + 票级全部指标"""
+    import etl as E
+    by = {s['name']: s for s in model.T}
+    tk, od, sp = by.get('dws_ord_supplier_ticket_di'), by.get('dws_ord_supplier_order_di'), by.get('dws_ord_supplier_di')
+    if not (tk and od and sp):
+        return
+    g = [f for f in tk['fields'] if f[2] == '粒度键']
+    m = [f for f in tk['fields'] if f[2] != '粒度键']
+    ok = lambda n: n in E.DERIVED or any(x in E.R.get(n, {}) for x in LADDER_ORDER_SRC)
+    od['fields'] = [x for x in model.dims('supplier_id', 'order_no')] + [f for f in g if f[0] != 'supplier_id'] + [f for f in m if ok(f[0])]
+    sp['fields'] = model.dims('supplier_id') + list(m)
 
 
 def etl(SRC, R_, DWS_SRC, SRC_FRM=None):
@@ -169,7 +202,18 @@ def etl(SRC, R_, DWS_SRC, SRC_FRM=None):
     SRC['mps'] = ('dwd.dwd_ord_mps_detail_di', [P], {'supplier_id': 'member_id', 'scenic_id': 'product_id', 'member_id': 'member_id',
                                                      'order_role': "CASE pack_type WHEN 2 THEN 'SUB' ELSE 'MAIN' END", 'stat_hour': 'HOUR(operate_time)'},
                   '商户视角经营明细（报表库业务明细）：本方商户 = 供应商维度')
-    DWS_SRC['dws_ord_scenic_ticket_trade_di'] = DWS_SRC['dws_ord_scenic_ticket_trade_di'] + ['mps']
+    # 交易阶梯：订单级扫明细（订单 / 订单操作 / 商户视角明细），票级由订单级上卷（另并入不带订单号的年卡核销、出入园），供应商级由票级上卷
+    DWS_SRC['dws_ord_supplier_order_di'] = list(LADDER_ORDER_SRC)
+    DWS_SRC['dws_ord_supplier_ticket_di'] = ['sord'] + [x for x in DWS_SRC['dws_ord_supplier_ticket_di'] if x not in LADDER_ORDER_SRC]
+    DWS_SRC['dws_ord_supplier_di'] = ['stkt']
+    SRC['sord'] = ('dws.dws_ord_supplier_order_di', [P], {}, '供应商×订单×日 上卷（订单数按订单行求和即去重数）')
+    SRC['stkt'] = ('dws.dws_ord_supplier_ticket_di', [P], {}, '供应商×票×日 上卷')
+    for k, v in list(R_.items()):
+        if any(x in v for x in LADDER_ORDER_SRC):
+            v['sord'] = 'ROLLUP'                         # 上卷：按字段类型取 SUM / BITMAP_UNION / MAX（etl.gen_dws 展开）
+        if any(x in v for x in ('sord', 'card', 'inout')):
+            v['stkt'] = 'ROLLUP'
+    SRC['ord'] = (SRC['ord'][0], SRC['ord'][1], {**SRC['ord'][2], 'order_no': 'order_no'}, SRC['ord'][3])
     DWS_SRC['dws_trf_scenic_inout_hrs'] = ['inout', 'vfy', 'stay']
     SRC['stay'] = ('ods.ods_ord_order_traveler_track_di', [P], {'scenic_id': 'scenic_id', 'ticket_id': 'ticket_id', 'stat_hour': 'stat_hour'},
                    '游客停留：当日首末轨迹配对（游客轨迹 + 游客明细取景区）')

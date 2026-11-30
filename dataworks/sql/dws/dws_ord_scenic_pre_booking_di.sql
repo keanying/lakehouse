@@ -10,6 +10,7 @@
 -- ================================================================================================
 INSERT OVERWRITE TABLE dws.dws_ord_scenic_pre_booking_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
     order_role,                                                                   -- 主子单
@@ -24,6 +25,7 @@ SELECT
 FROM (
     -- ord_play：按游玩日：近 90 天下单、游玩日 = bizdate（旧 ads_daily_scenic_pre_booking 取近 80 天，放宽到 90）
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         order_role,                                                               -- 主子单
@@ -48,7 +50,8 @@ FROM (
       AND test_flag = 0
       AND pay_status <> '2'
       AND play_date = DATE_FORMAT(TO_DATE('${bizdate}', 'yyyyMMdd'), 'yyyy-MM-dd')
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
              order_role,                                                          -- 主子单
              CASE
@@ -61,4 +64,11 @@ FROM (
         ELSE '30+'
     END , taker_city_code, taker_district_code, taker_province_code
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, ticket_id, order_role, advance_day_group, city_code, district_code, province_code  -- 按粒度键汇总
+GROUP BY supplier_id,                                                             -- 按粒度键汇总
+         scenic_id,                                                               -- 景区ID
+         ticket_id,                                                               -- 票ID
+         order_role,                                                              -- 主子单
+         advance_day_group,                                                       -- 提前预订天数段
+         city_code,                                                               -- 客源市编码
+         district_code,                                                           -- 客源区县编码
+         province_code                                                            -- 客源省编码（取票人证件 / 手机号归属）

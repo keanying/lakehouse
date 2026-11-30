@@ -718,6 +718,7 @@ SELECT /*+ BROADCAST(ic, ph) */
     o.ticket_id,
     o.order_role,
     COALESCE(o.team_flag, 0)                                         AS team_flag,
+    o.supplier_id,                                                   -- 供应商（订单带出，画像按供应商汇总用）
     o.order_mode,                                                    -- 下单渠道（订单带出，画像按渠道拆分用）
     o.pay_mode,                                                      -- 支付方式（订单带出）
     o.ticket_price_amt,                                              -- 票销售单价（订单带出；1 人 1 票，画像金额 = SUM(单价)）
@@ -740,7 +741,7 @@ SELECT /*+ BROADCAST(ic, ph) */
     {NOW}
 FROM tr
 LEFT JOIN fellow f ON f.orderid = tr.orderid
-LEFT JOIN (SELECT order_no, travel_date, ticket_id, order_role, team_flag, order_mode, pay_mode, ticket_price_amt, order_time, test_flag FROM dwd.dwd_ord_order_di) o
+LEFT JOIN (SELECT order_no, travel_date, ticket_id, order_role, team_flag, supplier_id, order_mode, pay_mode, ticket_price_amt, order_time, test_flag FROM dwd.dwd_ord_order_di) o
        ON o.travel_date = tr.order_date AND o.order_no = tr.orderid
 LEFT JOIN (SELECT area_code, province_code, city_code FROM dim.dim_opr_idcard_area_f) ic ON ic.area_code = SUBSTR(tr.idcard, 1, 6)
 LEFT JOIN (SELECT phone_prefix, province_code, city_code FROM dim.dim_opr_phone_area_f WHERE phone_prefix_type = 'SEGMENT') ph ON ph.phone_prefix = {PREFIX.format(c='tr.mobile')}

@@ -26,6 +26,7 @@
 -- 取 -1 的维度列：该来源没有这个维度（如核销来源没有下单渠道），用 -1 表示「不适用」，按该维度分析时只看产出它的来源
 INSERT OVERWRITE TABLE dws.dws_trf_scenic_inout_hrs PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     gate_group_id,                                                                -- 闸机组ID
     terminal_no,                                                                  -- 终端号（闸机 / 手持机）
@@ -35,7 +36,8 @@ SELECT
     SUM(enter_qty)                                               AS enter_qty,    -- 入园人次
     SUM(exit_qty)                                                AS exit_qty,     -- 出园人次
     SUM(SUM(in_park_qty)) OVER (                                                  -- 在园 = 当日累计入园 − 累计出园（截至该小时）
-        PARTITION BY scenic_id,
+        PARTITION BY supplier_id,
+        scenic_id,                                                                -- 景区ID
         gate_group_id,                                                            -- 闸机组ID
         terminal_no,                                                              -- 终端号（闸机 / 手持机）
         ticket_id,                                                                -- 票ID
@@ -50,6 +52,7 @@ SELECT
 FROM (
     -- inout：闸机进出流水，闸机组取自 dim_trf_gate_f
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(gate_group_id, CAST(-1 AS BIGINT))                  AS gate_group_id,  -- 闸机组ID
         terminal_no,                                                              -- 终端号（闸机 / 手持机）
@@ -71,7 +74,8 @@ FROM (
                ON g.terminal_no = i.terminal_no                                   -- 按 terminal_no 关联
         WHERE i.travel_date = '${bizdate}'                                        -- 只取当日分区
     ) t
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(gate_group_id, CAST(-1 AS BIGINT)),
              terminal_no,                                                         -- 终端号（闸机 / 手持机）
              COALESCE(HOUR(inout_time), CAST(-1 AS INT)),
@@ -79,6 +83,7 @@ FROM (
     UNION ALL
     -- vfy：核销：订单操作明细中的核销行（计票的），验证日分区 = bizdate
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         CAST(-1 AS BIGINT)                                           AS gate_group_id,  -- 闸机组ID：此来源不区分，取 -1（不适用）
         terminal_no,                                                              -- 终端号（闸机 / 手持机）
@@ -98,7 +103,8 @@ FROM (
       AND test_flag = 0
       AND track_action = 'VERIFY'
       AND verify_ticket_qty > 0
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              terminal_no,                                                         -- 终端号（闸机 / 手持机）
              COALESCE(HOUR(action_time), CAST(-1 AS INT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
@@ -106,6 +112,7 @@ FROM (
     UNION ALL
     -- stay：游客停留：当日首末轨迹配对（游客轨迹 + 游客明细取景区）
     SELECT
+        CAST(-1 AS BIGINT)                                           AS supplier_id,  -- 供应商ID（租户ID）：此来源不区分，取 -1（不适用）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         CAST(-1 AS BIGINT)                                           AS gate_group_id,  -- 闸机组ID：此来源不区分，取 -1（不适用）
         CAST(NULL AS STRING)                                         AS terminal_no,  -- 终端号（闸机 / 手持机）：此来源不区分，取 -1（不适用）
@@ -139,4 +146,4 @@ FROM (
              COALESCE(stat_hour, CAST(-1 AS INT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT))
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, gate_group_id, terminal_no, stat_hour, ticket_id, terminal_type  -- 按粒度键汇总
+GROUP BY supplier_id, scenic_id, gate_group_id, terminal_no, stat_hour, ticket_id, terminal_type  -- 按粒度键汇总

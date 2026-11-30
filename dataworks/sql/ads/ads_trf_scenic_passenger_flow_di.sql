@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×景区×闸机组
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：dws_trf_scenic_inout_hrs、dws_ord_scenic_ticket_trade_di
+-- 上游：dws_trf_scenic_inout_hrs、dws_ord_supplier_ticket_di
 -- 替代旧任务 6 个（上线对数一致后下线）：
 --   · 数据平台/ADS/ads_trf_cwd_scenic_traffic_oi（SERVERLESS_SPARK_SQL，cron 00 29 00 * * ?）
 --   · 数据平台/平台湖仓工作流/景区实时客流/ads_trf_scenic_passenger_flow_di（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）

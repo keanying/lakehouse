@@ -492,7 +492,7 @@ SRC = {
     'inout': ('dwd.dwd_trf_scenic_inout_di', [P], {'stat_hour': 'HOUR(inout_time)'}, '闸机进出流水，闸机组取自 dim_trf_gate_f'),
     'card': ('dwd.dwd_ord_card_trade_di', [P, "card_kind = 'ANNUAL'"], {}, '年卡交易（卡交易明细中的年卡行）'),
     'park': ('dwd.dwd_opr_parking_record_di', [P], {'stat_hour': 'HOUR(inout_time)'}, '停车进出（5 厂商已在 DWD 归一）'),
-    'retail': ('dwd.dwd_opr_retail_order_di', [P], {}, '零售订单（3 系统已在 DWD 归一）'),
+    'retail': ('dwd.dwd_opr_retail_order_di', [P], {'supplier_id': 'member_id'}, '零售订单（3 系统已在 DWD 归一；绑定商户 = 供应商）'),
     'hotel': ('dwd.dwd_opr_hotel_order_df', [P, "arrive_date <= " + BIZ_DAY, "depart_date > " + BIZ_DAY],
               {}, '绿云在住订单：到店日 ≤ bizdate < 离店日（酒店订单明细，全量快照）'),
     'aio': ('dwd.dwd_ord_card_trade_di', [P, "card_kind = 'ALLINONE'", proc_model.AIO_WHERE], {'aio_pay_type': 'pay_type'}, '一卡通有效流水：卡操作 + 已支付消费 + 成功退款'),
@@ -562,7 +562,7 @@ DERIVED = {'order_avg_ticket_price': 'CAST(SUM(order_sale_amt) / NULLIF(SUM(orde
 # 每张 DWS 允许的来源（表的上游决定；同一指标多来源时按表选）
 SRC_FRM = {}     # 来源键 -> 子查询（替代直接读表）
 DWS_SRC = {
-    'dws_ord_scenic_ticket_trade_di': ['ord', 'trk', 'vfy', 'card', 'inout'], 'dws_ord_scenic_ticket_trade_hrs': ['ord', 'trk', 'vfy'],
+    'dws_ord_supplier_ticket_di': ['ord', 'trk', 'vfy', 'card', 'inout'], 'dws_ord_supplier_ticket_hrs': ['ord', 'trk', 'vfy'],
     'dws_ord_scenic_traveler_profile_di': ['trv_book', 'trv_verify'], 'dws_ord_scenic_pre_booking_di': ['ord_play'],
     'dws_ord_package_sub_ticket_di': ['pkg', 'pkg_vfy'], 'dws_trf_scenic_inout_hrs': ['inout'], 'dws_ord_annual_card_di': ['card', 'vfy'],
     'dws_opr_parking_hrs': ['park'], 'dws_opr_retail_di': ['retail'], 'dws_opr_hotel_di': ['hotel'], 'dws_ord_allinone_card_di': ['aio'], 'dws_fin_account_trans_di': ['journal'],
@@ -595,7 +595,7 @@ def gen_dws(tb, fl, OF):
         if not s:
             unresolved.append(f['n'])
             continue
-        by_src[s].append((f, rec[s]))
+        by_src[s].append((f, _agg_of(f['ty'], f['n']) if rec[s] == 'ROLLUP' else rec[s]))   # DWS 上卷：按类型聚合
     by_src = collections.OrderedDict((s, v) for s, v in by_src.items() if v)
     branches = []
     for s, items in by_src.items():
@@ -676,6 +676,9 @@ def gen_dws(tb, fl, OF):
 ADS_SRC_MAP = {'buyer_bitmap': 'buyer_qty', 'login_member_bitmap': 'login_member_qty', 'page_uv_bitmap': 'page_uv_qty'}
 
 
+ADS_DIM_ALIAS = {'member_id': 'supplier_id'}     # ADS 粒度键 → 上游 DWS 的同义列
+
+
 def gen_ads(tb, fl, OF):
     name = tb['name']
     ups = [u.strip() for u in re.split('、', tb['up'] or '') if u.strip().startswith(('dws_', 'dim_', 'ads_'))]
@@ -701,6 +704,10 @@ def gen_ads(tb, fl, OF):
             if g['n'] in ucols:
                 dl.append(col(g['n'], g['n']))
                 gb.append(g['n'])
+            elif ADS_DIM_ALIAS.get(g['n']) in ucols:            # 同一实体换名（商户 = 供应商），按上游的列取
+                a = ADS_DIM_ALIAS[g['n']]
+                dl.append(col(a, g['n']))
+                gb.append(a)
             else:
                 dl.append(col(default_of(g['ty']), g['n'], '该上游无此维度'))
         ml = []

@@ -11,6 +11,7 @@
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 INSERT OVERWRITE TABLE dws.dws_ord_scenic_traveler_profile_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
     behavior_type,                                                                -- 行为
@@ -35,6 +36,7 @@ SELECT
 FROM (
     -- trv_book：预订游客：当日下单
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         'BOOK'                                                       AS behavior_type,  -- 行为
@@ -64,7 +66,8 @@ FROM (
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND test_flag = 0
       AND SUBSTR(order_time, 1, 10) = DATE_FORMAT(TO_DATE('${bizdate}', 'yyyyMMdd'), 'yyyy-MM-dd')
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
              'BOOK',
              order_role,                                                          -- 主子单
@@ -82,6 +85,7 @@ FROM (
     UNION ALL
     -- trv_verify：核销游客：当日验证
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         'VERIFY'                                                     AS behavior_type,  -- 行为
@@ -111,7 +115,8 @@ FROM (
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND test_flag = 0
       AND SUBSTR(verify_time, 1, 10) = DATE_FORMAT(TO_DATE('${bizdate}', 'yyyyMMdd'), 'yyyy-MM-dd')
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
              'VERIFY',
              order_role,                                                          -- 主子单
@@ -127,7 +132,8 @@ FROM (
         ELSE '10+'
     END , district_code, COALESCE(order_mode, CAST(-1 AS INT)), COALESCE(pay_mode, CAST(-1 AS INT))
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id,                                                               -- 按粒度键汇总
+GROUP BY supplier_id,                                                             -- 按粒度键汇总
+         scenic_id,                                                               -- 景区ID
          ticket_id,                                                               -- 票ID
          behavior_type,                                                           -- 行为
          order_role,                                                              -- 主子单

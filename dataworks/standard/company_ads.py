@@ -307,7 +307,7 @@ ops AS (   -- 营销 / 运营使用：海报、报表下载、物料扫码（配
 ),
 fo AS (   -- 首单月：作为供应商第一次有预订的月份（考核窗口 = 首单月起 3 个月）
     SELECT supplier_id AS member_id, TRUNC(TO_DATE(MIN(travel_date), 'yyyyMMdd'), 'MM') AS ws
-    FROM dws.dws_ord_scenic_ticket_trade_di WHERE travel_date <= '${{bizdate}}' AND order_order_qty > 0 GROUP BY supplier_id
+    FROM dws.dws_ord_supplier_ticket_di WHERE travel_date <= '${{bizdate}}' AND order_order_qty > 0 GROUP BY supplier_id
 ),
 kh AS (
     SELECT fo.member_id, DATE_FORMAT(fo.ws, 'yyyy-MM') AS first_month,
@@ -372,7 +372,7 @@ def register(model):
     by = {s['name']: s for s in model.T}
     sp = by['ads_sup_customer_company_df']
     sp.update(grain='1行=1个平台商户账号（统计日快照）',
-              up='dim_sup_member_df、dim_sup_company_df、dws_ord_scenic_ticket_trade_di、dwd_mkt_order_tag_di、ods_opr_sms_sign_apply_df、ods_opr_sms_diy_apply_df、dim_sup_member_relation_zip、dim_prd_ticket_df、dim_prd_scenic_df、dim_prd_resource_df、dim_opr_module_package_df、'
+              up='dim_sup_member_df、dim_sup_company_df、dws_ord_supplier_ticket_di、dwd_mkt_order_tag_di、ods_opr_sms_sign_apply_df、ods_opr_sms_diy_apply_df、dim_sup_member_relation_zip、dim_prd_ticket_df、dim_prd_scenic_df、dim_prd_resource_df、dim_opr_module_package_df、'
                  'dwd_opr_product_open_di、dwd_sup_member_login_di、dwd_opr_sms_send_di、dwd_mkt_sms_task_di、'
                  'ods_trf_con_sys_member_df、ods_trf_con_sys_df、ods_mkt_posters_df、ods_opr_excel_task_df、ods_mkt_material_center_df',
               cn='客户公司属性（财务部客户属性宽表）',

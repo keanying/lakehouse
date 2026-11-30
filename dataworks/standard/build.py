@@ -843,11 +843,13 @@ DERIVED_DIMS = {'product_type'}
 BLOCKED = set()     # (DWS, 维度 / 指标)：导出需要、但 DWS 来源产不出
 
 
-def dws_can(t, d, by):
-    """DWS 的来源（etl.SRC）能否产出维度 d：来源映射里有，或来源表字段里有"""
+def dws_can(t, d, by, _seen=()):
+    """DWS 的来源（etl.SRC）能否产出维度 d：来源映射里有，或来源表字段里有；来源本身是 DWS（上卷）时看它的来源能否产出"""
     for s_ in etl_mod.DWS_SRC.get(t, []):
         tbl, _, dmap, _ = etl_mod.SRC[s_]
         if d in dmap:
+            return True
+        if tbl.startswith('dws.') and tbl[4:] not in _seen and dws_can(tbl[4:], d, by, _seen + (t,)):
             return True
         sp = by.get(tbl.split('.')[-1])
         if sp and (d in {f[0] for f in sp['fields']} if isinstance(sp['fields'], list) else d in (sp['fields'][1] if isinstance(sp['fields'], tuple) else ())):
@@ -860,6 +862,8 @@ def main():
     # 导出（hive_to_db）应用层模型：先核对覆盖，缺的指标 / 维度补进标准 ADS，再重新生成
     _, _, _, gaps = exports.analyse(nodes, C, mrows, ads_specs(), model.M, field_map.make_resolver(tables, fields), model.D, BLOCKED)
     added = fill_gaps(gaps)
+    import proc_metrics
+    proc_metrics.ladder(model)                      # 交易汇总阶梯：订单级 / 供应商级随 供应商×票 的补全对齐
     nodes, C, tables, fields, mrows, logical, ods_of_source = build()
     cover, unify, mnotes, gaps2 = exports.analyse(nodes, C, mrows, ads_specs(), model.M, field_map.make_resolver(tables, fields), model.D, BLOCKED)
     cons, used_ods = domains.consumption(nodes, C, mrows, ods_of_source, tables, cover)

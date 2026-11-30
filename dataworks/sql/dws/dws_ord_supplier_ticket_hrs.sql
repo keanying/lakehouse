@@ -1,6 +1,6 @@
 -- ================================================================================================
--- dws.dws_ord_scenic_ticket_trade_hrs  景区门票交易小时汇总
--- 粒度：1行=1小时×景区×门票×下单渠道×主子单
+-- dws.dws_ord_supplier_ticket_hrs  供应商门票交易小时汇总
+-- 粒度：1行=1小时×供应商×景区×门票×下单渠道×主子单
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
 -- 上游：dwd_ord_order_di、dwd_ord_order_action_di
@@ -9,8 +9,9 @@
 --   · 来源：ord = dwd.dwd_ord_order_di（预订：下单日分区 = bizdate，已支付（含现场支付、含之后取消））；trk = dwd.dwd_ord_order_action_di（订单操作：操作日分区 = bizdate）；vfy = dwd.dwd_ord_order_action_di（核销：订单操作明细中的核销行（计票的），验证日分区 = bizdate）
 -- ================================================================================================
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
-INSERT OVERWRITE TABLE dws.dws_ord_scenic_ticket_trade_hrs PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
+INSERT OVERWRITE TABLE dws.dws_ord_supplier_ticket_hrs PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
     order_mode,                                                                   -- 下单渠道编码
@@ -32,6 +33,7 @@ SELECT
 FROM (
     -- ord：预订：下单日分区 = bizdate，已支付（含现场支付、含之后取消）
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
@@ -53,7 +55,8 @@ FROM (
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND test_flag = 0
       AND pay_status <> '2'
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              order_role,                                                          -- 主子单
@@ -61,6 +64,7 @@ FROM (
     UNION ALL
     -- trk：订单操作：操作日分区 = bizdate
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
@@ -81,7 +85,8 @@ FROM (
     FROM dwd.dwd_ord_order_action_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND test_flag = 0
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              order_role,                                                          -- 主子单
@@ -89,6 +94,7 @@ FROM (
     UNION ALL
     -- vfy：核销：订单操作明细中的核销行（计票的），验证日分区 = bizdate
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
@@ -111,10 +117,11 @@ FROM (
       AND test_flag = 0
       AND track_action = 'VERIFY'
       AND verify_ticket_qty > 0
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              order_role,                                                          -- 主子单
              COALESCE(HOUR(action_time), CAST(-1 AS INT))
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, ticket_id, order_mode, order_role, stat_hour                  -- 按粒度键汇总
+GROUP BY supplier_id, scenic_id, ticket_id, order_mode, order_role, stat_hour     -- 按粒度键汇总

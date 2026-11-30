@@ -433,7 +433,7 @@ proc('dwd_mkt_order_tag_di', '订单营销标签', '1行=1张订单×1个营销�
          ('ticket_qty', B, '度量', '下单票数', 'origin_ticket_qty'), ('sale_amt', DEC, '度量', '下单金额（元）= 票数 × 销售单价', 'CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))'),
          ('order_time', S, '时间', '下单时间', 'order_time'),
      ], frm={b: _tag(x) for b, x in _TAGS},
-     notes=['各营销业务过程按订单号对齐当日下单的订单（预订口径同 dws_ord_scenic_ticket_trade_di）；一张订单可同时有多个营销方式，按营销方式汇总时不可跨类型相加',
+     notes=['各营销业务过程按订单号对齐当日下单的订单（预订口径同 dws_ord_supplier_ticket_di）；一张订单可同时有多个营销方式，按营销方式汇总时不可跨类型相加',
             '新媒体 / OTA：订单买方或卖方命中账号标签表（旧 SQL 硬编码账号清单迁入 account_tags.json）'])
 
 # ---------------------------------------------------------------- 新增汇总：一卡通（替代 dws_tps_aioc_summary_* 的透视列）

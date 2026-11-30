@@ -1,23 +1,9 @@
 -- ================================================================================================
--- dws.dws_ord_scenic_ticket_trade_di  景区门票交易日汇总
--- 粒度：1行=1天×景区×门票×供应商×分销商×下单渠道×支付方式×主子单×团散
+-- dws.dws_ord_supplier_order_di  供应商订单交易日汇总
+-- 粒度：1行=1天×供应商×订单（订单的景区 / 票 / 分销商 / 渠道 / 支付方式 / 主子单 / 团散 / 客源省随订单唯一，一并作为粒度键）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_order_di、dwd_ord_order_action_di、dwd_ord_order_distribution_di
--- 替代旧任务 28 个（上线对数一致后下线）：
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_summary_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_summary_full_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流_小时维度/dws_daily_report_summary_hour_d_i（EMR_SPARK_SQL，cron 00 01 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流_小时维度/dws_daily_report_summary_hour_full_d_i（EMR_SPARK_SQL，cron 00 01 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流_小时维度/dws_daily_report_summary_hour_remain_d_i（EMR_SPARK_SQL，cron 00 01 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_summary_remain_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_ticket_summary_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流_小时维度/dws_daily_report_ticket_summary_hour_d_i（EMR_SPARK_SQL，cron 00 01 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_ticket_summary_remain_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流_小时维度_全维度2selectdb/dws_hourly_report_full_summary_d_i（EMR_SPARK_SQL，cron 00 00 05 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_monthly_report_summary_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_monthly_report_summary_remain_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
---   · … 另 16 个
+-- 上游：dwd_ord_order_di、dwd_ord_order_action_di、dwd_ord_mps_detail_di
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
 --   · 去重类指标存位图（TO_BITMAP / BITMAP_UNION，UDF 与 PFT3.0 同一套），任意周期 BITMAP_UNION_COUNT
@@ -25,11 +11,12 @@
 -- ================================================================================================
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 -- 取 -1 的维度列：该来源没有这个维度（如核销来源没有下单渠道），用 -1 表示「不适用」，按该维度分析时只看产出它的来源
-INSERT OVERWRITE TABLE dws.dws_ord_scenic_ticket_trade_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
+INSERT OVERWRITE TABLE dws.dws_ord_supplier_order_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
+    order_no,                                                                     -- 订单号（子单号）
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
-    supplier_id,                                                                  -- 供应商ID（租户ID）
     distributor_id,                                                               -- 一级分销商ID
     order_mode,                                                                   -- 下单渠道编码
     pay_mode,                                                                     -- 支付方式编码
@@ -85,9 +72,10 @@ SELECT
 FROM (
     -- ord：预订：下单日分区 = bizdate，已支付（含现场支付、含之后取消）
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
+        order_no,                                                                 -- 订单号（子单号）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
-        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(distributor_id, CAST(-1 AS BIGINT))                 AS distributor_id,  -- 一级分销商ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
         COALESCE(pay_mode, CAST(-1 AS INT))                          AS pay_mode,  -- 支付方式编码
@@ -143,9 +131,10 @@ FROM (
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND test_flag = 0
       AND pay_status <> '2'
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             order_no,                                                            -- 订单号（子单号）
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
-             COALESCE(supplier_id, CAST(-1 AS BIGINT)),
              COALESCE(distributor_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              COALESCE(pay_mode, CAST(-1 AS INT)),
@@ -155,9 +144,10 @@ FROM (
     UNION ALL
     -- trk：订单操作：操作日分区 = bizdate
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
+        order_no,                                                                 -- 订单号（子单号）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
-        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(distributor_id, CAST(-1 AS BIGINT))                 AS distributor_id,  -- 一级分销商ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
         COALESCE(pay_mode, CAST(-1 AS INT))                          AS pay_mode,  -- 支付方式编码
@@ -212,9 +202,10 @@ FROM (
     FROM dwd.dwd_ord_order_action_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND test_flag = 0
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             order_no,                                                            -- 订单号（子单号）
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
-             COALESCE(supplier_id, CAST(-1 AS BIGINT)),
              COALESCE(distributor_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              COALESCE(pay_mode, CAST(-1 AS INT)),
@@ -224,9 +215,10 @@ FROM (
     UNION ALL
     -- vfy：核销：订单操作明细中的核销行（计票的），验证日分区 = bizdate
     SELECT
+        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
+        order_no,                                                                 -- 订单号（子单号）
         COALESCE(scenic_id, CAST(-1 AS BIGINT))                      AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
-        COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(distributor_id, CAST(-1 AS BIGINT))                 AS distributor_id,  -- 一级分销商ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
         COALESCE(pay_mode, CAST(-1 AS INT))                          AS pay_mode,  -- 支付方式编码
@@ -283,9 +275,10 @@ FROM (
       AND test_flag = 0
       AND track_action = 'VERIFY'
       AND verify_ticket_qty > 0
-    GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+    GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT)),                           -- 按粒度键汇总
+             order_no,                                                            -- 订单号（子单号）
+             COALESCE(scenic_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
-             COALESCE(supplier_id, CAST(-1 AS BIGINT)),
              COALESCE(distributor_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              COALESCE(pay_mode, CAST(-1 AS INT)),
@@ -295,9 +288,10 @@ FROM (
     UNION ALL
     -- mps：商户视角经营明细（报表库业务明细）：本方商户 = 供应商维度
     SELECT
+        COALESCE(member_id, CAST(-1 AS BIGINT))                      AS supplier_id,  -- 供应商ID（租户ID）
+        order_no,                                                                 -- 订单号（子单号）
         COALESCE(product_id, CAST(-1 AS BIGINT))                     AS scenic_id,  -- 景区ID
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
-        COALESCE(member_id, CAST(-1 AS BIGINT))                      AS supplier_id,  -- 供应商ID（租户ID）
         COALESCE(distributor_id, CAST(-1 AS BIGINT))                 AS distributor_id,  -- 一级分销商ID
         COALESCE(order_mode, CAST(-1 AS INT))                        AS order_mode,  -- 下单渠道编码
         COALESCE(pay_mode, CAST(-1 AS INT))                          AS pay_mode,  -- 支付方式编码
@@ -351,9 +345,10 @@ FROM (
         SUM(reprint_qty)                                             AS reprint_ticket_qty  -- 重打印票数
     FROM dwd.dwd_ord_mps_detail_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-    GROUP BY COALESCE(product_id, CAST(-1 AS BIGINT)),                            -- 按粒度键汇总
+    GROUP BY COALESCE(member_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
+             order_no,                                                            -- 订单号（子单号）
+             COALESCE(product_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT)),
-             COALESCE(member_id, CAST(-1 AS BIGINT)),
              COALESCE(distributor_id, CAST(-1 AS BIGINT)),
              COALESCE(order_mode, CAST(-1 AS INT)),
              COALESCE(pay_mode, CAST(-1 AS INT)),
@@ -362,9 +357,10 @@ FROM (
         ELSE 'MAIN'
     END
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id,                                                               -- 按粒度键汇总
+GROUP BY supplier_id,                                                             -- 按粒度键汇总
+         order_no,                                                                -- 订单号（子单号）
+         scenic_id,                                                               -- 景区ID
          ticket_id,                                                               -- 票ID
-         supplier_id,                                                             -- 供应商ID（租户ID）
          distributor_id,                                                          -- 一级分销商ID
          order_mode,                                                              -- 下单渠道编码
          pay_mode,                                                                -- 支付方式编码

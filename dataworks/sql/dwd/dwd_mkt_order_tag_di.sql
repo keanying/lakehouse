@@ -5,7 +5,7 @@
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
 -- 上游：dwd_mkt_seckill_di、dwd_mkt_cut_price_di、dwd_mkt_group_booking_di、dwd_mkt_coupon_use_di、dwd_trf_promoter_order_df、dwd_prd_resource_order_di、dwd_ord_card_trade_di、ods_ord_external_code_order_df、dim_trf_account_tag_f、dwd_ord_order_di
 -- 业务规则 / 修正：
---   · 各营销业务过程按订单号对齐当日下单的订单（预订口径同 dws_ord_scenic_ticket_trade_di）；一张订单可同时有多个营销方式，按营销方式汇总时不可跨类型相加
+--   · 各营销业务过程按订单号对齐当日下单的订单（预订口径同 dws_ord_supplier_ticket_di）；一张订单可同时有多个营销方式，按营销方式汇总时不可跨类型相加
 --   · 新媒体 / OTA：订单买方或卖方命中账号标签表（旧 SQL 硬编码账号清单迁入 account_tags.json）
 -- ================================================================================================
 INSERT OVERWRITE TABLE dwd.dwd_mkt_order_tag_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
