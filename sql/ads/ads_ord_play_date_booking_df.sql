@@ -16,7 +16,7 @@ src_sku_play_date_booking AS (                          -- 来源「SKU×游玩�
     SUM(s.stock_available_qty) AS stock_available_qty,  -- 可用库存
     NULL AS stock_sold_qty,                             -- 已售库存：此来源不产出，补空
     NULL AS stock_total_qty,                            -- 库存总量：此来源不产出，补空
-    SUM(s.advance_book_day_qty) AS advance_book_day_qty  -- 提前预订天数 = 游玩日期 - 下单日期
+    SUM(s.advance_book_day_qty) AS advance_book_day_qty  -- 提前预订天数合计
   FROM dws.dws_ord_sku_play_date_booking_df s           -- 来源表「SKU×游玩日 预订存量快照」
   WHERE s.travel_date = '${bizdate}'                    -- 只取当日分区
   GROUP BY s.sku_id, s.play_date                        -- 按粒度键汇总
@@ -31,7 +31,7 @@ src_sku_stock AS (                                      -- 来源「SKU×库存�
     NULL AS stock_available_qty,                        -- 可用库存：此来源不产出，补空
     SUM(s.stock_sold_qty) AS stock_sold_qty,            -- 已售库存
     SUM(s.stock_total_qty) AS stock_total_qty,          -- 库存总量
-    NULL AS advance_book_day_qty                        -- 提前预订天数 = 游玩日期 - 下单日期：此来源不产出，补空
+    NULL AS advance_book_day_qty                        -- 提前预订天数合计：此来源不产出，补空
   FROM dws.dws_inv_sku_stock_df s                       -- 来源表「SKU×库存维度 库存日快照」
   WHERE s.travel_date = '${bizdate}'                    -- 只取当日分区
   GROUP BY s.sku_id, s.play_date                        -- 按粒度键汇总

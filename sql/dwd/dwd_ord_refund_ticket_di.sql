@@ -1,6 +1,6 @@
 -- dwd.dwd_ord_refund_ticket_di  退款票明细
 -- 粒度：1行=1个退款单里的1张票
--- 来源：ods_ord_refund_order_di + dwd_ord_ticket_di + dwd_ord_ticket_status_log_di + dwd_ord_refund_di
+-- 来源：ods_ord_refund_order_di + dwd_ord_ticket_di + dwd_ord_status_log_di + dwd_ord_refund_di
 -- 生成方式：手写（结构不适合按字段自动翻译）；业务规则：
 --   · refund_items 是 JSON 数组 [{orderNo, ticketNos[], amount}]：先展开子单、再展开票号，一行一张票
 --   · 本票退款金额 = 该子单退款金额（分）÷ 票数 ÷ 100
@@ -53,8 +53,9 @@ st AS (                                                                         
     JOIN (                                                                        -- 关联「票状态流转明细」按键聚合
         SELECT ticket_no,                                                         -- 票号
         after_status,
-        change_time FROM dwd.dwd_ord_ticket_status_log_di
-            WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+        change_time FROM (SELECT * FROM dwd.dwd_ord_status_log_di
+            WHERE status_object = 'TICKET') dwd_ord_status_log_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400),
+            'yyyyMMdd')
     ) l
       ON l.ticket_no = it.ticket_no AND l.change_time < it.create_time            -- 按 ticket_no 关联
     GROUP BY it.refund_no, it.ticket_no                                           -- 按粒度键汇总

@@ -18,5 +18,5 @@ SELECT flow_no,                                                             -- �
        change_amt,                                                          -- 变动金额（元）
        related_no,                                                          -- 关联业务号
        DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time  -- ETL 加载时间
-FROM dwd.dwd_fin_balance_detail_di
+FROM (SELECT * FROM dwd.dwd_fin_fund_flow_di WHERE report_code IS NOT NULL) dwd_fin_fund_flow_di
 WHERE travel_date = '${bizdate}' AND report_code = 'UNCLASSIFIED';          -- 只取当日分区，并按条件过滤

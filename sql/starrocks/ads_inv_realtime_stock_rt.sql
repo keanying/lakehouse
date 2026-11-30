@@ -38,7 +38,7 @@ merged AS (                                              -- 按粒度键汇总�
     LEFT JOIN (SELECT sku_id AS c_sku_id, pool_no AS c_pool_no,
                       SUM(CASE WHEN change_type = 'PRE_DEDUCT' THEN ABS(frozen_change_qty) END) AS c_prededuct_qty,  -- 预扣量（关联子查询列）
                       SUM(CASE WHEN change_type = 'ROLLBACK' THEN ABS(frozen_change_qty) END) AS c_release_qty
-               FROM dwd.dwd_inv_pool_change_rt
+               FROM dwd.dwd_inv_stock_change_rt
                WHERE change_time >= DATE_SUB(NOW(), INTERVAL 5 MINUTE)
                GROUP BY sku_id, pool_no) c ON c.c_sku_id = u.sku_id AND c.c_pool_no = u.pool_no  -- 按粒度键汇总｜近 5 分钟库存变动
 ),
