@@ -868,6 +868,8 @@ def main():
         print('移除无用 ODS：', len(DROP_ODS))
         nodes, C, tables, fields, mrows, logical, ods_of_source = build()
         cover, unify, mnotes, gaps2 = exports.analyse(nodes, C, mrows, ads_specs(), model.M, field_map.make_resolver(tables, fields), model.D, BLOCKED)
+    if __import__('os').environ.get('DUMP_COVER'):          # 调试：导出覆盖明细落盘（DUMP_COVER=路径）
+        __import__('pickle').dump(cover, open(__import__('os').environ['DUMP_COVER'], 'wb'))
     print('导出模型补全：', {k: len(v) for k, v in added.items()}, '仍缺：', {k: len(v) for k, v in gaps2.items()})
     findings, stats = audit.analyse(nodes)
     sh_ = sheets(tables, fields, mrows, findings)

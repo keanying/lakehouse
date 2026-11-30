@@ -51,15 +51,15 @@ for k, (n, cn, unit, ty, e, f, old) in enumerate(RET, 1):
 for k, (a, an, acts) in enumerate([('cancel', '取消', "'CANCEL', 'MODIFY'"), ('revoke', '撤销', "'REVOKE', 'REVOKE_MODIFY'")], 1):
     n = f'{a}_fee_amt'
     METRICS.append((f'L47{k}', n, f'{an}手续费', 'ord', '原子指标', f'统计日{an}（退票）收取的手续费', f'{an}手续费 = SUM(手续费) 条件：{an}轨迹', '元', DEC,
-                    'dwd_ord_order_track_di', f'{a}_income_fee_amt'))
+                    'dwd_ord_order_action_di', f'{a}_income_fee_amt'))
     R[n] = {'trk': f'SUM(IF(track_action IN ({acts}), service_fee_amt, 0))'}
 
 METRICS.append(('L473', 'pay_cost_amt', '支付成本金额', 'ord', '原子指标', '统计日支付成功订单的成本（结算价 × 票数，含加票支付）',
-                '支付成本金额 = SUM(结算单价 × 票数) 条件：支付轨迹', '元', DEC, 'dwd_ord_order_track_di', 'sales_expense_amt / pay_cost'))
+                '支付成本金额 = SUM(结算单价 × 票数) 条件：支付轨迹', '元', DEC, 'dwd_ord_order_action_di', 'sales_expense_amt / pay_cost'))
 R['pay_cost_amt'] = {'trk': "SUM(IF(track_action IN ('PAY', 'ADD_TICKET'), cost_amt, 0))"}
 
 METRICS.append(('L481', 'verify_person_qty', '核销人数', 'ord', '原子指标', '统计日核销的游客人次（实名游客数，非实名按票数）', '核销人数 = SUM(游客人数) 条件：核销', '人', B,
-                'dwd_ord_verify_di', 'check_people'))
+                'dwd_ord_order_action_di', 'check_people'))
 R['verify_person_qty'] = {'vfy': 'SUM(COALESCE(traveler_qty, verify_ticket_qty))'}
 METRICS.append(('L482', 'park_in_lot_qty', '场内车辆净增', 'opr', '原子指标', '统计时段内入场车次 − 出场车次（在场车辆变化）', '场内车辆净增 = 入场车次 − 出场车次', '辆', B,
                 'dwd_opr_parking_record_di', 'being'))

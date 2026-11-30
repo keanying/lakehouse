@@ -3,13 +3,13 @@
 -- 粒度：1行=1天×主票×子票
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_order_di、dwd_ord_verify_di
+-- 上游：dwd_ord_order_di、dwd_ord_order_action_di
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据平台/平台湖仓工作流/提前预定主子票汇总/dws_ord_scenic_package_sub_ticket_use_di（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）
 --   · 数据平台/平台湖仓工作流/提前预定主子票汇总/dws_ord_scenic_pkg_sub_ticket_reserve_di（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
---   · 来源：pkg = dwd.dwd_ord_order_di（套票子票：关联同日主票订单取主票票ID）；pkg_vfy = dwd.dwd_ord_verify_di（子票核销）
+--   · 来源：pkg = dwd.dwd_ord_order_di（套票子票：关联同日主票订单取主票票ID）；pkg_vfy = dwd.dwd_ord_order_action_di（子票核销）
 -- ================================================================================================
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 INSERT OVERWRITE TABLE dws.dws_ord_package_sub_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
@@ -51,12 +51,14 @@ FROM (
         SUM(verify_ticket_qty)                                       AS verify_ticket_qty  -- 验证票数
     FROM (
         SELECT v.*, o.ticket_id AS main_ticket_id                                 -- 套票主票票ID
-        FROM dwd.dwd_ord_verify_di v
+        FROM dwd.dwd_ord_order_action_di v
         JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di) o ON o.order_no = v.main_order_no
         WHERE v.travel_date = '${bizdate}'                                        -- 只取当日分区
     ) t
     WHERE test_flag = 0
       AND order_role = 'SUB'
+      AND track_action = 'VERIFY'
+      AND verify_ticket_qty > 0
     GROUP BY COALESCE(scenic_id, CAST(-1 AS BIGINT)),                             -- 按粒度键汇总
              COALESCE(main_ticket_id, CAST(-1 AS BIGINT)),
              COALESCE(ticket_id, CAST(-1 AS BIGINT))

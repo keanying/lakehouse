@@ -413,9 +413,10 @@ _TAGS = [
     ('dwd_trf_promoter_order_df', "SELECT DISTINCT order_no, IF(promote_source = 'ALL_DIS', 'ALL_DIS', 'DISTRIBUTOR') AS marketing_type FROM dwd.dwd_trf_promoter_order_df "
                                   "WHERE travel_date = '${bizdate}' AND delete_flag = 0"),
     ('dwd_prd_resource_order_di', "SELECT DISTINCT order_no, 'RESOURCE_CENTER' AS marketing_type FROM dwd.dwd_prd_resource_order_di WHERE travel_date = '${bizdate}'"),
-    ('dwd_ord_allinone_card_trade_di', "SELECT DISTINCT trade_no AS order_no, 'PARK_CARD' AS marketing_type FROM dwd.dwd_ord_allinone_card_trade_di "
-                                       "WHERE travel_date = '${bizdate}' AND trade_source = 'PAY'"),
-    ('dwd_ord_annual_card_trade_di', "SELECT DISTINCT order_no, 'ANNUAL_CARD' AS marketing_type FROM dwd.dwd_ord_annual_card_trade_di WHERE travel_date = '${bizdate}' AND COALESCE(order_no, '') <> ''"),
+    ('dwd_ord_card_trade_di', "SELECT DISTINCT IF(card_kind = 'ANNUAL', order_no, trade_no) AS order_no, "
+                              "IF(card_kind = 'ANNUAL', 'ANNUAL_CARD', 'PARK_CARD') AS marketing_type FROM dwd.dwd_ord_card_trade_di "
+                              "WHERE travel_date = '${bizdate}' AND ((card_kind = 'ALLINONE' AND trade_source = 'PAY') "
+                              "OR (card_kind = 'ANNUAL' AND COALESCE(order_no, '') <> ''))"),   # 一卡通：已支付消费；年卡：有关联订单
     ('ods_ord_external_code_order_df', "SELECT DISTINCT ordernum AS order_no, 'EXTERNAL_CODE' AS marketing_type FROM ods.ods_ord_external_code_order_df WHERE travel_date = '${bizdate}' AND state = 1"),
     ('dim_trf_account_tag_f', "SELECT DISTINCT o.order_no, t.tag_code AS marketing_type FROM dwd.dwd_ord_order_di o JOIN dim.dim_trf_account_tag_f t ON t.member_id = o.buyer_id "
                               "WHERE o.travel_date = '${bizdate}' UNION SELECT DISTINCT o.order_no, t.tag_code FROM dwd.dwd_ord_order_di o JOIN dim.dim_trf_account_tag_f t "
@@ -438,11 +439,11 @@ proc('dwd_mkt_order_tag_di', '订单营销标签', '1行=1张订单×1个营销�
 # ---------------------------------------------------------------- 新增汇总：一卡通（替代 dws_tps_aioc_summary_* 的透视列）
 METRICS = [
     ('L301', 'aio_trade_qty', '一卡通交易笔数', 'ord', '原子指标', '统计日一卡通有效交易笔数（卡操作全计；消费取已支付；退款取成功）',
-     '一卡通交易笔数 = COUNT(流水)', '笔', 'BIGINT', 'dwd_ord_allinone_card_trade_di', 'operation1~10_num'),
+     '一卡通交易笔数 = COUNT(流水)', '笔', 'BIGINT', 'dwd_ord_card_trade_di', 'operation1~10_num'),
     ('L302', 'aio_trade_amt', '一卡通交易金额', 'ord', '原子指标', '统计日一卡通有效交易金额，退款为负', '一卡通交易金额 = SUM(交易金额)', '元', 'DECIMAL(18,2)',
-     'dwd_ord_allinone_card_trade_di', 'operation1~10_money'),
-    ('L303', 'aio_principal_amt', '一卡通本金发生额', 'ord', '原子指标', '统计日卡本金发生额，退款为负', '本金发生额 = SUM(本金)', '元', 'DECIMAL(18,2)', 'dwd_ord_allinone_card_trade_di', 'physical_principal'),
-    ('L304', 'aio_bonus_amt', '一卡通奖励金发生额', 'ord', '原子指标', '统计日卡奖励金发生额，退款为负', '奖励金发生额 = SUM(奖励金)', '元', 'DECIMAL(18,2)', 'dwd_ord_allinone_card_trade_di', 'physical_bonus'),
+     'dwd_ord_card_trade_di', 'operation1~10_money'),
+    ('L303', 'aio_principal_amt', '一卡通本金发生额', 'ord', '原子指标', '统计日卡本金发生额，退款为负', '本金发生额 = SUM(本金)', '元', 'DECIMAL(18,2)', 'dwd_ord_card_trade_di', 'physical_principal'),
+    ('L304', 'aio_bonus_amt', '一卡通奖励金发生额', 'ord', '原子指标', '统计日卡奖励金发生额，退款为负', '奖励金发生额 = SUM(奖励金)', '元', 'DECIMAL(18,2)', 'dwd_ord_card_trade_di', 'physical_bonus'),
 ]
 DIMS = {'trade_source': ('STRING', '流水来源：CARD_OP / PAY / REFUND / IC_ORDER'), 'trade_type': ('STRING', '一卡通交易类型：1-充值 2-工本费 3-押金 … / CONSUME / REFUND / IC_CARD_BUY'),
         'aio_pay_type': ('INT', '一卡通支付方式：1-现金 2-支付宝 …')}
@@ -450,11 +451,65 @@ AIO_WHERE = ("(trade_source IN ('CARD_OP', 'IC_ORDER') OR (trade_source = 'PAY' 
              " OR (trade_source = 'REFUND' AND refund_status = 2))")
 
 
+
+def merge(name, cn, grain, olds, kind, note, notes=()):
+    """同粒度明细合并：多张已登记的业务过程表（同一业务过程、同一粒度）→ 一张宽表。
+    kind = (字段, 注释, (各旧表的取值, …))：区分来源的类型列，放在主键之后；
+    列取各表并集（同名列类型须一致），某表没有的列在该表分支取 NULL；分支、子查询、事件日、旧表归并全部继承。"""
+    sp = [next(x for x in SPECS if x['name'] == o) for o in olds]
+    cols, seen = [], {}
+    for x in sp:
+        for c in x['cols']:
+            if c[0] in seen:
+                if seen[c[0]][1] != c[1]:
+                    raise ValueError(f'{name}: 列 {c[0]} 类型不一致 {seen[c[0]][1]} / {c[1]}')
+                continue
+            seen[c[0]] = c
+            cols.append(c)
+    out = []
+    for n, ty, cat, cm, _ in cols:
+        e = []
+        for x in sp:
+            c = next((c for c in x['cols'] if c[0] == n), None)
+            k = len(x['branches'])
+            if c is None:
+                e += [NUL[ty]] * k
+            else:
+                e += list(c[4]) if isinstance(c[4], tuple) else [c[4]] * k
+        out.append((n, ty, cat, cm, tuple(e)))
+    kn, kc, kv = kind
+    kcol = (kn, S, '主键', kc, tuple(f"'{v}'" for x, v in zip(sp, kv) for _ in x['branches']))
+    pk = max(i for i, c in enumerate(out) if c[2] == '主键') + 1 if any(c[2] == '主键' for c in out) else 0
+    out.insert(pk, kcol)
+    br = [b for x in sp for b in x['branches']]
+    frm, ev = {}, {}
+    for x in sp:
+        frm.update(x['frm'])
+        ev.update(x['event'])
+    for x in sp:
+        SPECS.remove(x)
+    SPECS.append(dict(name=name, cn=cn, grain=grain, up='、'.join(dict.fromkeys(u for x in sp for u in x['up'].split('、'))),
+                      note=note, branches=br, cols=out, legacy=[l for x in sp for l in x['legacy']], event=ev, frm=frm,
+                      notes=list(notes) + [f'合并原 {"、".join(olds)}（同一业务过程、同一粒度）；{kn} 区分来源，汇总时按 {kn} 过滤'] + [n for x in sp for n in x['notes']],
+                      where=None, part=sp[0]['part'], replaces=list(olds)))
+
+
 import std_rebuild  # noqa: E402,F401  旧数仓 DIM / DWD 从 ODS 显式重建（登记进 SPECS）
+
 
 def register(t, F, model):
     """在 model.T 的 DWD 段末尾登记业务过程表；另登记一卡通 DWS 的维度与指标"""
     for s in SPECS:
+        if s.get('replaces'):            # 同粒度合并：旧表从模型移除，新表放在第一张旧表的位置，旧表归并关系继承
+            idx = [i for i, x in enumerate(model.T) if x['name'] in s['replaces']]
+            leg = [l for i in idx for l in model.T[i]['legacy']]
+            t(s['name'], s['cn'], s['grain'], s['up'], s['note'], F(*[(n, ty, cat, cm, '') for n, ty, cat, cm, _ in s['cols']]), [], part=s['part'])
+            new = model.T.pop()
+            new['legacy'] = list(dict.fromkeys(s['legacy'] + leg))
+            for i in reversed(idx):
+                model.T.pop(i)
+            model.T.insert(idx[0] if idx else len(model.T), new)
+            continue
         old = next((i for i, x in enumerate(model.T) if x['name'] == s['name']), None)
         t(s['name'], s['cn'], s['grain'], s['up'], s['note'], F(*[(n, ty, cat, cm, '') for n, ty, cat, cm, _ in s['cols']]), s['legacy'], part=s['part'])
         if old is not None:                  # 重建已有表：原位替换，保留原来归并的旧表
@@ -468,7 +523,7 @@ def register(t, F, model):
 
 
 def register_dws(t, model):
-    t('dws_ord_allinone_card_di', '园区一卡通日汇总', '1行=1天×供应商×流水来源×交易类型×支付方式', 'dwd_ord_allinone_card_trade_di',
+    t('dws_ord_allinone_card_di', '园区一卡通日汇总', '1行=1天×供应商×流水来源×交易类型×支付方式', 'dwd_ord_card_trade_di',
       '一卡通充值 / 工本费 / 押金 / 消费 / 退款按行汇总；替代 dws_tps_aioc_summary_di / mo / yr 的 operation1~10 透视列与日 / 月 / 年三张表',
       model.dims('supplier_id', 'trade_source', 'trade_type', 'aio_pay_type') + model.mets('aio_trade_qty', 'aio_trade_amt', 'aio_principal_amt', 'aio_bonus_amt'),
       [r'^dws_tps_aioc_summary_'])

@@ -157,7 +157,7 @@ _k = lambda x: x.split('（')[0]           # 匹配用的身份关键字（去�
 spec('ads_cus_landtravel_verify_di', '景旅纵横认证核验日报', '1行=1天×供应商',
      'ods_ord_order_traveler_track_di、dwd_ord_traveler_di、ods_sup_user_auth_info_df、ods_sup_user_info_df、ods_sup_special_user_config_df、'
      'ods_cus_tourist_auth_info_df、ods_cus_tourist_info_df、ods_cus_identity_info_df、dwd_opr_sms_send_di、ods_fin_invoice_records_df、'
-     'dim_sup_member_df、ods_opr_module_used_df、dwd_opr_package_open_di、dim_opr_module_package_df、ods_sup_member_access_account_df',
+     'dim_sup_member_df、ods_opr_module_used_df、dwd_opr_product_open_di、dim_opr_module_package_df、ods_sup_member_access_account_df',
      '财务部「景旅纵横」专项：供应商每日核验（入园）人数，按游客在平台的身份认证类别拆分（景区纵横认证 17 类、景旅认证 13 类），'
      '并带当日短信量、开票数，以及是否开通特定人员模块 / 身份动态码核销',
      [('supplier_id', B, '粒度键', '供应商ID（旧 apply_did）'), ('verify_date', S, '时间', '核验日期（旧 insertdate，yyyyMMdd）'),
@@ -229,8 +229,9 @@ md AS (   -- 开通特定人员模块（模块 325）：单独开通，或所开
     SELECT member_id FROM ods.ods_opr_module_used_df WHERE travel_date = '${bizdate}' AND module_id = 325
     UNION
     SELECT p.member_id
-    FROM dwd.dwd_opr_package_open_di p
+    FROM dwd.dwd_opr_product_open_di p
     JOIN dim.dim_opr_module_package_df k ON k.package_id = p.package_id AND k.module_id = 325
+    WHERE p.open_kind = 'PACKAGE'
 ),
 ac AS (   -- 开通身份动态码核销（接入应用 134）
     SELECT DISTINCT CAST(sid AS BIGINT) AS member_id FROM ods.ods_sup_member_access_account_df WHERE travel_date = '${bizdate}' AND app_id = 134

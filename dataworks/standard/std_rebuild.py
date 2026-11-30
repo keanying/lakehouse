@@ -767,3 +767,16 @@ FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY business_no, merchant_id ORDER B
 WHERE d.rn = 1                                                                    -- 同一业务单号 × 商户重复同步取最新""")},
      notes=['报表库 dwm_common 是逐笔操作明细（不是汇总），优惠金额、买卖双方手续费、重打印只有这里有；作为业务过程来源，不再只用于对数',
             '金额单位分 → 元；同一业务单号当日多次同步取最新（按 created_at）'])
+
+
+# ================================================================ 同粒度明细合并（同一业务过程、同一粒度的表合成一张宽表）
+pm.merge('dwd_ord_card_trade_di', '卡交易明细（年卡 / 园区一卡通）', '1行=1笔卡交易（年卡：售卡 / 续费 / 补卡 / 取消 / 激活 / 特权支付 / 激活申请；一卡通：卡操作 / 消费 / 退款 / IC 卡购卡）',
+         ['dwd_ord_annual_card_trade_di', 'dwd_ord_allinone_card_trade_di'],
+         ('card_kind', '卡种：ANNUAL-年卡 / ALLINONE-园区一卡通（与交易ID联合唯一）', ('ANNUAL', 'ALLINONE')),
+         '年卡与园区一卡通都是「持卡交易」：卡号、交易类型、金额、时间、景区 / 票、操作人等核心列一致，合成一张；'
+         '年卡专属列（卡产品、有效期、订单号…）只在 ANNUAL 行有值，一卡通专属列（本金 / 奖励金、支付方式、子商户…）只在 ALLINONE 行有值')
+pm.merge('dwd_opr_product_open_di', '应用开通明细（模块 / 套餐）', '1行=1次应用开通（模块开通，或套餐开通 / 续费 / 升级）',
+         ['dwd_opr_module_open_di', 'dwd_opr_package_open_di'],
+         ('open_kind', '开通对象：MODULE-应用模块 / PACKAGE-套餐（与开通记录ID联合唯一）', ('MODULE', 'PACKAGE')),
+         '模块开通与套餐开通是同一个「商户开通应用」过程：商户、开通类型、有效期、合同 / 销售 / 回款等列一致，合成一张；'
+         '模块专属列（模块ID / 资费…）只在 MODULE 行有值，套餐专属列（套餐ID / 业绩金额…）只在 PACKAGE 行有值')

@@ -616,69 +616,30 @@ LEFT JOIN (
 ) o ON o.travel_date = t.order_date AND o.order_no = t.ordernum"""
 
 
-@sql('dwd_ord_order_track_di', why=['替代 dwd_order_track_d_i、ods_track_tnum_d_i 等：取消 / 撤销 / 完结 / 取票 / 售后票数原来在 5 个脚本各自按 action 拆列',
-                                    '操作码统一转标准编码（码表 track_action），下游不再写数字码'],
-     perf=['轨迹按操作日增量，一天一分区，只追加不回改', '关联订单带下单日分区条件，触发动态分区裁剪（旧任务全表关联订单宽表）',
-           '订单退化维度在这里一次带齐，DWS 直接聚合'])
+@sql('dwd_ord_order_action_di', why=['合并原「订单操作明细」「核销明细」：两者读同一张轨迹表、粒度都是一次操作，核销只是其中 action = 5 / 33 的行；合并后轨迹只读一遍、只关联一次订单',
+                                     '替代 dwd_order_track_d_i、ods_track_tnum_d_i、dwd_order_verify_d_i、dwd_tourist_verify_d_i 等：取消 / 撤销 / 完结 / 取票 / 售后 / 核销票数原来在多个脚本各自按 action 拆列',
+                                     '操作码统一转标准编码（码表 track_action），下游不再写数字码',
+                                     '核销票数沿用旧 ods_track_tnum_d_i 规则（见字段注释）；修正：旧 dwd_order_verify_d_i 读 pt=\'pt\'（字面量）取不到分区'],
+     perf=['轨迹按操作日增量，一天一分区；扩展报文只解析一次（JSON_TUPLE 一次取多个键，替代多次 GET_JSON_OBJECT）',
+           '关联订单带下单日分区条件，触发动态分区裁剪', '游客核销人数先按订单聚合再 BROADCAST 关联'])
 def _():
     return f"""
 WITH t AS (
-    SELECT id, ordernum, action, tid, tnum, left_num, terminal, oper_member, ext_content, inserttime,
-           FROM_UNIXTIME(order_time, 'yyyyMMdd') AS order_date
-    FROM ods.ods_ord_order_track_di
-    WHERE {P}
-      AND tnum > 0          -- 旧规则：变更票数为 0 的轨迹不出指标
-)
-INSERT OVERWRITE TABLE dwd.dwd_ord_order_track_di PARTITION (travel_date = '${{bizdate}}')
-SELECT
-    t.id                                                             AS track_id,
-    t.ordernum                                                       AS order_no,
-    {TRACK_CODE}                                                     AS track_action,
-    t.inserttime                                                     AS action_time,
-    t.tnum                                                           AS ticket_qty,
-    t.left_num                                                       AS left_ticket_qty,
-    CAST(t.tnum * o.sale_price_amt AS DECIMAL(18,2))                 AS sale_amt,
-    CAST(t.tnum * o.cost_price_amt AS DECIMAL(18,2))                 AS cost_amt,
-    -- 待确认：旧系统售后金额取业务库报表 report_checked 预计算，明细里只有 ext_content；JSON 键名上线前与业务库核对
-    IF(t.action = 38, CAST(GET_JSON_OBJECT(t.ext_content, '$.refund_money') AS DECIMAL(18,2)) / 100, 0) AS refund_amt,
-    IF(t.action = 38, CAST(GET_JSON_OBJECT(t.ext_content, '$.service_money') AS DECIMAL(18,2)) / 100, 0) AS service_fee_amt,
-    t.oper_member                                                    AS operator_id,
-    CAST(t.terminal AS STRING)                                       AS terminal_no,
-    o.scenic_id,
-    t.tid                                                            AS ticket_id,
-    o.order_role,
-    o.supplier_id,
-    o.distributor_id,
-    o.order_mode,
-    o.pay_mode,
-    o.team_flag,
-    o.taker_province_code,
-    o.taker_city_code,
-    o.taker_district_code,
-    COALESCE(o.test_flag, 0)                                         AS test_flag,
-    {NOW}
-FROM t
-{ORDER_JOIN}
-"""
-
-
-# ============================================================================ 核销明细
-@sql('dwd_ord_verify_di', why=['替代 dwd_order_verify_d_i、dwd_tourist_verify_d_i 等 7 张',
-                               '验证票数规则沿用旧 ods_track_tnum_d_i：action=5 时有 need_write_num 取之，否则非 53/54/32/85 来源取 tnum；action=33 且来源 32/85 取 tnum',
-                               '修正：旧 dwd_order_verify_d_i 读的是 pt=\'pt\'（字面量），实际取不到分区'],
-     perf=['只读当日轨迹中的验证动作', '游客核销人数先按订单聚合再关联'])
-def _():
-    return f"""
-WITH t AS (
-    SELECT id, ordernum, action, source, tid, terminal, branchterminal, oper_member, inserttime,
-           FROM_UNIXTIME(order_time, 'yyyyMMdd') AS order_date,
-           CASE WHEN action = 5 AND CAST(GET_JSON_OBJECT(ext_content, '$.need_write_num') AS INT) > 0
-                     THEN CAST(GET_JSON_OBJECT(ext_content, '$.need_write_num') AS INT)
+    SELECT t0.id, t0.ordernum, t0.action, t0.source, t0.tid, t0.tnum, t0.left_num, t0.terminal, t0.branchterminal, t0.oper_member, t0.inserttime,
+           FROM_UNIXTIME(t0.order_time, 'yyyyMMdd') AS order_date,
+           j.need_write_num, j.card_no, j.refund_money, j.service_money
+    FROM ods.ods_ord_order_track_di t0
+    LATERAL VIEW JSON_TUPLE(t0.ext_content, 'need_write_num', 'card_no', 'refund_money', 'service_money') j
+         AS need_write_num, card_no, refund_money, service_money                -- 扩展报文一次解析
+    WHERE t0.{P}
+      AND t0.tnum > 0                                                           -- 旧规则：变更票数为 0 的轨迹不出指标
+),
+v AS (   -- 核销票数（仅核销动作）：沿用旧 ods_track_tnum_d_i 规则
+    SELECT t.*,
+           CASE WHEN action = 5 AND CAST(need_write_num AS INT) > 0 THEN CAST(need_write_num AS INT)
                 WHEN (action = 5 AND source NOT IN (53, 54, 32, 85)) OR (action = 33 AND source IN (32, 85)) THEN tnum
-                ELSE 0 END AS verify_qty,
-           GET_JSON_OBJECT(ext_content, '$.card_no') AS card_no
-    FROM ods.ods_ord_order_track_di
-    WHERE {P} AND action IN (5, 33) AND tnum > 0
+                ELSE 0 END AS verify_qty
+    FROM t
 ),
 traveler AS (   -- 当日核销的游客人数（游客轨迹 track_action=1 为入园核销）
     SELECT ordernum, COUNT(DISTINCT idx) AS traveler_qty
@@ -686,30 +647,39 @@ traveler AS (   -- 当日核销的游客人数（游客轨迹 track_action=1 为
     WHERE {P} AND track_action = 1
     GROUP BY ordernum
 )
-INSERT OVERWRITE TABLE dwd.dwd_ord_verify_di PARTITION (travel_date = '${{bizdate}}')
+INSERT OVERWRITE TABLE dwd.dwd_ord_order_action_di PARTITION (travel_date = '${{bizdate}}')
 SELECT /*+ BROADCAST(tv) */
-    t.id                                                             AS verify_id,
-    t.ordernum                                                       AS order_no,
+    v.id                                                             AS action_id,
+    v.ordernum                                                       AS order_no,
     o.main_order_no,
-    o.order_role,
+    {TRACK_CODE.replace('t.action', 'v.action')}                                                     AS track_action,
+    v.inserttime                                                     AS action_time,
+    v.tnum                                                           AS ticket_qty,
+    v.left_num                                                       AS left_ticket_qty,
+    CAST(v.tnum * o.sale_price_amt AS DECIMAL(18,2))                 AS sale_amt,
+    CAST(v.tnum * o.cost_price_amt AS DECIMAL(18,2))                 AS cost_amt,
+    -- 待确认：售后金额旧系统取业务库报表 report_checked 预计算，明细里只有扩展报文；键名 refund_money / service_money（分）上线前与业务库核对
+    IF(v.action = 38, CAST(v.refund_money AS DECIMAL(18,2)) / 100, 0)   AS refund_amt,
+    IF(v.action = 38, CAST(v.service_money AS DECIMAL(18,2)) / 100, 0)  AS service_fee_amt,
+    v.verify_qty                                                     AS verify_ticket_qty,
+    CAST(v.verify_qty * o.sale_price_amt AS DECIMAL(18,2))           AS verify_sale_amt,
+    CAST(v.verify_qty * o.cost_price_amt AS DECIMAL(18,2))           AS verify_cost_amt,
+    CASE WHEN v.action NOT IN (5, 33) THEN NULL
+         WHEN v.card_no IS NOT NULL THEN 'ANNUAL_CARD'
+         WHEN v.action = 33 THEN 'OTA_CALLBACK'                      -- 外部平台回传验证
+         ELSE CAST(v.source AS STRING) END                           AS verify_type,
+    CAST(v.source AS INT)                                            AS terminal_type,   -- 操作终端类型（旧终端过闸报表 terminal_type 同源）
+    CAST(v.terminal AS STRING)                                       AS terminal_no,
+    CAST(v.branchterminal AS STRING)                                 AS branch_terminal_no,
+    v.oper_member                                                    AS operator_id,
+    IF(v.action IN (5, 33) AND v.card_no IS NOT NULL, 1, 0)          AS annual_card_flag,
+    IF(v.action IN (5, 33), COALESCE(tv.traveler_qty, 0), 0)         AS traveler_qty,
     o.scenic_id,
-    t.tid                                                            AS ticket_id,
+    v.tid                                                            AS ticket_id,
+    o.order_role,
     o.supplier_id,
     o.distributor_id,
     o.order_mode,
-    t.inserttime                                                     AS verify_time,
-    t.verify_qty                                                     AS verify_ticket_qty,
-    CAST(t.verify_qty * o.sale_price_amt AS DECIMAL(18,2))           AS verify_sale_amt,
-    CAST(t.verify_qty * o.cost_price_amt AS DECIMAL(18,2))           AS verify_cost_amt,
-    CASE WHEN t.card_no IS NOT NULL THEN 'ANNUAL_CARD'
-         WHEN t.action = 33 THEN 'OTA_CALLBACK'                      -- 外部平台回传验证
-         ELSE CAST(t.source AS STRING) END                           AS verify_type,
-    CAST(t.source AS INT)                                            AS terminal_type,   -- 验证终端类型（轨迹来源，旧终端过闸报表 terminal_type 同源）
-    CAST(t.terminal AS STRING)                                       AS terminal_no,
-    CAST(t.branchterminal AS STRING)                                 AS branch_terminal_no,
-    t.oper_member                                                    AS operator_id,
-    IF(t.card_no IS NOT NULL, 1, 0)                                  AS annual_card_flag,
-    COALESCE(tv.traveler_qty, 0)                                     AS traveler_qty,
     o.pay_mode,
     o.team_flag,
     o.taker_province_code,
@@ -717,10 +687,9 @@ SELECT /*+ BROADCAST(tv) */
     o.taker_district_code,
     COALESCE(o.test_flag, 0)                                         AS test_flag,
     {NOW}
-FROM t
-{ORDER_JOIN}
-LEFT JOIN traveler tv ON tv.ordernum = t.ordernum
-WHERE t.verify_qty > 0
+FROM v
+{ORDER_JOIN.replace('t.order_date', 'v.order_date').replace('t.ordernum', 'v.ordernum')}
+LEFT JOIN traveler tv ON tv.ordernum = v.ordernum AND v.action IN (5, 33)
 """
 
 
