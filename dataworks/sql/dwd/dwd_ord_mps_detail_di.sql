@@ -31,8 +31,8 @@ SELECT
     CAST(operator_id AS BIGINT)                                  AS operator_id,  -- 操作人ID
     CAST(sell_site_id AS BIGINT)                                 AS sell_site_id,  -- 售票站点
     CAST(operate_site_id AS BIGINT)                              AS operate_site_id,  -- 操作站点
-    CAST(cost_unit_price AS DECIMAL(18,2)) / 100                 AS cost_unit_price,  -- 采购单价（元）
-    CAST(sale_unit_price AS DECIMAL(18,2)) / 100                 AS sale_unit_price,  -- 销售单价（元）
+    CAST(cost_unit_price AS DECIMAL(18,6)) / 100                 AS cost_unit_price,  -- 采购单价（元）
+    CAST(sale_unit_price AS DECIMAL(18,6)) / 100                 AS sale_unit_price,  -- 销售单价（元）
     CAST(pay_count AS BIGINT)                                    AS pay_qty,      -- 预订数量
     CAST(pay_cost_price AS DECIMAL(18,2)) / 100                  AS pay_cost_amt,  -- 预订采购金额
     CAST(pay_cost_discount_price AS DECIMAL(18,2)) / 100         AS pay_cost_discount_amt,  -- 预订采购优惠（元）

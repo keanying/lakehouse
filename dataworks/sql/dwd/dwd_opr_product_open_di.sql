@@ -33,7 +33,7 @@ SELECT
     CAST(stop_type AS INT)                                       AS stop_type,    -- 终止类型
     FROM_UNIXTIME(CAST(IF(stop_type = 1, t_stop_time, t_end_time) AS BIGINT)) AS stop_time,  -- 终止时间
     CASE price_mode WHEN 1 THEN 365 WHEN 2 THEN 90 WHEN 3 THEN 30 END AS period_days,  -- 资费周期天数
-    CAST(price_fee AS DECIMAL(18,2)) / 100                       AS module_price_amt,  -- 开通时资费（元）
+    CAST(price_fee AS DECIMAL(18,6)) / 100                       AS module_price_amt,  -- 开通时资费（元）
     contract_no,                                                                  -- 合同编号
     COALESCE(ext_trade_no, log_trade_no)                         AS out_trade_no,  -- 支付流水号
     IF(sign_time > 0, FROM_UNIXTIME(sign_time), NULL)            AS sign_time,    -- 签约时间
@@ -51,7 +51,7 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS package_id,   -- 套餐ID：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS package_name,  -- 套餐名称：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS package_role,  -- 套餐适用角色：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS package_price_amt,  -- 套餐标价（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS package_price_amt,  -- 套餐标价（元）：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS upgrade_flag,  -- 是否升级：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS cooperation_mode,  -- 合作模式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_back_flag,  -- 是否回款：此源表无此字段，置空
@@ -144,7 +144,7 @@ SELECT
     CAST(stop_type AS INT)                                       AS stop_type,    -- 终止类型
     FROM_UNIXTIME(CAST(IF(stop_type = 1, t_stop_time, t_end_time) AS BIGINT)) AS stop_time,  -- 终止时间
     CAST(DATEDIFF(FROM_UNIXTIME(end_time), FROM_UNIXTIME(begin_time)) AS INT) AS period_days,  -- 资费周期天数
-    CAST(NULL AS DECIMAL(18,2))                                  AS module_price_amt,  -- 开通时资费（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS module_price_amt,  -- 开通时资费（元）：此源表无此字段，置空
     contract_no,                                                                  -- 合同编号
     out_trade_no,                                                                 -- 支付流水号
     IF(sign_time > 0, FROM_UNIXTIME(sign_time), NULL)            AS sign_time,    -- 签约时间
@@ -162,7 +162,7 @@ SELECT
     CAST(package_id AS BIGINT)                                   AS package_id,   -- 套餐ID
     package_name,                                                                 -- 套餐名称
     CAST(package_role AS INT)                                    AS package_role,  -- 套餐适用角色
-    CAST(package_fee_amt AS DECIMAL(18,2))                       AS package_price_amt,  -- 套餐标价（元）
+    CAST(package_fee_amt AS DECIMAL(18,6))                       AS package_price_amt,  -- 套餐标价（元）
     CAST(is_update AS INT)                                       AS upgrade_flag,  -- 是否升级
     CAST(cooperation_mode AS INT)                                AS cooperation_mode,  -- 合作模式
     CAST(is_pay AS INT)                                          AS pay_back_flag,  -- 是否回款

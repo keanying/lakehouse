@@ -57,7 +57,7 @@ def add_ladder(data):
     row[ti['表名（库.表）']] = f'dws.{ORDER}'
     row[ti['表中文名']] = '商户×子单 交易日汇总'
     row[ti['粒度']] = 'travel_date × seller_tenant_id × order_no × sku_id × channel_id × app_ref_code × operator_type'
-    row[ti['上游表']] = 'dwd_ord_order_di、dwd_ord_order_status_log_di'
+    row[ti['上游表']] = 'dwd_ord_order_di、dwd_ord_order_status_log_di、dwd_ord_order_group_di'   # 聚合单：超时取消的支付超时时间
     row[ti['下游表']] = SKU
     row[ti['备注']] = ('交易汇总的最细一级：每个子单每天一行（子单的 SKU / 渠道 / 对接端 / 操作人类型随子单唯一）；唯一扫子单与子单状态明细的汇总表，'
                      'SKU 级由本表上卷（子单数按子单行求和即去重数，买家数用位图合并）；状态流转行按子单号补齐渠道 / 对接端 / 操作人类型')
@@ -94,6 +94,12 @@ def add_ladder(data):
             o[fi['加工 / 来源']] = 'dwd_ord_order_di.order_no、dwd_ord_order_status_log_di.order_no'
             o[fi['上游字段']] = 'dwd.dwd_ord_order_di.order_no、dwd.dwd_ord_order_status_log_di.order_no'
             new.append(o)
+    if not any(x[fi['字段名']] == 'travel_date' for x in new):          # 分区字段（日分区）登记进字段清单，DDL 生成分区表
+        pt = list(new[-1])
+        pt[fi['字段名']], pt[fi['类型']], pt[fi['字段类别']] = 'travel_date', 'STRING', '分区'
+        pt[fi['字段注释']], pt[fi['加工 / 来源']], pt[fi['上游字段']] = '数据日期，格式 YYYYMMDD（分区字段）', '${bizdate}', ''
+        k = next((i for i, x in enumerate(new) if x[fi['字段名']] == 'etl_time'), len(new))
+        new.insert(k, pt)
     for k, x in enumerate(new, 1):
         x[fi['序号']] = k
     F['rows'][F['rows'].index(rows[0]):F['rows'].index(rows[0])] = new

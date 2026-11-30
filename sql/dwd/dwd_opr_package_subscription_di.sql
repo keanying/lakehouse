@@ -37,7 +37,7 @@ SELECT
   package_subscription_latest.create_time         AS create_time,        -- 创建时间
   package_subscription_latest.update_time         AS update_time,        -- 更新时间
   package_src.package_name                        AS package_name,       -- 套餐名称
-  ROUND(package_src.package_price / 100, 2)       AS package_amt,        -- 套餐价格（元）
+  ROUND(package_src.package_price / 100, 6)       AS package_amt,        -- 套餐价格（元）
   package_src.duration_days                       AS duration_day_qty,   -- 订购时长（天）
   CURRENT_TIMESTAMP()                             AS etl_time            -- ETL 加载时间
 FROM package_subscription_latest

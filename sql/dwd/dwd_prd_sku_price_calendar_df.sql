@@ -97,13 +97,13 @@ SELECT
     b.sku_id, b.price_date, b.price_channel_code, b.ext_dim_desc,
     b.price_no                                                    AS hit_price_no,  -- 命中的价格点编号
     b.cls                                                         AS hit_priority_no,  -- 命中优先级
-    ROUND(b.price / 100, 2)                                       AS list_price_amt,  -- 当日生效挂牌价（元）
+    ROUND(b.price / 100, 6)                                       AS list_price_amt,  -- 当日生效挂牌价（元）
     rh.rule_no                                                    AS pricing_rule_no,  -- 叠加的定价规则编号
     IF(rh.rule_no IS NULL, 0, 1)                                  AS rule_price_type,  -- 是否 L2 规则价
     ROUND(CASE rh.calculator
             WHEN 'PERCENT' THEN b.price / 100 * CAST(GET_JSON_OBJECT(rh.params, '$.percent') AS DECIMAL(18,4)) / 100
-            WHEN 'FIXED'   THEN b.price / 100 + CAST(GET_JSON_OBJECT(rh.params, '$.amount') AS DECIMAL(18,2)) / 100
-            ELSE b.price / 100 END, 2)                            AS final_price_amt,  -- 规则计算后成交参考价（元）
+            WHEN 'FIXED'   THEN b.price / 100 + CAST(GET_JSON_OBJECT(rh.params, '$.amount') AS DECIMAL(18,6)) / 100
+            ELSE b.price / 100 END, 6)                            AS final_price_amt,  -- 规则计算后成交参考价（元）
     b.tenant_id,                                                                  -- 租户ID（分库维度）
     CURRENT_TIMESTAMP() AS etl_time                                               -- ETL 加载时间
 FROM best b

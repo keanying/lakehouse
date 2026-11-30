@@ -62,7 +62,7 @@ SELECT  /*+ BROADCAST(channel_dim) */
   order_latest.sku_name                                        AS sku_name,       -- SKU名称（下单时快照）
   order_latest.sku_version                                     AS sku_version_no,  -- 下单时SKU版本号
   order_latest.quantity                                        AS buy_ticket_qty,  -- 购买数量
-  ROUND(order_latest.unit_price / 100, 2)                      AS unit_price_amt,  -- 单价（元）
+  ROUND(order_latest.unit_price / 100, 6)                      AS unit_price_amt,  -- 单价（元）
   order_latest.order_status                                    AS order_status,   -- 状态
   order_latest.tenant_id                                       AS tenant_id,      -- 租户ID（分库维度）
   order_latest.create_time                                     AS create_time,    -- 创建时间

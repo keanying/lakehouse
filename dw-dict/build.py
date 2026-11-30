@@ -41,9 +41,12 @@ def main():
     dict_fixed = etl_fix.fix_dict(data)   # 客户字典里的字段定义错误（编码被标成金额）
     from supplement import grain        # 分层调整：交易汇总粒度阶梯（字典层）+ 同粒度明细合并（生成后）
     grain.add_ladder(data)
+    from supplement import precision    # 价格精度：单价类字段 DECIMAL(18,6)
+    precision.fix_types(data)
     res = checks.run(data, DOCS / 'source')
     model = ads_model.build(data, res)
     data2, changed = ads_model.apply_to_dictionary(data, model, res)
+    precision.fix_types(data2)            # 指标模型新生成的 ADS 字段（均价 / 客单价等）同样按价格精度
     res['mclass'].update(model.pop('mclass_extra', {}))   # 新登记的位图口径
     res['after'] = [{k: f[k] for k in ('id', 'level', 'cat', 'title', 'n')} for f in checks.run(data2, DOCS / 'source')['findings']]   # 改造版复核
     etl = etl_gen.generate(data2, model)
@@ -67,6 +70,9 @@ def main():
     for t, e in etl.items():
         if e.get('sql'):
             e['sql'] = etl_gen.annotate(sqlfmt.fmt(e['sql']), t, D2)
+    pcols = precision.fix_types(data2)        # 改名后的字典：每张表的价格列，加工逻辑里的 DECIMAL(18,2) 同步改为 (18,6)
+    for t, e in etl.items():
+        e['sql'] = precision.fix_sql(e.get('sql'), pcols.get(t, set()))
     tdi = {c: i for i, c in enumerate(data2['待确认事项']['cols'])}
     n0 = max(int(r[tdi['序号']]) for r in data2['待确认事项']['rows'] if str(r[tdi['序号']]).isdigit())
     for k, (cat, q, how, imp) in enumerate(etl_fix.TODO, 1):

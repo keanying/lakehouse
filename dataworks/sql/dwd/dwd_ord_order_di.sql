@@ -168,14 +168,14 @@ SELECT /*+ BROADCAST(t, s, mb, ms, ph, ic) */
              GREATEST(COALESCE(b.booking_qty, 0), b.tnum)) AS origin_ticket_qty,  -- 下单时原始票数
     COALESCE(b.verified_num, b.p_verified_ticket_qty, 0)             AS verified_ticket_qty,  -- 已验证票数（快照）
     COALESCE(b.refund_num, b.p_refund_ticket_qty, 0)                 AS refund_ticket_qty,  -- 已退票数（快照）
-    CAST(b.unit_price_fen AS DECIMAL(18,2)) / 100                    AS ticket_price_amt,  -- 销售单价（元）
+    CAST(b.unit_price_fen AS DECIMAL(18,6)) / 100                    AS ticket_price_amt,  -- 销售单价（元）
     COALESCE(CAST(IF(
         b.ordermode = 18 AND b.paymode = 13,
         0,
         GREATEST(b.sale_price, 0)
-    ) AS DECIMAL(18,2)) / 100,
-             b.p_sale_price_amt, CAST(b.unit_price_fen AS DECIMAL(18,2)) / 100) AS sale_price_amt,  -- 实际售价
-    COALESCE(CAST(COALESCE(b.first_cost_money, b.aprice) AS DECIMAL(18,2)) / 100,
+    ) AS DECIMAL(18,6)) / 100,
+             b.p_sale_price_amt, CAST(b.unit_price_fen AS DECIMAL(18,6)) / 100) AS sale_price_amt,  -- 实际售价
+    COALESCE(CAST(COALESCE(b.first_cost_money, b.aprice) AS DECIMAL(18,6)) / 100,
              b.p_cost_price_amt) AS cost_price_amt,                               -- 结算（供应）单价（元）
     CAST(b.totalmoney AS DECIMAL(18,2)) / 100                        AS order_amt,  -- 订单金额（元）
     -- 已支付金额：未支付（2）或 取消（3）/ 撤销（6）/ 删除（9）为 0

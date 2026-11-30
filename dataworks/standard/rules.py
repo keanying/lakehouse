@@ -206,3 +206,40 @@ FIELD_FIX = {
     ('uu_ss_order', 'contacttel'): '联系人手机号', ('uu_ss_order', 'status'): '订单状态（码表 order_status）', ('uu_ss_order', 'paymode'): '支付方式（码表 dim_fin_pay_channel_f）',
     ('uu_ss_order', 'ordermode'): '下单渠道（码表 dim_trf_channel_f）', ('pft_order_track', 'action'): '操作类型（码表 track_action_src）',
 }
+
+
+# ---------------------------------------------------------------- 价格精度：单价类字段 DECIMAL(18,6)，金额合计仍 DECIMAL(18,2)
+PRICE_EXTRA = {('dim_opr_module_package_df', 'package_fee_amt')}       # 字段名不含 price、实为单价的（套餐标价）
+PRICE = 'DECIMAL(18,6)'
+
+
+def is_price(table, col):
+    """单价 / 标价 / 结算价 / 均价等：字段名含 price（均价的分子分母是金额合计，除外），或在 PRICE_EXTRA 里"""
+    t = str(table).split('.')[-1]
+    c = str(col).lower()
+    return ('price' in c and not re.search(r'numerator|denominator', c)) or (t, c) in PRICE_EXTRA
+
+
+def price_casts(sql, cols):
+    """加工逻辑里产出价格列的整个选择项（可能跨多行，如 IF / CASE）：DECIMAL(18,2) → DECIMAL(18,6)；按选择项结尾的别名识别。
+    选择项边界 = 与选择项开头同一括号层级的行尾逗号（函数参数里的逗号不算）"""
+    if not cols:
+        return sql
+    lines = sql.split('\n')
+    start, depth, item_depth = 0, 0, 0
+    for i, line in enumerate(lines):
+        code = re.sub(r"'[^']*'", "''", line.split('--', 1)[0])
+        st = code.strip()
+        if i == start:
+            item_depth = depth
+        if re.match(r'(SELECT|FROM|WITH|WHERE|GROUP BY|UNION)\b', st, re.I) or re.match(r'\w+ AS \(\s*$', st):
+            start, item_depth = i, depth
+        depth += code.count('(') - code.count(')')
+        m = re.search(r'\bAS\s+(\w+)\s*,?\s*$', code)
+        if m and m.group(1).lower() in cols and depth == item_depth:
+            for k in range(start, i + 1):
+                if 'DECIMAL(18,2)' in lines[k].split('--', 1)[0]:
+                    lines[k] = lines[k].replace('DECIMAL(18,2)', PRICE)
+        if depth <= item_depth and (re.search(r',\s*$', code) or re.search(r'SELECT\s*$|AS \(\s*$', st)):
+            start = i + 1
+    return '\n'.join(lines)
