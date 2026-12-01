@@ -1,14 +1,14 @@
 -- ================================================================================================
--- dwd.dwd_fin_balance_detail_rt  实时商户余额明细
+-- dwd.dwd_fin_fund_flow_rt  实时商户余额明细
 -- 依据：《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）
 -- 业务规则：
---   · 与离线 dwd_fin_balance_detail_di 同口径同字段；只处理新增流水（流水不可变）
+--   · 与离线 dwd_fin_fund_flow_di 同口径同字段；只处理新增流水（流水不可变）
 --   · 归属规则、账户、冻结记录、支付记录 lookup（缓存 10 分钟）；规则命中多条时按具体程度取第一条
 -- 性能：
---   · lookup join，StarRocks 主键模型表；保留全部历史分区（余额报表始终实时）
+--   · lookup join，StarRocks 主键模型表；只保留今日 + 昨日分区（昨日在离线定版前兜底，之后由离线 dwd_fin_fund_flow_di 提供）
 -- ================================================================================================
 
-INSERT INTO sr_dwd_fin_balance_detail_rt                                          -- 写入 StarRocks 目标表
+INSERT INTO sr_dwd_fin_fund_flow_rt                                               -- 写入 StarRocks 目标表
 SELECT
     DATE_FORMAT(f.create_time, 'yyyyMMdd')                           AS travel_date,  -- 数据日期
     f.flow_no,                                                                    -- 业务流水号

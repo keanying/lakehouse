@@ -24,7 +24,7 @@ src_fund_flow AS (                                        -- 来源「资金流�
     NULL AS frozen_balance_amt,                           -- 冻结余额：此来源不产出，补空
     MIN_BY(balance_before_amt, flow_id) AS opening_balance_amt,  -- 期初余额｜口径：当日第一笔流水的变动前余额（按流水主键自增顺序）
     MAX_BY(balance_after_amt, flow_id) AS closing_balance_amt  -- 期末余额｜口径：当日最后一笔流水的变动后余额
-  FROM dwd.dwd_fin_fund_flow_di s                         -- 来源表「资金流水明细」
+  FROM dwd.dwd_fin_fund_flow_di s                         -- 来源表「资金流水明细（含商户报表归属）」｜来源表「资金流水明细」
   WHERE s.travel_date <= '${bizdate}'                     -- 累计口径：取截至统计日的全部分区
   GROUP BY account_no                                     -- 按粒度键汇总
 ),

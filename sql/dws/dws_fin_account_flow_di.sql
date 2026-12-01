@@ -17,7 +17,7 @@ src_fund_flow AS (                                                   -- 来源�
     NULL AS withdraw_apply_amt,                                      -- 提现申请金额：此来源不产出，补空
     NULL AS withdraw_success_amt,                                    -- 提现成功金额：此来源不产出，补空
     NULL AS withdraw_fail_qty                                        -- 提现失败笔数：此来源不产出，补空
-  FROM dwd.dwd_fin_fund_flow_di s                                    -- 来源表「资金流水明细」
+  FROM dwd.dwd_fin_fund_flow_di s                                    -- 来源表「资金流水明细（含商户报表归属）」｜来源表「资金流水明细」
   WHERE s.travel_date = '${bizdate}'                                 -- 只取当日分区
   GROUP BY account_no, flow_type                                     -- 按粒度键汇总
 ),

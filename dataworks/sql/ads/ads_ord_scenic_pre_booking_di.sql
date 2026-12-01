@@ -18,6 +18,7 @@
 -- ================================================================================================
 INSERT OVERWRITE TABLE ads.ads_ord_scenic_pre_booking_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
     order_role,                                                                   -- 主子单
@@ -32,6 +33,7 @@ SELECT
 FROM (
     -- dws_ord_scenic_pre_booking_di
     SELECT
+        supplier_id,                                                              -- 供应商ID（租户ID）
         scenic_id,                                                                -- 景区ID
         ticket_id,                                                                -- 票ID
         order_role,                                                               -- 主子单
@@ -44,6 +46,20 @@ FROM (
         SUM(order_sale_amt)                                          AS order_sale_amt  -- 预订金额（日）
     FROM dws.dws_ord_scenic_pre_booking_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
-    GROUP BY scenic_id, ticket_id, order_role, advance_day_group, city_code, district_code, province_code  -- 按粒度键汇总
+    GROUP BY supplier_id,                                                         -- 按粒度键汇总
+             scenic_id,                                                           -- 景区ID
+             ticket_id,                                                           -- 票ID
+             order_role,                                                          -- 主子单
+             advance_day_group,                                                   -- 提前预订天数段
+             city_code,                                                           -- 客源市编码
+             district_code,                                                       -- 客源区县编码
+             province_code                                                        -- 客源省编码（取票人证件 / 手机号归属）
 ) u                                                                               -- 各来源合并后的明细
-GROUP BY scenic_id, ticket_id, order_role, advance_day_group, city_code, district_code, province_code  -- 按粒度键汇总
+GROUP BY supplier_id,                                                             -- 按粒度键汇总
+         scenic_id,                                                               -- 景区ID
+         ticket_id,                                                               -- 票ID
+         order_role,                                                              -- 主子单
+         advance_day_group,                                                       -- 提前预订天数段
+         city_code,                                                               -- 客源市编码
+         district_code,                                                           -- 客源区县编码
+         province_code                                                            -- 客源省编码（取票人证件 / 手机号归属）

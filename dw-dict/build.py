@@ -39,9 +39,14 @@ def main():
     fin_etl, fin_new = fin_report.apply(data)
     from supplement import etl_fix
     dict_fixed = etl_fix.fix_dict(data)   # 客户字典里的字段定义错误（编码被标成金额）
+    from supplement import grain        # 分层调整：交易汇总粒度阶梯（字典层）+ 同粒度明细合并（生成后）
+    grain.add_ladder(data)
+    from supplement import precision    # 价格精度：单价类字段 DECIMAL(18,6)
+    precision.fix_types(data)
     res = checks.run(data, DOCS / 'source')
     model = ads_model.build(data, res)
     data2, changed = ads_model.apply_to_dictionary(data, model, res)
+    precision.fix_types(data2)            # 指标模型新生成的 ADS 字段（均价 / 客单价等）同样按价格精度
     res['mclass'].update(model.pop('mclass_extra', {}))   # 新登记的位图口径
     res['after'] = [{k: f[k] for k in ('id', 'level', 'cat', 'title', 'n')} for f in checks.run(data2, DOCS / 'source')['findings']]   # 改造版复核
     etl = etl_gen.generate(data2, model)
@@ -51,11 +56,26 @@ def main():
     # 自动生成里的「待确认」占位字段：按表补齐口径（行级替换 / 补关联 / 整表手写）
     for msg in etl_fix.apply(etl, D2, etl_gen.annotate):
         print('  etl_fix:', msg)
+    # 分层调整：订单级汇总补齐状态行的子单属性；同粒度明细合并（加工逻辑组装、读旧表处加类型过滤、全部产物改名）
+    grain.patch_ladder(etl)
+    grain.merge(etl, D2)
+    grain.patch_readers(etl)
+    grain.apply_dict(data2, grain.PENDING)
+    data2, res, model = grain.rename(data2), grain.rename(res), grain.rename(model)
+    etl = {grain.rename(k): grain.rename(v) for k, v in etl.items()}
+    fin_new = [grain.rename(t) for t in fin_new]
+    from supplement import realtime     # 实时只算今日：分区只留两天、登记离线定版表、物化视图分区存活期
+    realtime.apply(data2)
+    realtime.mv_ttl(etl)
+    D2 = etl_gen.Dict(data2)
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt
     for t, e in etl.items():
         if e.get('sql'):
             e['sql'] = etl_gen.annotate(sqlfmt.fmt(e['sql']), t, D2)
+    pcols = precision.fix_types(data2)        # 改名后的字典：每张表的价格列，加工逻辑里的 DECIMAL(18,2) 同步改为 (18,6)
+    for t, e in etl.items():
+        e['sql'] = precision.fix_sql(e.get('sql'), pcols.get(t, set()))
     tdi = {c: i for i, c in enumerate(data2['待确认事项']['cols'])}
     n0 = max(int(r[tdi['序号']]) for r in data2['待确认事项']['rows'] if str(r[tdi['序号']]).isdigit())
     for k, (cat, q, how, imp) in enumerate(etl_fix.TODO, 1):
@@ -63,10 +83,14 @@ def main():
         for kk, v in (('序号', n0 + k), ('类别', cat), ('问题', q), ('当前处理 / 建议', how), ('影响', imp)):
             r[tdi[kk]] = v
         data2['待确认事项']['rows'].append(r)
+    data2['待确认事项'] = grain.rename(data2['待确认事项'])     # 生成阶段追加的待确认事项同样改名
     for t, note in dict_fixed.items():
         changed[t] = (changed[t] + '；' if t in changed else '') + note
     for t in fin_new:
         changed.setdefault(t, '新增表（3.0 财务报表）')
+    changed = grain.rename(changed)
+    for t, note in grain.CHANGED.items():
+        changed[t] = (changed[t] + '；' if t in changed and note not in changed[t] else '') + note
     model.pop('_int')
     sql_root = ROOT.parent / 'sql'
     if sql_root.exists():
@@ -79,7 +103,7 @@ def main():
     ti = raw['表清单']['cols'].index('表名（库.表）')
     short = lambda s: str(s).split('.', 1)[-1]
     orig = {'changed': changed,
-            '表清单': {'cols': raw['表清单']['cols'], 'rows': [r for r in raw['表清单']['rows'] if short(r[ti]) in changed]},
+            '表清单': {'cols': raw['表清单']['cols'], 'rows': [r for r in raw['表清单']['rows'] if short(r[ti]) in changed or short(r[ti]) in grain.RENAME]},
             'ADS业务指标': raw['ADS业务指标']}
     meta = {'xlsx': xlsx.name, 'built': datetime.date.today().isoformat(), 'dict2': xlsx.stem + '_改造版.xlsx'}
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')

@@ -33,7 +33,7 @@ SELECT
     district                                                     AS belong_area,  -- 资源中心考核区域（按景区所在省）
     CAST(import_province AS INT)                                 AS import_province_flag,  -- 是否重点关注省
     CAST(resource_type AS INT)                                   AS resource_type,  -- 资源选项
-    CAST(price_spread AS DECIMAL(18,2)) / 100                    AS price_spread_amt,  -- 分销差价（元）
+    CAST(price_spread AS DECIMAL(18,6)) / 100                    AS price_spread_amt,  -- 分销差价（元）
     shop                                                         AS sale_channel,  -- 销售渠道
     CAST(ddays AS INT)                                           AS advance_day_qty,  -- 提前下单天数
     CAST(refund_rule AS INT)                                     AS refund_rule,  -- 退票规则

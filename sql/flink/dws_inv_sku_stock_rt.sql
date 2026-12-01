@@ -1,6 +1,6 @@
 -- dws.dws_inv_sku_stock_rt  SKU 实时库存
 -- 粒度：sku_id × pool_no
--- 来源：ods_inv_inventory_pool_rt（CDC，当前库存）+ dwd_inv_pool_change_rt（当日变动）
+-- 来源：ods_inv_inventory_pool_rt（CDC，当前库存）+ dwd_inv_stock_change_rt（当日变动）
 -- 生成方式：手写（结构不适合按字段自动翻译）；业务规则：
 --   · 库存量取库存池 CDC 当前值（Flink 把 CDC 源当作随变更更新的表，聚合结果自动回撤）；与离线同口径：已售 = 总量 − 可售 − 冻结，售罄 = 在售且可售为 0
 --   · 预扣 / 回滚释放：当日库存变动的冻结量绝对值
@@ -26,7 +26,7 @@ LEFT JOIN (
     SELECT pool_no,                                                               -- 库存池编号
            SUM(CASE WHEN change_type = 'PRE_DEDUCT' THEN ABS(frozen_change_qty) END) AS prededuct_qty,  -- 预扣量
            SUM(CASE WHEN change_type = 'ROLLBACK' THEN ABS(frozen_change_qty) END)   AS prededuct_release_qty  -- 预扣释放量
-    FROM dwd_inv_pool_change_rt
+    FROM dwd_inv_stock_change_rt
     WHERE travel_date = DATE_FORMAT(CURRENT_TIMESTAMP, 'yyyyMMdd')
     GROUP BY pool_no                                                              -- 按粒度键汇总
 ) c ON c.pool_no = p.pool_no

@@ -1465,7 +1465,7 @@ def annotate(sql, t, D):
             new = '按事件时间切 1 分钟滚动窗口'
         elif st == ') a':
             new = '主表当日增量，按主键取最新一条'
-        elif re.search(r'ROW_NUMBER\(\) OVER', st):
+        elif re.search(r'ROW_NUMBER\(\) OVER', st) and not re.search(r'\)\s*\+\s*\w', st):   # 参与运算的序号（第几单）不是去重
             new = '同一主键多次变更，按 binlog 时间倒序编号'
         elif re.match(r'WHERE a\.rn = 1', st):
             new = '只保留每个主键的最新一条'

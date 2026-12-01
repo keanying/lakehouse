@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×供应商
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：ods_ord_order_traveler_track_di、dwd_ord_traveler_di、ods_sup_user_auth_info_df、ods_sup_user_info_df、ods_sup_special_user_config_df、ods_cus_tourist_auth_info_df、ods_cus_tourist_info_df、ods_cus_identity_info_df、dwd_opr_sms_send_di、ods_fin_invoice_records_df、dim_sup_member_df、ods_opr_module_used_df、dwd_opr_package_open_di、dim_opr_module_package_df、ods_sup_member_access_account_df
+-- 上游：ods_ord_order_traveler_track_di、dwd_ord_traveler_di、ods_sup_user_auth_info_df、ods_sup_user_info_df、ods_sup_special_user_config_df、ods_cus_tourist_auth_info_df、ods_cus_tourist_info_df、ods_cus_identity_info_df、dwd_opr_sms_send_di、ods_fin_invoice_records_df、dim_sup_member_df、ods_opr_module_used_df、dwd_opr_product_open_di、dim_opr_module_package_df、ods_sup_member_access_account_df
 -- 替代旧任务 1 个（上线对数一致后下线）：
 --   · 业务工厂/内部信息/财务部/景旅纵横/ads_cus_landtravel_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）
 -- 业务规则 / 修正：
@@ -97,8 +97,9 @@ md AS (                                                                 -- 开�
     SELECT member_id FROM ods.ods_opr_module_used_df WHERE travel_date = '${bizdate}' AND module_id = 325
     UNION
     SELECT p.member_id
-    FROM dwd.dwd_opr_package_open_di p
+    FROM dwd.dwd_opr_product_open_di p
     JOIN dim.dim_opr_module_package_df k ON k.package_id = p.package_id AND k.module_id = 325
+    WHERE p.open_kind = 'PACKAGE'
 ),
 ac AS (                                                                 -- 开通身份动态码核销（接入应用 134）
     SELECT DISTINCT CAST(sid AS BIGINT) AS member_id FROM ods.ods_sup_member_access_account_df WHERE travel_date = '${bizdate}' AND app_id = 134

@@ -46,7 +46,7 @@ src AS (                                                   -- 今日最新状态
     sku_src.spu_id                     AS spu_id,          -- 归属SPU ID
     sku_src.tenant_id                  AS tenant_id,       -- 归属商户ID
     sku_src.sku_name                   AS sku_name,        -- SKU名称（如"成人票""VIP套票"）
-    ROUND(sku_src.cost_price / 100, 2) AS cost_price_amt,  -- 成本价（元）——供应商商品属性
+    ROUND(sku_src.cost_price / 100, 6) AS cost_price_amt,  -- 成本价（元）——供应商商品属性
     sku_src.sale_mode                  AS sale_mode_type,  -- 售卖模式
     sku_src.version                    AS version_no,      -- 版本号
     sku_src.sku_status                 AS sku_status,      -- 状态

@@ -263,10 +263,11 @@ pd AS (   -- 分销：上级供应商在售的票 / 产品 / 资源
 ),
 pkh AS (   -- 套餐开通历史（全部分区）+ 套餐分类
     SELECT o.*, c.classify_name
-    FROM dwd.dwd_opr_package_open_di o
+    FROM dwd.dwd_opr_product_open_di o
     LEFT JOIN (SELECT package_id, MAX(package_classify_name) AS classify_name FROM dim.dim_opr_module_package_df WHERE package_id > 0 GROUP BY package_id) c
            ON c.package_id = o.package_id
-    WHERE o.travel_date <= '${{bizdate}}' AND COALESCE(o.stop_type, 0) <> 1             -- 作废的不算
+    WHERE o.open_kind = 'PACKAGE'
+      AND o.travel_date <= '${{bizdate}}' AND COALESCE(o.stop_type, 0) <> 1             -- 作废的不算
 ),
 pk AS (
     SELECT member_id, SUM(package_pay_amt) AS amount_package, COUNT(1) AS num_buy, COUNT(IF(TO_DATE(valid_end_time) < {BIZ}, 1, NULL)) AS num_used
@@ -291,7 +292,7 @@ md AS (   -- 当前有效的应用模块：单独开通 + 当前套餐内含模�
     FROM (SELECT member_id, module_id FROM (
               SELECT member_id, module_id, valid_end_time, stop_type,
                      ROW_NUMBER() OVER (PARTITION BY member_id, module_id ORDER BY open_time DESC) AS rk
-              FROM dwd.dwd_opr_module_open_di WHERE travel_date <= '${{bizdate}}') u
+              FROM dwd.dwd_opr_product_open_di WHERE travel_date <= '${{bizdate}}' AND open_kind = 'MODULE') u
           WHERE rk = 1 AND TO_DATE(valid_end_time) >= {BIZ} AND COALESCE(stop_type, 0) = 0
           UNION ALL
           SELECT c.member_id, d.module_id FROM p_curr c JOIN dim.dim_opr_module_package_df d ON d.package_id = c.package_id) x
@@ -306,7 +307,7 @@ ops AS (   -- 营销 / 运营使用：海报、报表下载、物料扫码（配
 ),
 fo AS (   -- 首单月：作为供应商第一次有预订的月份（考核窗口 = 首单月起 3 个月）
     SELECT supplier_id AS member_id, TRUNC(TO_DATE(MIN(travel_date), 'yyyyMMdd'), 'MM') AS ws
-    FROM dws.dws_ord_scenic_ticket_trade_di WHERE travel_date <= '${{bizdate}}' AND order_order_qty > 0 GROUP BY supplier_id
+    FROM dws.dws_ord_supplier_ticket_di WHERE travel_date <= '${{bizdate}}' AND order_order_qty > 0 GROUP BY supplier_id
 ),
 kh AS (
     SELECT fo.member_id, DATE_FORMAT(fo.ws, 'yyyy-MM') AS first_month,
@@ -371,8 +372,8 @@ def register(model):
     by = {s['name']: s for s in model.T}
     sp = by['ads_sup_customer_company_df']
     sp.update(grain='1行=1个平台商户账号（统计日快照）',
-              up='dim_sup_member_df、dim_sup_company_df、dws_ord_scenic_ticket_trade_di、dwd_mkt_order_tag_di、ods_opr_sms_sign_apply_df、ods_opr_sms_diy_apply_df、dim_sup_member_relation_zip、dim_prd_ticket_df、dim_prd_scenic_df、dim_prd_resource_df、dim_opr_module_package_df、'
-                 'dwd_opr_package_open_di、dwd_opr_module_open_di、dwd_sup_member_login_di、dwd_opr_sms_send_di、dwd_mkt_sms_task_di、'
+              up='dim_sup_member_df、dim_sup_company_df、dws_ord_supplier_ticket_di、dwd_mkt_order_tag_di、ods_opr_sms_sign_apply_df、ods_opr_sms_diy_apply_df、dim_sup_member_relation_zip、dim_prd_ticket_df、dim_prd_scenic_df、dim_prd_resource_df、dim_opr_module_package_df、'
+                 'dwd_opr_product_open_di、dwd_sup_member_login_di、dwd_opr_sms_send_di、dwd_mkt_sms_task_di、'
                  'ods_trf_con_sys_member_df、ods_trf_con_sys_df、ods_mkt_posters_df、ods_opr_excel_task_df、ods_mkt_material_center_df',
               cn='客户公司属性（财务部客户属性宽表）',
               note='财务部 / IT 使用的商户客户属性宽表：账号与客户基础、合作伙伴、产品、套餐（首次 / 当前 / 上次 / 下次 / 最终）、登录频次、110 个应用开通标志、营销运营使用；'

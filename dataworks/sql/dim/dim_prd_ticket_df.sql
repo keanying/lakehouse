@@ -48,7 +48,7 @@ SELECT /*+ BROADCAST(pr) */
     t.scenic_id,                                                                  -- 景区ID
     t.supplier_id,                                                                -- 供应商ID（租户ID）
     t.goods_id,                                                                   -- 商品ID
-    CAST(t.tprice AS DECIMAL(18,2)) / 100                            AS market_price_amt,  -- 门市价（元）｜分 → 元
+    CAST(t.tprice AS DECIMAL(18,6)) / 100                            AS market_price_amt,  -- 门市价（元）｜分 → 元
     t.status                                                         AS ticket_status,  -- 票状态｜1-上架 2-下架 6-删除
     COALESCE(pr.package_role, 0)                                     AS package_role,  -- 套票角色
     CAST(t.delaydays AS INT)                                         AS valid_day_qty,  -- 购买后有效天数

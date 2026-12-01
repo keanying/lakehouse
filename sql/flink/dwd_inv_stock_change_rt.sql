@@ -1,10 +1,10 @@
--- dwd.dwd_inv_pool_change_rt  实时库存变动
+-- dwd.dwd_inv_stock_change_rt  实时库存变动
 -- 粒度：1行=1次库存池数量变化
 -- 来源：ods_inv_inventory_pool_rt + ods_inv_inventory_unit_rt
 -- 生成方式：Flink SQL（CDC 源表 → StarRocks 主键模型表；维表 Lookup Join）；字段 21 个：直接翻译 10 · 规则翻译 11 · 待确认 0
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
-INSERT INTO dwd.dwd_inv_pool_change_rt                                            -- 写入 StarRocks 目标表
+INSERT INTO dwd.dwd_inv_stock_change_rt                                           -- 写入 StarRocks 目标表
 SELECT
   DATE_FORMAT(a.binlog_time, 'yyyyMMdd')                       AS travel_date,    -- 数据日期
   a.id                                                         AS pool_id,        -- 库存池ID（源表主键 id）
@@ -29,7 +29,7 @@ SELECT
           0) = 0 THEN 'CONFIRM'
       ELSE 'ADJUST'
   END AS change_type,                                                             -- 变动类型
-  CAST(NULL AS STRING) AS order_no,                                               -- 引起变动的子单号｜口径：实时链路只算库存量，不回溯订单（一单锁多个座位会放大行数）；订单归属看离线 dwd_inv_pool_change_di（T+1）
+  CAST(NULL AS STRING) AS order_no,                                               -- 引起变动的子单号｜口径：实时链路只算库存量，不回溯订单（一单锁多个座位会放大行数）；订单归属看离线 dwd_inv_stock_change_di（T+1）
   GET_JSON_OBJECT(a.dimension_key, '$.date')                   AS play_date,      -- 库存日期
   GET_JSON_OBJECT(a.dimension_key, '$.roomType')               AS room_type_code,  -- 房型编码（酒店）
   GET_JSON_OBJECT(a.dimension_key, '$.showTime')               AS show_time,      -- 场次时间（演出）

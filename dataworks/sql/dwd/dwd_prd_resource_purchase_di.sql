@@ -17,7 +17,7 @@ SELECT
     CAST(status AS INT)                                          AS purchase_status,  -- 采购结果
     CAST(operation_status AS INT)                                AS purchase_mode,  -- 采购方式
     reason                                                       AS fail_reason,  -- 采购失败原因
-    CAST(price_spread AS DECIMAL(18,2)) / 100                    AS price_spread_amt,  -- 分销差价（元）
+    CAST(price_spread AS DECIMAL(18,6)) / 100                    AS price_spread_amt,  -- 分销差价（元）
     group_ids                                                    AS auto_group_ids,  -- 自动分销的分组列表（逗号分隔）
     CAST(all_distributor AS INT)                                 AS all_distributor_flag,  -- 是否默认分销给所有分销商
     CAST(opid AS BIGINT)                                         AS operator_id,  -- 操作员ID

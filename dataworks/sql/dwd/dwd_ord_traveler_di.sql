@@ -44,6 +44,7 @@ SELECT /*+ BROADCAST(ic, ph) */
     o.ticket_id,                                                                  -- 票ID
     o.order_role,                                                                 -- 主子单
     COALESCE(o.team_flag, 0)                                         AS team_flag,  -- 是否团队订单（订单退化维度）
+    o.supplier_id,                                                                -- 供应商ID（租户ID）｜供应商（订单带出，画像按供应商汇总用）
     o.order_mode,                                                                 -- 下单渠道编码（订单退化维度）｜下单渠道（订单带出，画像按渠道拆分用）
     o.pay_mode,                                                                   -- 支付方式编码（订单退化维度）｜支付方式（订单带出）
     o.ticket_price_amt,                                                           -- 游客所持票的销售单价｜票销售单价（订单带出；1 人 1 票，画像金额 = SUM(单价)）
@@ -76,6 +77,7 @@ LEFT JOIN (
     ticket_id,                                                                    -- 票ID
     order_role,                                                                   -- 主子单
     team_flag,                                                                    -- 是否团队订单（订单退化维度）
+    supplier_id,                                                                  -- 供应商ID（租户ID）
     order_mode,                                                                   -- 下单渠道编码（订单退化维度）
     pay_mode,                                                                     -- 支付方式编码（订单退化维度）
     ticket_price_amt,                                                             -- 游客所持票的销售单价
