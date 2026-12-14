@@ -1,7 +1,7 @@
 -- ads.ads_fin_tenant_settlement_di  商户结算对账
 -- 粒度：travel_date × tenant_id
 -- 来源：dws_fin_account_frozen_di, dws_fin_account_flow_di, dws_fin_tenant_pay_method_di
--- 生成方式：Spark SQL / Hive；字段 22 个：直接翻译 17 · 规则翻译 5 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 19 个：直接翻译 14 · 规则翻译 5 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
@@ -20,12 +20,9 @@ src_tenant_pay_method AS (                            -- 来源「商户×支付
     NULL AS settlement_freeze_amt,                    -- 采购款冻结冻结金额（日）：此来源不产出，补空
     NULL AS full_freeze_amt,                          -- 全款冻结冻结金额（日）：此来源不产出，补空
     NULL AS external_freeze_amt,                      -- 外部渠道冻结金额（日）：此来源不产出，补空
-    NULL AS external_freeze_numerator_amt,            -- 外部冻结占比分子（日）：此来源不产出，补空
-    NULL AS external_freeze_denominator_amt,          -- 外部冻结占比分母（日）：此来源不产出，补空
     NULL AS expire_release_amt,                       -- 过期兜底释放金额（日）：此来源不产出，补空
     SUM(invoice_amt) AS invoice_amt,                  -- 开票金额（日）
     SUM(invoice_order_qty) AS invoice_order_qty,      -- 开票订单数（日）
-    SUM(invoice_order_qty) AS invoice_numerator_qty,  -- 开票率分子（日）
     SUM(pay_order_group_qty) AS invoice_denominator_qty  -- 开票率分母（日）
   FROM dws.dws_fin_tenant_pay_method_di s             -- 来源表「商户×支付方式 收付款日汇总」
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
@@ -45,12 +42,9 @@ src_account_frozen AS (                               -- 来源「账户×冻结
     SUM(CASE WHEN freeze_type = 'SETTLEMENT' THEN freeze_amt END) AS settlement_freeze_amt,  -- 采购款冻结冻结金额（日）
     SUM(CASE WHEN freeze_type = 'FULL' THEN freeze_amt END) AS full_freeze_amt,  -- 全款冻结冻结金额（日）
     SUM(external_freeze_amt) AS external_freeze_amt,  -- 外部渠道冻结金额（日）
-    SUM(external_freeze_amt) AS external_freeze_numerator_amt,  -- 外部冻结占比分子（日）
-    SUM(freeze_amt) AS external_freeze_denominator_amt,  -- 外部冻结占比分母（日）
     SUM(expire_release_amt) AS expire_release_amt,    -- 过期兜底释放金额（日）
     NULL AS invoice_amt,                              -- 开票金额（日）：此来源不产出，补空
     NULL AS invoice_order_qty,                        -- 开票订单数（日）：此来源不产出，补空
-    NULL AS invoice_numerator_qty,                    -- 开票率分子（日）：此来源不产出，补空
     NULL AS invoice_denominator_qty                   -- 开票率分母（日）：此来源不产出，补空
   FROM dws.dws_fin_account_frozen_di s                -- 来源表「账户×冻结类型 冻结日汇总」
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
@@ -69,12 +63,9 @@ src_account_flow AS (                                 -- 来源「账户×流水
     NULL AS settlement_freeze_amt,                    -- 采购款冻结冻结金额（日）：此来源不产出，补空
     NULL AS full_freeze_amt,                          -- 全款冻结冻结金额（日）：此来源不产出，补空
     NULL AS external_freeze_amt,                      -- 外部渠道冻结金额（日）：此来源不产出，补空
-    NULL AS external_freeze_numerator_amt,            -- 外部冻结占比分子（日）：此来源不产出，补空
-    NULL AS external_freeze_denominator_amt,          -- 外部冻结占比分母（日）：此来源不产出，补空
     NULL AS expire_release_amt,                       -- 过期兜底释放金额（日）：此来源不产出，补空
     NULL AS invoice_amt,                              -- 开票金额（日）：此来源不产出，补空
     NULL AS invoice_order_qty,                        -- 开票订单数（日）：此来源不产出，补空
-    NULL AS invoice_numerator_qty,                    -- 开票率分子（日）：此来源不产出，补空
     NULL AS invoice_denominator_qty                   -- 开票率分母（日）：此来源不产出，补空
   FROM dws.dws_fin_account_flow_di s                  -- 来源表「账户×流水类型 资金日汇总」
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
@@ -100,12 +91,9 @@ merged AS (                                           -- 按粒度键汇总，�
     SUM(u.settlement_freeze_amt) AS settlement_freeze_amt,  -- 采购款冻结冻结金额（日）
     SUM(u.full_freeze_amt) AS full_freeze_amt,        -- 全款冻结冻结金额（日）
     SUM(u.external_freeze_amt) AS external_freeze_amt,  -- 外部渠道冻结金额（日）
-    SUM(u.external_freeze_numerator_amt) AS external_freeze_numerator_amt,  -- 外部冻结占比分子（日）
-    SUM(u.external_freeze_denominator_amt) AS external_freeze_denominator_amt,  -- 外部冻结占比分母（日）
     SUM(u.expire_release_amt) AS expire_release_amt,  -- 过期兜底释放金额（日）
     SUM(u.invoice_amt) AS invoice_amt,                -- 开票金额（日）
     SUM(u.invoice_order_qty) AS invoice_order_qty,    -- 开票订单数（日）
-    SUM(u.invoice_numerator_qty) AS invoice_numerator_qty,  -- 开票率分子（日）
     SUM(u.invoice_denominator_qty) AS invoice_denominator_qty,  -- 开票率分母（日）
     CURRENT_TIMESTAMP() AS etl_time                   -- ETL 加载时间
   FROM all_src u
@@ -131,12 +119,9 @@ SELECT
   merged.settlement_freeze_amt,                       -- 采购款冻结冻结金额（日）
   merged.full_freeze_amt,                             -- 全款冻结冻结金额（日）
   merged.external_freeze_amt,                         -- 外部渠道冻结金额（日）
-  merged.external_freeze_numerator_amt,               -- 外部冻结占比分子（日）
-  merged.external_freeze_denominator_amt,             -- 外部冻结占比分母（日）
   merged.expire_release_amt,                          -- 过期兜底释放金额（日）
   merged.invoice_amt,                                 -- 开票金额（日）
   merged.invoice_order_qty,                           -- 开票订单数（日）
-  merged.invoice_numerator_qty,                       -- 开票率分子（日）
   merged.invoice_denominator_qty,                     -- 开票率分母（日）
   merged.etl_time                                     -- ETL 加载时间
 FROM merged

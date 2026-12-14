@@ -1,7 +1,7 @@
 -- ads.ads_trf_chain_profit_di  分销链利润分配
 -- 粒度：travel_date × supplier_tenant_id × sku_id
 -- 来源：dws_trf_distributor_trade_di
--- 生成方式：Spark SQL / Hive；字段 22 个：直接翻译 6 · 规则翻译 16 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 18 个：直接翻译 6 · 规则翻译 12 · 待确认 0
 -- 来源先按粒度键预聚合
 
 WITH
@@ -17,13 +17,9 @@ src_distributor_trade AS (                                                      
     SUM(CASE WHEN chain_level_no = '2' THEN distribution_profit_amt END) AS l2_distribution_profit_amt,  -- 二级分销利润（日）
     SUM(CASE WHEN chain_level_no = '3' THEN distribution_profit_amt END) AS l3_distribution_profit_amt,  -- 三级分销利润（日）
     SUM(CASE WHEN chain_level_no = '4' THEN distribution_profit_amt END) AS l4_distribution_profit_amt,  -- 四级分销利润（日）
-    SUM(CASE WHEN chain_level_no = '1' THEN distribution_profit_amt END) AS l1_distribution_profit_numerator_amt,  -- 一级分销利润率分子（日）
     SUM(CASE WHEN chain_level_no = '1' THEN distribution_sale_amt END) AS l1_distribution_profit_denominator_amt,  -- 一级分销利润率分母（日）
-    SUM(CASE WHEN chain_level_no = '2' THEN distribution_profit_amt END) AS l2_distribution_profit_numerator_amt,  -- 二级分销利润率分子（日）
     SUM(CASE WHEN chain_level_no = '2' THEN distribution_sale_amt END) AS l2_distribution_profit_denominator_amt,  -- 二级分销利润率分母（日）
-    SUM(CASE WHEN chain_level_no = '3' THEN distribution_profit_amt END) AS l3_distribution_profit_numerator_amt,  -- 三级分销利润率分子（日）
     SUM(CASE WHEN chain_level_no = '3' THEN distribution_sale_amt END) AS l3_distribution_profit_denominator_amt,  -- 三级分销利润率分母（日）
-    SUM(CASE WHEN chain_level_no = '4' THEN distribution_profit_amt END) AS l4_distribution_profit_numerator_amt,  -- 四级分销利润率分子（日）
     SUM(CASE WHEN chain_level_no = '4' THEN distribution_sale_amt END) AS l4_distribution_profit_denominator_amt,  -- 四级分销利润率分母（日）
     SUM(chain_level_qty) AS avg_chain_level_numerator_qty,                        -- 平均分销层级分子（日）
     SUM(distribution_ticket_qty) AS avg_chain_level_denominator_qty               -- 平均分销层级分母（日）
@@ -43,13 +39,9 @@ merged AS (                                                                     
     u.l2_distribution_profit_amt,                                                 -- 二级分销利润（日）
     u.l3_distribution_profit_amt,                                                 -- 三级分销利润（日）
     u.l4_distribution_profit_amt,                                                 -- 四级分销利润（日）
-    u.l1_distribution_profit_numerator_amt,                                       -- 一级分销利润率分子（日）
     u.l1_distribution_profit_denominator_amt,                                     -- 一级分销利润率分母（日）
-    u.l2_distribution_profit_numerator_amt,                                       -- 二级分销利润率分子（日）
     u.l2_distribution_profit_denominator_amt,                                     -- 二级分销利润率分母（日）
-    u.l3_distribution_profit_numerator_amt,                                       -- 三级分销利润率分子（日）
     u.l3_distribution_profit_denominator_amt,                                     -- 三级分销利润率分母（日）
-    u.l4_distribution_profit_numerator_amt,                                       -- 四级分销利润率分子（日）
     u.l4_distribution_profit_denominator_amt,                                     -- 四级分销利润率分母（日）
     u.avg_chain_level_numerator_qty,                                              -- 平均分销层级分子（日）
     u.avg_chain_level_denominator_qty,                                            -- 平均分销层级分母（日）
@@ -80,13 +72,9 @@ SELECT
   merged.l2_distribution_profit_amt,                                              -- 二级分销利润（日）
   merged.l3_distribution_profit_amt,                                              -- 三级分销利润（日）
   merged.l4_distribution_profit_amt,                                              -- 四级分销利润（日）
-  merged.l1_distribution_profit_numerator_amt,                                    -- 一级分销利润率分子（日）
   merged.l1_distribution_profit_denominator_amt,                                  -- 一级分销利润率分母（日）
-  merged.l2_distribution_profit_numerator_amt,                                    -- 二级分销利润率分子（日）
   merged.l2_distribution_profit_denominator_amt,                                  -- 二级分销利润率分母（日）
-  merged.l3_distribution_profit_numerator_amt,                                    -- 三级分销利润率分子（日）
   merged.l3_distribution_profit_denominator_amt,                                  -- 三级分销利润率分母（日）
-  merged.l4_distribution_profit_numerator_amt,                                    -- 四级分销利润率分子（日）
   merged.l4_distribution_profit_denominator_amt,                                  -- 四级分销利润率分母（日）
   merged.avg_chain_level_numerator_qty,                                           -- 平均分销层级分子（日）
   merged.avg_chain_level_denominator_qty,                                         -- 平均分销层级分母（日）

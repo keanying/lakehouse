@@ -626,7 +626,7 @@ def gen_dws(tb, fl, OF):
                    f"        WHERE s.{P}\n    ) t")
             where = [w for w in where if w != P]
         if s == 'pkg_vfy':
-            frm = (f"(\n        SELECT v.*, o.ticket_id AS main_ticket_id\n        FROM {tbl} v\n        JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di) o ON o.order_no = v.main_order_no\n"
+            frm = (f"(\n        SELECT v.*, o.ticket_id AS main_ticket_id\n        FROM {tbl} v\n        JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di\n              WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${{bizdate}}', 'yyyyMMdd'), 400), 'yyyyMMdd')) o  -- 主单近 400 天下单（订单按下单日分区，限定范围避免全表扫描）\n          ON o.order_no = v.main_order_no\n"
                    f"        WHERE v.{P}\n    ) t")
             where = [w for w in where if w != P]
         if s == 'inout':
@@ -787,7 +787,7 @@ SELECT
     data_value AS data_value_qty,
     {NOW}
 FROM (
-    -- 交易：由标准 ADS 转成「指标域 × 指标」竖表，大屏按 target_name 取数；STACK 每组 = (指标名, 指标说明, 值)
+    -- 交易：直接读 DWS 供应商×票×日（与景区经营概览 ADS 同源同口径，不再读 ADS，链路少一层）；STACK 每组 = (指标名, 指标说明, 值)
     SELECT scenic_id, 'trade' AS data_domain,
            STACK(4,
                'order_ticket_qty', '预订票数（张）', CAST(SUM(order_ticket_qty) AS DECIMAL(20,4)),
@@ -795,20 +795,36 @@ FROM (
                'verify_ticket_qty', '核销票数（张）', CAST(SUM(verify_ticket_qty) AS DECIMAL(20,4)),
                'cancel_ticket_qty', '取消票数（张）', CAST(SUM(cancel_ticket_qty) AS DECIMAL(20,4))
            ) AS (target_name, target_desc, data_value)
-    FROM ads.ads_ord_scenic_trade_overview_di WHERE {P}
+    FROM dws.dws_ord_supplier_ticket_di WHERE {P}
     GROUP BY scenic_id
     UNION ALL
-    -- 客流
+    -- 客流：直接读 DWS 小时表。在园峰值 = 景区各小时在园人数（全部闸机组合计）的最大值
     SELECT scenic_id, 'flow',
            STACK(3,
                'enter_qty', '入园人次（人）', CAST(SUM(enter_qty) AS DECIMAL(20,4)),
                'exit_qty', '离园人次（人）', CAST(SUM(exit_qty) AS DECIMAL(20,4)),
-               'in_park_qty', '在园峰值人数（人）', CAST(MAX(in_park_qty) AS DECIMAL(20,4))
+               'in_park_qty', '在园峰值人数（人）', CAST(MAX(park_qty) AS DECIMAL(20,4))
            ) AS (target_name, target_desc, data_value)
-    FROM ads.ads_trf_scenic_passenger_flow_di WHERE {P}
+    FROM (
+        -- 景区 × 小时：在园 = 截至该小时景区累计净入园（各组合的累计在园先还原成小时增量，再按景区累加）
+        SELECT scenic_id, stat_hour, enter_qty, exit_qty,
+               SUM(net_qty) OVER (PARTITION BY scenic_id ORDER BY stat_hour) AS park_qty
+        FROM (
+            SELECT scenic_id, stat_hour, SUM(enter_qty) AS enter_qty, SUM(exit_qty) AS exit_qty,
+                   SUM(COALESCE(in_park_qty, 0) - COALESCE(prev_qty, 0)) AS net_qty
+            FROM (
+                SELECT scenic_id, stat_hour, enter_qty, exit_qty, in_park_qty,
+                       LAG(in_park_qty) OVER (PARTITION BY supplier_id, scenic_id, gate_group_id, terminal_no, ticket_id, terminal_type
+                                              ORDER BY stat_hour) AS prev_qty   -- 同一组合上一个有数据小时的累计在园
+                FROM dws.dws_trf_scenic_inout_hrs WHERE {P}
+            ) h
+            GROUP BY scenic_id, stat_hour
+        ) s
+    ) f
     GROUP BY scenic_id
 ) t
-""", ['大屏竖表由标准 ADS 转置得到，口径与报表一致（旧大屏单独一套 SQL，且有写死的模拟数据，见问题清单 D6）']
+""", ['大屏竖表直接读 DWS（与景区经营概览 / 景区客流 ADS 同源同口径），不再 ADS 读 ADS，链路 ODS→DWD→DWS→ADS（旧大屏单独一套 SQL，且有写死的模拟数据，见问题清单 D6）',
+                 '在园峰值按景区小时合计取最大（原取各闸机组日终快照的最大值，既不是峰值也没有跨闸机组合计）']
     if name == 'ads_cus_scenic_customer_insight_mo':
         spec = [('basic_profile', 'tag_value', 'proportion'), ('travel_behavior', 'tag_value', 'proportion'), ('wealth_consume', 'tag_value', 'proportion'),
                 ('visit_preference', 'preference_object', 'proportion'), ('source_distribution', 'name', 'proportion'), ('source_ranking', 'name', 'proportion'),

@@ -2,20 +2,39 @@
 -- dwd.dwd_fin_merchant_order_fund_rt  实时商户订单资金明细
 -- 依据：《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）
 -- 业务规则：
---   · 与离线 dwd_fin_merchant_order_fund_di 同一套逻辑（7.3：明细与汇总同规则），只处理今天的支付 / 退款 / 核销
---   · 历史支付、票、聚合单、归属规则、结算时点通过 Hive 外表（hive_catalog）读取
+--   · 与离线 dwd_fin_merchant_order_fund_di 同一套逻辑（7.3：明细与汇总同规则），处理昨日 + 今日的支付 / 退款 / 核销（昨日在离线定版前兜底）
+--   · 历史支付、票、聚合单、归属规则、结算时点通过 Hive 外表（hive_catalog）读取；今天的票 / 聚合单取实时票明细、实时子单
+--   · 离线与实时重叠的票 / 支付按单号取最新一版；退款按完成时间、核销按解冻时间落日期，不按记录所在分区
 -- 性能：
---   · StarRocks 异步物化视图，1 分钟刷新；按 travel_date 分区，只刷新今天分区
+--   · StarRocks 异步物化视图，1 分钟刷新；按 travel_date（资金动作发生日）分区，只保留昨日 + 今日
 -- ================================================================================================
 -- 置空列：多个源表 UNION ALL 归一时，某源表没有的字段置空（各源表字段对照见各分支）
 CREATE MATERIALIZED VIEW IF NOT EXISTS dwd.dwd_fin_merchant_order_fund_rt         -- 异步物化视图，StarRocks 定时刷新
 REFRESH ASYNC EVERY (INTERVAL 1 MINUTE)
 AS
-WITH tk AS (                                                                      -- 票：聚合单内按单价占比（全 0 元时均分），用于把按聚合单的支付分摊到票
+WITH tk0 AS (                                                                     -- 票：增量表同一张票每次变更都会在变更日分区再出现一次，先按票号取最新一版（否则分摊权重被摊薄、关联翻倍）
+    SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,
+           ROW_NUMBER() OVER (PARTITION BY ticket_no ORDER BY travel_date DESC) AS rn  -- 去重序号（1 = 最新）
+    FROM (SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt, travel_date
+        FROM hive_catalog.dwd.dwd_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')
+               UNION ALL SELECT ticket_no,
+               order_no,                                                          -- 关联订单号
+               order_group_no,                                                    -- 业务订单号
+               spu_id,                                                            -- 产品(SPU)ID
+               sku_id,                                                            -- SKU ID
+               unit_price_amt,
+               travel_date FROM dwd.dwd_ord_ticket_rt WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')) t0
+),
+tk AS (                                                                           -- 聚合单内按单价占比（全 0 元时均分），用于把按聚合单的支付分摊到票
     SELECT ticket_no, order_no, order_group_no, spu_id, sku_id,
            COALESCE(unit_price_amt / NULLIF(SUM(unit_price_amt) OVER (PARTITION BY order_group_no), 0),
                     1.0 / COUNT(*) OVER (PARTITION BY order_group_no))  AS w      -- 分摊权重（同一订单组按票数均分）
-    FROM hive_catalog.dwd.dwd_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')
+    FROM tk0 WHERE rn = 1
+),
+pay0 AS (                                                                         -- 支付记录：同理按支付单号取最新一版（退款后状态变更会再出现一次）
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn  -- 同一主键多次变更，按 binlog 时间倒序编号
+    FROM (SELECT * FROM hive_catalog.dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')
+           UNION ALL SELECT * FROM dwd.dwd_fin_payment_rt WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')) p0
 ),
 pay AS (                                                                          -- 支付记录落到票（近 400 天：退款 / 核销要回找原支付）
     SELECT p.payment_no,                                                          -- 本方这一侧的支付记录号
@@ -25,10 +44,9 @@ pay AS (                                                                        
            p.pay_method_type,
            CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,2)) AS amt,  -- 分摊后金额（元）
            p.pay_time, p.payee_tenant_id, p.payer_tenant_id
-    FROM (SELECT * FROM hive_catalog.dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')
-           UNION ALL SELECT * FROM dwd.dwd_fin_payment_rt WHERE travel_date = DATE_FORMAT(CURDATE(), '%Y%m%d')) p
+    FROM pay0 p
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no
-    WHERE p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')
+    WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')
 ),
 side AS (                                                                         -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4：三对收付维度分开取）
     SELECT merchant_tenant_id, ticket_no,
@@ -77,18 +95,23 @@ dims AS (                                                                       
     FROM side s
     LEFT JOIN tk t ON t.ticket_no = s.ticket_no
     LEFT JOIN (SELECT order_group_no, MAX(channel_type) AS channel_type, MAX(operator_type) AS operator_type, MAX(operator_id) AS operator_id
-               FROM hive_catalog.dwd.dwd_ord_order_group_di
-                   WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')  -- 只取今日数据
-                       GROUP BY order_group_no) g ON g.order_group_no = s.order_group_no  -- 按粒度键汇总
+               FROM (SELECT order_group_no, channel_type, operator_type, operator_id
+                   FROM hive_catalog.dwd.dwd_ord_order_group_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')
+                     UNION ALL SELECT order_group_no,
+                     channel_type,                                                -- 下单渠道（维度）
+                     operator_type,
+                     operator_id FROM dwd.dwd_ord_order_rt WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')) og
+                         GROUP BY order_group_no) g ON g.order_group_no = s.order_group_no  -- 按粒度键汇总
     LEFT JOIN (                                                                   -- 关联「」按键聚合
         SELECT tenant_id,
         pay_method_type,
         settle_timing_type FROM hive_catalog.dim.dim_fin_settle_timing_df
-            WHERE travel_date = DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')  -- 只取今日数据
+            WHERE travel_date = (SELECT MAX(travel_date)
+                FROM hive_catalog.dim.dim_fin_settle_timing_df WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '%Y%m%d'))
     ) st
            ON st.tenant_id = s.merchant_tenant_id AND st.pay_method_type = s.receive_pay_method_type  -- 按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
 ),
-ref AS (                                                                          -- 当日成功的退款明细落到票：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
+ref AS (                                                                          -- 当日成功的退款明细落到票（按退款完成时间，不按明细所在分区）：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
     SELECT r.refund_detail_no,
            r.finish_time,
            p.ticket_no,                                                           -- 票号
@@ -99,11 +122,14 @@ ref AS (                                                                        
                                         1.0 / COUNT(*) OVER (PARTITION BY r.refund_detail_no)) AS DECIMAL(18,
                                         2)) AS amt                                -- 分摊后金额（元）
     FROM (
-        SELECT refund_detail_no,
+        SELECT DISTINCT refund_detail_no,
         refund_no,
         payment_no,                                                               -- 本方这一侧的支付记录号
         refund_amt,
-        finish_time FROM dwd.dwd_fin_refund_payment_rt WHERE travel_date = DATE_FORMAT(CURDATE(), '%Y%m%d') AND refund_detail_status = 'SUCCESS'
+        finish_time FROM dwd.dwd_fin_refund_payment_rt
+            WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')  -- 只取今日数据
+              AND DATE_FORMAT(finish_time, '%Y%m%d') >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')
+              AND refund_detail_status = 'SUCCESS'
     ) r
     JOIN (                                                                        -- 关联「」按键聚合
         SELECT refund_no,
@@ -124,10 +150,10 @@ ev AS (                                                                         
            'IN' AS side,                                                          -- 收付方向：IN-收 / OUT-付
            amt,
            pay_time AS event_time                                                 -- 交易时间（明细「交易时间」列）
-    FROM pay WHERE DATE_FORMAT(pay_time, '%Y%m%d') = DATE_FORMAT(CURDATE(), '%Y%m%d')
+    FROM pay WHERE DATE_FORMAT(pay_time, '%Y%m%d') >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')
     UNION ALL
     SELECT 'PAYMENT', payment_no, payer_tenant_id, ticket_no, 'OUT', amt, pay_time
-    FROM pay WHERE pay_direction_type = 'OUTBOUND' AND DATE_FORMAT(pay_time, '%Y%m%d') = DATE_FORMAT(CURDATE(), '%Y%m%d')
+    FROM pay WHERE pay_direction_type = 'OUTBOUND' AND DATE_FORMAT(pay_time, '%Y%m%d') >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')
     UNION ALL                                                                     -- 退款上下游成对冲减（5.2 退款联动）
     SELECT 'REFUND', refund_detail_no, payee_tenant_id, ticket_no, 'IN', amt, finish_time FROM ref
     UNION ALL
@@ -139,11 +165,14 @@ ev AS (                                                                         
            amt,
            finish_time FROM ref WHERE pay_direction_type = 'OUTBOUND'
 ),
-verify AS (                                                                       -- 核销：票的冻结记录当日因核销解冻（同票多账户取最早）
+verify AS (                                                                       -- 核销：票的冻结记录当日因核销解冻（按解冻时间，不按记录所在分区；同票多账户取最早）
     SELECT ticket_no,                                                             -- 票号
            MIN(release_time) AS release_time,                                     -- 解冻时间
            MIN(frozen_no) AS frozen_no                                            -- 冻结记录编号
-    FROM dwd.dwd_fin_frozen_rt WHERE travel_date = DATE_FORMAT(CURDATE(), '%Y%m%d') AND frozen_status = 'RELEASED' AND release_event_type = 'VERIFY'
+    FROM dwd.dwd_fin_frozen_rt WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')
+        AND DATE_FORMAT(release_time, '%Y%m%d') >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')
+          AND frozen_status = 'RELEASED'
+          AND release_event_type = 'VERIFY'
     GROUP BY ticket_no                                                            -- 按粒度键汇总
 ),
 rows_ AS (
@@ -182,7 +211,7 @@ rows_ AS (
     WHERE IF(s.side = 'IN', d.in_payment_no, d.out_payment_no) IS NOT NULL
 )
 SELECT
-    DATE_FORMAT(CURDATE(), '%Y%m%d') AS travel_date,                              -- 数据日期
+    DATE_FORMAT(r.event_time, '%Y%m%d') AS travel_date,                           -- 数据日期｜按资金动作发生日（昨日 + 今日）
     CONCAT_WS(                                                                    -- 资金动作ID = 来源单号
         ':',
         r.source_no,                                                              -- 业务流水号

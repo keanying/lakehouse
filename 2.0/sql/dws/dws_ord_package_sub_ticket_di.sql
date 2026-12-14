@@ -56,7 +56,9 @@ FROM (
     FROM (
         SELECT v.*, o.ticket_id AS main_ticket_id                                 -- 套票主票票ID
         FROM dwd.dwd_ord_order_action_di v
-        JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di) o ON o.order_no = v.main_order_no
+        JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di
+              WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')) o  -- 主单近 400 天下单（订单按下单日分区，限定范围避免全表扫描）
+          ON o.order_no = v.main_order_no                                         -- 按 main_order_no→order_no 关联
         WHERE v.travel_date = '${bizdate}'                                        -- 只取当日分区
     ) t
     WHERE test_flag = 0

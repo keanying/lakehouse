@@ -75,10 +75,10 @@ SELECT  /*+ BROADCAST(channel_dim) */
   order_group_latest.buyer_type                           AS buyer_type,        -- 付款方类型
   order_group_latest.buyer_id                             AS buyer_id,          -- 付款方ID
   order_group_latest.buyer_customer_id                    AS buyer_customer_id,  -- C端筛选冗余
-  order_group_latest.contact_name                         AS contact_name,      -- 联系人姓名（脱敏）
-  order_group_latest.contact_phone                        AS contact_phone_no,  -- 联系人手机（脱敏）
+  CONCAT(SUBSTR(order_group_latest.contact_name, 1, 1), '**') AS contact_name_mask,  -- 联系人姓名掩码（只留姓；明文不入仓）
+  SHA2(TRIM(order_group_latest.contact_phone), 256) AS contact_phone_hash,      -- 联系人手机号哈希（SHA-256；明文不入仓）
   order_group_latest.contact_id_type                      AS contact_cert_type,  -- 联系人证件类型
-  order_group_latest.contact_id_number                    AS contact_cert_no,   -- 联系人证件号（脱敏）
+  SHA2(UPPER(TRIM(order_group_latest.contact_id_number)), 256) AS contact_cert_hash,  -- 联系人证件号哈希（SHA-256；明文不入仓）
   ROUND(order_group_latest.total_amount / 100, 2)         AS total_amt,         -- 总金额（元）
   order_group_latest.currency                             AS currency_code,     -- 币种
   order_group_latest.pay_status                           AS pay_status,        -- 支付状态

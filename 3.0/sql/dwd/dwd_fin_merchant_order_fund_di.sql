@@ -13,11 +13,28 @@
 --   · 归属规则为小表 BROADCAST
 -- ================================================================================================
 -- 置空列：多个源表 UNION ALL 归一时，某源表没有的字段置空（各源表字段对照见各分支）
-WITH tk AS (                                                                      -- 票：聚合单内按单价占比（全 0 元时均分），用于把按聚合单的支付分摊到票
+WITH tk0 AS (                                                                     -- 票：增量表同一张票每次变更都会在变更日分区再出现一次，先按票号取最新一版（否则分摊权重被摊薄、关联翻倍）
+    SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,
+           ROW_NUMBER() OVER (PARTITION BY ticket_no ORDER BY travel_date DESC) AS rn  -- 去重序号（1 = 最新）
+    FROM (
+        SELECT ticket_no,                                                         -- 票号
+        order_no,                                                                 -- 关联订单号
+        order_group_no,                                                           -- 业务订单号
+        spu_id,                                                                   -- 产品(SPU)ID
+        sku_id,                                                                   -- SKU ID
+        unit_price_amt,
+        travel_date FROM dwd.dwd_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+    ) t0
+),
+tk AS (                                                                           -- 聚合单内按单价占比（全 0 元时均分），用于把按聚合单的支付分摊到票
     SELECT ticket_no, order_no, order_group_no, spu_id, sku_id,
            COALESCE(unit_price_amt / NULLIF(SUM(unit_price_amt) OVER (PARTITION BY order_group_no), 0),
                     1.0 / COUNT(*) OVER (PARTITION BY order_group_no))  AS w      -- 分摊权重（同一订单组按票数均分）
-    FROM dwd.dwd_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+    FROM tk0 WHERE rn = 1
+),
+pay0 AS (                                                                         -- 支付记录：同理按支付单号取最新一版（退款后状态变更会再出现一次）
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn  -- 同一主键多次变更，按 binlog 时间倒序编号
+    FROM (SELECT * FROM dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')) p0
 ),
 pay AS (                                                                          -- 支付记录落到票（近 400 天：退款 / 核销要回找原支付）
     SELECT p.payment_no,                                                          -- 本方这一侧的支付记录号
@@ -27,9 +44,9 @@ pay AS (                                                                        
            p.pay_method_type,
            CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,2)) AS amt,  -- 分摊后金额（元）
            p.pay_time, p.payee_tenant_id, p.payer_tenant_id
-    FROM (SELECT * FROM dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')) p
+    FROM pay0 p
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no
-    WHERE p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')
+    WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')
 ),
 side AS (                                                                         -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4：三对收付维度分开取）
     SELECT merchant_tenant_id, ticket_no,
@@ -87,7 +104,7 @@ dims AS (                                                                       
     ) st
            ON st.tenant_id = s.merchant_tenant_id AND st.pay_method_type = s.receive_pay_method_type  -- 按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
 ),
-ref AS (                                                                          -- 当日成功的退款明细落到票：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
+ref AS (                                                                          -- 当日成功的退款明细落到票（按退款完成时间，不按明细所在分区）：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
     SELECT r.refund_detail_no,
            r.finish_time,
            p.ticket_no,                                                           -- 票号
@@ -98,11 +115,14 @@ ref AS (                                                                        
                                         1.0 / COUNT(*) OVER (PARTITION BY r.refund_detail_no)) AS DECIMAL(18,
                                         2)) AS amt                                -- 分摊后金额（元）
     FROM (
-        SELECT refund_detail_no,
+        SELECT DISTINCT refund_detail_no,
         refund_no,
         payment_no,                                                               -- 本方这一侧的支付记录号
         refund_amt,
-        finish_time FROM dwd.dwd_fin_refund_payment_di WHERE travel_date = '${bizdate}' AND refund_detail_status = 'SUCCESS'
+        finish_time FROM dwd.dwd_fin_refund_payment_di
+            WHERE travel_date = '${bizdate}'                                      -- 只取当日分区
+              AND DATE_FORMAT(finish_time, 'yyyyMMdd') = '${bizdate}'
+              AND refund_detail_status = 'SUCCESS'
     ) r
     JOIN (                                                                        -- 关联「退款票明细」按键聚合
         SELECT refund_no,
@@ -138,11 +158,14 @@ ev AS (                                                                         
            amt,
            finish_time FROM ref WHERE pay_direction_type = 'OUTBOUND'
 ),
-verify AS (                                                                       -- 核销：票的冻结记录当日因核销解冻（同票多账户取最早）
+verify AS (                                                                       -- 核销：票的冻结记录当日因核销解冻（按解冻时间，不按记录所在分区；同票多账户取最早）
     SELECT ticket_no,                                                             -- 票号
            MIN(release_time) AS release_time,                                     -- 解冻时间
            MIN(frozen_no) AS frozen_no                                            -- 冻结记录编号
-    FROM dwd.dwd_fin_frozen_di WHERE travel_date = '${bizdate}' AND frozen_status = 'RELEASED' AND release_event_type = 'VERIFY'
+    FROM dwd.dwd_fin_frozen_di WHERE travel_date = '${bizdate}'
+        AND DATE_FORMAT(release_time, 'yyyyMMdd') = '${bizdate}'
+          AND frozen_status = 'RELEASED'
+          AND release_event_type = 'VERIFY'
     GROUP BY ticket_no                                                            -- 按粒度键汇总
 ),
 rows_ AS (

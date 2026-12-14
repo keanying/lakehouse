@@ -999,6 +999,8 @@ def main():
     flow2.fix_text(sh_)
     nf_, nt_ = collin.apply(sh_, etl)
     print('  字段血缘：', nt_, '张表', nf_, '个字段按 SQL 解析出上游字段')
+    from supplement import modelcheck                  # 模型检测：循环依赖、链路过长、模型冗余、指标冗余（与 3.0 同一套）
+    print('  模型检测：', modelcheck.attach(res, modelcheck.run(sh_)))
     save_xlsx(sh_, xlsx)
     print('->', xlsx)
     write_sql(etl, tables)
@@ -1069,7 +1071,7 @@ def main():
     import page_patch
     tpl = page_patch.apply((B3 / 'templates' / 'template.html').read_text(encoding='utf-8')).replace('<title>PFT3.0 数仓字典</title>', '<title>旧版数仓标准化</title>')
     html = (tpl.replace('__LEGACY__', js(L)).replace('__SRC__', js(src)).replace('__HOL__', js(hol)).replace('__DATA__', js(disp)).replace('__ORIG__', js(orig))
-            .replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model_)).replace('__ETL__', js(etl)))
+            .replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model_)).replace('__ETL__', js(etl)).replace('__FIN__', 'null'))
     (out / 'index.html').write_text(html, encoding='utf-8')
     ads_model.to_xlsx(model_, out / 'ADS指标体系.xlsx', xlsx.name)
     print('页面 ->', out / 'index.html', f'{len(html) / 1e6:.1f} MB', '自检', res['summary'])

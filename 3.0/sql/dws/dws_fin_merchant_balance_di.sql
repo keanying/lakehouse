@@ -11,7 +11,7 @@ INSERT OVERWRITE TABLE dws.dws_fin_merchant_balance_di PARTITION (travel_date = 
 SELECT merchant_tenant_id, account_no, report_code, fee_type_name, flow_type, fee_item_code,
        SUM(IF(change_amt > 0, change_amt, 0))                        AS fund_in_amt,  -- 资金流入
        -SUM(IF(change_amt < 0, change_amt, 0))                       AS fund_out_amt,  -- 资金流出
-       COUNT(flow_no)                                                AS fund_flow_qty,  -- 流水笔数
+       COUNT(flow_no)                                                AS fund_flow_qty,  -- 资金流水笔数
        DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time        -- ETL 加载时间
 FROM (SELECT * FROM dwd.dwd_fin_fund_flow_di WHERE report_code IS NOT NULL) dwd_fin_fund_flow_di
 WHERE travel_date = '${bizdate}'                                                  -- 只取当日分区

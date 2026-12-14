@@ -32,8 +32,6 @@ SELECT
     order_role,                                                                   -- 主子单
     province_code,                                                                -- 客源省编码（取票人证件 / 手机号归属）
     SUM(order_order_qty)                                         AS order_order_qty,  -- 预订订单数（日）
-    SUM(order_ticket_qty)                                        AS order_ticket_qty,  -- 预订票数（日）
-    SUM(order_sale_amt)                                          AS order_sale_amt,  -- 预订金额（日）
     SUM(order_cost_amt)                                          AS order_cost_amt,  -- 预订成本金额（日）
     SUM(pay_order_qty)                                           AS pay_order_qty,  -- 支付订单数（日）
     SUM(pay_ticket_qty)                                          AS pay_ticket_qty,  -- 支付票数（日）
@@ -58,8 +56,6 @@ FROM (
         order_role,                                                               -- 主子单
         province_code,                                                            -- 客源省编码（取票人证件 / 手机号归属）
         SUM(order_order_qty)                                         AS order_order_qty,  -- 预订订单数（日）
-        SUM(order_ticket_qty)                                        AS order_ticket_qty,  -- 预订票数（日）
-        SUM(order_sale_amt)                                          AS order_sale_amt,  -- 预订金额（日）
         SUM(order_cost_amt)                                          AS order_cost_amt,  -- 预订成本金额（日）
         SUM(pay_order_qty)                                           AS pay_order_qty,  -- 支付订单数（日）
         SUM(pay_ticket_qty)                                          AS pay_ticket_qty,  -- 支付票数（日）

@@ -13,11 +13,11 @@ src_order AS (                                    -- 来源「子单明细」按
     seller_tenant_id AS sub_seller_tenant_id,     -- 套票子项卖家租户ID
     COUNT(CASE WHEN combo_type=1 THEN order_no END) AS combo_order_qty,  -- 套票主单数
     NULL AS pay_order_qty,                        -- 支付子单数：此来源不产出，补空
-    SUM(CASE WHEN pay_time IS NOT NULL THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
     NULL AS refund_ticket_qty,                    -- 退款票数：此来源不产出，补空
     NULL AS refund_amt,                           -- 退款金额：此来源不产出，补空
     NULL AS verify_ticket_qty,                    -- 核销票数：此来源不产出，补空
-    SUM(CASE WHEN pay_time IS NOT NULL THEN buy_ticket_qty END) AS pay_ticket_qty  -- 支付票数
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN buy_ticket_qty END) AS pay_ticket_qty  -- 支付票数
   FROM dwd.dwd_ord_order_di s                     -- 来源表「子单明细」
   WHERE s.travel_date = '${bizdate}'              -- 只取当日分区
   GROUP BY sku_id, sku_id, seller_tenant_id       -- 按粒度键汇总

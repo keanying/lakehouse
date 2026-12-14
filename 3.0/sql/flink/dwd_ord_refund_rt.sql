@@ -5,7 +5,13 @@
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
 INSERT INTO dwd.dwd_ord_refund_rt                                                 -- 写入 StarRocks 目标表
-SELECT
+SELECT /*+ LOOKUP(
+    'table'='j1',
+    'retry-predicate'='lookup_miss',
+    'retry-strategy'='fixed_delay',
+    'fixed-delay'='2s',
+    'max-attempts'='3'
+) */
   DATE_FORMAT(a.create_time, 'yyyyMMdd')                       AS travel_date,    -- 数据日期
   a.id                                                         AS refund_id,      -- 退款单ID（源表主键 id）
   a.refund_no                                                  AS refund_no,      -- 退款单号
@@ -37,6 +43,5 @@ SELECT
   ))) / 2 AS INT)            AS refund_ticket_qty,                                -- 退款票数
   CURRENT_TIMESTAMP                                            AS event_time      -- 事件时间（binlog 时间）
 FROM ods.ods_ord_refund_order_rt a                                                -- 主表「退款单 binlog 流」
-LEFT JOIN dwd.dwd_ord_order_group_di j1                                           -- 关联「聚合单明细」，取 卖家租户ID、入口渠道ID
-  ON j1.order_group_no = a.order_group_no                                         -- 按 order_group_no 关联
- AND j1.travel_date = '${bizdate}';                                               -- 只取当日分区
+LEFT JOIN pft_order.t_order_group FOR SYSTEM_TIME AS OF a.proc_time AS j1         -- 关联「业务库 t_order_group」，取 卖家租户ID、入口渠道ID｜聚合单：卖家、入口渠道（业务库只读从库 JDBC 维表，缓存 10 分钟；刚下的单主从延迟查不到时重试）
+  ON j1.order_group_no = a.order_group_no;                                        -- 按 order_group_no 关联

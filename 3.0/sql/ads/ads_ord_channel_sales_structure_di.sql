@@ -1,7 +1,7 @@
 -- ads.ads_ord_channel_sales_structure_di  渠道销售结构
 -- 粒度：travel_date × seller_tenant_id
 -- 来源：dws_ord_tenant_sku_channel_trade_di
--- 生成方式：Spark SQL / Hive；字段 29 个：直接翻译 3 · 规则翻译 26 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 19 个：直接翻译 3 · 规则翻译 16 · 待确认 0
 -- 来源先按粒度键预聚合
 
 WITH
@@ -28,16 +28,6 @@ src_tenant_sku_channel_trade AS (                                               
     SUM(CASE WHEN ch.channel_type = 'PC' THEN pay_order_qty END) AS pc_pay_order_qty,  -- PC后台代下支付子单数（日）
     SUM(CASE WHEN ch.channel_type = 'OFFLINE' THEN pay_order_qty END) AS offline_pay_order_qty,  -- 线下窗口支付子单数（日）
     SUM(CASE WHEN ch.channel_type = 'API' THEN pay_order_qty END) AS api_pay_order_qty,  -- OTA/API支付子单数（日）
-    SUM(CASE WHEN ch.channel_type = 'MP' THEN pay_amt END) AS mp_channel_pay_share_numerator_amt,  -- 小程序渠道销售占比分子（日）
-    SUM(CASE WHEN ch.channel_type = 'MP' THEN pay_amt END) AS mp_channel_pay_share_denominator_amt,  -- 小程序渠道销售占比分母（日）
-    SUM(CASE WHEN ch.channel_type = 'H5' THEN pay_amt END) AS h5_channel_pay_share_numerator_amt,  -- H5渠道销售占比分子（日）
-    SUM(CASE WHEN ch.channel_type = 'H5' THEN pay_amt END) AS h5_channel_pay_share_denominator_amt,  -- H5渠道销售占比分母（日）
-    SUM(CASE WHEN ch.channel_type = 'PC' THEN pay_amt END) AS pc_channel_pay_share_numerator_amt,  -- PC后台代下渠道销售占比分子（日）
-    SUM(CASE WHEN ch.channel_type = 'PC' THEN pay_amt END) AS pc_channel_pay_share_denominator_amt,  -- PC后台代下渠道销售占比分母（日）
-    SUM(CASE WHEN ch.channel_type = 'OFFLINE' THEN pay_amt END) AS offline_channel_pay_share_numerator_amt,  -- 线下窗口渠道销售占比分子（日）
-    SUM(CASE WHEN ch.channel_type = 'OFFLINE' THEN pay_amt END) AS offline_channel_pay_share_denominator_amt,  -- 线下窗口渠道销售占比分母（日）
-    SUM(CASE WHEN ch.channel_type = 'API' THEN pay_amt END) AS api_channel_pay_share_numerator_amt,  -- OTA/API渠道销售占比分子（日）
-    SUM(CASE WHEN ch.channel_type = 'API' THEN pay_amt END) AS api_channel_pay_share_denominator_amt,  -- OTA/API渠道销售占比分母（日）
     SUM(staff_order_qty) AS staff_order_qty,                                      -- 员工代下单数（日）
     SUM(CASE WHEN operator_type = 'TENANT_STAFF' THEN pay_amt END) AS staff_pay_amt  -- 员工代下单支付金额（日）
   FROM dws.dws_ord_tenant_sku_channel_trade_di s                                  -- 来源表「商户×SKU×渠道 交易日汇总」
@@ -63,16 +53,6 @@ merged AS (                                                                     
     u.pc_pay_order_qty,                                                           -- PC后台代下支付子单数（日）
     u.offline_pay_order_qty,                                                      -- 线下窗口支付子单数（日）
     u.api_pay_order_qty,                                                          -- OTA/API支付子单数（日）
-    u.mp_channel_pay_share_numerator_amt,                                         -- 小程序渠道销售占比分子（日）
-    u.mp_channel_pay_share_denominator_amt,                                       -- 小程序渠道销售占比分母（日）
-    u.h5_channel_pay_share_numerator_amt,                                         -- H5渠道销售占比分子（日）
-    u.h5_channel_pay_share_denominator_amt,                                       -- H5渠道销售占比分母（日）
-    u.pc_channel_pay_share_numerator_amt,                                         -- PC后台代下渠道销售占比分子（日）
-    u.pc_channel_pay_share_denominator_amt,                                       -- PC后台代下渠道销售占比分母（日）
-    u.offline_channel_pay_share_numerator_amt,                                    -- 线下窗口渠道销售占比分子（日）
-    u.offline_channel_pay_share_denominator_amt,                                  -- 线下窗口渠道销售占比分母（日）
-    u.api_channel_pay_share_numerator_amt,                                        -- OTA/API渠道销售占比分子（日）
-    u.api_channel_pay_share_denominator_amt,                                      -- OTA/API渠道销售占比分母（日）
     u.staff_order_qty,                                                            -- 员工代下单数（日）
     u.staff_pay_amt,                                                              -- 员工代下单支付金额（日）
     CURRENT_TIMESTAMP() AS etl_time                                               -- ETL 加载时间
@@ -102,16 +82,6 @@ SELECT
   merged.pc_pay_order_qty,                                                        -- PC后台代下支付子单数（日）
   merged.offline_pay_order_qty,                                                   -- 线下窗口支付子单数（日）
   merged.api_pay_order_qty,                                                       -- OTA/API支付子单数（日）
-  merged.mp_channel_pay_share_numerator_amt,                                      -- 小程序渠道销售占比分子（日）
-  merged.mp_channel_pay_share_denominator_amt,                                    -- 小程序渠道销售占比分母（日）
-  merged.h5_channel_pay_share_numerator_amt,                                      -- H5渠道销售占比分子（日）
-  merged.h5_channel_pay_share_denominator_amt,                                    -- H5渠道销售占比分母（日）
-  merged.pc_channel_pay_share_numerator_amt,                                      -- PC后台代下渠道销售占比分子（日）
-  merged.pc_channel_pay_share_denominator_amt,                                    -- PC后台代下渠道销售占比分母（日）
-  merged.offline_channel_pay_share_numerator_amt,                                 -- 线下窗口渠道销售占比分子（日）
-  merged.offline_channel_pay_share_denominator_amt,                               -- 线下窗口渠道销售占比分母（日）
-  merged.api_channel_pay_share_numerator_amt,                                     -- OTA/API渠道销售占比分子（日）
-  merged.api_channel_pay_share_denominator_amt,                                   -- OTA/API渠道销售占比分母（日）
   merged.staff_order_qty,                                                         -- 员工代下单数（日）
   merged.staff_pay_amt,                                                           -- 员工代下单支付金额（日）
   merged.etl_time                                                                 -- ETL 加载时间

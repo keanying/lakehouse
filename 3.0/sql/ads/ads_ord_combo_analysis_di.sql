@@ -1,7 +1,7 @@
 -- ads.ads_ord_combo_analysis_di  套票分析（主子单/跨商户/部分退）
 -- 粒度：travel_date × combo_sku_id × sub_sku_id
 -- 来源：dws_ord_combo_sku_trade_di
--- 生成方式：Spark SQL / Hive；字段 12 个：直接翻译 12 · 规则翻译 0 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 11 个：直接翻译 11 · 规则翻译 0 · 待确认 0
 -- 来源先按粒度键预聚合
 
 WITH
@@ -15,7 +15,6 @@ src_combo_sku_trade AS (                      -- 来源「套票×子项 交易�
     SUM(verify_ticket_qty) AS verify_ticket_qty,  -- 核销票数（日）
     SUM(refund_ticket_qty) AS refund_ticket_qty,  -- 退款票数（日）
     SUM(refund_amt) AS refund_amt,            -- 退款金额（日）
-    SUM(refund_ticket_qty) AS combo_refund_numerator_qty,  -- 套票部分退率分子（日）
     SUM(refund_ticket_qty) AS combo_refund_denominator_qty  -- 套票部分退率分母（日）
   FROM dws.dws_ord_combo_sku_trade_di s       -- 来源表「套票×子项 交易日汇总」
   WHERE s.travel_date = '${bizdate}'          -- 只取当日分区
@@ -31,7 +30,6 @@ merged AS (                                   -- 按粒度键汇总，计算派�
     u.verify_ticket_qty,                      -- 核销票数（日）
     u.refund_ticket_qty,                      -- 退款票数（日）
     u.refund_amt,                             -- 退款金额（日）
-    u.combo_refund_numerator_qty,             -- 套票部分退率分子（日）
     u.combo_refund_denominator_qty,           -- 套票部分退率分母（日）
     CURRENT_TIMESTAMP() AS etl_time           -- ETL 加载时间
   FROM src_combo_sku_trade u
@@ -58,7 +56,6 @@ SELECT
   merged.verify_ticket_qty,                   -- 核销票数（日）
   merged.refund_ticket_qty,                   -- 退款票数（日）
   merged.refund_amt,                          -- 退款金额（日）
-  merged.combo_refund_numerator_qty,          -- 套票部分退率分子（日）
   merged.combo_refund_denominator_qty,        -- 套票部分退率分母（日）
   merged.etl_time                             -- ETL 加载时间
 FROM merged

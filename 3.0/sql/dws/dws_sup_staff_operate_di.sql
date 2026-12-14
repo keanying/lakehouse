@@ -11,7 +11,7 @@
 WITH x AS (
     SELECT tenant_id, operator_id AS staff_id,                           -- 员工ID
            COUNT(DISTINCT order_no) AS staff_order_qty,                  -- 员工代下单数
-           SUM(CASE WHEN pay_time IS NOT NULL THEN unit_price_amt * buy_ticket_qty END) AS staff_pay_amt,  -- 员工代下单支付金额
+           SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN unit_price_amt * buy_ticket_qty END) AS staff_pay_amt,  -- 员工代下单支付金额
            0 AS staff_verify_qty,                                        -- 员工核销次数：此来源不产出，补0
            0 AS staff_refund_qty                                         -- 员工发起退款单数：此来源不产出，补0
     FROM dwd.dwd_ord_order_di

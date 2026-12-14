@@ -21,7 +21,9 @@ src_package_subscription AS (                                                   
     COUNT(DISTINCT CASE WHEN subscription_type = 'RENEW'                          -- 续费订购数｜口径：生效订购中类型为续费的
         AND TO_DATE(start_time) <= '${bizdate_dash}'
           AND TO_DATE(expire_time) >= '${bizdate_dash}' THEN subscription_no END) AS package_renew_qty  -- 续费订购数
-  FROM dwd.dwd_opr_package_subscription_di s                                      -- 来源表「套餐订购明细」
+  FROM (SELECT * FROM (SELECT d.*, ROW_NUMBER() OVER (PARTITION BY subscription_id ORDER BY travel_date DESC) AS rn_latest  -- 同一主键多次变更，按 binlog 时间倒序编号
+                FROM dwd.dwd_opr_package_subscription_di d WHERE travel_date <= '${bizdate}') d0  -- 累计口径：取截至统计日的全部分区
+        WHERE rn_latest = 1) s                                                    -- 来源表「套餐订购明细」｜按主键取最新分区（变更日增量，同一单据多次变更只算一次）
   WHERE s.travel_date <= '${bizdate}'                                             -- 累计口径：取截至统计日的全部分区
   GROUP BY package_id, subscription_type                                          -- 按粒度键汇总
 )

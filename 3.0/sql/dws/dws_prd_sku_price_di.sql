@@ -38,8 +38,8 @@ src_order AS (                                  -- 来源「子单明细」按�
     CAST(NULL AS STRING) AS price_channel_code,  -- 价格渠道编码：此来源不产出，补空
     NULL AS list_price_amt,                     -- 生效标价：此来源不产出，补空
     NULL AS price_change_qty,                   -- 调价次数：此来源不产出，补空
-    SUM(CASE WHEN pay_time IS NOT NULL THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
-    SUM(CASE WHEN pay_time IS NOT NULL THEN buy_ticket_qty END) AS pay_ticket_qty,  -- 支付票数
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN buy_ticket_qty END) AS pay_ticket_qty,  -- 支付票数
     NULL AS sku_change_qty                      -- SKU属性变更次数：此来源不产出，补空
   FROM dwd.dwd_ord_order_di s                   -- 来源表「子单明细」
   WHERE s.travel_date = '${bizdate}'            -- 只取当日分区
