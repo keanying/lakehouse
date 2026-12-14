@@ -456,7 +456,7 @@ const ICON={
 const NAV=[['overview','总览','home'],['tables','表清单','table'],['fields','字段','cols'],['metrics','指标口径','sigma'],['period','ADS 指标体系','clock'],['gov','调度与治理','shield'],['review','核对报告','check']];
 if(!LEG){for(const k of ['fields','metrics'])NAV.splice(NAV.findIndex(n=>n[0]===k),1)}   // 3.0：字段 / 指标口径不单独成页，改在表清单里按血缘查看
 if(LEG){NAV.splice(NAV.length-1,0,['legacy','旧系统对照','layers']);NAV[NAV.length-1][1]='标准化自检'}
-$('#rail').innerHTML='<div class="lg"></div>'+NAV.map(([k,l,i])=>`<a href="#/${k}" data-k="${k}" ><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span></a>`).join('');
+$('#rail').innerHTML='<a class="lg" href="../../../index.html" title="返回入口（切换 2.0 / 3.0）" style="display:block"></a>'+NAV.map(([k,l,i])=>`<a href="#/${k}" data-k="${k}" ><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span></a>`).join('');
 const go=h=>{location.hash=h};
 const META={overview:['总览','PFT3.0 数仓分层、业务域与修饰词，及核对与下载'],tables:['表清单',LEG?'左侧选表，右侧查看概览、字段与 DDL':'左侧选表，右侧看概览与血缘；点字段可一路追到业务库字段'],fields:['字段清单','全部分层表的字段明细，点表名跳转到表详情'],metrics:['指标口径','① 口径字典 → ② ADS 指标清单 → ③ 业务指标（指标 × 统计周期）'],
  period:['ADS 指标体系','基础指标 × 统计周期（当日/周/月/季/半年/年/近N日/节假日/自定义）× 派生方式（数/钱/率/日均/环比/同比/占比）'],

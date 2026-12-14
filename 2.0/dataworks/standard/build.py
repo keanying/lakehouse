@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """生成旧系统的标准化数仓字典（与 PFT3.0 Excel 相同的工作表与表头）+ 旧表映射。
 
-用法：python3 dataworks/standard/build.py
+用法：python3 2.0/dataworks/standard/build.py
 输出：dataworks/dist/旧版数仓_标准化字典.xlsx 与 dataworks/standard/dict.json（页面用）
 """
 import collections, json, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
+DW3 = ROOT.parent.parent / '3.0' / 'dw-dict'       # 3.0 字典工程（共用页面模板、核对规则、ADS 指标体系，读 3.0 改造版字典）
 sys.path[:0] = [str(ROOT), str(HERE)]
 import parse, catalog, audit  # noqa: E402
 import rules, model, names, exports  # noqa: E402
@@ -95,7 +96,7 @@ PFT3 = None
 def build():
     global PFT3
     import openpyxl
-    wb = openpyxl.load_workbook(next((ROOT.parent / 'dw-dict' / 'dist').glob('*_改造版.xlsx')), read_only=True, data_only=True)
+    wb = openpyxl.load_workbook(next((DW3 / 'dist').glob('*_改造版.xlsx')), read_only=True, data_only=True)
     PFT3 = {n: {'cols': None, 'rows': [list(r) for r in wb[n].iter_rows(values_only=True)][1:]} for n in ('表清单', '字段清单')}
     nodes = parse.load(ROOT.parent / 'DATAWORKS.zip')
     C = catalog.build(nodes)
@@ -535,7 +536,7 @@ def sheets(tables, fields, mrows, findings):
 
 def ads_fix(model_, sh_):
     """比率的分子、分母若已是同表的日字段（如 退票率 = 取消票数 / 预订票数），不再单独存分子分母列，查询时直接用这两列"""
-    sys.path.insert(0, str(ROOT.parent / 'dw-dict'))
+    sys.path.insert(0, str(DW3))
     import ads_model
     D = sh_['DWS口径']
     di = {c: i for i, c in enumerate(D['cols'])}
@@ -565,7 +566,7 @@ NO_STORE = {'ads_sup_customer_company_df'} | {s_['name'] for s_ in project_ads.S
 
 def ads_storage(sh_):
     """ADS 字段按 PFT3.0 的日粒度存储设计重排：粒度键 + 日存储字段（比率存分子分母、去重存位图、快照存期末值）"""
-    sys.path.insert(0, str(ROOT.parent / 'dw-dict'))
+    sys.path.insert(0, str(DW3))
     import checks, ads_model
     res = checks.run(sh_, None)
     model_ = ads_model.build(sh_, res)
@@ -596,7 +597,7 @@ def ads_storage(sh_):
 
 def ads_query_rows(sh_, model_):
     """ADS业务指标：与 PFT3.0 改造版一致，按「查询指标」登记（统计周期在查询时选择），日存储字段（位图等）另登记"""
-    sys.path.insert(0, str(ROOT.parent / 'dw-dict'))
+    sys.path.insert(0, str(DW3))
     import ads_model
     A = sh_['ADS业务指标']
     ai = {c: i for i, c in enumerate(A['cols'])}
@@ -683,7 +684,7 @@ def write_sql(etl, tables):
     rows = '\n'.join(f'| {k.upper()} | {cnt[k]} | {todo[k]} |' for k in ('ods', 'dim', 'dwd', 'dws', 'ads'))
     (base / 'README.md').write_text(f"""# 标准化数仓加工逻辑
 
-由 `python3 dataworks/standard/build.py` 生成，与字典页「表清单 → 加工逻辑」一致；每段都经 sqlglot（spark）解析，输出列与字典字段清单逐一核对。
+由 `python3 2.0/dataworks/standard/build.py` 生成，与字典页「表清单 → 加工逻辑」一致；每段都经 sqlglot（spark）解析，输出列与字典字段清单逐一核对。
 
 | 层 | 脚本数 | 待确认字段 |
 |---|---|---|
@@ -958,7 +959,7 @@ def main():
     print('字段中文名补齐：', dict(NAMER.stats))
 
     # ------------------------------------------------ 页面（与 PFT3.0 字典页同一模板，legacy 模式）
-    sys.path.insert(0, str(ROOT.parent / 'dw-dict'))
+    sys.path.insert(0, str(DW3))
     import checks, ads_model, etl_gen
     import datetime
     disp = {k: v for k, v in sh_.items() if k not in ('旧表映射', '现状问题', '导出模型覆盖', '口径统一', '消费清单', '业务过程', '业务过程总线矩阵', 'ODS去向')}
@@ -1047,7 +1048,7 @@ def main():
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'), default=str).replace('</', '<\\/')
     orig = {'changed': {}, '表清单': {'cols': disp['表清单']['cols'], 'rows': []}, '字段清单': {'cols': disp['字段清单']['cols'], 'rows': []}, 'ADS业务指标': disp['ADS业务指标']}
     import page_patch
-    tpl = page_patch.apply((ROOT.parent / 'dw-dict' / 'src' / 'template.html').read_text(encoding='utf-8')).replace('<title>PFT3.0 数仓字典</title>', '<title>旧版数仓标准化</title>')
+    tpl = page_patch.apply((DW3 / 'src' / 'template.html').read_text(encoding='utf-8')).replace('<title>PFT3.0 数仓字典</title>', '<title>旧版数仓标准化</title>')
     html = (tpl.replace('__LEGACY__', js(L)).replace('__SRC__', js(src)).replace('__HOL__', js(hol)).replace('__DATA__', js(disp)).replace('__ORIG__', js(orig))
             .replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model_)).replace('__ETL__', js(etl)))
     (out / 'index.html').write_text(html, encoding='utf-8')

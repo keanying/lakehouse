@@ -1,6 +1,6 @@
 """旧系统导出模型的口径追溯：从导出读取的 Hive 列出发，沿旧 SQL 血缘向下追到最底层的计算公式与过滤条件。
 
-结果缓存到 legacy_formulas.json（构建时直接读取）。刷新：python3 dataworks/standard/lineage.py
+结果缓存到 legacy_formulas.json（构建时直接读取）。刷新：python3 2.0/dataworks/standard/lineage.py
 """
 import json, pathlib, re, signal, sys
 HERE = pathlib.Path(__file__).resolve().parent

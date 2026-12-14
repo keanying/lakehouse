@@ -1,6 +1,6 @@
 # 标准化数仓加工逻辑
 
-由 `python3 dataworks/standard/build.py` 生成，与字典页「表清单 → 加工逻辑」一致；每段都经 sqlglot（spark）解析，输出列与字典字段清单逐一核对。
+由 `python3 2.0/dataworks/standard/build.py` 生成，与字典页「表清单 → 加工逻辑」一致；每段都经 sqlglot（spark）解析，输出列与字典字段清单逐一核对。
 
 | 层 | 脚本数 | 待确认字段 |
 |---|---|---|

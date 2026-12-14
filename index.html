@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数仓字典</title>
+<style>
+:root{--bg:#eef0ec;--card:#fff;--text:#1f2937;--sub:#667085;--line:#e4e7ec;--accent:#9fcf1c;--accent-soft:#eaf6c8;--rail:#111}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.wrap{width:100%;max-width:880px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo{width:36px;height:36px;border-radius:50%;border:4px solid var(--accent);border-right-color:transparent;flex:none}
+h1{font-size:22px;margin:0;font-weight:700}
+.hd p{margin:2px 0 0;color:var(--sub);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+a.card{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
+a.card:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,24,40,.08);transform:translateY(-2px)}
+.ver{display:flex;align-items:baseline;gap:10px}
+.ver b{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.5px}
+.ver span{font-size:15px;font-weight:600}
+.tag{align-self:flex-start;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:#3f6212}
+.tag.g{background:#f2f4f7;color:#475467}
+.card p{margin:0;color:var(--sub);font-size:13px}
+.card ul{margin:0;padding-left:18px;color:#475467;font-size:13px}
+.go{margin-top:auto;padding-top:8px;font-size:13px;font-weight:600;color:#3f6212}
+.foot{margin-top:22px;color:#98a2b3;font-size:12px;text-align:center}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f24;--text:#e6e8eb;--sub:#a0a7b4;--line:#2b2f36;--accent-soft:#2b3a12}
+ .card ul{color:#c3c8d0}.tag.g{background:#2b2f36;color:#c3c8d0}.go{color:#b5e05a}.tag{color:#cdef8a}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><div class="logo"></div><div><h1>数仓字典</h1><p>选择要查看的数仓版本</p></div></div>
+  <div class="grid">
+    <a class="card" href="3.0/dw-dict/dist/index.html">
+      <div class="ver"><b>3.0</b><span>PFT3.0 数仓字典</span></div>
+      <span class="tag">新系统 · 改造版</span>
+      <p>客户交付字典的改造版：分层表清单、按血缘查看各层指标、字段一路追到业务库、ADS 指标体系、调度与治理、核对报告。</p>
+      <ul><li>离线 + 实时（财务报表今日段）</li><li>加工逻辑：Spark SQL / Flink / StarRocks</li></ul>
+      <span class="go">进入 3.0 →</span>
+    </a>
+    <a class="card" href="2.0/dataworks/dist/index.html">
+      <div class="ver"><b>2.0</b><span>旧版数仓标准化字典</span></div>
+      <span class="tag g">旧系统 · DataWorks</span>
+      <p>客户现有 DataWorks 数仓的诊断与标准化重构：旧表 → 标准表映射、业务过程与总线矩阵、消费清单与导出覆盖。</p>
+      <ul><li>离线（DataWorks / Spark SQL）</li><li>旧系统对照、现状问题清单</li></ul>
+      <span class="go">进入 2.0 →</span>
+    </a>
+  </div>
+  <div class="foot">各版本页面由对应目录的 build.py 生成：3.0/dw-dict/build.py、2.0/dataworks/standard/build.py</div>
+</div>
+</body>
+</html>

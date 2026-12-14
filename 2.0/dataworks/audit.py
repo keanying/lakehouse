@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """客户 DataWorks 现状诊断：读 DATAWORKS.zip，输出问题清单（docs/问题清单.md）与明细（output/*.csv）。
 
-用法：python3 dataworks/audit.py [DATAWORKS.zip 路径]
+用法：python3 2.0/dataworks/audit.py [DATAWORKS.zip 路径]
 """
 import collections, csv, datetime, pathlib, re, sys
 

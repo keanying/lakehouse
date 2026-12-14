@@ -7,7 +7,7 @@
 放进本目录后重跑：
 
 ```bash
-python3 dataworks/standard/build.py
+python3 2.0/dataworks/standard/build.py
 ```
 
 生效范围：
