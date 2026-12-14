@@ -342,6 +342,21 @@ SIDE_PFX = {'收侧': ('adv_receipt_', 'revenue_', 'sale_', 'refund_'), '付侧'
 _side = lambda f: next((k for k, v in SIDE_PFX.items() if f.startswith(v)), '')
 
 
+# 产品读得懂的一句话（维度与注释偏技术的列）
+PLAIN = {'产品': '订单买的是哪个产品（景区 / 项目），显示产品名称', '票种': '订单买的是哪种票（成人票、儿童票等），显示票种名称',
+         '下单渠道': '游客从哪里下的单：小程序 / 窗口 / H5 / OTA / 后台代下', '售票员': '是哪位员工在窗口或后台下的单；游客自己下单时为空',
+         '售票站点': '在哪个站点售出；业务库暂未记录，目前为空', '付款方（分销商）': '把钱付给我们的下级分销商；散客显示「散客」',
+         '卖出单价': '这张票我们实际卖了多少钱（单张）', '收款支付方式': '下级用什么方式付给我们：余额 / 微信 / 支付宝 / 授信 / 线下',
+         '收款方（供应商）': '我们把钱付给的上级供应商', '买入单价': '这张票我们实际买入花了多少钱（单张）',
+         '付款支付方式': '我们用什么方式付给上级：余额 / 微信 / 支付宝 / 授信 / 线下', '账本': '商户的资金账户（一个商户可以有多个账本）',
+         '其中充值': '资金流入里，商户充值进来的金额', '其中提现': '资金流出里，商户提现出去的金额',
+         '交易时间': '这笔资金流水发生的时间', '流水号': '资金流水的唯一编号，可拿去对账', '流水类型': '流水的业务类型（如支付、退款、结算）',
+         '费用项': '流水对应的费用项；出现在这里说明没命中任何报表的归属规则', '变动金额': '这笔流水让余额变了多少（元，正为进、负为出）',
+         '毛利': '确认的收入减去确认的成本，即卖票赚了多少', '毛利率': '毛利占履约收入的比例',
+         '费用收支净额': '订单之外的费用收入减去费用支出（如平台服务费、手续费）', '净利': '毛利再加上订单之外的费用收支，即最终赚了多少',
+         '净利率': '净利占履约收入的比例', '未结转差额': '已收还没核销的钱（期末预收），比已付还没核销的钱（期末预付）多出多少'}
+
+
 def field_paths(data2, rep):
     """原型里每个可点的字段（汇总列 / 维度）→ 逐跳取数路径 ADS → DWS → DWD → ODS / 业务库（按字段级血缘）"""
     import re
@@ -379,7 +394,7 @@ def field_paths(data2, rep):
     def trace(start, notes=None, side=''):
         hops, seen = [], set()
         cur = list(dict.fromkeys((t, f, side or _side(f)) for t, f in start))   # 每个字段带着自己的收 / 付侧往上追
-        while cur and len(hops) < 6:
+        while cur and len(hops) < 9:
             by = {}
             for t, f, _ in cur:
                 seen.add((t, f))
@@ -393,9 +408,8 @@ def field_paths(data2, rep):
                 hop.append(dict(l=base(t), t=t, f=fs[:6], more=max(0, len(fs) - 6),
                                 p=(notes or {}).get(t) or (proc[:160] + ('…' if len(proc) > 160 else ''))))
             hops.append(hop)
-            if any(h['l'] in ('ODS', 'SRC') for h in hop):
-                break
-            cur = list(dict.fromkeys((a, b, sd or _side(b)) for t, f, sd in cur for a, b in ups(t, f, sd) if (a, b) not in seen))
+            cur = list(dict.fromkeys((a, b, sd or _side(b)) for t, f, sd in cur if base(t) not in ('ODS', 'SRC')   # 每支各自追到 ODS 为止
+                                     for a, b in ups(t, f, sd) if (a, b) not in seen))
         return hops
 
     def cmt_hit(t, label):
@@ -438,6 +452,78 @@ def field_paths(data2, rep):
             hops.append([dict(l='DIM', t=d[3][0].split('.')[-1], f=[d[3][2]], more=0, p=f'名称翻译：按 {d[3][1]} 关联维表当前版本取 {d[3][2]}，无值显示「—」')])
         fl[lab] = dict(k='d', hops=hops, drill='')
     fl['日期'] = dict(k='d', hops=[[dict(l='ADS', t=ads, f=['travel_date'], more=0, p='时间桶 bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)；≤ :fixed 查离线，之后查实时')]], drill='')
+    # —— 给三类读者的简版：产品看含义、开发看查询、数据看来源 ——
+    tc = data2['表清单']['cols']
+    tcn = {short(r[tc.index('表名（库.表）')]): str(r[tc.index('表中文名')] or '') for r in data2['表清单']['rows']}
+
+    def plain(t, f):
+        r = F.get((t, f))
+        c = str(r[fc['字段注释']] or '') if r else ''
+        m = re.match(r'^[^：:，,]{1,24}[：:](.+)$', c)
+        c = m.group(1) if m else c
+        return re.sub(r'[，,]\s*单位[：:].*$', '', c).strip()
+    side_cn = '预收' if rep.get('side') == '收侧' else '预付'
+    for lab, v in fl.items():
+        hops = v['hops']
+        tr = hops[-1][0] if v['k'] == 'd' and len(hops) > 1 and hops[-1][0]['l'] == 'DIM' and '名称翻译' in hops[-1][0]['p'] else None
+        body = hops[:-1] if tr else hops
+        # 产品：一句话含义
+        if lab == '日期':
+            desc = '按所选统计周期和时间粒度（日 / 周 / 月）分组'
+        elif lab in PLAIN:
+            desc = PLAIN[lab]
+        elif v['k'] == 'c':
+            desc = f"{lab} = {v['calc']}，查询时现场算"
+        elif lab in cols and cols[lab][1] in ('open', 'close'):
+            what = '已卖出、还没核销也没退款的金额' if side_cn == '预收' else '已采购付款、还没核销也没退回的金额'
+            desc = ('统计周期开始前一天结束时' if cols[lab][1] == 'open' else '统计周期最后一天结束时') + '，' + what + '（时点值，不能跨天相加）'
+        elif lab in cols:
+            desc = plain('dws_fin_merchant_order_fund_di', cols[lab][0]) or plain(body[0][0]['t'], body[0][0]['f'][0])
+            if cols[lab][2].startswith('-'):
+                desc += '；报表上显示为负数'
+        else:
+            dwd = next((x for hp in body for x in hp if x['l'] == 'DWD'), None)
+            desc = plain(dwd['t'], dwd['f'][0]) if (v['k'] == 'd' and dwd) else (plain(body[0][0]['t'], body[0][0]['f'][0]) if body else '')
+        # 开发：查哪张表、哪个字段、什么条件
+        h0 = body[0][0] if body else None
+        if h0:
+            cond = re.search(r"report_code = '\w+'", h0['p'] or '') if lab in cols else None
+            q = f"SELECT {', '.join(h0['f'])} FROM {h0['t']}" + (f" WHERE {cond.group(0)}" if cond else '')
+            if v['k'] == 'c':
+                q += f"  -- {lab} = {v['calc']}"
+            elif '取负号' in (h0['p'] or ''):
+                q += '  -- 界面取负号'
+        else:
+            q = ''
+        # 数据：从源头到报表的一条链（每层一个节点，中文名）
+        chain, seen_t = [], set()
+        for hp in reversed(body):
+            ts = [x['t'] for x in hp if x['t'] not in seen_t]
+            if not ts:
+                continue
+            seen_t.update(ts)
+            lt = {x['t']: x['l'] for x in hp}
+            for l in ('SRC', 'ODS', 'DIM', 'DWD', 'DWS', 'ADS'):     # 同一跳混了几层的，按层拆开、上游在前
+                g = [t for t in ts if lt[t] == l]
+                if g:
+                    chain.append(dict(l=l, t=g, n=[tcn.get(t) or t for t in g]))
+        if tr:
+            q += f"\n-- 名称：LEFT JOIN {tr['t']} 取 {tr['f'][0]}，无值显示「—」"
+        dm = re.search(r"measure_code = '(\w+)'", v.get('drill') or '')
+        dq = (f"{rep['det'][0]} WHERE measure_code = '{dm.group(1)}'" if dm else
+              '在途清单：见「查询 SQL → 期初 / 期末下钻」' if lab in cols and cols[lab][1] in ('open', 'close') else '')
+        dp = ('在报表上点这个金额，能看到组成它的每一笔明细' if dm else
+              '在报表上点这个金额，能看到当时还没核销的每一张票' if dq else '')
+        mg = []
+        for c in chain:                       # 相邻同层合并成一个节点
+            if mg and mg[-1]['l'] == c['l'] and c['l'] in ('ODS', 'SRC'):
+                mg[-1]['t'] += c['t']; mg[-1]['n'] += c['n']
+            else:
+                mg.append(c)
+        chain = mg
+        if v['k'] == 'c':
+            dp = f"计算：{lab} = {v['calc']}（报表服务查询时现场算，不落表）"
+        v.update(desc=desc, q=q, chain=chain, dq=dq, dp=dp)
     return fl
 
 

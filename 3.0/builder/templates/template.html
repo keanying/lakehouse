@@ -251,18 +251,19 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .fp-tip{font-size:12px;color:var(--muted);margin:8px 2px 0}
 .fpath{overflow:hidden;margin-top:10px;border:1px solid #dfe6cf;border-radius:10px;background:#fbfdf6}
 .fph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px dashed #dfe6cf;font-size:13px}
-.fph .fpc{font-family:var(--mono);font-size:12px;color:#4b3aa8}.fph .fpd{font-size:12px;color:var(--sub);background:#f1f5ff;border-radius:5px;padding:2px 7px}
+.fph .fpc{font-family:var(--mono);font-size:12px;color:#4b3aa8}
 .fph .fpx{margin-left:auto;border:0;background:none;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}.fph .fpx:hover{color:#000}
-.fpf{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:12px}
-.fpf .hop{flex:1 1 0;min-width:132px;max-width:260px;display:flex;flex-direction:column;gap:8px}
-.fpf .hop.ui{flex:0 0 auto;min-width:72px;justify-content:center;align-items:flex-start;gap:4px}.fpf .hop.ui b{font-size:14px}
-.fpf .hx{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;min-width:0}
-.fpf .hx>.mono{display:block;font-size:11px;margin-top:4px;line-height:1.35;color:var(--text)}
-.fpf .hf{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.fpf .hf code{font-family:var(--mono);font-size:11.5px;font-weight:600;background:var(--brand-soft);padding:1px 5px;border-radius:3px}.fpf .hf i{font-style:normal;color:var(--muted);font-size:11px}
-.fpf .hp{color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fpf .arr{flex:0 0 18px;position:relative;align-self:center;height:2px;background:#cbd5b5;margin:0 4px}
-.fpf .arr::after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:#cbd5b5;border-right:0}
-.fpf .arr s{position:absolute;top:-3px;left:0;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#84cc16;opacity:0}
+.frow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 14px;border-top:1px dashed #e4ead6;align-items:start}
+.frow .who{font-size:12px;font-weight:600;border-radius:5px;padding:2px 0;text-align:center;margin-top:1px}
+.r1 .who{background:#fff4e5;color:#b45309}.r2 .who{background:#eef2ff;color:#3730a3}.r3 .who{background:#ecfccb;color:#3f6212}
+.fdesc{font-size:14px;line-height:1.6;color:var(--text)}
+.fsub{font-size:12px;color:var(--muted);margin-top:4px}.fsub code{font-family:var(--mono);font-size:11.5px;color:#4b3aa8}
+.fq{display:flex;align-items:flex-start;gap:8px}.fq code{flex:1;font-family:var(--mono);font-size:12px;color:#1f2937;background:#f6f7fb;border:1px solid var(--line2);border-radius:6px;padding:6px 9px;white-space:pre-wrap;word-break:break-word}
+.fq .btn{height:26px;font-size:12px}
+.fchain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;font-size:13px}
+.fchain .cn2{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.fchain .cn2 .tag{transform:scale(.88)}.fchain .cn2 i{font-style:normal;color:var(--muted)}.fchain a{color:var(--text)}.fchain a:hover{color:var(--brand)}
+.fchain .ar{color:#9aa58a;padding:0 2px}
 .lane .tn.hit{background:#111;color:#c6ef4e}.lane .tn.dim{opacity:.38}
 .fnote{font-size:12px;color:var(--muted);margin-top:8px}
 .sqt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
@@ -902,11 +903,14 @@ function vFin(v,a){
   const dimN=ord?['日期',...dims.map(d=>d.n)]:cur.dims.length?['日期',...cur.dims]:[];
   const chip=(n,m='')=>cur.fl[n]?`<button type="button" class="c ${m} pk${FNS.pick===n?' sel':''}" data-f="${esc(n)}" title="点开看取数路径">${esc(n)}</button>`:`<span class="c ${m}">${esc(n)}</span>`;
   const wb=s=>esc(s).replace(/_/g,'_<wbr>');
-  const path=()=>{const P=cur.fl[FNS.pick];if(!P)return'';const kind=P.k==='d'?'维度':P.k==='c'?'派生列':'汇总列';
-    const hx=x=>`<div class="hx">${ltag(x.l)}${TBM[x.t]?`<a class="mono" href="#/tables/${x.t}/lin">${wb(x.t)}</a>`:`<span class="mono">${wb(x.t)}</span>`}
-      <div class="hf">${x.f.map(f=>`<code>${esc(f)}</code>`).join('')}${x.more?`<i>+${x.more}</i>`:''}</div>${x.p?`<div class="hp" title="${esc(x.p)}">${esc(x.p)}</div>`:''}</div>`;
-    return`<div class="fpath"><div class="fph"><span class="pill">${kind}</span><b>「${esc(FNS.pick)}」</b>怎么取数${P.calc?`<span class="fpc">= ${esc(P.calc)}</span>`:''}${P.drill?`<span class="fpd">${esc(P.drill)}</span>`:''}<button type="button" class="fpx" title="收起（Esc）">×</button></div>
-      <div class="fpf"><div class="hop ui"><span class="tag" style="background:#111">界面</span><b>${esc(FNS.pick)}</b><div class="hp">${P.k==='d'?'维度芯片 → SELECT / ROLLUP 列':'报表列'}</div></div>${P.hops.map(hp=>`<i class="arr"><s></s></i><div class="hop">${hp.map(hx).join('')}</div>`).join('')}</div></div>`};
+  const path=()=>{const P=cur.fl[FNS.pick];if(!P)return'';const kind=P.k==='d'?'维度':P.k==='c'?'计算列':'金额 / 数量列';
+    const ads=P.hops[0]&&P.hops[0][0].t;
+    const node=c=>`<span class="cn2">${ltag(c.l)}${c.t.map((t,i)=>TBM[t]?`<a href="#/tables/${t}/lin" title="${esc(t)}">${esc(c.n[i])}</a>`:`<span title="${esc(t)}">${esc(c.n[i])}</span>`).join('<i>、</i>')}</span>`;
+    return`<div class="fpath"><div class="fph"><b>「${esc(FNS.pick)}」</b><span class="pill">${kind}</span><button type="button" class="fpx" title="收起（Esc）">×</button></div>
+      <div class="frow r1"><span class="who">产品</span><div><div class="fdesc">${esc(P.desc||'—')}</div>${P.dp?`<div class="fsub">${esc(P.dp)}</div>`:''}</div></div>
+      <div class="frow r2"><span class="who">开发</span><div><div class="fq"><code>${esc(P.q)}</code><button type="button" class="btn fcq" title="复制">复制</button></div>${P.dq?`<div class="fsub">下钻：<code>${esc(P.dq)}</code></div>`:''}</div></div>
+      <div class="frow r3"><span class="who">数据</span><div><div class="fchain">${(P.chain||[]).map(node).join('<span class="ar">→</span>')}</div>
+        <div class="fsub">从左到右：业务库 → 报表服务查的表${ads&&TBM[ads]?` · <a href="#/tables/${ads}/lin">看完整字段血缘 →</a>`:''}</div></div></div></div>`};
   const tabs=[['lane',`出表链路 <i>离线 ${nOff} · 实时 ${nRt}</i>`],...(ord?[['ia','交互规则']]:[]),['sql','查询 SQL']];
   if(!tabs.some(t=>t[0]===FNS.tab))FNS.tab='lane';
   const body=()=>FNS.tab==='lane'?`<div class="lanes">
@@ -925,7 +929,7 @@ function vFin(v,a){
       ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(chip).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
       <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>chip(n,'m')).join('')}</div>
       <span class="k">页签</span><div class="chips2">${cur.sql.map(s=>`<span class="c m">${esc(s[0])}</span>`).join('')}<span class="c m">导出</span></div></div>
-     <div class="fp-tip">点原型里的字段，看它从哪一层、哪个字段取数</div><div id="fpath">${FNS.pick?path():''}</div></section>
+     <div class="fp-tip">点上面任一字段：看它是什么意思、开发怎么查、数据从哪来</div><div id="fpath">${FNS.pick?path():''}</div></section>
     <section class="card fs"><div class="tabs ftabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${FNS.tab===k?'on':''}">${l}</a>`).join('')}</div><div id="fbody">${body()}</div></section>
    </div></div>`;
   const wire=()=>{const fb=$('#fbody');
@@ -935,11 +939,10 @@ function vFin(v,a){
     const pm=$('#fpm');if(pm)pm.onclick=()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;pm.classList.toggle('on',!p.hidden)}};
   const pulse=()=>{const hs=[...v.querySelectorAll('#fbody .tn.hit')];hs.forEach(a=>anim(a,[{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,.0)'},{transform:'scale(1.07)',boxShadow:'0 0 0 4px rgba(132,204,22,.35)'},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,0)'}],{duration:520,delay:(+a.dataset.o||0)*110+160,fill:'none'}))};
   const swapBody=()=>{const fb=$('#fbody');fb.innerHTML=body();wire();anim(fb,[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:200});pulse()};
-  const playPath=box=>{const fp=box.querySelector('.fpath');if(!fp)return;growIn(fp);
-    const seq=[...fp.querySelectorAll('.hop,.arr')];seq.forEach((el,i)=>{const d=80+i*55;
-      if(el.classList.contains('arr'))anim(el,[{transform:'scaleX(0)',opacity:0},{transform:'scaleX(1)',opacity:1}],{delay:d,duration:200,transformOrigin:'left'});
-      else anim(el,[{opacity:0,transform:'translateX(-10px)'},{opacity:1,transform:'none'}],{delay:d,duration:280})});
-    fp.querySelectorAll('.arr s').forEach((s,i)=>anim(s,[{left:'0%',opacity:0},{opacity:1,offset:.2},{left:'100%',opacity:0}],{delay:200+i*55*2,duration:700,easing:'ease-in-out',fill:'none'}))};
+  const playPath=box=>{const fp=box&&box.querySelector('.fpath');if(!fp)return;growIn(fp);
+    fp.querySelectorAll('.frow').forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{delay:80+i*90,duration:260}));
+    fp.querySelectorAll('.fchain .cn2,.fchain .ar').forEach((el,i)=>anim(el,[{opacity:.15},{opacity:1}],{delay:300+i*70,duration:220}));
+    const cq=fp.querySelector('.fcq');if(cq)cq.onclick=e=>copy(cur.fl[FNS.pick].q,e.target)};
   const pick=n=>{const box=$('#fpath'),old=box.querySelector('.fpath');const same=FNS.pick===n;FNS.pick=same?'':n;
     v.querySelectorAll('.proto .pk').forEach(c=>c.classList.toggle('sel',c.dataset.f===FNS.pick));
     const fill=()=>{box.innerHTML=FNS.pick?path():'';playPath(box);const x=box.querySelector('.fpx');if(x)x.onclick=()=>pick(FNS.pick);if(FNS.tab==='lane'){$('#fbody').innerHTML=body();wire();pulse()}};
