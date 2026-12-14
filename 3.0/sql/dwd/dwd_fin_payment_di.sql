@@ -1,6 +1,6 @@
 -- dwd.dwd_fin_payment_di  支付明细
 -- 粒度：1行=1条支付记录（payment_no）
--- 来源：ods_fin_payment_record_di
+-- 来源：ods_fin_payment_record_di + ods_ord_order_di + ods_ord_order_group_di + ods_ord_ticket_di + dim_fin_account_df
 -- 生成方式：Spark SQL / Hive；字段 29 个：直接翻译 26 · 规则翻译 3 · 待确认 0
 -- 主表增量先去重再关联；每个 WITH 逻辑块只取用到的列并先过滤分区；小维表广播关联
 
@@ -23,10 +23,12 @@ payment_record_latest AS (                                                      
   WHERE rn = 1
     AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
 ),
-order_group_dtl AS (                                                              -- 「聚合单明细」当日数据，只取用到的列
-  SELECT order_group_no, seller_tenant_id
-  FROM dwd.dwd_ord_order_group_di
-  WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
+order_group_dtl AS (                                                              -- 卖家直接取 ODS 聚合单（近 400 天），不再经由 DWD 聚合单
+  SELECT order_group_no, MAX(seller_tenant_id) AS seller_tenant_id                -- 卖家租户ID
+  FROM ods.ods_ord_order_group_di
+  WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+    AND binlog_op_type <> 'DELETE' AND order_group_no IN (SELECT order_group_no FROM payment_record_latest)  -- 剔除源库已删除的记录
+  GROUP BY order_group_no                                                         -- 按粒度键汇总
 ),
 account_dim AS (                                                                  -- 「账户维度」当日数据，只取用到的列
   SELECT account_no, subject_id
@@ -38,10 +40,24 @@ account_dim_2 AS (                                                              
   FROM dim.dim_fin_account_df
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
-ticket_dtl AS (                                                                   -- 「票明细（出票）」当日数据，只取用到的列
-  SELECT sku_id, ticket_no
-  FROM dwd.dwd_ord_ticket_di
-  WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
+ticket_dtl AS (                                                                   -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
+  SELECT t.ticket_no, o.sku_id
+  FROM (
+        SELECT ticket_no,                                                         -- 关联票号(用于关联冻结记录)
+               order_no,
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+            AND ticket_no IN (SELECT ticket_no FROM payment_record_latest)
+  ) t
+  JOIN (
+        SELECT order_no,
+               sku_id,                                                            -- SKU ID（按票关联）
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_order_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'    -- 剔除源库已删除的记录
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'                                 -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dwd.dwd_fin_payment_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT  /*+ BROADCAST(account_dim, account_dim_2) */
@@ -71,7 +87,7 @@ SELECT  /*+ BROADCAST(account_dim, account_dim_2) */
   account_dim_2.subject_id                                     AS payee_tenant_id,  -- 收款方租户ID
   ticket_dtl.sku_id                                            AS sku_id,         -- SKU ID（按票关联）
   GET_JSON_OBJECT(payment_record_latest.freeze_instructions, '$[0].freezeType') AS freeze_type,  -- 冻结类型
-  ROUND(payment_record_latest.amount - payment_record_latest.settle_amount /100, 2) AS profit_amt,  -- 本级利润（元）= 支付金额 - 结算金额
+  ROUND((payment_record_latest.amount - payment_record_latest.settle_amount) / 100, 2) AS profit_amt,  -- 本级利润（元）= 支付金额 - 结算金额
   DATE_FORMAT(payment_record_latest.pay_time, 'yyyyMMdd')      AS pay_date,       -- 支付日期
   CURRENT_TIMESTAMP()                                          AS etl_time        -- ETL 加载时间
 FROM payment_record_latest

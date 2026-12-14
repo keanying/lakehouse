@@ -1,6 +1,6 @@
 -- dws.dws_sup_tenant_trade_di  商户经营日汇总
 -- 粒度：travel_date × seller_tenant_id
--- 来源：dws_ord_tenant_sku_channel_trade_di, dws_ord_tenant_sku_verify_di, dws_ord_tenant_refund_di, dwd_cus_customer_register_di, dws_cus_customer_lifetime_df
+-- 来源：dim_prd_sku_zip + dwd_cus_customer_register_di + dwd_ord_order_group_di + dws_cus_customer_lifetime_df + dws_ord_tenant_order_di + dws_ord_tenant_refund_di + dws_ord_tenant_sku_verify_di
 -- 生成方式：Spark SQL / Hive；字段 21 个：直接翻译 2 · 规则翻译 19 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
@@ -22,10 +22,12 @@ src_tenant_sku_channel_trade AS (              -- 来源「商户×SKU×渠道 �
     COUNT(DISTINCT CASE WHEN pay_amt>0 THEN sku_id END) AS sold_sku_qty,  -- 动销SKU数
     BITMAP_UNION(TO_BITMAP(CASE WHEN pay_amt>0 THEN sku_id END)) AS sold_sku_bitmap,  -- 动销SKU数去重位图
     NULL AS first_pay_customer_qty,            -- 首单买家数：此来源不产出，补空
-    SUM(pay_order_group_qty) AS pay_order_group_qty,  -- 支付聚合单数
+    MAX(g.pay_order_group_qty) AS pay_order_group_qty,  -- 支付聚合单数
     NULL AS refund_ticket_qty,                 -- 退款票数：此来源不产出，补空
     SUM(order_qty) AS order_qty                -- 下单子单数
-  FROM dws.dws_ord_tenant_sku_channel_trade_di s  -- 来源表「商户×SKU×渠道 交易日汇总」
+  FROM dws.dws_ord_tenant_order_di s           -- 来源表「商户×子单 交易日汇总」｜直接读基础汇总「商户×订单」，不再经由「商户×SKU×渠道」
+  LEFT JOIN (SELECT seller_tenant_id AS g_tenant_id, COUNT(DISTINCT CASE WHEN pay_status = 'PAID' THEN order_group_no END) AS pay_order_group_qty
+             FROM dwd.dwd_ord_order_group_di WHERE travel_date = '${bizdate}' GROUP BY seller_tenant_id) g ON g.g_tenant_id = s.seller_tenant_id
   WHERE s.travel_date = '${bizdate}'           -- 只取当日分区
   GROUP BY seller_tenant_id                    -- 按粒度键汇总
 ),

@@ -1,6 +1,6 @@
 -- dwd.dwd_ord_refund_ticket_di  退款票明细
 -- 粒度：1行=1个退款单里的1张票
--- 来源：ods_ord_refund_order_di + dwd_ord_ticket_di + dwd_ord_status_log_di + dwd_ord_refund_di
+-- 来源：ods_ord_order_di + ods_ord_refund_order_di + ods_ord_ticket_di
 -- 生成方式：手写（结构不适合按字段自动翻译）；业务规则：
 --   · refund_items 是 JSON 数组 [{orderNo, ticketNos[], amount}]：先展开子单、再展开票号，一行一张票
 --   · 本票退款金额 = 该子单退款金额（分）÷ 票数 ÷ 100
@@ -40,29 +40,41 @@ it AS (                                                                         
     LATERAL VIEW EXPLODE(i.ticketNos) t AS tk
     WHERE r.rn = 1 AND r.binlog_op_type <> 'DELETE'                               -- 剔除源库已删除的记录
 ),
-ticket AS (
-    SELECT ticket_no,                                                             -- 票号
-           MAX(seller_tenant_id) AS seller_tenant_id,                             -- 卖家租户ID
-           MAX(sku_id) AS sku_id,                                                 -- SKU ID
-           MAX(play_date) AS play_date                                            -- 游玩日期
-    FROM dwd.dwd_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd') GROUP BY ticket_no
-),
-st AS (                                                                           -- 退款申请前最后一次票状态
-    SELECT it.refund_no, it.ticket_no, MAX_BY(l.after_status, l.change_time) AS before_status  -- 变更前状态
-    FROM it
-    JOIN (                                                                        -- 关联「票状态流转明细」按键聚合
+ticket AS (                                                                       -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
+  SELECT t.ticket_no, o.seller_tenant_id, o.sku_id, GET_JSON_OBJECT(o.sale_dims, '$.date') AS play_date  -- 游玩日期
+  FROM (
         SELECT ticket_no,                                                         -- 票号
-        after_status,
-        change_time FROM (SELECT * FROM dwd.dwd_ord_status_log_di
-            WHERE status_object = 'TICKET') dwd_ord_status_log_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400),
-            'yyyyMMdd')
-    ) l
-      ON l.ticket_no = it.ticket_no AND l.change_time < it.create_time            -- 按 ticket_no 关联
+               order_no,                                                          -- 子单号
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+            AND ticket_no IN (SELECT ticket_no FROM it)
+  ) t
+  JOIN (
+        SELECT order_no,                                                          -- 子单号
+               seller_tenant_id,                                                  -- 卖家租户ID
+               sku_id,                                                            -- SKU ID
+               sale_dims,
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_order_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'    -- 剔除源库已删除的记录
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'                                 -- 剔除源库已删除的记录
+),
+st AS (                                                                           -- 退款申请前最后一次票状态：直接取 ODS 票的变更记录
+    SELECT it.refund_no, it.ticket_no, MAX_BY(l.ticket_status, l.binlog_time) AS before_status  -- 变更前状态
+    FROM it
+    JOIN (SELECT ticket_no, ticket_status, binlog_time FROM ods.ods_ord_ticket_di
+          WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+            AND binlog_op_type <> 'DELETE') l                                     -- 剔除源库已删除的记录
+      ON l.ticket_no = it.ticket_no AND l.binlog_time < it.create_time            -- 按 ticket_no 关联
     GROUP BY it.refund_no, it.ticket_no                                           -- 按粒度键汇总
 ),
-fin AS (
-    SELECT refund_no,                                                             -- 退款单号
-           MAX(finish_time) AS finish_time FROM dwd.dwd_ord_refund_di WHERE travel_date = '${bizdate}' GROUP BY refund_no
+fin AS (                                                                          -- 退款完成时间：直接取 ODS 退款单变为 COMPLETED 的时间
+    SELECT refund_no, MAX(binlog_time) AS finish_time                             -- 退款完成时间
+    FROM ods.ods_ord_refund_order_di
+    WHERE travel_date = '${bizdate}' AND refund_status = 'COMPLETED' AND binlog_op_type <> 'DELETE'  -- 剔除源库已删除的记录
+    GROUP BY refund_no                                                            -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_refund_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT

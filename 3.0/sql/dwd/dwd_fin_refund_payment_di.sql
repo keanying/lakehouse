@@ -1,6 +1,6 @@
 -- dwd.dwd_fin_refund_payment_di  退款资金明细
 -- 粒度：1行=1条退款明细（refund_detail_no）
--- 来源：ods_ord_refund_detail_di
+-- 来源：ods_fin_payment_record_di + ods_ord_refund_detail_di
 -- 生成方式：Spark SQL / Hive；字段 16 个：直接翻译 15 · 规则翻译 1 · 待确认 0
 -- 主表增量先去重再关联；每个 WITH 逻辑块只取用到的列并先过滤分区
 
@@ -19,10 +19,14 @@ refund_detail_latest AS (                                                       
   WHERE rn = 1
     AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
 ),
-payment_dtl AS (                                                                  -- 「支付明细」当日数据，只取用到的列
-  SELECT order_group_no, pay_direction_type, pay_method_type, payment_no
-  FROM dwd.dwd_fin_payment_di
-  WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
+payment_dtl AS (                                                                  -- 原支付记录直接取 ODS（近 400 天），不再经由 DWD 支付明细
+  SELECT payment_no, MAX(order_group_no) AS order_group_no,                       -- 聚合单号
+         MAX(pay_direction) AS pay_direction_type,                                -- 原资金方向
+         MAX(pay_method) AS pay_method_type                                       -- 原支付方式
+  FROM ods.ods_fin_payment_record_di
+  WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+    AND binlog_op_type <> 'DELETE' AND payment_no IN (SELECT payment_no FROM refund_detail_latest)  -- 剔除源库已删除的记录
+  GROUP BY payment_no                                                             -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_fin_refund_payment_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT

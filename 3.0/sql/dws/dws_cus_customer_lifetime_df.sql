@@ -1,6 +1,6 @@
 -- dws.dws_cus_customer_lifetime_df  游客累计至今汇总
 -- 粒度：travel_date（快照日）× buyer_customer_id × seller_tenant_id
--- 来源：dws_cus_customer_lifetime_df（T-1）+ dws_cus_customer_trade_di + dim_cus_customer_zip
+-- 来源：dim_cus_customer_zip + dwd_ord_order_di
 -- 生成方式：手写（结构不适合按字段自动翻译）；业务规则：
 --   · 累计口径用「昨日快照 + 今日增量」滚动，不回扫全部历史；首次上线需按日期顺序回刷一次
 --   · 首次 / 最近支付日、累计单数 / 金额：昨日快照与今日支付合并；近 30 天：读 30 个日分区
@@ -10,13 +10,12 @@
 -- 性能：
 --   · 只读 T-1 一个快照分区 + 30 个日汇总分区；游客维表只取当前版本的 REAL 账号
 
-WITH today AS (                                                                   -- 今日支付
-    SELECT buyer_customer_id,                                                     -- 买家游客ID
-           seller_tenant_id,                                                      -- 卖家租户ID
-           SUM(pay_order_qty) AS pay_order_qty,                                   -- 支付子单数
-           SUM(pay_amt) AS pay_amt                                                -- 支付金额（GMV）
-    FROM dws.dws_cus_customer_trade_di
-    WHERE travel_date = '${bizdate}' AND pay_order_qty > 0                        -- 只取当日分区，并按条件过滤
+WITH today AS (                                                                   -- 今日支付：直接按买家 × 商户汇总 DWD 子单
+    SELECT buyer_customer_id, seller_tenant_id,
+           COUNT(DISTINCT order_no) AS pay_order_qty,                             -- 支付子单数
+           SUM(unit_price_amt * buy_ticket_qty) AS pay_amt                        -- 支付金额（GMV）
+    FROM dwd.dwd_ord_order_di
+    WHERE travel_date = '${bizdate}' AND pay_time IS NOT NULL AND buyer_customer_id IS NOT NULL  -- 只取当日分区，并按条件过滤
     GROUP BY buyer_customer_id, seller_tenant_id                                  -- 按粒度键汇总
 ),
 prev AS (                                                                         -- 昨日快照
@@ -29,14 +28,15 @@ prev AS (                                                                       
     FROM dws.dws_cus_customer_lifetime_df
     WHERE travel_date = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
 ),
-d30 AS (                                                                          -- 近 30 天（含今日）
-    SELECT buyer_customer_id,                                                     -- 买家游客ID
-           seller_tenant_id,                                                      -- 卖家租户ID
-           SUM(pay_order_qty) AS pay_order_30d_qty,                               -- 近30天支付单数
-           SUM(pay_amt) AS pay_30d_amt                                            -- 近30天支付金额
-    FROM dws.dws_cus_customer_trade_di
+d30 AS (                                                                          -- 近 30 天（含今日）：直接汇总 DWD 子单
+    SELECT buyer_customer_id, seller_tenant_id,
+           COUNT(DISTINCT order_no) AS pay_order_30d_qty,                         -- 近30天支付单数
+           SUM(unit_price_amt * buy_ticket_qty) AS pay_30d_amt                    -- 近30天支付金额
+    FROM dwd.dwd_ord_order_di
     WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 29), 'yyyyMMdd')
       AND '${bizdate}'
+      AND pay_time IS NOT NULL
+      AND buyer_customer_id IS NOT NULL
     GROUP BY buyer_customer_id, seller_tenant_id                                  -- 按粒度键汇总
 ),
 real_buyer AS (                                                                   -- 真人账号

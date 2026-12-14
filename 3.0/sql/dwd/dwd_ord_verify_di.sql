@@ -1,6 +1,6 @@
 -- dwd.dwd_ord_verify_di  核销明细（权益级）
 -- 粒度：1行=1次核销（verify_no）
--- 来源：ods_ord_verify_record_di + dwd_ord_entitlement_di + dwd_ord_ticket_di
+-- 来源：ods_ord_person_entitlement_binding_di + ods_ord_verify_record_di + dim_opr_device_df + dim_opr_verify_point_df + dwd_ord_entitlement_di + dwd_ord_ticket_di
 -- 生成方式：Spark SQL / Hive；字段 28 个：直接翻译 24 · 规则翻译 4 · 待确认 0
 -- 流水/状态变更类：保留每条变更记录；每个 WITH 逻辑块只取用到的列并先过滤分区；小维表广播关联
 
@@ -21,12 +21,21 @@ entitlement_dtl AS (                                                            
   FROM dwd.dwd_ord_entitlement_di
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
-binding_cnt AS (                                                                  -- 每张票每个权益的绑定人数  -- 「核销点维度」当日数据，只取用到的列
+binding_cnt AS (                                                                  -- 每张票每个权益的绑定人数：直接取 ODS 人-权益绑定
   SELECT ticket_no AS b_ticket_no,                                                -- 核销票号（关联子查询列）
          entitlement_no AS b_ent_no,
-         MAX(IF(binding_type = 'OPEN' OR person_code = '', 1, 0)) AS b_open,
-         COUNT(DISTINCT IF(person_code <> '', person_code, NULL)) AS b_person_qty  -- 游客人数（关联子查询列）
-  FROM dwd.dwd_ord_entitlement_binding_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+         MAX(IF(binding_type = 'OPEN' OR COALESCE(CAST(person_id AS STRING), '') = '', 1, 0)) AS b_open,
+         COUNT(DISTINCT IF(COALESCE(CAST(person_id AS STRING), '') <> '', person_id, NULL)) AS b_person_qty  -- 游客人数（关联子查询列）
+  FROM (
+        SELECT ticket_no,                                                         -- 核销票号
+               entitlement_no,                                                    -- 核销权益号
+               binding_type,
+               person_id,
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_person_entitlement_binding_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+  ) b
+  WHERE rn = 1 AND binlog_op_type <> 'DELETE'                                     -- 剔除源库已删除的记录
   GROUP BY ticket_no, entitlement_no                                              -- 按粒度键汇总
 ),
 verify_point_dim AS (

@@ -43,7 +43,7 @@ index.html            统一入口（进入 3.0 / 2.0 字典页）
     templates/        页面模板（客户原版基础上扩展；2.0 页面共用）
   dist/               构建产物：index.html、*_改造版.xlsx、ADS指标体系.xlsx
   sql/                加工脚本（dwd/ dim/ dws/ ads/：Spark SQL；flink/：实时 DWD / DWS；starrocks/：实时 ADS 物化视图）
-  docs/               standards/ 数仓命名规范；source/ 业务系统设计文档；核对报告.md（构建时生成）
+  docs/               standards/ 数仓命名规范、数据流规范；source/ 业务系统设计文档；核对报告.md（构建时生成）
   tools/dim_date/     日期维表与节假日区间生成脚本
 2.0/                  客户现有 DataWorks 旧数仓（结构同上，详见 2.0/README.md）
   input/              DATAWORKS.zip 导出包、业务库 DDL、排除范围

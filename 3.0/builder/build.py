@@ -69,6 +69,11 @@ def main():
     from supplement import realtime     # 实时只算今日：分区只留两天、登记离线定版表、物化视图分区存活期
     realtime.apply(data2)
     realtime.mv_ttl(etl)
+    from supplement import flow         # 数据流收敛：无环、只读下层、同层最多一跳（同层只读基础表）
+    for msg in flow.apply(etl):
+        print('  flow:', msg)
+    flow_rep = flow.lineage(data2, etl)   # 上游表 / 下游表、字段上游按加工逻辑实际读的表重算，并校验无环 / 不回读 / 同层一跳
+    print('  flow: 无环、无回读、同层最多一跳；最长链路', flow_rep['depth'], '层；同层引用', flow_rep['same'], '处；字段上游重指', flow_rep['fields'], '个', '；调度补节点', flow_rep['sched_added'])
     D2 = etl_gen.Dict(data2)
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt

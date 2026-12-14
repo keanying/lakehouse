@@ -1,6 +1,6 @@
 -- dwd.dwd_fin_frozen_di  冻结/解冻明细
 -- 粒度：1行=1条冻结记录（frozen_no）
--- 来源：ods_fin_frozen_record_di
+-- 来源：ods_fin_frozen_record_di + ods_ord_order_di + ods_ord_ticket_di + dim_fin_account_df
 -- 生成方式：Spark SQL / Hive；字段 21 个：直接翻译 19 · 规则翻译 2 · 待确认 0
 -- 主表增量先去重再关联；每个 WITH 逻辑块只取用到的列并先过滤分区；小维表广播关联
 
@@ -26,10 +26,24 @@ account_dim AS (                                                                
   FROM dim.dim_fin_account_df
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
-ticket_dtl AS (                                                                   -- 「票明细（出票）」当日数据，只取用到的列
-  SELECT sku_id, ticket_no
-  FROM dwd.dwd_ord_ticket_di
-  WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
+ticket_dtl AS (                                                                   -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
+  SELECT t.ticket_no, o.sku_id
+  FROM (
+        SELECT ticket_no,                                                         -- 关联票号（票级冻结）
+               order_no,
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+            AND ticket_no IN (SELECT ticket_no FROM frozen_record_latest)
+  ) t
+  JOIN (
+        SELECT order_no,
+               sku_id,                                                            -- SKU ID
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_order_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'    -- 剔除源库已删除的记录
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'                                 -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dwd.dwd_fin_frozen_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT  /*+ BROADCAST(account_dim) */
