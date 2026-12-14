@@ -1,7 +1,7 @@
 """业务库 DDL 补齐工具：本地启动一个小服务，浏览器里录入，每次修改直接写进一个 .sql 文件。
 
-    python3 dataworks/ddl_tool/server.py                 # 默认文件 dataworks/input/src_ddl.sql，端口 8765
-    python3 dataworks/ddl_tool/server.py --file D:/x.sql --port 9000 --no-browser
+    python3 2.0/dataworks/ddl_tool/server.py                 # 默认文件 2.0/dataworks/input/src_ddl.sql，端口 8765
+    python3 2.0/dataworks/ddl_tool/server.py --file D:/x.sql --port 9000 --no-browser
 
 启动时文件不存在就自动创建；页面上每次保存 / 删除都会整份重写该文件（先写临时文件再替换，上一版留在 .bak）。
 只用 Python 标准库，可以把 ddl_tool 目录单独拷到别的电脑运行（表清单在同目录 src_tables.json）。

@@ -1,19 +1,19 @@
 # 客户现有 DataWorks 梳理
 
-客户在 DataWorks 上的全部任务（仓库根目录 `DATAWORKS.zip`，三个工作空间：数据中台 / 数据平台 / 业务工厂）。目标：从 ODS 到 ADS 治理，并与 PFT3.0 数仓（`dw-dict/`）对齐、同步维护。
+客户在 DataWorks 上的全部任务（`2.0/DATAWORKS.zip`，三个工作空间：数据中台 / 数据平台 / 业务工厂）。目标：从 ODS 到 ADS 治理，并与 PFT3.0 数仓（`3.0/dw-dict/`）对齐、同步维护。
 
 ## 运行
 
 现状诊断（问题清单）：
 
 ```bash
-python3 dataworks/audit.py
+python3 2.0/dataworks/audit.py
 ```
 
-标准化数仓字典与页面（需要 openpyxl；会复用 `dw-dict/` 的核对规则、ADS 指标体系与页面模板）：
+标准化数仓字典与页面（需要 openpyxl；会复用 `3.0/dw-dict/` 的核对规则、ADS 指标体系与页面模板）：
 
 ```bash
-python3 dataworks/standard/build.py
+python3 2.0/dataworks/standard/build.py
 ```
 
 都是直接读 zip，不需要解压。
@@ -43,7 +43,7 @@ python3 dataworks/standard/build.py
 
 ## 业务库 DDL 补齐
 
-独立工具 `dataworks/ddl_tool/`：Windows 双击 `启动.bat`，或运行 `python3 dataworks/ddl_tool/server.py`。启动后自动创建 `dataworks/input/src_ddl.sql`，并打开浏览器页面。
+独立工具 `2.0/dataworks/ddl_tool/`：Windows 双击 `启动.bat`，或运行 `python3 2.0/dataworks/ddl_tool/server.py`。启动后自动创建 `2.0/dataworks/input/src_ddl.sql`，并打开浏览器页面。
 - 在页面里粘贴客户的 `CREATE TABLE` 语句，按表名对到 366 张业务库表，并与同步配置读取的字段比对；
 - 每次保存直接写进这个文件，没有导出步骤；
 - 文件交给数仓后重跑 `standard/build.py`，业务库字段、类型、注释、主键以 DDL 为准，ODS 注释同步更新。见 `ddl_tool/README.md`、`input/README.md`。
@@ -56,7 +56,7 @@ python3 dataworks/standard/build.py
 
 - 命名规范、分层、业务域、字段关键字、分区字段 travel_date 与 3.0 相同；
 - `dim_opr_date_f`、`dim_opr_holiday_period_f`、`dim_opr_period_f` 两边共用，结构从 3.0 字典同步，数据由 `scripts/dim_date/gen_dim_opr_date_f.py` 生成；
-- ADS 指标体系（统计周期、派生方式、日粒度存储）、核对规则、页面模板共用 `dw-dict/` 的代码，3.0 改进后重跑本目录即可同步。
+- ADS 指标体系（统计周期、派生方式、日粒度存储）、核对规则、页面模板共用 `3.0/dw-dict/` 的代码，3.0 改进后重跑本目录即可同步。
 
 ## 文件
 

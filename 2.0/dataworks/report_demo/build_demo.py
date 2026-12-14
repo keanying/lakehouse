@@ -5,7 +5,7 @@
 2. 按与 sql/report/industry_report.sql 相同的规则算指标：剔除测试与异常冲量、全部 / 可比两套样本、占比、CR10 / HHI、承载率、最小样本抑制；
 3. 写出竖表 metric_demo.csv（结构同 ads.ads_opr_industry_report_metric），并用它渲染 index.html。
 
-运行：python3 dataworks/report_demo/build_demo.py
+运行：python3 2.0/dataworks/report_demo/build_demo.py
 """
 import csv, json, math, pathlib, random
 

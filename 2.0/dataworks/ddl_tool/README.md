@@ -6,9 +6,9 @@
 
 - Windows：双击 `启动.bat`
 - macOS / Linux：`./start.sh`
-- 或：`python3 dataworks/ddl_tool/server.py`
+- 或：`python3 2.0/dataworks/ddl_tool/server.py`
 
-启动后会自动打开浏览器（`http://127.0.0.1:8765/`），并自动创建 `dataworks/input/src_ddl.sql`（已存在就接着用）。工具窗口开着时页面才能保存，用完关掉窗口即可。
+启动后会自动打开浏览器（`http://127.0.0.1:8765/`），并自动创建 `2.0/dataworks/input/src_ddl.sql`（已存在就接着用）。工具窗口开着时页面才能保存，用完关掉窗口即可。
 
 参数：`--file 路径` 换文件位置，`--port 端口`，`--no-browser` 不自动打开浏览器。
 
@@ -36,10 +36,10 @@
 
 ## 文件
 
-`dataworks/input/src_ddl.sql`：
+`2.0/dataworks/input/src_ddl.sql`：
 - 每张表前是标记行：`-- @table 数据源:表名`、`-- @at 录入时间`；标记弃用的还有 `-- @status 弃用`、`-- @reason 原因`、`-- @note 备注`；人工改过的描述记为 `-- @tcmt 表描述` 和 `-- @cmt 字段名 描述`。下面是原始建表语句，弃用表可以没有；
 - 每次保存整份重写，上一版留在 `src_ddl.sql.bak`。
 
-把这个文件交给数仓，重跑 `python3 dataworks/standard/build.py`。字典里的业务库字段、类型、注释、主键会以 DDL 为准；弃用的业务库表会标注出来，它对应的 ODS 也会标「建议停同步、下线」。见 `dataworks/input/README.md`。
+把这个文件交给数仓，重跑 `python3 2.0/dataworks/standard/build.py`。字典里的业务库字段、类型、注释、主键会以 DDL 为准；弃用的业务库表会标注出来，它对应的 ODS 也会标「建议停同步、下线」。见 `2.0/dataworks/input/README.md`。
 
 `src_tables.json` 由 `standard/build.py` 生成。
