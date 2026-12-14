@@ -559,7 +559,10 @@ function linLayout(t){
   side.forEach((_,x)=>{D(x).forEach(y=>{if(side.has(y))SU.get(x).add(y)});U(x).forEach(y=>{if(side.has(y))SU.get(y).add(x)})});
   const LY=new Set([...side.keys()].map(x=>TBM[x].b));
   const inFP=x=>{for(const k of FP)if(k.startsWith(x+'.'))return true;return false};
-  const hid=new Set([...side.keys()].filter(x=>x!==cur&&(ex.hide.has(TBM[x].b)||!rtOK(TBM[x])&&!['SRC','DIM'].includes(TBM[x].b))&&!inFP(x)));
+  // 时效：离线 T+1 只看离线表；实时 T+0 隐藏与实时链路无关的离线表，但实时表依赖的离线表（上游侧，或被实时表直接读）照常显示
+  const modeHide=x=>{const T=TBM[x];if(rtOK(T)||['SRC','DIM'].includes(T.b))return false;if(RTM.v==='0')return true;
+    if(side.get(x)<0)return false;return !D(x).some(y=>(y===cur||side.has(y))&&TBM[y].rt)};
+  const hid=new Set([...side.keys()].filter(x=>x!==cur&&(ex.hide.has(TBM[x].b)||modeHide(x))&&!inFP(x)));
   const nRT=[...side.keys()].filter(x=>x!==cur&&TBM[x].rt).length;
   hid.forEach(x=>side.delete(x));
   const out=new Map(),inn=new Map(),E=[],ek=new Map();
@@ -646,7 +649,7 @@ function linGraph(L){
     const rows=n.rows.map(f=>{const k=x+'.'+f.n,on=L.FP.has(k),sel=ex.f&&ex.f.t===x&&ex.f.n===f.n;
       return`<div class="gr${on?' fp':''}${sel?' fs':''}${isMet(f)?' met':''}${isGK(f.k)?' gk':''}" data-f="${esc(f.n)}" title="${esc(f.n+(f.c?' · '+f.c:''))}"><span class="fnm mono">${esc(f.n)}</span><span class="fcn">${esc(String(f.c||'').split(/[：:（(，,]/)[0])}</span></div>`}).join('');
     return`<div class="gn${x===cur?' cur':''}${b?' xp':''}" data-g="${esc(x)}" style="left:${n.x}px;top:${n.y}px;width:${LG.W}px;height:${n.h}px">
-      <div class="gh"><div class="r1">${ltag(T.layer)}<span class="nm mono" title="${esc(x)}">${esc(x)}</span>${x!==cur?`<a class="op" data-s="${esc(x)}" title="打开这张表"><img src="${JUMP}" alt="打开"></a>`:''}</div>
+      <div class="gh"><div class="r1">${ltag(T.layer)}${RTM.v&&!rtOK(T)&&!['SRC','DIM'].includes(T.b)?`<span class="tp" title="实时链路依赖的离线表">T+1</span>`:''}<span class="nm mono" title="${esc(x)}">${esc(x)}</span>${x!==cur?`<a class="op" data-s="${esc(x)}" title="打开这张表"><img src="${JUMP}" alt="打开"></a>`:''}</div>
       <div class="r2"><span class="cn">${esc(T.cn||'')}${m?` · <b>指标 ${m}</b>`:''}</span><span class="fc2 tg" title="${n.open?'收起字段':'展开字段'}">${n.fs.length} 字段 ${n.open?'▴':'▾'}</span>${b}</div></div>
       ${rows?`<div class="gl" style="max-height:${LG.MAXR*LG.RH+4}px">${rows}</div>`:''}</div>`};
   const sf=ex.f?fieldOf(ex.f.t,ex.f.n):null;
