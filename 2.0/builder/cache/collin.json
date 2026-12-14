@@ -2450,59 +2450,6 @@
 "dwd.dwd_ord_card_trade_di.trade_type"
 ]
 },
-"9008d97938e6bbfeca18e2decd22f638ddc9a00d": {
-"age_group": [
-"ods.ods_ord_order_traveler_di.idcard"
-],
-"birth_year": [
-"ods.ods_ord_order_traveler_di.idcard"
-],
-"first_order_date": [
-"ods.ods_ord_order_traveler_di.order_time"
-],
-"first_visit_date": [
-"ods.ods_ord_order_traveler_di.check_time"
-],
-"gender": [
-"ods.ods_ord_order_traveler_di.idcard"
-],
-"id_card_type": [
-"ods.ods_ord_order_traveler_di.voucher_type"
-],
-"last_order_date": [
-"ods.ods_ord_order_traveler_di.order_time"
-],
-"last_visit_date": [
-"ods.ods_ord_order_traveler_di.check_time"
-],
-"order_qty": [
-"ods.ods_ord_order_traveler_di.orderid"
-],
-"phone_hash": [
-"ods.ods_ord_order_traveler_di.mobile"
-],
-"real_name_flag": [
-"ods.ods_cus_tourist_auth_info_df.status"
-],
-"source_city_code": [
-"ods.ods_opr_city_phone_df.city_code",
-"ods.ods_opr_idcard_city_df.idcard"
-],
-"source_province_code": [
-"ods.ods_opr_city_phone_df.province_code",
-"ods.ods_opr_idcard_city_df.idcard"
-],
-"tourist_key": [
-"ods.ods_ord_order_traveler_di.idcard"
-],
-"visit_qty": [
-"ods.ods_ord_order_traveler_di.check_time"
-],
-"visit_scenic_qty": [
-"ods.ods_ord_order_traveler_di.check_time",
-"ods.ods_ord_order_traveler_di.lid"
-]
-},
 "9095c3cd83a0274d3ddc2a3d0c0fc993ae89d73c": {
 "day_cum_qty": [
 "ods.ods_trf_device_inout_journal_di.create_time",
@@ -5232,6 +5179,59 @@
 ],
 "hotel_room_night_qty": [
 "dws.dws_opr_hotel_di.hotel_room_night_qty"
+]
+},
+"f6eb57aa50018961ace83ed830b4cd262dab4b23": {
+"age_group": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"birth_year": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"first_order_date": [
+"ods.ods_ord_order_traveler_di.order_time"
+],
+"first_visit_date": [
+"ods.ods_ord_order_traveler_di.check_time"
+],
+"gender": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"id_card_type": [
+"ods.ods_ord_order_traveler_di.voucher_type"
+],
+"last_order_date": [
+"ods.ods_ord_order_traveler_di.order_time"
+],
+"last_visit_date": [
+"ods.ods_ord_order_traveler_di.check_time"
+],
+"order_qty": [
+"ods.ods_ord_order_traveler_di.orderid"
+],
+"phone_hash": [
+"ods.ods_ord_order_traveler_di.mobile"
+],
+"real_name_flag": [
+"ods.ods_cus_tourist_auth_info_df.status"
+],
+"source_city_code": [
+"ods.ods_opr_city_phone_df.city_code",
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"source_province_code": [
+"ods.ods_opr_city_phone_df.province_code",
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"tourist_key": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"visit_qty": [
+"ods.ods_ord_order_traveler_di.check_time"
+],
+"visit_scenic_qty": [
+"ods.ods_ord_order_traveler_di.check_time",
+"ods.ods_ord_order_traveler_di.lid"
 ]
 },
 "f90c9daf87e16f10484be59333755c5a7fbe50b9": {},

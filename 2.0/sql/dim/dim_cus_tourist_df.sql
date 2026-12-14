@@ -3,7 +3,7 @@
 -- 粒度：1行=1位游客（证件号哈希）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_cus_tourist_auth_info_df、ods_cus_tourist_info_df、ods_opr_city_phone_df、ods_opr_idcard_city_df、ods_ord_order_traveler_di、ods_prd_scenic_df、ods_sup_member_df
+-- 上游：ods_cus_tourist_auth_info_df、ods_cus_tourist_info_df、ods_opr_city_phone_df、ods_opr_idcard_city_df、ods_ord_order_di、ods_ord_order_traveler_di、ods_prd_scenic_df、ods_prd_ticket_df、ods_sup_member_df
 -- 业务规则 / 修正：
 --   · 旧系统没有游客维度，复购 / 首游等在各 ADS 里临时 COUNT DISTINCT personid
 -- 性能：
@@ -13,7 +13,7 @@
 DROP TABLE IF EXISTS tmp.dim_cus_tourist_df_${bizdate};
 
 CREATE TABLE tmp.dim_cus_tourist_df_${bizdate} STORED AS ORC AS
-WITH today AS (                                                                   -- 今日游客直接取 ODS 订单游客（不回读 DWD；游客维度成为基础表）
+WITH today AS (                                                                   -- 今日游客直接取 ODS 订单游客（不回读 DWD；游客维度成为基础表）；测试订单按票 / 景区 / 账号三项剔除，与订单明细一致
     SELECT SUBSTRING_INDEX(t.idcard, '#', -1) AS tourist_key,                     -- 游客键 = SHA256(证件类型 + 证件号)｜游客键 = 证件号哈希（ODS 已脱敏：前缀 # 哈希）
            t.voucher_type AS id_card_type,                                        -- 证件类型
            IF(LENGTH(SUBSTRING_INDEX(t.idcard, '#', 1)) = 11,
@@ -49,8 +49,20 @@ WITH today AS (                                                                 
            LEFT JOIN ods.ods_sup_member_df m                                      -- 关联「会员角色表」
              ON CAST(m.id AS BIGINT) = CAST(l.apply_did AS BIGINT) AND m.travel_date = '${bizdate}'
            WHERE l.travel_date = '${bizdate}') s ON s.scenic_id = CAST(t.lid AS BIGINT)  -- 只取当日分区
+    LEFT JOIN (SELECT ordernum, tid, aid                                          -- 游客所在订单的票 / 分销商（游客表没有票ID，经订单取；订单按变更日增量，取近 400 天最新一条）
+               FROM (SELECT ordernum, tid, aid, ROW_NUMBER() OVER (PARTITION BY ordernum ORDER BY update_time DESC, id DESC) AS rn  -- 同一主键多次变更，按 binlog 时间倒序编号
+                     FROM ods.ods_ord_order_di
+                     WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+                       AND ordernum IN (SELECT orderid FROM ods.ods_ord_order_traveler_di WHERE travel_date = '${bizdate}')) x  -- 只取当日分区
+               WHERE rn = 1) o ON o.ordernum = t.orderid
+    LEFT JOIN (SELECT CAST(id AS BIGINT) AS ticket_id, IF(title LIKE '%测试%', 1, 0) AS test_flag  -- 测试票：票名含「测试」（同票维度口径）
+               FROM ods.ods_prd_ticket_df WHERE travel_date = '${bizdate}') tk ON tk.ticket_id = CAST(o.tid AS BIGINT)
+    LEFT JOIN (SELECT CAST(id AS BIGINT) AS member_id, IF(group_id IN ('2', '3'), 1, 0) AS test_flag  -- 测试账号（同会员维度口径）
+               FROM ods.ods_sup_member_df WHERE travel_date = '${bizdate}') ms ON ms.member_id = CAST(o.aid AS BIGINT)
     WHERE t.rn = 1 AND SUBSTRING_INDEX(t.idcard, '#', -1) <> '' AND t.idcard IS NOT NULL
       AND COALESCE(s.test_flag, 0) = 0                                            -- 排除测试景区的游客
+      AND COALESCE(tk.test_flag, 0) = 0                                           -- 排除测试票的游客
+      AND COALESCE(ms.test_flag, 0) = 0                                           -- 排除测试账号下单的游客（与订单明细 test_flag 同口径：票 / 景区 / 账号任一为测试即剔除）
 ),
 n AS (
     SELECT tourist_key,                                                           -- 游客键 = SHA256(证件类型 + 证件号)

@@ -57,9 +57,21 @@ def apply(etl):
                FROM ods.ods_opr_city_phone_df WHERE travel_date = {B}) ph
       ON ph.phone_prefix = SUBSTRING_INDEX(t.mobile, '#', 1)
     LEFT JOIN {SCENIC} s ON s.scenic_id = CAST(t.lid AS BIGINT)
+    LEFT JOIN (SELECT ordernum, tid, aid                                             -- 游客所在订单的票 / 分销商（游客表没有票ID，经订单取；订单按变更日增量，取近 400 天最新一条）
+               FROM (SELECT ordernum, tid, aid, ROW_NUMBER() OVER (PARTITION BY ordernum ORDER BY update_time DESC, id DESC) AS rn
+                     FROM ods.ods_ord_order_di
+                     WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${{bizdate}}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+                       AND ordernum IN (SELECT orderid FROM ods.ods_ord_order_traveler_di WHERE travel_date = {B})) x
+               WHERE rn = 1) o ON o.ordernum = t.orderid
+    LEFT JOIN (SELECT CAST(id AS BIGINT) AS ticket_id, IF(title LIKE '%测试%', 1, 0) AS test_flag   -- 测试票：票名含「测试」（同票维度口径）
+               FROM ods.ods_prd_ticket_df WHERE travel_date = {B}) tk ON tk.ticket_id = CAST(o.tid AS BIGINT)
+    LEFT JOIN (SELECT CAST(id AS BIGINT) AS member_id, IF(group_id IN ('2', '3'), 1, 0) AS test_flag  -- 测试账号（同会员维度口径）
+               FROM ods.ods_sup_member_df WHERE travel_date = {B}) ms ON ms.member_id = CAST(o.aid AS BIGINT)
     WHERE t.rn = 1 AND SUBSTRING_INDEX(t.idcard, '#', -1) <> '' AND t.idcard IS NOT NULL
       AND COALESCE(s.test_flag, 0) = 0                                               -- 排除测试景区的游客
-""", '今日游客直接取 ODS 订单游客（不回读 DWD；游客维度成为基础表）')
+      AND COALESCE(tk.test_flag, 0) = 0                                              -- 排除测试票的游客
+      AND COALESCE(ms.test_flag, 0) = 0                                              -- 排除测试账号下单的游客（与订单明细 test_flag 同口径：票 / 景区 / 账号任一为测试即剔除）
+""", '今日游客直接取 ODS 订单游客（不回读 DWD；游客维度成为基础表）；测试订单按票 / 景区 / 账号三项剔除，与订单明细一致')
     msgs.append('DIM：票维度成为基础表；产品、供应商维度不再读景区维度；游客维度改读 ODS（不再回读 DWD）')
     # ---------------------------------------------------------------- DWD
     sub(etl, 'dwd_prd_resource_order_di',
