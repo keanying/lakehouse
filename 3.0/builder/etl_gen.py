@@ -1397,7 +1397,7 @@ def annotate(sql, t, D):
         if am:
             for al in set(re.findall(r'\b(j\d+|d\d+)\.', code)):
                 alias_use[al].append(am.group(1))
-    tcn = lambda x: D.t.get(x.split('#')[0], {}).get('cn', '')
+    tcn = lambda x: D.t.get(x.split('#')[0], {}).get('cn', '') or ('业务库 ' + x.split('#')[0] if x.startswith('t_') else '')   # 业务库 JDBC 维表
     out, width = [], 0
     cmts = []
     branch = ''          # 当前 UNION 分支（来源）名

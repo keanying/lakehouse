@@ -1,12 +1,18 @@
 -- dwd.dwd_fin_frozen_rt  实时冻结/解冻明细
 -- 粒度：1行=1条冻结记录（frozen_no）
--- 来源：ods_fin_frozen_record_rt
+-- 来源：ods_fin_frozen_record_rt + dim_fin_account_df
 -- 生成方式：Flink SQL（CDC 源表 → StarRocks 主键模型表；维表 Lookup Join）；字段 22 个：直接翻译 19 · 规则翻译 3 · 待确认 0
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
 INSERT INTO dwd.dwd_fin_frozen_rt                                                 -- 写入 StarRocks 目标表
-SELECT
-  DATE_FORMAT(a.create_time, 'yyyyMMdd')                       AS travel_date,    -- 数据日期
+SELECT /*+ LOOKUP(
+    'table'='j2t',
+    'retry-predicate'='lookup_miss',
+    'retry-strategy'='fixed_delay',
+    'fixed-delay'='2s',
+    'max-attempts'='3'
+) */
+  DATE_FORMAT(a.update_time, 'yyyyMMdd')                       AS travel_date,    -- 数据日期
   a.id                                                         AS frozen_id,      -- 冻结记录ID（源表主键 id）
   a.frozen_no                                                  AS frozen_no,      -- 冻结记录编号
   a.account_no                                                 AS account_no,     -- 归属账户编号
@@ -35,6 +41,7 @@ SELECT
 FROM ods.ods_fin_frozen_record_rt a                                               -- 主表「冻结记录 binlog 流」
 LEFT JOIN dim.dim_fin_account_df FOR SYSTEM_TIME AS OF a.proc_time AS j1          -- 关联「账户维度」，取 账户类型、账户主体ID
   ON j1.account_no = a.account_no                                                 -- 按 account_no 关联
-LEFT JOIN dwd.dwd_ord_ticket_di j2                                                -- 关联「票明细（出票）」，取 SKU ID
-  ON j2.ticket_no = a.ticket_no                                                   -- 按 ticket_no 关联
- AND j2.travel_date = '${bizdate}';                                               -- 只取当日分区
+LEFT JOIN pft_order.t_ticket FOR SYSTEM_TIME AS OF a.proc_time AS j2t             -- 关联「业务库 t_ticket」｜票 → 子单号（业务库只读从库 JDBC 维表，缓存 10 分钟；刚下的单主从延迟查不到时重试）
+  ON j2t.ticket_no = a.ticket_no                                                  -- 按 ticket_no 关联
+LEFT JOIN pft_order.t_order FOR SYSTEM_TIME AS OF a.proc_time AS j2               -- 关联「业务库 t_order」，取 SKU ID｜子单：卖家、SKU、单价、游玩日期
+  ON j2.order_no = j2t.order_no;                                                  -- 按 order_no 关联
