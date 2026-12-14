@@ -1,6 +1,6 @@
 -- ads.ads_sup_platform_overview_di  平台经营大盘
 -- 粒度：travel_date
--- 来源：dws_sup_tenant_trade_di, dws_sup_tenant_onboard_di, dws_cus_tenant_growth_di
+-- 来源：dws_sup_tenant_onboard_di + dws_sup_tenant_trade_di
 -- 生成方式：Spark SQL / Hive；字段 14 个：直接翻译 12 · 规则翻译 2 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果

@@ -1,6 +1,6 @@
 -- dws.dws_ord_tenant_sku_channel_trade_di  商户×SKU×渠道 交易日汇总
 -- 粒度：travel_date × seller_tenant_id × sku_id × channel_id × app_ref_code × operator_type
--- 来源：dwd_ord_order_di, dwd_ord_status_log_di, dwd_ord_order_group_di
+-- 来源：dwd_ord_order_group_di + dws_ord_tenant_order_di
 -- 生成方式：Spark SQL / Hive；字段 24 个：直接翻译 6 · 规则翻译 18 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果

@@ -205,7 +205,7 @@ ORD = {'ODS': 0, 'DIM': 1, 'DWD': 2, 'DWS': 3, 'ADS': 4}
 
 def refs(sql, names):
     s = re.sub(r'--[^\n]*|/\*.*?\*/', '', sql or '', flags=re.S)
-    return {m.split('.')[-1] for m in re.findall(r'(?:FROM|JOIN)\s+([\w.]+)', s, re.I)} & names
+    return {m.split('.')[-1] for m in re.findall(r'(?:FROM|JOIN|\bTABLE)\s+([\w.]+)', s, re.I)} & names  # TABLE：Flink 窗口 TABLE(TUMBLE(TABLE dwd.x, …))
 
 
 def lineage(data, etl):
@@ -227,7 +227,9 @@ def lineage(data, etl):
         t = sn(r[ti['表名（库.表）']])
         if t in up:
             r[ti['上游表']] = '、'.join(sorted(up[t], key=key))
-        if t in TOUCHED and up.get(t):
+        st = [x.strip() for x in re.split(r'[+、，,]', str(r[ti['来源']] or '')) if x.strip()]
+        stale = st and all(sn(x) in names for x in st) and not all(sn(x) in up.get(t, ()) for x in st)   # 来源写的是表名，但有表 SQL 已不读
+        if (t in TOUCHED or stale) and up.get(t):
             src = ' + '.join(sorted(up[t], key=key))
             if re.fullmatch(r'[\w\s+、，,（）()]*', str(r[ti['来源']] or '')):
                 r[ti['来源']] = src

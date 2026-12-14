@@ -1,6 +1,6 @@
 -- dws.dws_ord_tenant_entitlement_di  商户×权益类型 权益使用日汇总
 -- 粒度：travel_date × seller_tenant_id × sku_id × entitlement_type × binding_type
--- 来源：dwd_ord_entitlement_di, dwd_ord_entitlement_binding_di, dwd_ord_verify_di, dwd_ord_status_log_di
+-- 来源：dwd_ord_entitlement_di + dwd_ord_status_log_di + dwd_ord_ticket_di
 -- 生成方式：Spark SQL / Hive；字段 16 个：直接翻译 4 · 规则翻译 12 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果

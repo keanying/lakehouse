@@ -1,6 +1,6 @@
 -- dws.dws_ord_tenant_sku_trade_rt  商户×SKU 分钟级交易
 -- 粒度：seller_tenant_id × sku_id × channel_id × operator_type × 窗口
--- 来源：dwd_ord_order_rt + dwd_fin_payment_rt + dwd_ord_refund_rt
+-- 来源：dwd_ord_order_rt + dwd_ord_refund_rt
 -- 生成方式：Flink SQL（1 分钟滚动窗口聚合 → StarRocks 主键模型表）；字段 19 个：直接翻译 5 · 规则翻译 14 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果

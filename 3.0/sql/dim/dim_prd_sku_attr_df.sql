@@ -1,6 +1,6 @@
 -- dim.dim_prd_sku_attr_df  SKU票属性维度
 -- 粒度：1行=1个SKU×1个票属性
--- 来源：ods_prd_sku_meta_value_df + ods_prd_ticket_meta_df, dim_prd_ticket_meta_f
+-- 来源：ods_prd_sku_meta_value_df + ods_prd_ticket_meta_df + dim_opr_dict_f
 -- 生成方式：Spark SQL / Hive；字段 12 个：直接翻译 11 · 规则翻译 1 · 待确认 0
 -- 每个 WITH 逻辑块只取用到的列并先过滤分区；小维表广播关联
 

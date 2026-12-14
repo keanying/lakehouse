@@ -1,6 +1,6 @@
 -- dws.dws_sup_staff_operate_di  员工操作日汇总
 -- 粒度：travel_date × tenant_id × staff_id
--- 来源：dwd_ord_order_di + dwd_ord_verify_di + dwd_ord_refund_di
+-- 来源：dwd_ord_order_di + dwd_ord_refund_di + dwd_ord_verify_di
 -- 生成方式：手写（结构不适合按字段自动翻译）；业务规则：
 --   · 员工 = 订单操作人（operator_type = TENANT_STAFF 的 operator_id）/ 核销操作人 / 发起退款的商户员工（initiator_type = MERCHANT 的 initiator_id）
 --   · 原自动生成版本把退款按审批人归属、代下单没有员工粒度，此处按发起人 / 操作人改正
