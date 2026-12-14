@@ -685,6 +685,11 @@ function vTables(v,a,b){
    <div class="split"><div class="pane"><div class="card tw" id="tl"></div></div><div class="pane"><div class="card det" id="td2"></div></div></div>`;
   /* 筛选：skip 指定不参与的条件（分层页签 / 只看改造的计数按「其余条件」实时计算） */
   const filt=(skip)=>{const q=TS.q.toLowerCase();return TB.filter(t=>(skip==='chg'||!TS.chg||CHG[t.short])&&(skip==='layer'||!TS.layer||t.b===TS.layer)&&(!TS.domain||t.domain===TS.domain)&&(!TS.rt||(TS.rt==='1')===t.rt)&&(!q||[t.name,t.cn,t.src,t.grain,t.keys,t.note].some(x=>String(x||'').toLowerCase().includes(q))||t.fields.some(f=>f.n.toLowerCase().includes(q))))};
+  // 路由到指定表（血缘 ↗、表名链接等）时，若当前筛选会把它筛掉，切换筛选让它可见：分层切到它所在层，其余条件清空；不跳到列表第一张
+  if(a&&TBM[a]&&!filt().some(t=>t.short===a)){const T=TBM[a];TS.layer=TS.layer?T.b:'';TS.domain='';TS.rt='';TS.chg=false;TS.q='';
+    if(!filt().some(t=>t.short===a))TS.layer='';
+    v.querySelectorAll('#lc .chip').forEach(x=>x.classList.toggle('on',x.dataset.l===TS.layer));const td=v.querySelector('#td'),tr=v.querySelector('#tr');td.value='';td.classList.remove('act');tr.value='';tr.classList.remove('act');
+    v.querySelector('#tchg').classList.remove('on');v.querySelector('#tq').value=''}
   function counts(){
     const B=filt('layer');                                   // 分层页签：除分层外的条件都生效
     document.querySelectorAll('#lc .chip').forEach(c=>{const l=c.dataset.l,n=l?B.filter(t=>t.b===l).length:B.length,i=c.querySelector('i');if(i)i.textContent=n;c.classList.toggle('zero',!n)});
@@ -714,7 +719,7 @@ function vTables(v,a,b){
     if(TS.tab==='info'){
       const ot=OT[t.short];
       body.innerHTML=(CHG[t.short]?`<div class="fs" style="margin-bottom:12px"><span>改造</span>${esc(CHG[t.short])}${ot?`<br><span>改造前粒度</span>${esc(ot.grain)}<br><span>改造前</span>${esc(ot.keys)}`:''}</div>`:'')+kvHtml([['粒度',esc(t.grain)],['后缀含义',esc(t.suffix)],['分区',esc(t.part)],['来源',esc(t.src)],['度量 / 口径 / 关键字段',esc(t.keys)],['上游表',linksHtml(t.up)],['下游表',linksHtml(t.down)],['备注',esc(String(t.note||'').replace(/[；;]?\s*【改造】.*$/s,''))]]);
-      body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){TS.sel=a.dataset.t;TS.tab='info';list();detail()}};
+      body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){e.preventDefault();go('#/tables/'+a.dataset.t)}};
     }else if(TS.tab==='lin'){
       const ms=t.fields.filter(isMet),fs=ms.length?ms:t.fields.filter(f=>!/^(分区|ETL)$/.test(f.k));
       body.innerHTML=`<div class="lin-pg"><div id="lgbox" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px"></div><div class="lin-ms"><div class="sub">${ms.length?`本表指标 ${ms.length}`:`本表字段 ${fs.length}`} · 点一个追溯到业务库字段</div><div class="fchips">${fs.map(f=>`<a class="fc" data-f="${esc(f.n)}" title="${esc(f.c||'')}"><b class="mono">${esc(f.n)}</b><span>${esc(String(f.c||'').split(/[：:（(]/)[0])}</span></a>`).join('')}</div></div></div>`;
@@ -733,7 +738,7 @@ function vTables(v,a,b){
     }else if(TS.tab==='sch'){
       const W=RAW['调度工作流'],c=W.cols;
       body.innerHTML=sch.map(r=>`<div class="sub" style="margin:4px 0 6px">${esc(r[0])} · 第 ${esc(r[1])} 步 · ${esc(r[3])}</div>`+kvHtml(c.map((n,i)=>[n,i===8||i===10?linksHtml(String(r[i]).replace(/dq\./g,'')):esc(r[i])]).filter((x,i)=>![0,1,3].includes(i)))).join('');
-      body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){TS.sel=a.dataset.t;TS.tab='info';list();detail()}};
+      body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){e.preventDefault();go('#/tables/'+a.dataset.t)}};
     }else if(TS.tab==='dq'){
       body.innerHTML=dq.map(r=>`<div class="mc" style="cursor:default;margin-bottom:8px"><div class="mh"><span class="c-id">${esc(r[0])}</span><b>${esc(r[5])}</b><span class="grow"></span><span class="pill">${esc(r[4])}</span><span class="pill ${r[6]==='强'?'r':''}">${esc(r[6])}</span><span class="pill">${esc(r[7])}</span></div><div class="mk">期望：${esc(r[8])}${r[9]?` · <span style="color:var(--sub)">${esc(r[9])}</span>`:''}</div><pre class="code sm">${esc(r[10])}</pre></div>`).join('');
     }else{
