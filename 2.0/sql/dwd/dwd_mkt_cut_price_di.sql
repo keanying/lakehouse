@@ -3,7 +3,7 @@
 -- 粒度：1行=1次发起砍价（当日新增）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_mkt_cut_price_join_df、ods_mkt_cut_price_df
+-- 上游：ods_mkt_cut_price_df、ods_mkt_cut_price_join_df
 -- 业务规则 / 修正：
 --   · 按发起时间 = bizdate 取当日；发起后的状态变化（砍成 / 下单）看次日快照或按 update_time 补
 -- ================================================================================================

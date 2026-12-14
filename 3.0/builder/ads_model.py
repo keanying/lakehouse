@@ -951,7 +951,7 @@ def finalize_dictionary(S, model, changed):
             r[qi[k]] = v
         nid += 1
         newq.append(r)
-    for t in redesigned:
+    for t in sorted(redesigned):                                   # 固定顺序：规则编号每次构建一致
         st = [x for x in model['store'] if x['t'] == t]
         nn = [x['f'] for x in st if x['type'] != 'BITMAP' and re.search(r'_(amt|qty)$', x['f']) and not re.search(r'(profit|net|change|diff)', x['f'])]
         if nn:

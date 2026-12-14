@@ -3,7 +3,7 @@
 -- 粒度：1行=1条资源操作（产品上下架 / 修改、业务员变更、保证金 / 金额操作）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_prd_resource_product_record_df、ods_prd_resource_salesman_log_df、ods_prd_resource_amount_operation_track_df
+-- 上游：ods_prd_resource_amount_operation_track_df、ods_prd_resource_product_record_df、ods_prd_resource_salesman_log_df
 -- 业务规则 / 修正：
 --   · 3 张操作记录表（均为全量快照）按各自操作时间取当日事件后 UNION ALL
 -- ================================================================================================

@@ -3,7 +3,7 @@
 -- 粒度：1行=1张拼团订单
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_mkt_group_booking_orders_df、ods_mkt_group_booking_df
+-- 上游：ods_mkt_group_booking_df、ods_mkt_group_booking_orders_df
 -- 业务规则 / 修正：
 --   · 拼团订单为全量快照，按下单时间 = bizdate 取当日；成团结果在 group_booking_open（开团表），需要时按 group_id 关联
 -- ================================================================================================

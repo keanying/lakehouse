@@ -3,7 +3,7 @@
 -- 粒度：1行=1个平台员工（签单 / 客服 / 区域人员）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_sup_staff_df、ods_opr_staff_group_df
+-- 上游：ods_opr_staff_group_df、ods_sup_staff_df
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_用户域/dim_plat_staff_d_f（EMR_SPARK_SQL，cron 00 30 00 * * ?）
 --   · 数据中台/数据维度(DIM)/dim_用户域/dim_staff_group_d_f（EMR_SPARK_SQL，cron 00 06 00 * * ?）

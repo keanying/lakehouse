@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×景区×来源平台
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：ods_trf_ota_ctrip_trade_df、ods_trf_ota_ctrip_score_df
+-- 上游：ods_trf_ota_ctrip_trade_df
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据平台/ADS/数据集成_导入/数字大脑_数据同步/sync_ads_sup_ota_ctrip_score_di_from_mysql（DI，cron 00 20 00 * * ?）
 --   · 数据平台/ADS/数据集成_导入/数字大脑_数据同步/sync_ads_sup_ota_ctrip_trade_di_from_mysql（DI，cron 00 20 00 * * ?）

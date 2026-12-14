@@ -3,7 +3,7 @@
 -- 粒度：1行=1张订单×1个营销方式（当日下单）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：dwd_mkt_seckill_di、dwd_mkt_cut_price_di、dwd_mkt_group_booking_di、dwd_mkt_coupon_use_di、dwd_trf_promoter_order_df、dwd_prd_resource_order_di、dwd_ord_card_trade_di、ods_ord_external_code_order_df、dim_trf_account_tag_f、dwd_ord_order_di
+-- 上游：ods_fin_card_order_journal_di、ods_ord_annual_card_trade_di、ods_ord_external_code_order_df、ods_prd_resource_purchase_df、dim_trf_account_tag_f、dwd_mkt_coupon_use_di、dwd_mkt_cut_price_di、dwd_mkt_group_booking_di、dwd_mkt_seckill_di、dwd_ord_order_di、dwd_trf_promoter_order_df
 -- 业务规则 / 修正：
 --   · 各营销业务过程按订单号对齐当日下单的订单（预订口径同 dws_ord_supplier_ticket_di）；一张订单可同时有多个营销方式，按营销方式汇总时不可跨类型相加
 --   · 新媒体 / OTA：订单买方或卖方命中账号标签表（旧 SQL 硬编码账号清单迁入 account_tags.json）
@@ -72,7 +72,7 @@ SELECT
 FROM (
         SELECT o.*, x.marketing_type
         FROM dwd.dwd_ord_order_di o
-        JOIN (SELECT DISTINCT order_no, 'GROUP_BOOKING' AS marketing_type FROM dwd.dwd_mkt_group_booking_di WHERE travel_date = '${bizdate}') x  -- 关联「资源中心订单明细」按键聚合
+        JOIN (SELECT DISTINCT order_no, 'GROUP_BOOKING' AS marketing_type FROM dwd.dwd_mkt_group_booking_di WHERE travel_date = '${bizdate}') x  -- 关联「拼团订单明细」按键聚合
           ON x.order_no = o.order_no                                              -- 按 order_no 关联
         WHERE o.travel_date = '${bizdate}' AND o.test_flag = 0 AND o.pay_status <> '2'  -- 只取当日分区，并按条件过滤｜同预订口径：当日下单、已支付、非测试
     ) t
@@ -143,8 +143,9 @@ SELECT
 FROM (
         SELECT o.*, x.marketing_type
         FROM dwd.dwd_ord_order_di o
-        JOIN (SELECT DISTINCT order_no, 'RESOURCE_CENTER' AS marketing_type FROM dwd.dwd_prd_resource_order_di WHERE travel_date = '${bizdate}') x  -- 关联「资源中心订单明细」按键聚合
-          ON x.order_no = o.order_no                                              -- 按 order_no 关联
+        JOIN (SELECT DISTINCT CAST(ticket_id AS BIGINT) AS ticket_id, CAST(fid AS BIGINT) AS fid, 'RESOURCE_CENTER' AS marketing_type
+              FROM ods.ods_prd_resource_purchase_df WHERE travel_date = '${bizdate}') x  -- 资源中心：采购商用资源中心采购关系下的单（同资源中心订单口径）
+          ON x.ticket_id = o.ticket_id AND x.fid = o.buyer_id                     -- 按 ticket_id、buyer_id→fid 关联
         WHERE o.travel_date = '${bizdate}' AND o.test_flag = 0 AND o.pay_status <> '2'  -- 只取当日分区，并按条件过滤｜同预订口径：当日下单、已支付、非测试
     ) t
 UNION ALL
@@ -165,13 +166,11 @@ SELECT
 FROM (
         SELECT o.*, x.marketing_type
         FROM dwd.dwd_ord_order_di o
-        JOIN (SELECT DISTINCT IF(card_kind = 'ANNUAL', order_no, trade_no) AS order_no, IF(
-            card_kind = 'ANNUAL',
-            'ANNUAL_CARD',
-            'PARK_CARD'
-        ) AS marketing_type FROM dwd.dwd_ord_card_trade_di
-            WHERE travel_date = '${bizdate}'                                      -- 只取当日分区
-              AND ((card_kind = 'ALLINONE' AND trade_source = 'PAY') OR (card_kind = 'ANNUAL' AND COALESCE(order_no, '') <> ''))) x
+        JOIN (SELECT DISTINCT ordernum AS order_no, 'ANNUAL_CARD' AS marketing_type FROM ods.ods_ord_annual_card_trade_di  -- 年卡交易 / 一卡通支付流水直接取 ODS（同卡交易明细口径）
+              WHERE travel_date = '${bizdate}' AND COALESCE(ordernum, '') <> ''   -- 只取当日分区，并按条件过滤
+              UNION ALL
+              SELECT DISTINCT ordernum,
+                              'PARK_CARD' FROM ods.ods_fin_card_order_journal_di WHERE travel_date = '${bizdate}') x
           ON x.order_no = o.order_no                                              -- 按 order_no 关联
         WHERE o.travel_date = '${bizdate}' AND o.test_flag = 0 AND o.pay_status <> '2'  -- 只取当日分区，并按条件过滤｜同预订口径：当日下单、已支付、非测试
     ) t

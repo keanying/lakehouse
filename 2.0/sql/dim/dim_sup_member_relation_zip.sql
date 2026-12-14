@@ -3,7 +3,7 @@
 -- 粒度：1行=1对供应商-分销商关系×1个有效区间
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_sup_member_relation_df、ods_trf_evolute_group_df
+-- 上游：ods_sup_member_relation_df、ods_trf_evolute_group_fid_df
 -- 替代旧任务 3 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_用户域/dim_user_relationship_d_f（EMR_SPARK_SQL，cron 00 30 00 * * ?）
 --   · 数据中台/数据维度(DIM)/dim_用户域/dim_distributor_group_d_f（EMR_SPARK_SQL，cron 00 30 00 * * ?）

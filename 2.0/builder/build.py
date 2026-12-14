@@ -894,6 +894,24 @@ def dws_can(t, d, by, _seen=()):
     return False
 
 
+def save_xlsx(sh_, xlsx):
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill
+    wb = openpyxl.Workbook()
+    wb.remove(wb.active)
+    for name, d in sh_.items():
+        ws = wb.create_sheet(name)
+        ws.append(d['cols'])
+        for c in ws[1]:
+            c.fill, c.font = PatternFill('solid', fgColor='1F2937'), Font(color='FFFFFF', bold=True)
+        for r in d['rows']:
+            ws.append(['' if v is None else v for v in r])
+        ws.freeze_panes = 'A2'
+        for i, c in enumerate(d['cols'], 1):
+            ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 14 if len(str(c)) < 6 else 26
+    wb.save(xlsx)
+
+
 def main():
     nodes, C, tables, fields, mrows, logical, ods_of_source = build()
     # 导出（hive_to_db）应用层模型：先核对覆盖，缺的指标 / 维度补进标准 ADS，再重新生成
@@ -936,27 +954,11 @@ def main():
     ads_query_rows(sh_, model_)
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
-    import openpyxl
-    from openpyxl.styles import Font, PatternFill
-    wb = openpyxl.Workbook()
-    wb.remove(wb.active)
-    for name, d in sh_.items():
-        ws = wb.create_sheet(name)
-        ws.append(d['cols'])
-        for c in ws[1]:
-            c.fill, c.font = PatternFill('solid', fgColor='1F2937'), Font(color='FFFFFF', bold=True)
-        for r in d['rows']:
-            ws.append(['' if v is None else v for v in r])
-        ws.freeze_panes = 'A2'
-        for i, c in enumerate(d['cols'], 1):
-            ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 14 if len(str(c)) < 6 else 26
-    xlsx = out / '旧版数仓_标准化字典.xlsx'
-    wb.save(xlsx)
+    xlsx = out / '旧版数仓_标准化字典.xlsx'                 # 血缘按 SQL 重算后再写（见下方 save_xlsx）
     cnt = collections.Counter(x['layer'] for x in tables)
     act = collections.Counter((r[1] == 'Hive', r[6]) for r in mrows)
     print('标准表', dict(cnt), '字段', len(fields), '口径', len(model.METRICS))
     print('旧表映射', {('Hive' if k[0] else '回流') + '/' + k[1]: v for k, v in sorted(act.items())})
-    print('->', xlsx)
     print('字段中文名补齐：', dict(NAMER.stats))
 
     # ------------------------------------------------ 页面（与 PFT3.0 字典页同一模板，legacy 模式）
@@ -970,6 +972,13 @@ def main():
     model_.pop('_int', None)
     old = legacy_etl(tables, C['tables'], nodes)
     etl, bad = etl_mod.generate(tables, sh_['字段清单']['rows'], C, ods_of_source, nodes, {k: v['sql'] for k, v in old.items()})
+    import flow2                                           # 数据流收敛：无环、只读下层、同层最多一跳（规则同 3.0）
+    for msg in flow2.apply(etl):
+        print('  flow:', msg)
+    if __import__('os').environ.get('FLOW_DUMP'):            # 调试：导出排版前的加工 SQL（FLOW_DUMP=目录）
+        for k_, v_ in etl.items():
+            if v_.get('sql') and v_.get('kind') != 'di':
+                pathlib.Path(__import__('os').environ['FLOW_DUMP'], k_ + '.sql').write_text(v_['sql'], encoding='utf-8')
     # 排版 + 逐行注释：超长行拆成一列一行，字段行补中文名（与 3.0 字典同一套排版工具；只改空白与注释，SQL 不变）
     import sqlfmt
     D_ = etl_gen.Dict(disp)
@@ -983,6 +992,15 @@ def main():
     for t_, e_ in etl.items():
         if e_.get('kind') != 'di' and e_.get('sql'):
             e_['sql'] = rules.price_casts(e_['sql'], pcols.get(t_, set()))
+    from supplement import flow                        # 上下游表 / 字段上游 / 调度依赖按 SQL 重算，并校验三条规则
+    rep_ = flow.lineage(sh_, etl, field_up={})
+    print('  flow: 无环、无回读、同层最多一跳；最长链路', rep_['depth'], '层；同层引用', rep_['same'], '处；字段上游重指', rep_['fields'], '个；调度补节点', rep_['sched_added'])
+    import collin                                          # 字段级血缘：按 SQL 解析每个字段读的上游字段
+    flow2.fix_text(sh_)
+    nf_, nt_ = collin.apply(sh_, etl)
+    print('  字段血缘：', nt_, '张表', nf_, '个字段按 SQL 解析出上游字段')
+    save_xlsx(sh_, xlsx)
+    print('->', xlsx)
     write_sql(etl, tables)
     live = {t['name'] for t in tables}
     bad_ref = sorted({(k, m) for k, v in etl.items() for m in re.findall(r'\b(?:ods|dim|dwd|dws)\.(\w+)', v.get('sql') or '') if m not in live})

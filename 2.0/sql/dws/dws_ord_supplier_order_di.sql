@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×供应商×订单（订单的景区 / 票 / 分销商 / 渠道 / 支付方式 / 主子单 / 团散 / 客源省随订单唯一，一并作为粒度键）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_order_di、dwd_ord_order_action_di、dwd_ord_mps_detail_di
+-- 上游：dwd_ord_mps_detail_di、dwd_ord_order_action_di、dwd_ord_order_di
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
 --   · 去重类指标存位图（TO_BITMAP / BITMAP_UNION，UDF 与 PFT3.0 同一套），任意周期 BITMAP_UNION_COUNT

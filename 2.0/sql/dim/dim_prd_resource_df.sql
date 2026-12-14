@@ -3,7 +3,7 @@
 -- 粒度：1行=1个资源中心上架产品（供应商 × 门票）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_prd_resource_product_df、ods_prd_resource_land_df、ods_prd_resource_land_attr_df、ods_prd_resource_purchase_df、ods_opr_province_df、ods_opr_resource_center_district_df
+-- 上游：ods_opr_province_df、ods_opr_resource_center_district_df、ods_prd_resource_land_attr_df、ods_prd_resource_land_df、ods_prd_resource_product_df、ods_prd_resource_purchase_df
 -- 替代旧任务 7 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_资源中心/dim_resource_center_prod_d_f（EMR_SPARK_SQL，cron 00 30 00 * * ?）
 --   · 数据中台/数据维度(DIM)/dim_资源中心/dim_resource_center_purchase_d_f（SERVERLESS_SPARK_SQL，cron 00 00 02 * * ?）

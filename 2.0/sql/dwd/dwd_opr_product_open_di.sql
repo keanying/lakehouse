@@ -3,7 +3,7 @@
 -- 粒度：1行=1次应用开通（模块开通，或套餐开通 / 续费 / 升级）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_opr_module_used_df、ods_opr_module_used_ext_df、ods_opr_module_used_log_df、ods_opr_module_price_df、dim_opr_module_package_df、dim_sup_staff_df、ods_opr_module_package_log_df、ods_opr_module_package_log_ext_df
+-- 上游：ods_opr_module_package_log_df、ods_opr_module_package_log_ext_df、ods_opr_module_price_df、ods_opr_module_used_df、ods_opr_module_used_ext_df、ods_opr_module_used_log_df、dim_opr_module_package_df、dim_sup_staff_df
 -- 替代旧任务 4 个（上线对数一致后下线）：
 --   · 数据中台/数仓明细层(DWD)/dwd_用户域/购买套餐、应用模块/dwd_user_package_d_f（EMR_SPARK_SQL，cron 00 00 02 * * ?）
 --   · 数据中台/数仓明细层(DWD)/dwd_用户域/购买套餐、应用模块/dwd_user_module_d_f（EMR_SPARK_SQL，cron 00 10 00 * * ?）

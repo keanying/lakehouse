@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×主票×子票
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_order_di、dwd_ord_order_action_di
+-- 上游：dwd_ord_order_action_di、dwd_ord_order_di
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据平台/平台湖仓工作流/提前预定主子票汇总/dws_ord_scenic_package_sub_ticket_use_di（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）
 --   · 数据平台/平台湖仓工作流/提前预定主子票汇总/dws_ord_scenic_pkg_sub_ticket_reserve_di（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）

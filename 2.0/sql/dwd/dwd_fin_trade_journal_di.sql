@@ -3,7 +3,7 @@
 -- 粒度：1行=1笔账户流水
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_fin_trade_journal_di、ods_fin_account_book_subject_df
+-- 上游：ods_fin_trade_journal_di
 -- 业务规则 / 修正：
 --   · 收支方向带符号：daction=0 收入为正，1 支出为负（旧财务平衡脚本 IF(daction=0, dmoney, 0) 规则）；金额分 → 元
 -- ================================================================================================

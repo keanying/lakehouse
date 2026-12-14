@@ -3,7 +3,7 @@
 -- 粒度：1行=1张订单×1位游客
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_ord_order_traveler_di、ods_ord_order_traveler_ext_di、dim_opr_idcard_area_f、dim_opr_phone_area_f
+-- 上游：ods_ord_order_traveler_di、dim_opr_idcard_area_f、dim_opr_phone_area_f、dwd_ord_order_di
 -- 替代旧任务 4 个（上线对数一致后下线）：
 --   · 数据中台/DW/dwd_tourist_info_d_i（EMR_SPARK_SQL，cron 00 00 02 * * ?）
 --   · 数据中台/数仓明细层(DWD)/dwd_预定单游客信息/dwd_order_tourist_info_d_i（EMR_SPARK_SQL，cron 00 30 01 * * ?）

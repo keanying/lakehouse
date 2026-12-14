@@ -3,11 +3,11 @@
 -- 粒度：1行=1天×供应商
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dws_ord_supplier_ticket_di
+-- 上游：dws_ord_supplier_order_di
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
 --   · 去重类指标存位图（TO_BITMAP / BITMAP_UNION，UDF 与 PFT3.0 同一套），任意周期 BITMAP_UNION_COUNT
---   · 来源：stkt = dws.dws_ord_supplier_ticket_di（供应商×票×日 上卷）
+--   · 来源：sord = dws.dws_ord_supplier_order_di（供应商×订单×日 上卷）
 -- ================================================================================================
 INSERT OVERWRITE TABLE dws.dws_ord_supplier_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
@@ -59,7 +59,7 @@ SELECT
     SUM(reprint_ticket_qty)                                      AS reprint_ticket_qty,  -- 重打印票数
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
-    -- stkt：供应商×票×日 上卷
+    -- sord：供应商×订单×日 上卷
     SELECT
         COALESCE(supplier_id, CAST(-1 AS BIGINT))                    AS supplier_id,  -- 供应商ID（租户ID）
         SUM(order_order_qty)                                         AS order_order_qty,  -- 预订订单数
@@ -107,7 +107,7 @@ FROM (
         SUM(revoke_cost_fee_amt)                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费
         SUM(after_sale_cost_amt)                                     AS after_sale_cost_amt,  -- 售后支出金额
         SUM(reprint_ticket_qty)                                      AS reprint_ticket_qty  -- 重打印票数
-    FROM dws.dws_ord_supplier_ticket_di
+    FROM dws.dws_ord_supplier_order_di                                            -- 直接由供应商×订单上卷（不再经供应商×票，少一跳）
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
     GROUP BY COALESCE(supplier_id, CAST(-1 AS BIGINT))                            -- 按粒度键汇总
 ) u                                                                               -- 各来源合并后的明细

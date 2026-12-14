@@ -208,7 +208,7 @@ def refs(sql, names):
     return {m.split('.')[-1] for m in re.findall(r'(?:FROM|JOIN|\bTABLE)\s+([\w.]+)', s, re.I)} & names  # TABLE：Flink 窗口 TABLE(TUMBLE(TABLE dwd.x, …))
 
 
-def lineage(data, etl):
+def lineage(data, etl, field_up=None):
     """表清单「上游表 / 下游表」按加工逻辑实际读的表重算；字段「上游字段」里已不再读的表沿原链路追到现在读的表；校验三条规则"""
     T, F = data['表清单'], data['字段清单']
     ti = {c: i for i, c in enumerate(T['cols'])}
@@ -217,7 +217,9 @@ def lineage(data, etl):
     lay = {sn(r[ti['表名（库.表）']]): str(r[ti['分层']]) for r in T['rows']}
     base = lambda t: lay[t].replace('（实时）', '')
     names = set(lay)
-    up = {t: sorted(refs(e.get('sql'), names) - {t}) for t, e in etl.items() if e.get('sql')}
+    field_up = FIELD_UP if field_up is None else field_up
+    # 只认 SQL 实际读的表（同步配置 di 不算加工逻辑，ODS 的上游保留字典里的业务库表）
+    up = {t: sorted(refs(e['sql'], names) - {t}) for t, e in etl.items() if e.get('sql') and e.get('kind') != 'di' and t in names}
     key = lambda x: (ORD.get(base(x), 9), x.endswith('_rt'), x)
     down = {t: set() for t in names}
     for t, us in up.items():
@@ -234,7 +236,10 @@ def lineage(data, etl):
             if re.fullmatch(r'[\w\s+、，,（）()]*', str(r[ti['来源']] or '')):
                 r[ti['来源']] = src
             etl[t]['sql'] = re.sub(r'(?m)^-- 来源：.*$', '-- 来源：' + src, etl[t]['sql'], count=1)
-        r[ti['下游表']] = '、'.join(sorted(down[t], key=key))
+        if up.get(t):                                    # 脚本生成的表（不读表）保留原注释
+            etl[t]['sql'] = re.sub(r'(?m)^-- 上游：.*$', '-- 上游：' + '、'.join(sorted(up[t], key=key)), etl[t]['sql'], count=1)
+        if base(t) in ORD:                                   # 业务库表的下游（ODS 同步）不在 SQL 里，保留
+            r[ti['下游表']] = '、'.join(sorted(down[t], key=key))
     # 字段级：上游字段指向的表若已不读，沿那张表同名字段的上游继续追，直到追到本表现在读的表
     rows = collections.defaultdict(dict)
     for r in F['rows']:
@@ -267,9 +272,8 @@ def lineage(data, etl):
                         p = p.replace(m.group(0), f'{new[0][0]}.{new[0][1]}')
                 r[fi['加工 / 来源']] = p
                 nfix += 1
-    for (t, f), u in FIELD_UP.items():
-        r = rows[t][f]
-        r[fi['上游字段']] = u
+    for (t, f), u in field_up.items():
+        rows[t][f][fi['上游字段']] = u
     # 调度：等待（上游）= 加工逻辑实际读的表的质检节点；步骤按依赖重排
     W = data.get('调度工作流')
     added = []

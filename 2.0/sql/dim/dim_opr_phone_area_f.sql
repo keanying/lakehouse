@@ -3,7 +3,7 @@
 -- 粒度：1行=1个手机号段（前 7 位）或 1 个国际电话区号
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_opr_city_phone_df、ods_opr_global_phone_area_df、ods_opr_country_region_df
+-- 上游：ods_opr_city_phone_df、ods_opr_country_region_df、ods_opr_global_phone_area_df
 -- 替代旧任务 5 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_其他/dim_phone_city_d_f（EMR_SPARK_SQL，cron 00 08 00 * * ?）
 --   · 数据中台/DIM/dim_phone_city_fixed_d_f_workflow/dim_phone_city_fixed_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）

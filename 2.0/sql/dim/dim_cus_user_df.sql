@@ -3,7 +3,7 @@
 -- 粒度：1行=1个用户（游客 / 会员 / 客户）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：dim_cus_tourist_df、dim_sup_member_df、dim_sup_company_df
+-- 上游：dim_cus_tourist_df、dim_sup_company_df、dim_sup_member_df
 -- 业务规则 / 修正：
 --   · 旧系统游客、会员、CRM 客户三套 ID 各自统计，没有统一用户视图
 -- 性能：

@@ -3,7 +3,7 @@
 -- 粒度：1行=1个行政区划（省 / 市 / 区县）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_opr_region_area_df、ods_opr_country_region_df
+-- 上游：ods_opr_country_region_df、ods_opr_region_area_df
 -- 替代旧任务 4 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_其他/dim_city_d_f（EMR_SPARK_SQL，cron 00 05 00 * * ?）
 --   · 数据中台/数据维度(DIM)/dim_其他/dim_province_d_f（EMR_SPARK_SQL，cron 00 10 00 * * ?）

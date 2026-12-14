@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×资源×供应商
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_prd_resource_order_di、dim_prd_resource_df
+-- 上游：dwd_prd_resource_order_di
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 业务工厂/内部信息/财务部/资源中心考核2/dws_resource_center_land_summary_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）
 --   · 业务工厂/内部信息/财务部/资源中心考核2/dws_resource_center_user_d_f2（EMR_SPARK_SQL，cron 00 00 00 * * ?）

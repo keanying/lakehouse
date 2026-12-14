@@ -3,7 +3,7 @@
 -- 粒度：1行=1个考核月×考核区域×省（全量重算）
 -- 分区：无分区
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：dwd_prd_resource_order_di、dim_prd_resource_df、dim_prd_scenic_df、dim_sup_member_df、dim_opr_dict_f、ods_prd_resource_amount_operation_track_df、ods_opr_resource_center_auto_get_user_df、ods_opr_resource_center_district_df、ods_sup_member_relation_df、dwd_ord_order_distribution_di
+-- 上游：ods_opr_resource_center_auto_get_user_df、ods_opr_resource_center_district_df、ods_prd_resource_amount_operation_track_df、ods_sup_member_relation_df、dim_opr_dict_f、dim_prd_resource_df、dim_prd_scenic_df、dim_sup_member_df、dwd_ord_order_distribution_di、dwd_prd_resource_order_di
 -- 替代旧任务 1 个（上线对数一致后下线）：
 --   · 业务工厂/内部信息/财务部/资源中心考核2/ads_res_center_assessment_province2022_d_f（EMR_SPARK_SQL，cron 00 00 05 * * ?）
 -- 业务规则 / 修正：
