@@ -1,5 +1,5 @@
 -- dim.dim_opr_date_f 日期维度（1 行 = 1 天），2023-01-01 ~ 2028-12-31 共 2192 天
--- 由 scripts/dim_date/gen_dim_opr_date_f.py 生成（改范围：--start / --end），非分区全量覆盖；字段顺序与字典一致
+-- 由 tools/dim_date/gen_dim_opr_date_f.py 生成（改范围：--start / --end），非分区全量覆盖；字段顺序与字典一致
 -- 节假日来自国务院历年放假安排，农历来自香港天文台对照表；寒暑假、旺淡季为默认运营规则，见脚本 vacation_type / season_type
 -- 估算：2028 年国务院放假安排未公布，按法定假日估算（逢周末顺延补休、不含调休上班），公布后补进脚本 HOLIDAYS 重跑
 INSERT OVERWRITE TABLE dim.dim_opr_date_f     -- 整表覆盖写入

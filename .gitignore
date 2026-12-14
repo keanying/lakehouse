@@ -223,9 +223,9 @@ __marimo__/
 .streamlit/secrets.toml
 
 # 数仓字典构建产物需要提交（双击即可打开）
-!3.0/dw-dict/dist/
-!2.0/dataworks/dist/
+!3.0/dist/
+!2.0/dist/
 
 # 业务库 DDL 补齐工具的临时 / 备份文件
-2.0/dataworks/input/*.tmp
-2.0/dataworks/input/*.bak
+2.0/input/*.tmp
+2.0/input/*.bak
