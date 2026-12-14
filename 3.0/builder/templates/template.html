@@ -58,7 +58,7 @@ table.tl{table-layout:fixed;width:100%}
 table.t{border-collapse:separate;border-spacing:0;width:100%}
 .t th{position:sticky;top:0;z-index:2;background:#f5f6f9;text-align:left;font-weight:600;font-size:12px;color:var(--sub);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
 .t th:hover{color:var(--brand)}
-.t td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:12.5px;background:#fff}
+.t td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:12.5px;background:#fff}
 .t tbody tr:hover td{background:#f5f8ff}
 .t tbody tr.sel td{background:var(--brand-soft)}
 .t tbody tr.gk td{background:#fff6d9}.t tbody tr.gk:hover td{background:#ffefc0}.t tbody tr.gk td:first-child{box-shadow:inset 3px 0 0 #f0b429}
@@ -169,10 +169,11 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .ml span{flex:none;color:var(--muted)}
 .ml code{font-family:var(--mono);color:var(--sub);overflow-wrap:anywhere}
 /* 悬浮提示 */
-.qi{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#000;color:#c6ef4e;font:700 12px/1 var(--mono);cursor:help;flex:none;outline:none}
-.qi .pop{display:none;position:fixed;z-index:60;width:min(660px,calc(100vw - 32px));padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(20,30,60,.18);color:var(--sub);font:400 12.5px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;cursor:auto;text-align:left;white-space:normal}
-.qi .pop:before{content:'';position:absolute;left:0;right:0;top:-10px;height:10px}
-.qi:hover .pop,.qi:focus .pop{display:block}
+.qd{position:relative;flex:none}
+.qd summary{list-style:none;cursor:pointer;font-size:12px;color:var(--sub);padding:4px 8px;border-radius:6px;user-select:none}
+.qd summary::-webkit-details-marker{display:none}.qd summary:after{content:' ▾';font-size:10px}
+.qd summary:hover,.qd[open] summary{color:var(--text);background:#f2f4f7}
+.qd .pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(660px,calc(100vw - 120px));max-height:70vh;overflow:auto;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(20,30,60,.14);font-size:12.5px;line-height:1.7;color:var(--sub)}
 .tip{position:fixed;z-index:50;max-width:440px;padding:10px 12px;background:#1b2027;color:#eef1f5;border-radius:8px;font-size:12.5px;line-height:1.65;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
 .tip.show{opacity:1;transform:none}
 .tip .th{display:block;font-size:11px;color:#c6ef4e;margin-bottom:4px;letter-spacing:.3px}
@@ -239,27 +240,37 @@ pre.code.sm{flex:none;max-height:none}
 @media(max-width:1100px){.split{grid-template-columns:1fr}.grid5{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.quick{grid-template-columns:repeat(2,1fr)}.lrow{grid-template-columns:70px 1fr}}
 
 /* 血缘 */
-.lg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:#667085}
-.lg-bar button{border:1px solid #d0d5dd;background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;color:#344054}
-.lg-bar button:hover{border-color:#9fcf1c;background:#fbfef3}
-.lg-wrap{position:relative;overflow:auto;max-height:620px;background:#f8f9fb;border-radius:8px;padding:10px 14px 14px}
-.lg-in{position:relative}
+.lin-pg{display:flex;flex-direction:column;min-height:520px;gap:10px}
+.lg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#667085}
+.lg-bar .seg{display:inline-flex;border:1px solid #d0d5dd;border-radius:7px;overflow:hidden;background:#fff}
+.lg-bar .seg button{border:0;border-left:1px solid #e4e7ec;background:none;padding:4px 11px;font-size:12px;cursor:pointer;color:#344054;line-height:18px}
+.lg-bar .seg button:first-child{border-left:0}.lg-bar .seg button:hover{background:#f6fbe9;color:#3f6212}
+.lg-bar .seg i{font-style:normal;padding:4px 8px;border-left:1px solid #e4e7ec;min-width:38px;text-align:center;color:#475467;font-variant-numeric:tabular-nums}
+.lg-box{position:relative;flex:1;min-height:380px;display:flex}
+.lg-wrap{position:relative;flex:1;min-width:0;display:flex;overflow:auto;background:#f8f9fb;border:1px solid #eef0f4;border-radius:10px;cursor:grab;
+  background-image:radial-gradient(#e3e7ee 1px,transparent 1px);background-size:18px 18px}
+.lg-wrap.drag{cursor:grabbing;user-select:none}
+.lg-sz{position:relative;margin:auto;flex:none}
+.lg-in{position:absolute;left:0;top:0;transform-origin:0 0}
 .lg-in svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.lg-in path{fill:none;stroke:#c3cbd9;stroke-width:1.3;transition:stroke .12s,opacity .12s}
-.lg-in path.on{stroke:#65a30d;stroke-width:2}
-.lg-in.dim path:not(.on){opacity:.18}.lg-in.dim .gn:not(.on){opacity:.35}
-.lg-ch{position:absolute;top:0;font-size:11.5px;color:#98a2b3;text-align:center;font-weight:600}
-.gn{position:absolute;background:#fff;border:1px solid #dfe3ea;border-radius:7px;padding:5px 8px 5px 8px;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:2px;transition:opacity .12s,border-color .12s}
+.lg-in path{fill:none;stroke:#c3cbd9;stroke-width:1.4;transition:stroke .12s,opacity .12s}
+.lg-in path.on{stroke:#65a30d;stroke-width:2.2}
+.lg-in.dim path:not(.on){opacity:.15}.lg-in.dim .gn:not(.on){opacity:.35}
+.lg-ch{position:absolute;top:0;font-size:12px;color:#98a2b3;text-align:center;font-weight:600}
+.lg-tip{position:absolute;left:12px;bottom:8px;font-size:11px;color:#98a2b3;pointer-events:none;white-space:nowrap;padding:0 10px}
+.gn{position:absolute;background:#fff;border:1px solid #dfe3ea;border-radius:8px;padding:6px 10px;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:opacity .12s,border-color .12s;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .gn:hover,.gn.on{border-color:#84cc16}
-.gn.cur{background:#eaf6c8;border-color:#9fcf1c;box-shadow:0 0 0 2px #d9f99d}
-.gn .r1{display:flex;align-items:center;gap:5px;min-width:0}
-.gn .r1 .tag{flex:none;min-width:28px;font-size:9.5px;line-height:15px;padding:0 4px}
-.gn .nm{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.gn .cn{font-size:11px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gn .cn b{color:#3f6212;font-weight:600}
-.gn .op{flex:none;color:#98a2b3;font-size:12px;padding:0 2px;text-decoration:none}.gn .op:hover{color:#3a5bd9}
-.gx{position:absolute;top:50%;transform:translateY(-50%);min-width:18px;height:18px;border-radius:9px;background:#fff;border:1px solid #9fcf1c;color:#4d7c0f;font-size:10.5px;line-height:16px;text-align:center;padding:0 4px;box-sizing:border-box;font-weight:600}
-.gx.l{left:-10px;transform:translate(-50%,-50%)}.gx.r{right:-10px;transform:translate(50%,-50%)}
+.gn.cur{background:#eaf6c8;border-color:#9fcf1c;box-shadow:0 0 0 3px #d9f99d}
+.gn .r1{display:flex;align-items:center;gap:6px;min-width:0}
+.gn .r1 .tag{flex:none;min-width:30px;font-size:10px;line-height:16px;padding:0 4px}
+.gn .nm{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.gn .cn{font-size:11.5px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gn .cn b{color:#3f6212;font-weight:600}
+.gn .op{flex:none;color:#98a2b3;font-size:13px;padding:0 2px;text-decoration:none}.gn .op:hover{color:#3a5bd9}
+.gx{position:absolute;top:50%;min-width:20px;height:20px;border-radius:10px;background:#fff;border:1px solid #9fcf1c;color:#4d7c0f;font-size:11px;line-height:18px;text-align:center;padding:0 5px;box-sizing:border-box;font-weight:600}
+.gx.l{left:0;transform:translate(-50%,-50%)}.gx.r{right:0;transform:translate(50%,-50%)}
 .gx.open{background:#f2f4f7;border-color:#c3cbd9;color:#667085}
+.lin-ms{flex:none;max-height:132px;overflow:auto}
+.lin-ms .sub{margin:0 0 6px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .fc{display:inline-flex;gap:6px;align-items:center;border:1px solid #e4e7ec;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;background:#fff;color:inherit;text-decoration:none}
 .fc:hover{border-color:#9fcf1c;background:#fbfef3}.fc span{color:#667085}
@@ -368,12 +379,14 @@ function colClass(rows,i){
 function grid(host,cfg){
   const st=cfg.state||(cfg.state={});st.q??='';st.f??={};st.sort??=null;st.page??=0;
   const cls=cfg.cols.map((_,i)=>cfg.cls?.[i]||colClass(cfg.rows,i));
-  const fcols=(cfg.filters||[]).map(i=>[i,[...new Set(cfg.rows.map(r=>r[i]).filter(v=>v!==''))].sort()]);
+  const emp=v=>v==null||v===''||v==='—';
+  const show=cfg.cols.map((_,i)=>!cfg.rows.length||!cfg.rows.every(r=>emp(r[i])));     // 整列为空的列不显示（导出 CSV 仍含全部列）
+  const fcols=(cfg.filters||[]).filter(i=>show[i]).map(i=>[i,[...new Set(cfg.rows.map(r=>r[i]).filter(v=>v!==''))].sort()]);
   host.innerHTML=`<div class="bar">
     <input class="inp" id="g-q" placeholder="${esc(cfg.searchPh||'搜索…')}" value="${esc(st.q)}">
     ${fcols.map(([i,v])=>`<select class="sel ${st.f[i]?'act':''}" data-i="${i}"><option value="">${esc(cfg.cols[i])}：全部</option>${v.map(x=>`<option ${st.f[i]==x?'selected':''}>${esc(x)}</option>`).join('')}</select>`).join('')}
     <button class="btn" id="g-r">重置</button><span class="grow"></span><span class="cnt" id="g-c"></span><button class="btn" id="g-csv">导出 CSV</button></div>
-    ${cfg.extra||''}<div class="card tw"><table class="t ${cfg.wide?'wide':''}"><thead><tr>${cfg.cols.map((c,i)=>`<th data-i="${i}" class="${cls[i]==='c-n'?'c-n':''}">${esc(c)}<span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table></div><div class="pager"></div>`;
+    ${cfg.extra||''}<div class="card tw"><table class="t ${cfg.wide?'wide':''}"><thead><tr>${cfg.cols.map((c,i)=>!show[i]?'':`<th data-i="${i}" class="${cls[i]==='c-n'?'c-n':''}">${esc(c)}<span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table></div><div class="pager"></div>`;
   const PS=cfg.pageSize||100;let rows=[];
   const tb=host.querySelector('tbody'),tw=host.querySelector('.tw');
   function draw(){
@@ -383,7 +396,7 @@ function grid(host,cfg){
     host.querySelectorAll('th').forEach(th=>th.querySelector('.ar').textContent=st.sort&&st.sort[0]==th.dataset.i?(st.sort[1]>0?' ▲':' ▼'):'');
     const pages=Math.max(1,Math.ceil(rows.length/PS));st.page=Math.min(st.page,pages-1);
     const sl=rows.slice(st.page*PS,st.page*PS+PS);
-    tb.innerHTML=sl.length?sl.map((r,k)=>`<tr data-k="${k}" class="${cfg.rowCls?cfg.rowCls(r):''}">${r.map((v,i)=>`<td class="${cls[i]}"><div class="cl">${cfg.cell?cfg.cell(i,v,st.q,r):hl(esc(v),st.q)}</div></td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cfg.cols.length}" class="empty">没有匹配的数据</td></tr>`;
+    tb.innerHTML=sl.length?sl.map((r,k)=>`<tr data-k="${k}" class="${cfg.rowCls?cfg.rowCls(r):''}">${r.map((v,i)=>!show[i]?'':`<td class="${cls[i]}"><div class="cl">${cfg.cell?cfg.cell(i,v,st.q,r):hl(esc(v),st.q)}</div></td>`).join('')}</tr>`).join(''):`<tr><td colspan="${show.filter(Boolean).length}" class="empty">没有匹配的数据</td></tr>`;
     host.querySelector('#g-c').textContent=`${rows.length} / ${cfg.rows.length} 行`;
     host.querySelector('.pager').innerHTML=pages>1?`<button class="btn" id="pp" ${st.page?'':'disabled'}>上一页</button><span>第 <b>${st.page+1}</b> / ${pages} 页 · 每页 ${PS} 行</span><button class="btn" id="np" ${st.page<pages-1?'':'disabled'}>下一页</button>`:'';
     const pp=host.querySelector('#pp');if(pp){pp.onclick=()=>{st.page--;draw();tw.scrollTop=0};host.querySelector('#np').onclick=()=>{st.page++;draw();tw.scrollTop=0}}
@@ -436,7 +449,7 @@ function fieldDrawer(t,f){
 const LORD={SRC:0,ODS:1,DIM:2,DWD:3,DWS:4,ADS:5};
 function linGraph(t){
   const cur=t.short;
-  if(!TS.lx||TS.lx.k!==cur)TS.lx={k:cur,u:new Set(),d:new Set()};
+  if(!TS.lx||TS.lx.k!==cur)TS.lx={k:cur,u:new Set(),d:new Set(),z:0};
   const ex=TS.lx,nb=(x,k)=>tokens(TBM[x]?.[k]).filter(y=>TBM[y]&&y!==x),U=x=>nb(x,'up'),D=x=>nb(x,'down');
   const side=new Map([[cur,0]]);
   const grow=(x,dir)=>(dir<0?U(x):D(x)).forEach(y=>{if(!side.has(y)){side.set(y,dir);if((dir<0?ex.u:ex.d).has(y))grow(y,dir)}});
@@ -460,7 +473,7 @@ function linGraph(t){
   const order=c=>{const xs=cols.get(c),nbr=x=>(c<0?out.get(x):inn.get(x)).filter(z=>pos.has(z)),bc=x=>{const v=nbr(x);return v.length?v.reduce((s,z)=>s+pos.get(z),0)/v.length:.5};
     xs.sort((a,b)=>bc(a)-bc(b)||(LORD[TBM[a].b]??9)-(LORD[TBM[b].b]??9)||a.localeCompare(b));xs.forEach((x,i)=>pos.set(x,(i+.5)/xs.length))};
   cs.filter(c=>c<0).reverse().forEach(order);cs.filter(c=>c>0).forEach(order);
-  const W=232,H=50,GX=84,GY=10,TOP=24,maxN=Math.max(...[...cols.values()].map(v=>v.length)),hh=maxN*(H+GY)-GY;
+  const W=250,H=56,GX=90,GY=12,TOP=28,maxN=Math.max(...[...cols.values()].map(v=>v.length)),hh=maxN*(H+GY)-GY;
   const XY=new Map();cs.forEach((c,i)=>{const xs=cols.get(c),y0=TOP+(hh-(xs.length*(H+GY)-GY))/2;xs.forEach((x,k)=>XY.set(x,[i*(W+GX)+12,y0+k*(H+GY)]))});
   const totW=cs.length*(W+GX)-GX+24,totH=TOP+hh+4;
   const lab=c=>c===0?'当前表':c<0?`上游 ${-c} 级`:`下游 ${c} 级`;
@@ -472,20 +485,25 @@ function linGraph(t){
     return`<div class="gn${x===cur?' cur':''}" data-g="${esc(x)}" style="left:${px}px;top:${py}px;width:${W}px;height:${H}px" title="${esc(x+(T.cn?' · '+T.cn:''))}">
       <div class="r1">${ltag(T.layer)}<span class="nm mono">${esc(x)}</span>${x!==cur?`<a class="op" data-s="${esc(x)}" title="打开这张表">↗</a>`:''}</div>
       <div class="cn">${esc(T.cn||'')}${m?` · <b>指标 ${m}</b>`:''}</div>${b}</div>`};
-  return`<div class="lg-bar"><span>上游共 ${nU} 张 · 下游共 ${nD} 张，当前显示 ${side.size-1} 张</span>
-      <button data-a="u">展开全部上游</button><button data-a="d">展开全部下游</button><button data-a="r">只看直接上下游</button>
-      <span class="ln-x">点上游表 / 下游表逐级下钻（再点收起）；悬停高亮整条链路；↗ 打开该表</span></div>
-    <div class="lg-wrap"><div class="lg-in" style="width:${totW}px;height:${totH}px">
+  const hasD=nD>0,hasU=nU>0;
+  return`<div class="lg-bar"><span>上游 <b>${nU}</b> · 下游 <b>${nD}</b> · 当前显示 ${side.size-1}</span>
+      <span class="seg">${hasU?'<button data-a="u">展开全部上游</button>':''}${hasD?'<button data-a="d">展开全部下游</button>':''}<button data-a="r">收起</button></span>
+      <span class="grow"></span>
+      <span class="seg"><button data-z="-" title="缩小">−</button><i id="lgp"></i><button data-z="+" title="放大">＋</button><button data-z="0" title="适应画布">适应</button></span></div>
+    <div class="lg-box"><div class="lg-wrap"><div class="lg-sz" data-w="${totW}" data-h="${totH}"><div class="lg-in" style="width:${totW}px;height:${totH}px">
       ${cs.map((c,i)=>`<div class="lg-ch" style="left:${i*(W+GX)+12}px;width:${W}px">${lab(c)}</div>`).join('')}
       <svg width="${totW}" height="${totH}"><defs><marker id="lgar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#c3cbd9;stroke:none"/></marker></defs>${paths}</svg>
-      ${[...side.keys()].map(node).join('')}</div></div>`;
+      ${[...side.keys()].map(node).join('')}</div></div></div><div class="lg-tip">点表逐级展开 / 收起 · 悬停看链路 · 拖动平移 · Ctrl + 滚轮缩放</div></div>`;
 }
+function linFit(pg){if(!pg||!pg.isConnected)return;pg.style.height=Math.max(520,innerHeight-pg.getBoundingClientRect().top-26)+'px'}
+addEventListener('resize',()=>linFit(document.querySelector('.lin-pg')));
 function linBind(t,box){
+  linFit(box.closest('.lin-pg'));
   let focus=0;                                     // 0 居中当前表；-1 刚展开上游 → 滚到最左；1 刚展开下游 → 滚到最右
   const draw=f=>{focus=f||0;box.innerHTML=linGraph(t);bind()};
   const bind=()=>{
     const g=box.querySelector('.lg-in'),ex=TS.lx;
-    box.querySelector('.lg-bar').onclick=e=>{const a=e.target.closest('button');if(!a)return;
+    box.querySelector('.lg-bar').onclick=e=>{const a=e.target.closest('button[data-a]');if(!a)return;
       const walk=(x,k,acc)=>tokens(TBM[x]?.[k]).forEach(y=>{if(TBM[y]&&y!==t.short&&!acc.has(y)){acc.add(y);walk(y,k,acc)}});
       const all=k=>{const acc=new Set();walk(t.short,k,acc);return acc};
       const k=a.dataset.a;if(k==='u')all('up').forEach(x=>ex.u.add(x));else if(k==='d')all('down').forEach(x=>ex.d.add(x));else{ex.u.clear();ex.d.clear()}draw(k==='u'?-1:k==='d'?1:0)};
@@ -501,7 +519,20 @@ function linBind(t,box){
       ps.forEach(p=>p.classList.toggle('on',(A.has(p.dataset.a)&&A.has(p.dataset.b))||(B.has(p.dataset.a)&&B.has(p.dataset.b))))};
     g.onmouseleave=()=>{g.classList.remove('dim');g.querySelectorAll('.on').forEach(z=>z.classList.remove('on'));g.querySelectorAll('.gn').forEach(z=>z._on=false)};
     const c=g.querySelector('.gn.cur'),w=box.querySelector('.lg-wrap');
-    if(c){w.scrollLeft=focus<0?0:focus>0?w.scrollWidth:Math.max(0,c.offsetLeft-w.clientWidth/2+c.offsetWidth/2);w.scrollTop=Math.max(0,c.offsetTop-w.clientHeight/2+c.offsetHeight/2)}
+    // 缩放：默认适应画布（小图放大、大图缩小到可读下限），手动缩放后保留
+    const sz=box.querySelector('.lg-sz'),tw=+sz.dataset.w,th=+sz.dataset.h;
+    const fit=()=>Math.max(.55,Math.min(1.15,(w.clientWidth-24)/tw,(w.clientHeight-40)/th));
+    const apply=()=>{const k=ex.z||fit();g.style.transform=`scale(${k})`;sz.style.width=tw*k+'px';sz.style.height=th*k+'px';box.querySelector('#lgp').textContent=Math.round(k*100)+'%';return k};
+    const k=apply();
+    if(c){w.scrollLeft=focus<0?0:focus>0?w.scrollWidth:Math.max(0,sz.offsetLeft+(c.offsetLeft+c.offsetWidth/2)*k-w.clientWidth/2);w.scrollTop=Math.max(0,sz.offsetTop+(c.offsetTop+c.offsetHeight/2)*k-w.clientHeight/2)}
+    const zoom=(f,cx,cy)=>{const k0=ex.z||fit(),k1=Math.max(.3,Math.min(2.5,f?k0*f:fit()));if(!f){ex.z=0;apply();return}
+      cx??=w.clientWidth/2;cy??=w.clientHeight/2;const px=(w.scrollLeft+cx-sz.offsetLeft)/k0,py=(w.scrollTop+cy-sz.offsetTop)/k0;ex.z=k1;apply();
+      w.scrollLeft=sz.offsetLeft+px*k1-cx;w.scrollTop=sz.offsetTop+py*k1-cy};
+    box.querySelector('.lg-bar').addEventListener('click',e=>{const z=e.target.closest('button[data-z]');if(z)zoom(z.dataset.z==='+'?1.2:z.dataset.z==='-'?1/1.2:0)});
+    w.onwheel=e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=w.getBoundingClientRect();zoom(e.deltaY<0?1.1:1/1.1,e.clientX-r.left,e.clientY-r.top)};
+    w.onmousedown=e=>{if(e.button||e.target.closest('.gn'))return;const x0=e.clientX,y0=e.clientY,l0=w.scrollLeft,t0=w.scrollTop;w.classList.add('drag');
+      const mv=ev=>{w.scrollLeft=l0-(ev.clientX-x0);w.scrollTop=t0-(ev.clientY-y0)},up=()=>{w.classList.remove('drag');removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};
+      addEventListener('mousemove',mv);addEventListener('mouseup',up)};
   };
   draw();
 }
@@ -529,10 +560,10 @@ if(!LEG){for(const k of ['fields','metrics'])NAV.splice(NAV.findIndex(n=>n[0]===
 if(LEG){NAV.splice(NAV.length-1,0,['legacy','旧系统对照','layers']);NAV[NAV.length-1][1]='标准化自检'}
 $('#rail').innerHTML='<a class="lg" href="../../index.html" title="返回入口（切换 2.0 / 3.0）" style="display:block"></a>'+NAV.map(([k,l,i])=>`<a href="#/${k}" data-k="${k}" ><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span></a>`).join('');
 const go=h=>{location.hash=h};
-const META={overview:['总览','PFT3.0 数仓分层、业务域与修饰词，及核对与下载'],tables:['表清单',LEG?'左侧选表，右侧查看概览、字段与 DDL':'左侧选表，右侧看概览与血缘；点字段可一路追到业务库字段'],fields:['字段清单','全部分层表的字段明细，点表名跳转到表详情'],metrics:['指标口径','① 口径字典 → ② ADS 指标清单 → ③ 业务指标（指标 × 统计周期）'],
- period:['ADS 指标体系','基础指标 × 统计周期（当日/周/月/季/半年/年/近N日/节假日/自定义）× 派生方式（数/钱/率/日均/环比/同比/占比）'],
- gov:['调度与治理','调度工作流 · 质量规则 · 一致性维度总线矩阵 · 待确认事项'],
- review:['核对报告','对照命名规范、业务库 DDL 与字典内部一致性的自动核对结果']};
+const META={overview:['总览','分层、业务域与核对结论'],tables:['表清单',LEG?'选表查看概览、字段与加工逻辑':'选表查看概览、血缘、字段与加工逻辑'],fields:['字段清单','全部分层表的字段明细，点表名跳转到表详情'],metrics:['指标口径','① 口径字典 → ② ADS 指标清单 → ③ 业务指标（指标 × 统计周期）'],
+ period:['ADS 指标体系','基础指标 × 统计周期 × 派生方式'],
+ gov:['调度与治理','调度、质量规则、总线矩阵、待确认'],
+ review:['核对报告','字典自动核对结果']};
 if(LEG){META.overview=['总览',BMETA.desc||''];META.legacy=['旧系统对照','现状问题 · 旧表 → 标准表映射 · 旧节点清单'];META.review=['标准化自检','用 PFT3.0 同一套核对规则检查标准化后的字典']}
 function route(){
   const h=location.hash.replace(/^#\/?/,'');const[p,a,b]=h.split('/');const k=NAV.some(n=>n[0]===p)?p:'overview';
@@ -636,7 +667,7 @@ function vTables(v,a,b){
       body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){TS.sel=a.dataset.t;TS.tab='info';list();detail()}};
     }else if(TS.tab==='lin'){
       const ms=t.fields.filter(isMet),fs=ms.length?ms:t.fields.filter(f=>!/^(分区|ETL)$/.test(f.k));
-      body.innerHTML=`<div id="lgbox"></div><div class="sub" style="margin:16px 0 8px">${ms.length?`本表指标（${ms.length}）`:`本表字段（${fs.length}，本层无指标）`}</div><div class="fchips">${fs.map(f=>`<a class="fc" data-f="${esc(f.n)}" title="${esc(f.c||'')}"><b class="mono">${esc(f.n)}</b><span>${esc(String(f.c||'').split(/[：:（(]/)[0])}</span></a>`).join('')}</div>`;
+      body.innerHTML=`<div class="lin-pg"><div id="lgbox" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px"></div><div class="lin-ms"><div class="sub">${ms.length?`本表指标 ${ms.length}`:`本表字段 ${fs.length}`} · 点一个追溯到业务库字段</div><div class="fchips">${fs.map(f=>`<a class="fc" data-f="${esc(f.n)}" title="${esc(f.c||'')}"><b class="mono">${esc(f.n)}</b><span>${esc(String(f.c||'').split(/[：:（(]/)[0])}</span></a>`).join('')}</div></div></div>`;
       linBind(t,$('#lgbox'));
       body.onclick=e=>{const a=e.target.closest('a[data-f]');if(a)fieldDrawer(t.short,t.fields.find(x=>x.n===a.dataset.f))};
     }else if(TS.tab==='cols'){
@@ -805,7 +836,7 @@ function vGov(v,a){
   const multi=(v,q)=>String(v||'').split(/、/).map(x=>tl(x.trim(),q)).join('<br>');
   if(tab==='wf'){
     grid(h,{state:GS[tab],cols:c,rows:R.rows,wide:true,filters:[0,3,5,6],searchPh:'搜索节点 / 依赖 / 脚本…',csvName:'调度工作流',
-      cls:c.map((n,i)=>({0:'c-s',1:'c-n',2:'c-id',3:'c-s',4:'c-m',5:'c-s',6:'c-s',7:'c-n',8:'c-l',9:'c-m',10:'c-l',11:'c-xl'})[i]),
+      cls:c.map((n,i)=>({0:'c-s',1:'c-n',2:'c-id',3:'c-s',4:'c-m',5:'c-s',6:'c-s',7:'c-n',8:'c-l',9:'c-m',10:'c-l',11:'c-id'})[i]),
       cell:(i,v,q)=>i===2?tl(v,q):i===8||i===10?multi(v,q):i===5&&v?ltag(v):hl(esc(v),q),
       onRow:r=>drawer(r[2],r[0]+' · 第 '+r[1]+' 步',kvHtml(c.map((n,i)=>[n,i===8||i===10?linksHtml(String(r[i]).replace(/dq\./g,'')):esc(r[i])])))});
   }else if(tab==='dq'){
@@ -1070,11 +1101,9 @@ function vPeriod(v,a){
   $('#acp').onclick=e=>copy($('#ap').textContent,e.target);
   draw();
 }
-const qi=(html,label='说明')=>`<span class="qi" tabindex="0" aria-label="${label}">!<span class="pop">${html}</span></span>`;
-document.addEventListener('mouseover',e=>{const q=e.target.closest&&e.target.closest('.qi');if(!q||q.contains(e.relatedTarget))return;const p=q.querySelector('.pop'),r=q.getBoundingClientRect();
-  p.style.display='block';const w=p.offsetWidth,hh=p.offsetHeight;p.style.display='';
-  p.style.left=Math.max(16,Math.min(r.left-8,innerWidth-w-16))+'px';p.style.top=(r.bottom+8+hh>innerHeight-8?Math.max(8,r.top-8-hh):r.bottom+8)+'px'});
-document.addEventListener('focusin',e=>{const q=e.target.closest&&e.target.closest('.qi');if(q)q.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))});
+const qi=(html,label='说明')=>html?`<details class="qd"><summary>${label}</summary><div class="pop">${html}</div></details>`:'';
+document.addEventListener('click',e=>{document.querySelectorAll('details.qd[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('qd')||!d.open)return;const p=d.querySelector('.pop'),r=d.getBoundingClientRect();p.style.left='0px';p.style.left=Math.min(0,innerWidth-16-r.left-p.offsetWidth)+'px'},true);
 function bizIntro(){
   const s=ADS.summary;
   const c=ADS.combos.find(x=>x.t==='ads_ord_tenant_trade_overview_di'&&x.stem==='pay')||ADS.combos[0];
