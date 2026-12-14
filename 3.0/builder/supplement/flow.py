@@ -253,6 +253,10 @@ def lineage(data, etl, field_up=None):
             if not u or all(m.group(2) in ok or m.group(2) not in names for m in tok.finditer(u)):
                 continue
             def trace(tb, col, d=0):
+                # 实时表优先追到同名实时表（x_di → x_rt），不落到离线底数上
+                sib = re.sub(r'_(di|df)$', '_rt', tb)
+                if t.endswith('_rt') and sib not in (tb, t) and sib in ok and col in rows.get(sib, {}):
+                    return [(sib, col)]
                 if tb in ok or d > 5:
                     return [(tb, col)] if tb in ok else []
                 src = rows.get(tb, {}).get(col)
@@ -267,7 +271,7 @@ def lineage(data, etl, field_up=None):
             if new:
                 r[fi['上游字段']] = '、'.join(f'{x.split("_", 1)[0]}.{x}.{c}' for x, c in new)
                 p = str(r[fi['加工 / 来源']] or '')
-                for m in list(tok.finditer(p)):
+                for m in ([] if p.startswith('同 ') else list(tok.finditer(p))):   # 「同 离线表.字段」是口径说明，不改写
                     if m.group(2) in names and m.group(2) not in ok and len(new) == 1:
                         p = p.replace(m.group(0), f'{new[0][0]}.{new[0][1]}')
                 r[fi['加工 / 来源']] = p

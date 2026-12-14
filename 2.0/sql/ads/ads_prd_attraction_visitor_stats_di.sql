@@ -78,7 +78,7 @@ d AS (                                                                          
            SUM(IF(vt.ticket_id = 5376735, 1, 0))                                                AS special_group_qty,  -- 特殊人群入园人数（特殊人群票）｜特殊人群票
            SUM(IF(tr.order_mode = 20, 1, 0))                                                    AS online_booking_qty,  -- 散约入园人数（线上第三方渠道预约）｜第三方 / OTA 对接下单
            SUM(IF(tr.order_mode IN (0, 3, 10), 1, 0))                                           AS onsite_booking_qty,  -- 现场预约入园人数｜平台 / 现场 / 云票务下单
-           COUNT(1)                                                                              AS in_park_qty  -- 实际入园人数（首次入园游客）
+           COUNT(1)                                                                              AS enter_visitor_qty  -- 实际入园人数（首次入园游客）
     FROM vt
     LEFT JOIN tr ON tr.order_no = vt.order_no AND tr.traveler_seq = vt.traveler_seq
     LEFT JOIN ext e ON e.order_no = vt.order_no AND e.traveler_seq = vt.traveler_seq
@@ -128,7 +128,7 @@ SELECT /*+ BROADCAST(adv, rb, rt, mv) */
     d.special_group_qty,                                                          -- 特殊人群入园人数（特殊人群票）
     d.online_booking_qty,                                                         -- 散约入园人数（线上第三方渠道预约）
     d.onsite_booking_qty,                                                         -- 现场预约入园人数
-    d.in_park_qty,                                                                -- 实际入园人数（首次入园游客）
+    d.enter_visitor_qty,                                                          -- 实际入园人数（首次入园游客）
     COALESCE(adv.advance_book_qty, 0) AS advance_book_qty,                        -- 提前预约人数
     COALESCE(rb.month_repeat_book_qty, 0) AS month_repeat_book_qty,               -- 本月重复预订游客数（本月下单 ≥2 次）
     COALESCE(rt.month_repeat_track_qty, 0) AS month_repeat_track_qty,             -- 本月重复核销游客数（本月核销 ≥2 单）

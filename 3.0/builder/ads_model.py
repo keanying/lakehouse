@@ -250,6 +250,13 @@ def build(sheets, chk, anchor=None):
             for t in src_tabs:
                 if (t, en) in fset:
                     return f'dws.{t}.{en}'
+            # 来源 DWS 没有这个口径（如商户日汇总没有取消子单数）：到来源 DWS 的上游 DWS（基础汇总）里找，避免回退成第一个上游字段
+            for t in src_tabs:
+                tr_ = tinfo.get(t)
+                for u in re.split(r'[、,，\s]+', str(tr_[ti['上游表']] if tr_ is not None and '上游表' in ti else '')):
+                    u = sn(u)
+                    if u.startswith('dws_') and (u, en) in fset:
+                        return f'dws.{u}.{en}'
             return ''
 
         up0 = '、'.join(ups)
@@ -334,6 +341,51 @@ def build(sheets, chk, anchor=None):
                                'type': 'DECIMAL(20,6)' if u in ('%', '百分点') else ('DECIMAL(18,2)' if kw == 'amt' or d[0] == 'AVG' else r0[ai['数据类型']])})
             c['fields'].append(q)
 
+    # 同表重复存储列合并：比率的分子 / 分母与同表已有的基础列取同一个上游字段、同一个算法时（如平均票价分母 = 支付票数），
+    # 只存一列，比率直接引用基础列（避免同一个值在一张表里存几遍）
+    norm = lambda p: re.sub(r'（口径 [^）]*）', '', str(p))
+    rename = collections.defaultdict(dict)
+    names_ = collections.defaultdict(set)
+    for x in store:
+        names_[x['t']].add(x['f'])
+    # ① 口径指向同表已算好的列（如毛利率分子 = gross_profit_amt）：直接引用该列
+    for x in store:
+        mk = re.search(r'（口径 (\w+)）', str(x['proc']))
+        if mk and mk.group(1) != x['f'] and mk.group(1) in names_[x['t']] and re.search(r'_(numerator|denominator)_', x['f']):
+            rename[x['t']][x['f']] = mk.group(1)
+    # ② 其余按「同上游字段 + 同算法」合并
+    grp_ = collections.defaultdict(list)
+    for x in store:
+        if x['f'] not in rename[x['t']]:
+            grp_[(x['t'], x['up'], norm(x['proc']), x['type'])].append(x)
+    for k_, xs in grp_.items():
+        if len(xs) < 2 or not k_[1]:
+            continue
+        keep_ = min(xs, key=lambda x: (bool(re.search(r'_(numerator|denominator)_', x['f'])), store.index(x)))
+        for x in xs:
+            if x is not keep_:
+                rename[x['t']][x['f']] = keep_['f']
+    rename = {k: v for k, v in rename.items() if v}
+    if rename:
+        store[:] = [x for x in store if x['f'] not in rename.get(x['t'], {})]
+        merged_store = [[t_, a_, b_] for t_, m_ in rename.items() for a_, b_ in m_.items()]
+        for c in combos.values():
+            m_ = rename.get(c['t'])
+            if not m_:
+                continue
+            c['store'] = list(dict.fromkeys(m_.get(f, f) for f in c['store']))
+            for k2, v2 in list(c['expr'].items()):
+                if isinstance(v2, str):
+                    c['expr'][k2] = re.sub(r'\{C\}(\w+)', lambda mm: '{C}' + m_.get(mm.group(1), mm.group(1)), v2)
+    else:
+        merged_store = []
+    # 分子 / 分母口径指向的指标在上游和本表都找不到（上游回退成了第一个字段），列出待修
+    suspect = []
+    for x in store:
+        mk = re.search(r'（口径 (\w+)）', str(x['proc']))
+        if mk and re.sub(r'_qty$', '_bitmap', mk.group(1)) not in [re.sub(r'_qty$', '_bitmap', u.split('.')[-1]) for u in str(x['up']).split('、')]:
+            suspect.append([x['t'], x['f'], mk.group(1), x['up']])
+
     # 占比的分母：同表同口径、不带修饰词的基础指标
     for c in combos.values():
         if c['mod']:
@@ -376,11 +428,11 @@ def build(sheets, chk, anchor=None):
         'combos': [{k: c.get(k) for k in ('mcode', 't', 'code', 'mod', 'stem', 'kw', 'kind', 'cls', 'unit', 'base_cn', 'kou', 'calc',
                                            'src', 'use', 'old_periods', 'old_fields', 'store', 'fields', 'expr', 'share_base')}
                    for c in combos.values()],
-        'store': store, 'fields': out_fields, 'skipped': skipped, 'problems': problems, 'ddl': ddl,
+        'store': store, 'fields': out_fields, 'skipped': skipped, 'problems': problems, 'merged': merged_store, 'suspect': suspect, 'ddl': ddl,
         'dims': {t: [r[fi['字段名']] for r in fields[t] if r[fi['字段类别']] == '粒度键'] for t in tables},
         'summary': {'combos': len(combos), 'store': len(store), 'fields': len(out_fields), 'biz': n_biz, 'tables': len(tables),
                     'oldOffline': sum(1 for r in A['rows'] if r[ai['离线/实时']] == '离线'),
-                    'oldCols': sum(len(c['old']) for c in combos.values()), 'skipped': len(skipped)},
+                    'oldCols': sum(len(c['old']) for c in combos.values()), 'skipped': len(skipped), 'merged': len(merged_store)},
         'periodDimDDL': PERIOD_DIM_DDL, 'holidayDDL': HOLIDAY_DDL,
         '_int': {'combos': combos, 'tables': tables},
     }

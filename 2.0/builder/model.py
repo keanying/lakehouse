@@ -551,8 +551,8 @@ t('ads_sup_customer_company_df', '客户公司属性（财务）', '1行=1个 CR
 t('ads_prd_resource_center_di', '资源中心经营', '1行=1天×资源×供应商', 'dws_prd_resource_center_di', '资源采购、订单、考核；' + ADS_NOTE,
   dims('resource_id', 'supplier_id') + mets('resource_purchase_qty', 'resource_order_qty', 'order_sale_amt'),
   [r'^ads_res(ource)?_(center|purchase)', 'ads_resource_center_cutchain_order_d_f2'])
-t('ads_trf_digital_brain_di', '数字大脑指标', '1行=1天×景区×指标域×指标', 'ads_ord_scenic_trade_overview_di、ads_trf_scenic_passenger_flow_di',
-  '数字大脑接口用的纵表（指标名 / 指标值）；由各标准 ADS 组装，不再自行计算；演示景区数据不写入生产',
+t('ads_trf_digital_brain_di', '数字大脑指标', '1行=1天×景区×指标域×指标', 'dws_ord_supplier_ticket_di、dws_trf_scenic_inout_hrs',
+  '数字大脑接口用的纵表（指标名 / 指标值）；与景区经营概览、景区客流 ADS 同读一份 DWS，口径一致；演示景区数据不写入生产',
   [('key_id', 'STRING', '维度属性', '指标行键：MD5(统计日 | 指标域 | 景区 | 指标名)，接口幂等更新用（旧表同规则）'),
    ('scenic_id', 'BIGINT', '粒度键', '景区ID'), ('data_domain', 'STRING', '粒度键', '指标域编码：trade-交易 / flow-客流'),
    ('indicator_domain', 'STRING', '维度属性', '指标域中文名（大屏分组标题）'), ('target_name', 'STRING', '粒度键', '指标名称'),

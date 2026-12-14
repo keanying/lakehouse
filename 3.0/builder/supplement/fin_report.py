@@ -186,7 +186,7 @@ t('DWS', 'dws.dws_fin_merchant_balance_di', '商户余额与费用日汇总', 't
       ('fee_item_code', 'STRING', '粒度键', '费用项', 'dwd_fin_balance_detail_di.fee_item_code', 'dwd.dwd_fin_balance_detail_di.fee_item_code'),
       ('fund_in_amt', 'DECIMAL(18,2)', '指标', '资金流入：金额 > 0 的流水合计（各归属都算，余额报表只取 仅余额 / 费用收支），单位：元', 'SUM(change_amt) where change_amt > 0', 'dwd.dwd_fin_balance_detail_di.change_amt'),
       ('fund_out_amt', 'DECIMAL(18,2)', '指标', '资金流出：金额 < 0 的流水合计（正数），单位：元', '-SUM(change_amt) where change_amt < 0', 'dwd.dwd_fin_balance_detail_di.change_amt'),
-      ('fund_flow_qty', 'BIGINT', '指标', '流水笔数，单位：笔', 'COUNT(flow_no)', 'dwd.dwd_fin_balance_detail_di.flow_no')] + TD)
+      ('fund_flow_qty', 'BIGINT', '指标', '资金流水笔数，单位：笔', 'COUNT(flow_no)', 'dwd.dwd_fin_balance_detail_di.flow_no')] + TD)
 
 # ---- ADS
 OR_COLS = [('report_code', 'STRING', '粒度键', '报表：ADV_RECEIPT-预收，ADV_PAYMENT-预付，REVENUE-确认收入，COST-确认成本', '见加工逻辑', f'dwd.{F_}.report_code')]
@@ -194,11 +194,17 @@ OR_MEAS = [('in_amt', '本期收 / 本期付', '预收：本期收；预付：�
            ('trans_amt', '转实收 / 转实付', '预收：转实收；预付：转实付'), ('confirm_amt', '履约收入 / 成本结算', '确认收入：履约收入；确认成本：成本结算'),
            ('close_amt', '期末预收 / 期末预付（日终时点值）', '预收 / 预付：该维度组合统计日日终余额；期初 = 区间首日前一天的 close_amt，期末 = 区间末日的 close_amt'),
            ('net_ticket_qty', '净票数（预收 / 预付）', '售票记正、退款记负、核销不改变票数'), ('confirm_ticket_qty', '核销票数（确认收入 / 确认成本）', '本期履约确认的票数')]
+# 每个度量按报表展开时取的 DWS 字段（字段级血缘）
+OR_SRC = {'in_amt': '预收 receive_amt / 预付 pay_amt', 'out_amt': '预收 refund_amt / 预付 return_amt', 'trans_amt': '预收 to_revenue_amt / 预付 to_cost_amt',
+          'confirm_amt': '确认收入 revenue_amt / 确认成本 cost_amt', 'close_amt': 'unsettled_amt',
+          'net_ticket_qty': '预收 sale_ticket_qty − refund_ticket_qty / 预付 buy_ticket_qty − return_ticket_qty',
+          'confirm_ticket_qty': '确认收入 revenue_ticket_qty / 确认成本 cost_ticket_qty'}
 ORD_FIELDS = ([('merchant_tenant_id', 'BIGINT', '粒度键', '本方商户租户ID，关联 dim_sup_tenant_zip', 'dws 各表 merchant_tenant_id', 'dws.dws_fin_merchant_order_fund_di.merchant_tenant_id')] + OR_COLS
               + [(n, ty, '粒度键', cm, f'dws_fin_merchant_order_fund_di.{n}、dws_fin_merchant_unsettled_df.{n}', f'dws.dws_fin_merchant_order_fund_di.{n}') for n, ty, _, cm, _, _ in DIM_FIELDS]
               + [(f, 'BIGINT' if f.endswith('_qty') else 'DECIMAL(18,2)', '指标', f"{cn}：{kou}，单位：{'张' if f.endswith('_qty') else '元'}",
-                  'dws_fin_merchant_unsettled_df.unsettled_amt' if f == 'close_amt' else 'dws_fin_merchant_order_fund_di 按报表展开',
-                  'dws.dws_fin_merchant_unsettled_df.unsettled_amt' if f == 'close_amt' else 'dws.dws_fin_merchant_order_fund_di.receive_amt') for f, cn, kou in OR_MEAS])
+                  'dws_fin_merchant_unsettled_df.unsettled_amt' if f == 'close_amt' else 'dws_fin_merchant_order_fund_di 按报表展开：' + OR_SRC[f],
+                  '、'.join(('dws.dws_fin_merchant_unsettled_df.' if f == 'close_amt' else 'dws.dws_fin_merchant_order_fund_di.') + x
+                            for x in re.findall(r'[a-z_]+', OR_SRC[f]))) for f, cn, kou in OR_MEAS])
 t('ADS', 'ads.ads_fin_order_report_dim_di', '订单报表多维汇总（日）', 'travel_date × merchant_tenant_id × report_code × ' + DIMSTR, '天级增量', 'travel_date（YYYYMMDD）',
   'dws_fin_merchant_order_fund_di（期间值）+ dws_fin_merchant_unsettled_df（日终余额）',
   '预收 / 预付 / 确认收入 / 确认成本四张报表「汇总」页的历史段（T+1 定版）；同步 StarRocks 供报表服务按所选维度现场聚合',
@@ -234,14 +240,24 @@ RPT = [('adv_receipt_open_amt', '期初预收', '统计日前一日日终的预�
        ('recharge_amt', '充值', '流入中的充值', 'sum'), ('withdraw_amt', '提现', '流出中的提现', 'sum'),
        ('expense_income_amt', '费用收入', '订单之外的收入（二期）', 'sum'), ('expense_out_amt', '费用支出', '订单之外的支出：应用套餐、平台服务费、手续费（二期）', 'sum'),
        ('unclassified_flow_qty', '待归类流水笔数', '未命中归属规则的流水笔数（应为 0）', 'sum')]
-RPT_UP = {'adv_receipt_open_amt': 'dws.dws_fin_merchant_unsettled_df.unsettled_amt', 'adv_receipt_close_amt': 'dws.dws_fin_merchant_unsettled_df.unsettled_amt',
-          'adv_payment_open_amt': 'dws.dws_fin_merchant_unsettled_df.unsettled_amt', 'adv_payment_close_amt': 'dws.dws_fin_merchant_unsettled_df.unsettled_amt',
+RPT_UP = {'adv_receipt_open_amt': 'ads.ads_fin_order_report_dim_di.close_amt', 'adv_receipt_close_amt': 'ads.ads_fin_order_report_dim_di.close_amt',
+          'adv_payment_open_amt': 'ads.ads_fin_order_report_dim_di.close_amt', 'adv_payment_close_amt': 'ads.ads_fin_order_report_dim_di.close_amt',
           'net_ticket_qty': 'dws.dws_fin_merchant_order_fund_di.sale_ticket_qty、dws.dws_fin_merchant_order_fund_di.refund_ticket_qty'}
 for _f in ('balance_open_amt', 'balance_in_amt', 'balance_out_amt', 'balance_close_amt', 'recharge_amt', 'withdraw_amt', 'expense_income_amt', 'expense_out_amt', 'unclassified_flow_qty'):
     RPT_UP[_f] = f'ads.ads_fin_balance_report_di.{_f}'
 for _f, _s in (('adv_receipt_receive_amt', 'receive_amt'), ('adv_receipt_refund_amt', 'refund_amt'), ('adv_receipt_to_revenue_amt', 'to_revenue_amt'),
                ('adv_payment_pay_amt', 'pay_amt'), ('adv_payment_return_amt', 'return_amt'), ('adv_payment_to_cost_amt', 'to_cost_amt'), ('revenue_amt', 'revenue_amt'), ('cost_amt', 'cost_amt')):
     RPT_UP[_f] = f'dws.dws_fin_merchant_order_fund_di.{_s}'
+_RC = {'adv_receipt': 'ADV_RECEIPT', 'adv_payment': 'ADV_PAYMENT'}
+_RM = {'open': '前一日 close_amt', 'close': '当日 close_amt', 'receive': 'in_amt', 'pay': 'in_amt', 'refund': 'out_amt', 'return': 'out_amt',
+       'to_revenue': 'trans_amt', 'to_cost': 'trans_amt'}
+RPT_PROC = {f: f"ads_fin_order_report_dim_di：report_code = '{_RC[f[:11]]}' 的 {_RM[f[12:-4]]} 合计" for f, _, _, _ in RPT if f[:11] in _RC}
+RPT_PROC.update({'revenue_amt': "ads_fin_order_report_dim_di：report_code = 'REVENUE' 的 confirm_amt 合计",
+                 'cost_amt': "ads_fin_order_report_dim_di：report_code = 'COST' 的 confirm_amt 合计",
+                 'net_ticket_qty': "ads_fin_order_report_dim_di：report_code = 'ADV_RECEIPT' 的 net_ticket_qty 合计"})
+# 字段级上游：商户总览按报表汇总多维表（读的是 ADS 多维表，不是 DWS）
+for _f in RPT_PROC:
+    RPT_UP[_f] = 'ads.ads_fin_order_report_dim_di.' + re.search(r'(\w+_(?:amt|qty)) 合计$', RPT_PROC[_f]).group(1)
 t('ADS', 'ads.ads_fin_merchant_report_di', '商户财务报表总览（日）', 'travel_date × merchant_tenant_id', '天级增量', 'travel_date（YYYYMMDD）',
   'ads_fin_order_report_dim_di、ads_fin_balance_report_di', '五张基础报表的商户级总数，勾稽验收（第八章）与二期派生表（未结转差额、毛利与净利）的来源',
   'ads_fin_order_report_dim_di、ads_fin_balance_report_di', 'ads_fin_merchant_report_rt',
@@ -249,7 +265,7 @@ t('ADS', 'ads.ads_fin_merchant_report_di', '商户财务报表总览（日）', 
   '费用收支净额 = 费用收入 − 费用支出；净利 = 毛利 + 费用收支净额；净利率 = 净利 ÷ 履约收入',
   [('merchant_tenant_id', 'BIGINT', '粒度键', '本方商户租户ID', 'ads_fin_order_report_dim_di.merchant_tenant_id', 'ads.ads_fin_order_report_dim_di.merchant_tenant_id')]
   + [(f, 'BIGINT' if f.endswith('_qty') else 'DECIMAL(18,2)', '指标', f"{cn}（{'日快照' if k == 'snap' else '日'}）：{kou}，单位：{'张' if f == 'net_ticket_qty' else '笔' if f.endswith('_qty') else '元'}",
-      '按报表汇总 ads_fin_order_report_dim_di' if f.startswith(('adv_', 'revenue', 'cost', 'net_')) else f'ads_fin_balance_report_di.{f}',
+      RPT_PROC.get(f, '按报表汇总 ads_fin_order_report_dim_di') if f.startswith(('adv_', 'revenue', 'cost', 'net_')) else f'ads_fin_balance_report_di.{f}',
       RPT_UP[f]) for f, cn, kou, k in RPT] + TD)
 t('ADS', 'ads.ads_fin_unclassified_flow_di', '待归类资金流水异常清单', '1行=1条未命中归属规则的资金流水', '天级增量', 'travel_date（YYYYMMDD）',
   'dwd_fin_balance_detail_di（report_code = UNCLASSIFIED）', '新增或未声明的费用项不进任何报表，进本清单，由产品确认后补入规则（5.5）',

@@ -1,7 +1,7 @@
 -- ads.ads_ord_entitlement_usage_di  权益使用分析（年卡/次卡/计时/额度）
 -- 粒度：travel_date × seller_tenant_id × sku_id
 -- 来源：dws_ord_tenant_entitlement_di, dws_ord_tenant_ticket_stock_df
--- 生成方式：Spark SQL / Hive；字段 34 个：直接翻译 16 · 规则翻译 18 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 24 个：直接翻译 12 · 规则翻译 12 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
@@ -16,25 +16,15 @@ src_tenant_entitlement AS (                                                     
     SUM(CASE WHEN entitlement_type = 'TIMED' THEN entitlement_used_qty END) AS timed_entitlement_used_qty,  -- 计时型权益已用次数（日）
     SUM(CASE WHEN entitlement_type = 'UNLIMITED' THEN entitlement_used_qty END) AS unlimited_entitlement_used_qty,  -- 不限次型权益已用次数（日）
     SUM(CASE WHEN entitlement_type = 'QUOTA' THEN entitlement_used_qty END) AS quota_entitlement_used_qty,  -- 额度型权益已用次数（日）
-    SUM(CASE WHEN entitlement_type = 'FIXED' THEN entitlement_used_qty END) AS fixed_entitlement_usage_numerator_qty,  -- 固定型权益使用率分子（日）
     SUM(CASE WHEN entitlement_type = 'FIXED' THEN entitlement_total_qty END) AS fixed_entitlement_usage_denominator_qty,  -- 固定型权益使用率分母（日）
-    SUM(CASE WHEN entitlement_type = 'SELECTABLE' THEN entitlement_used_qty END) AS selectable_entitlement_usage_numerator_qty,  -- 选择型权益使用率分子（日）
     SUM(CASE WHEN entitlement_type = 'SELECTABLE' THEN entitlement_total_qty END) AS selectable_entitlement_usage_denominator_qty,  -- 选择型权益使用率分母（日）
-    SUM(CASE WHEN entitlement_type = 'COUNTED' THEN entitlement_used_qty END) AS counted_entitlement_usage_numerator_qty,  -- 计次型权益使用率分子（日）
     SUM(CASE WHEN entitlement_type = 'COUNTED' THEN entitlement_total_qty END) AS counted_entitlement_usage_denominator_qty,  -- 计次型权益使用率分母（日）
-    SUM(CASE WHEN entitlement_type = 'TIMED' THEN entitlement_used_qty END) AS timed_entitlement_usage_numerator_qty,  -- 计时型权益使用率分子（日）
     SUM(CASE WHEN entitlement_type = 'TIMED' THEN entitlement_total_qty END) AS timed_entitlement_usage_denominator_qty,  -- 计时型权益使用率分母（日）
-    SUM(CASE WHEN entitlement_type = 'UNLIMITED' THEN entitlement_used_qty END) AS unlimited_entitlement_usage_numerator_qty,  -- 不限次型权益使用率分子（日）
     SUM(CASE WHEN entitlement_type = 'UNLIMITED' THEN entitlement_total_qty END) AS unlimited_entitlement_usage_denominator_qty,  -- 不限次型权益使用率分母（日）
-    SUM(CASE WHEN entitlement_type = 'QUOTA' THEN entitlement_used_qty END) AS quota_entitlement_usage_numerator_qty,  -- 额度型权益使用率分子（日）
     SUM(CASE WHEN entitlement_type = 'QUOTA' THEN entitlement_total_qty END) AS quota_entitlement_usage_denominator_qty,  -- 额度型权益使用率分母（日）
     SUM(activate_ticket_qty) AS activate_ticket_qty,                              -- 激活票数（日）
-    SUM(activate_ticket_qty) AS activate_numerator_qty,                           -- 激活率分子（日）
-    SUM(pending_activate_ticket_qty) AS activate_denominator_qty,                 -- 激活率分母（日）
     SUM(activate_delay_day_qty) AS avg_activate_delay_day_numerator_qty,          -- 平均激活延迟天数分子（日）
-    SUM(activate_ticket_qty) AS avg_activate_delay_day_denominator_qty,           -- 平均激活延迟天数分母（日）
     NULL AS expire_ticket_qty,                                                    -- 过期票数（日）：此来源不产出，补空
-    NULL AS expire_numerator_qty,                                                 -- 过期率分子（日）：此来源不产出，补空
     NULL AS expire_denominator_qty,                                               -- 过期率分母（日）：此来源不产出，补空
     NULL AS unverified_ticket_qty,                                                -- 未核销在途票数（日快照）：此来源不产出，补空
     NULL AS unverified_amt,                                                       -- 未核销在途金额（预收）（日快照）：此来源不产出，补空
@@ -54,25 +44,15 @@ src_tenant_ticket_stock AS (                                                    
     NULL AS timed_entitlement_used_qty,                                           -- 计时型权益已用次数（日）：此来源不产出，补空
     NULL AS unlimited_entitlement_used_qty,                                       -- 不限次型权益已用次数（日）：此来源不产出，补空
     NULL AS quota_entitlement_used_qty,                                           -- 额度型权益已用次数（日）：此来源不产出，补空
-    NULL AS fixed_entitlement_usage_numerator_qty,                                -- 固定型权益使用率分子（日）：此来源不产出，补空
     NULL AS fixed_entitlement_usage_denominator_qty,                              -- 固定型权益使用率分母（日）：此来源不产出，补空
-    NULL AS selectable_entitlement_usage_numerator_qty,                           -- 选择型权益使用率分子（日）：此来源不产出，补空
     NULL AS selectable_entitlement_usage_denominator_qty,                         -- 选择型权益使用率分母（日）：此来源不产出，补空
-    NULL AS counted_entitlement_usage_numerator_qty,                              -- 计次型权益使用率分子（日）：此来源不产出，补空
     NULL AS counted_entitlement_usage_denominator_qty,                            -- 计次型权益使用率分母（日）：此来源不产出，补空
-    NULL AS timed_entitlement_usage_numerator_qty,                                -- 计时型权益使用率分子（日）：此来源不产出，补空
     NULL AS timed_entitlement_usage_denominator_qty,                              -- 计时型权益使用率分母（日）：此来源不产出，补空
-    NULL AS unlimited_entitlement_usage_numerator_qty,                            -- 不限次型权益使用率分子（日）：此来源不产出，补空
     NULL AS unlimited_entitlement_usage_denominator_qty,                          -- 不限次型权益使用率分母（日）：此来源不产出，补空
-    NULL AS quota_entitlement_usage_numerator_qty,                                -- 额度型权益使用率分子（日）：此来源不产出，补空
     NULL AS quota_entitlement_usage_denominator_qty,                              -- 额度型权益使用率分母（日）：此来源不产出，补空
     NULL AS activate_ticket_qty,                                                  -- 激活票数（日）：此来源不产出，补空
-    NULL AS activate_numerator_qty,                                               -- 激活率分子（日）：此来源不产出，补空
-    NULL AS activate_denominator_qty,                                             -- 激活率分母（日）：此来源不产出，补空
     NULL AS avg_activate_delay_day_numerator_qty,                                 -- 平均激活延迟天数分子（日）：此来源不产出，补空
-    NULL AS avg_activate_delay_day_denominator_qty,                               -- 平均激活延迟天数分母（日）：此来源不产出，补空
     SUM(expire_ticket_qty) AS expire_ticket_qty,                                  -- 过期票数（日）
-    SUM(expire_ticket_qty) AS expire_numerator_qty,                               -- 过期率分子（日）
     SUM(issue_ticket_qty) AS expire_denominator_qty,                              -- 过期率分母（日）
     SUM(unverified_ticket_qty) AS unverified_ticket_qty,                          -- 未核销在途票数（日快照）
     SUM(unverified_amt) AS unverified_amt,                                        -- 未核销在途金额（预收）（日快照）
@@ -97,25 +77,15 @@ merged AS (                                                                     
     SUM(u.timed_entitlement_used_qty) AS timed_entitlement_used_qty,              -- 计时型权益已用次数（日）
     SUM(u.unlimited_entitlement_used_qty) AS unlimited_entitlement_used_qty,      -- 不限次型权益已用次数（日）
     SUM(u.quota_entitlement_used_qty) AS quota_entitlement_used_qty,              -- 额度型权益已用次数（日）
-    SUM(u.fixed_entitlement_usage_numerator_qty) AS fixed_entitlement_usage_numerator_qty,  -- 固定型权益使用率分子（日）
     SUM(u.fixed_entitlement_usage_denominator_qty) AS fixed_entitlement_usage_denominator_qty,  -- 固定型权益使用率分母（日）
-    SUM(u.selectable_entitlement_usage_numerator_qty) AS selectable_entitlement_usage_numerator_qty,  -- 选择型权益使用率分子（日）
     SUM(u.selectable_entitlement_usage_denominator_qty) AS selectable_entitlement_usage_denominator_qty,  -- 选择型权益使用率分母（日）
-    SUM(u.counted_entitlement_usage_numerator_qty) AS counted_entitlement_usage_numerator_qty,  -- 计次型权益使用率分子（日）
     SUM(u.counted_entitlement_usage_denominator_qty) AS counted_entitlement_usage_denominator_qty,  -- 计次型权益使用率分母（日）
-    SUM(u.timed_entitlement_usage_numerator_qty) AS timed_entitlement_usage_numerator_qty,  -- 计时型权益使用率分子（日）
     SUM(u.timed_entitlement_usage_denominator_qty) AS timed_entitlement_usage_denominator_qty,  -- 计时型权益使用率分母（日）
-    SUM(u.unlimited_entitlement_usage_numerator_qty) AS unlimited_entitlement_usage_numerator_qty,  -- 不限次型权益使用率分子（日）
     SUM(u.unlimited_entitlement_usage_denominator_qty) AS unlimited_entitlement_usage_denominator_qty,  -- 不限次型权益使用率分母（日）
-    SUM(u.quota_entitlement_usage_numerator_qty) AS quota_entitlement_usage_numerator_qty,  -- 额度型权益使用率分子（日）
     SUM(u.quota_entitlement_usage_denominator_qty) AS quota_entitlement_usage_denominator_qty,  -- 额度型权益使用率分母（日）
     SUM(u.activate_ticket_qty) AS activate_ticket_qty,                            -- 激活票数（日）
-    SUM(u.activate_numerator_qty) AS activate_numerator_qty,                      -- 激活率分子（日）
-    SUM(u.activate_denominator_qty) AS activate_denominator_qty,                  -- 激活率分母（日）
     SUM(u.avg_activate_delay_day_numerator_qty) AS avg_activate_delay_day_numerator_qty,  -- 平均激活延迟天数分子（日）
-    SUM(u.avg_activate_delay_day_denominator_qty) AS avg_activate_delay_day_denominator_qty,  -- 平均激活延迟天数分母（日）
     SUM(u.expire_ticket_qty) AS expire_ticket_qty,                                -- 过期票数（日）
-    SUM(u.expire_numerator_qty) AS expire_numerator_qty,                          -- 过期率分子（日）
     SUM(u.expire_denominator_qty) AS expire_denominator_qty,                      -- 过期率分母（日）
     SUM(u.unverified_ticket_qty) AS unverified_ticket_qty,                        -- 未核销在途票数（日快照）
     SUM(u.unverified_amt) AS unverified_amt,                                      -- 未核销在途金额（预收）（日快照）
@@ -147,25 +117,15 @@ SELECT
   merged.timed_entitlement_used_qty,                                              -- 计时型权益已用次数（日）
   merged.unlimited_entitlement_used_qty,                                          -- 不限次型权益已用次数（日）
   merged.quota_entitlement_used_qty,                                              -- 额度型权益已用次数（日）
-  merged.fixed_entitlement_usage_numerator_qty,                                   -- 固定型权益使用率分子（日）
   merged.fixed_entitlement_usage_denominator_qty,                                 -- 固定型权益使用率分母（日）
-  merged.selectable_entitlement_usage_numerator_qty,                              -- 选择型权益使用率分子（日）
   merged.selectable_entitlement_usage_denominator_qty,                            -- 选择型权益使用率分母（日）
-  merged.counted_entitlement_usage_numerator_qty,                                 -- 计次型权益使用率分子（日）
   merged.counted_entitlement_usage_denominator_qty,                               -- 计次型权益使用率分母（日）
-  merged.timed_entitlement_usage_numerator_qty,                                   -- 计时型权益使用率分子（日）
   merged.timed_entitlement_usage_denominator_qty,                                 -- 计时型权益使用率分母（日）
-  merged.unlimited_entitlement_usage_numerator_qty,                               -- 不限次型权益使用率分子（日）
   merged.unlimited_entitlement_usage_denominator_qty,                             -- 不限次型权益使用率分母（日）
-  merged.quota_entitlement_usage_numerator_qty,                                   -- 额度型权益使用率分子（日）
   merged.quota_entitlement_usage_denominator_qty,                                 -- 额度型权益使用率分母（日）
   merged.activate_ticket_qty,                                                     -- 激活票数（日）
-  merged.activate_numerator_qty,                                                  -- 激活率分子（日）
-  merged.activate_denominator_qty,                                                -- 激活率分母（日）
   merged.avg_activate_delay_day_numerator_qty,                                    -- 平均激活延迟天数分子（日）
-  merged.avg_activate_delay_day_denominator_qty,                                  -- 平均激活延迟天数分母（日）
   merged.expire_ticket_qty,                                                       -- 过期票数（日）
-  merged.expire_numerator_qty,                                                    -- 过期率分子（日）
   merged.expire_denominator_qty,                                                  -- 过期率分母（日）
   merged.unverified_ticket_qty,                                                   -- 未核销在途票数（日快照）
   merged.unverified_amt,                                                          -- 未核销在途金额（预收）（日快照）

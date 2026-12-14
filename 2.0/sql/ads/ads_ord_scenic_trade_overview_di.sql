@@ -26,19 +26,14 @@ INSERT OVERWRITE TABLE ads.ads_ord_scenic_trade_overview_di PARTITION (travel_da
 SELECT
     scenic_id,                                                                    -- 景区ID
     ticket_id,                                                                    -- 票ID
-    SUM(order_order_qty)                                         AS order_order_qty,  -- 预订订单数（日）
-    SUM(order_ticket_qty)                                        AS order_ticket_qty,  -- 预订票数（日）
-    SUM(order_sale_amt)                                          AS order_sale_amt,  -- 预订金额（日）
     SUM(order_cost_amt)                                          AS order_cost_amt,  -- 预订成本金额（日）
     SUM(pay_order_qty)                                           AS pay_order_qty,  -- 支付订单数（日）
     SUM(pay_ticket_qty)                                          AS pay_ticket_qty,  -- 支付票数（日）
     SUM(pay_sale_amt)                                            AS pay_sale_amt,  -- 支付金额（日）
     SUM(cancel_order_qty)                                        AS cancel_order_qty,  -- 取消订单数（日）
-    SUM(cancel_ticket_qty)                                       AS cancel_ticket_qty,  -- 取消票数（日）
     SUM(cancel_sale_amt)                                         AS cancel_sale_amt,  -- 取消金额（日）
     SUM(cancel_cost_amt)                                         AS cancel_cost_amt,  -- 取消成本金额（日）
     SUM(verify_order_qty)                                        AS verify_order_qty,  -- 验证订单数（日）
-    SUM(verify_ticket_qty)                                       AS verify_ticket_qty,  -- 验证票数（日）
     SUM(verify_sale_amt)                                         AS verify_sale_amt,  -- 验证金额（日）
     SUM(verify_cost_amt)                                         AS verify_cost_amt,  -- 验证成本金额（日）
     SUM(finish_order_qty)                                        AS finish_order_qty,  -- 完结订单数（日）
@@ -72,19 +67,14 @@ FROM (
     SELECT
         scenic_id,                                                                -- 景区ID
         ticket_id,                                                                -- 票ID
-        SUM(order_order_qty)                                         AS order_order_qty,  -- 预订订单数（日）
-        SUM(order_ticket_qty)                                        AS order_ticket_qty,  -- 预订票数（日）
-        SUM(order_sale_amt)                                          AS order_sale_amt,  -- 预订金额（日）
         SUM(order_cost_amt)                                          AS order_cost_amt,  -- 预订成本金额（日）
         SUM(pay_order_qty)                                           AS pay_order_qty,  -- 支付订单数（日）
         SUM(pay_ticket_qty)                                          AS pay_ticket_qty,  -- 支付票数（日）
         SUM(pay_sale_amt)                                            AS pay_sale_amt,  -- 支付金额（日）
         SUM(cancel_order_qty)                                        AS cancel_order_qty,  -- 取消订单数（日）
-        SUM(cancel_ticket_qty)                                       AS cancel_ticket_qty,  -- 取消票数（日）
         SUM(cancel_sale_amt)                                         AS cancel_sale_amt,  -- 取消金额（日）
         SUM(cancel_cost_amt)                                         AS cancel_cost_amt,  -- 取消成本金额（日）
         SUM(verify_order_qty)                                        AS verify_order_qty,  -- 验证订单数（日）
-        SUM(verify_ticket_qty)                                       AS verify_ticket_qty,  -- 验证票数（日）
         SUM(verify_sale_amt)                                         AS verify_sale_amt,  -- 验证金额（日）
         SUM(verify_cost_amt)                                         AS verify_cost_amt,  -- 验证成本金额（日）
         SUM(finish_order_qty)                                        AS finish_order_qty,  -- 完结订单数（日）

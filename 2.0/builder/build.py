@@ -999,6 +999,8 @@ def main():
     flow2.fix_text(sh_)
     nf_, nt_ = collin.apply(sh_, etl)
     print('  字段血缘：', nt_, '张表', nf_, '个字段按 SQL 解析出上游字段')
+    from supplement import modelcheck                  # 模型检测：循环依赖、链路过长、模型冗余、指标冗余（与 3.0 同一套）
+    print('  模型检测：', modelcheck.attach(res, modelcheck.run(sh_)))
     save_xlsx(sh_, xlsx)
     print('->', xlsx)
     write_sql(etl, tables)

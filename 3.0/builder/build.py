@@ -76,6 +76,8 @@ def main():
         print('  flow:', msg)
     flow_rep = flow.lineage(data2, etl)   # 上游表 / 下游表、字段上游按加工逻辑实际读的表重算，并校验无环 / 不回读 / 同层一跳
     print('  flow: 无环、无回读、同层最多一跳；最长链路', flow_rep['depth'], '层；同层引用', flow_rep['same'], '处；字段上游重指', flow_rep['fields'], '个', '；调度补节点', flow_rep['sched_added'])
+    from supplement import modelcheck   # 模型检测：循环依赖、链路过长、模型冗余、指标冗余（2.0 同一套）
+    print('  模型检测：', modelcheck.attach(res, modelcheck.run(data2)))
     from supplement import fin_page     # 页面「财务报表」：原型 → 交互 → 表怎么出 → 查 ADS 的 SQL
     fin = fin_page.build(data2, etl)
     D2 = etl_gen.Dict(data2)
@@ -144,7 +146,9 @@ def main():
         tot.update(e['stats'])
     print('加工逻辑：', len(etl), '张表 ->', sql_root, dict(tot))
     print('核对：', res['summary'])
-    print('ADS 指标体系：', model['summary'], '业务指标行', n, '字段冲突', len(model['problems']))
+    print('ADS 指标体系：', model['summary'], '业务指标行', n, '字段冲突', len(model['problems']), '口径与上游不符', len(model['suspect']))
+    for x in model['suspect']:
+        print('   口径与上游不符', x)
 
 
 if __name__ == '__main__':
