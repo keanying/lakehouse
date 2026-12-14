@@ -1,5 +1,5 @@
 -- dim.dim_opr_holiday_period_f 节假日放假区间（2022–2028 年，含前一年供同比对齐）
--- 由 scripts/dim_date/gen_dim_opr_date_f.py 生成；放假区间含相连周末；每年国务院公布次年安排后补进脚本 HOLIDAYS 重跑
+-- 由 tools/dim_date/gen_dim_opr_date_f.py 生成；放假区间含相连周末；每年国务院公布次年安排后补进脚本 HOLIDAYS 重跑
 -- 估算：2028 年国务院放假安排未公布，按法定假日估算（逢周末顺延补休、不含调休上班），公布后补进脚本 HOLIDAYS 重跑
 INSERT OVERWRITE TABLE dim.dim_opr_holiday_period_f  -- 整表覆盖写入
 SELECT
