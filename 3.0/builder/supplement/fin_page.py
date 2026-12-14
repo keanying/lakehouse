@@ -125,7 +125,7 @@ def det_cols(dims):
 def det_select(rep):
     """明细列：明细页、点金额下钻、点期初 / 期末下钻三处完全一致（原型抽屉标注 4：同一笔流水在明细页和抽屉里必须长得一样）"""
     sel, js = names(rep['dims'], 'f')
-    qty = 'confirm_ticket_qty' if rep['code'] in ('REVENUE', 'COST') else 'ticket_net_qty'
+    qty = 'ticket_net_qty'   # 票数（明细与合计，3.4）：售票记正、退款记负、核销不改变票数——确认收入 / 成本的结算行为 0
     return f"""SELECT f.event_time                                   AS trade_time,     -- 交易时间
        {(','+chr(10)+'       ').join(sel)},
        f.fee_type_name                                AS fee_type,       -- 费用类型：付款 / 退款 / 结算
@@ -347,21 +347,21 @@ REPORTS = [
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="本期收 = 'RECEIVE'，本期退 = 'REFUND'，转实收 = 'TO_REVENUE'",
              cols=[('adv_receipt_open_amt', 'open', '', '期初预收（时点值）'), ('adv_receipt_receive_amt', 'sum', 'in_amt', '本期收'),
                    ('adv_receipt_refund_amt', 'sum', '-out_amt', '本期退（界面带负号）'), ('adv_receipt_to_revenue_amt', 'sum', '-trans_amt', '转实收（界面带负号，原型 −240.00 标红）'),
-                   ('adv_receipt_close_amt', 'close', '', '期末预收（时点值）= 期初 + 收 − 退 − 转实收'), ('net_ticket_qty', 'sum', 'net_ticket_qty', '净票数')],
+                   ('adv_receipt_close_amt', 'close', '', '期末预收（时点值）= 期初 + 收 − 退 − 转实收')],
              ui=['期初预收', '本期收', '本期退', '转实收', '期末预收']),
         dict(k='payment', name='预付报表', phase='一期', code='ADV_PAYMENT', side='付侧', dims=R_OUT, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="本期付 = 'PAY'，本期退回 = 'RETURN'，转实付 = 'TO_COST'",
              cols=[('adv_payment_open_amt', 'open', '', '期初预付（时点值）'), ('adv_payment_pay_amt', 'sum', 'in_amt', '本期付'),
                    ('adv_payment_return_amt', 'sum', '-out_amt', '本期退回（界面带负号）'), ('adv_payment_to_cost_amt', 'sum', '-trans_amt', '转实付（界面带负号）'),
-                   ('adv_payment_close_amt', 'close', '', '期末预付（时点值）'), ('net_ticket_qty', 'sum', 'net_ticket_qty', '净票数')],
+                   ('adv_payment_close_amt', 'close', '', '期末预付（时点值）')],
              ui=['期初预付', '本期付', '本期退回', '转实付', '期末预付']),
         dict(k='revenue', name='确认收入报表', phase='一期', code='REVENUE', side='收侧', dims=R_IN, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="履约收入 = 'CONFIRM'",
-             cols=[('revenue_confirm_amt', 'sum', 'confirm_amt', '履约收入（总额法，按实收单价 × 核销数量）'), ('revenue_ticket_qty', 'sum', 'confirm_ticket_qty', '核销票数')],
+             cols=[('revenue_confirm_amt', 'sum', 'confirm_amt', '履约收入（总额法，按实收单价 × 核销数量）')],
              ui=['履约收入']),
         dict(k='cost', name='确认成本报表', phase='一期', code='COST', side='付侧', dims=R_OUT, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="成本结算 = 'CONFIRM'",
-             cols=[('cost_confirm_amt', 'sum', 'confirm_amt', '成本结算（按买入单价）'), ('cost_ticket_qty', 'sum', 'confirm_ticket_qty', '核销票数')],
+             cols=[('cost_confirm_amt', 'sum', 'confirm_amt', '成本结算（按买入单价）')],
              ui=['成本结算']),
     ]),
     ('资金报表', [
