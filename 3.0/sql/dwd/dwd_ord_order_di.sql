@@ -1,6 +1,6 @@
 -- dwd.dwd_ord_order_di  子单明细
 -- 粒度：1行=1个子单（order_no）
--- 来源：ods_ord_order_di + ods_ord_order_group_di
+-- 来源：ods_ord_order_di + dim_prd_sku_zip + dim_trf_channel_df + dwd_ord_order_group_di
 -- 生成方式：Spark SQL / Hive；字段 36 个：直接翻译 28 · 规则翻译 8 · 待确认 0
 -- 主表增量先去重再关联；每个 WITH 逻辑块只取用到的列并先过滤分区；小维表广播关联
 
@@ -21,19 +21,27 @@ order_latest AS (                                                               
   WHERE rn = 1
     AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
 ),
-order_group_rn AS (                                                               -- 「聚合单」当日增量，同一主键按 binlog 时间倒序编号
-  SELECT app_id, app_ref, buyer_customer_id, buyer_type, channel_id, currency, id, operator_id,
-         operator_type, order_group_no, binlog_op_type,
-         ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn      -- 去重序号（1 = 最新）
-  FROM ods.ods_ord_order_group_di
-  WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
+order_evt AS (                                                                    -- 子单当日状态事件：当日第一次变为已支付 / 已取消的时间
+  SELECT id,
+         MIN(CASE WHEN order_status = 'PAID' THEN binlog_time END)      AS paid_time,
+         MIN(CASE WHEN order_status = 'CANCELLED' THEN binlog_time END) AS cancelled_time
+  FROM order_rn
+  GROUP BY id                                                                     -- 按粒度键汇总
 ),
-order_group_latest AS (                                                           -- 「聚合单」每个主键只保留最新一条，剔除已删除记录
-  SELECT app_id, app_ref, buyer_customer_id, buyer_type, channel_id, currency, id, operator_id,
-         operator_type, order_group_no
-  FROM order_group_rn
+order_group_latest AS (                                                           -- 聚合单最新版本：读聚合单明细近 400 天、每单取最新分区
+  -- 聚合单今天没变时也要带出买家 / 渠道 / 对接端（原来只关联聚合单当日增量，这些字段大多为空）；只取今天有变化的子单所属聚合单
+  SELECT order_group_no,                                                          -- 归属聚合单号
+         channel_id,                                                              -- 入口渠道ID
+         app_code AS app_id,                                                      -- 对接端标识
+         app_ref_code AS app_ref,                                                 -- 对接端自定义子标识（app_id对应）
+         operator_type,                                                           -- 操作人类型
+         operator_id,                                                             -- 操作人ID（游客或员工）
+         buyer_type, buyer_customer_id, currency_code AS currency, first_pay_time
+  FROM (SELECT g.*, ROW_NUMBER() OVER (PARTITION BY order_group_no ORDER BY travel_date DESC) AS rn  -- 同一主键多次变更，按 binlog 时间倒序编号
+        FROM dwd.dwd_ord_order_group_di g
+        WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+          AND order_group_no IN (SELECT order_group_no FROM order_latest)) x
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
 ),
 channel_dim AS (                                                                  -- 「渠道/接入端维度」当日数据，只取用到的列
   SELECT channel_id, channel_type
@@ -84,11 +92,14 @@ SELECT  /*+ BROADCAST(channel_dim) */
   ROUND(order_latest.unit_price * order_latest.quantity /100, 2) AS order_amt,    -- 子单金额（元）= 单价 × 购买数量
   sku_hist.cost_price_amt                                      AS cost_price_amt,  -- 下单时 SKU 成本价（元）
   DATE_FORMAT(order_latest.create_time, 'yyyyMMdd')            AS order_date,     -- 下单日期
-  CASE WHEN order_latest.order_status = 'PAID' THEN order_latest.binlog_time END AS pay_time,  -- 支付成功时间
-  CASE WHEN order_latest.order_status = 'CANCELLED' THEN order_latest.binlog_time END AS cancel_time,  -- 取消时间
+  CASE WHEN order_latest.order_status IN ('PAID', 'PARTIALLY_VERIFIED', 'FULLY_VERIFIED', 'REFUNDED')  -- 支付成功时间：已支付过（含核销、退款后）才有值
+       THEN COALESCE(order_evt.paid_time, order_group_latest.first_pay_time) END AS pay_time,  -- 支付成功时间｜当日变为已支付取当日时间，否则取聚合单首次支付时间
+  CASE WHEN order_latest.order_status = 'CANCELLED'
+       THEN COALESCE(order_evt.cancelled_time, order_latest.update_time) END AS cancel_time,  -- 取消时间：当日取消取当日事件时间，否则沿用最近更新时间（取消是终态）
   DATEDIFF(TO_DATE(GET_JSON_OBJECT(order_latest.sale_dims, '$.date'), 'yyyyMMdd'), TO_DATE(DATE_FORMAT(order_latest.create_time, 'yyyyMMdd'), 'yyyyMMdd')) AS advance_book_day_qty,  -- 提前预订天数 = 游玩日期 - 下单日期
   CURRENT_TIMESTAMP()                                          AS etl_time        -- ETL 加载时间
 FROM order_latest
+LEFT JOIN order_evt ON order_evt.id = order_latest.id                             -- 当日状态事件
 LEFT JOIN order_group_latest                                                      -- 关联「聚合单」，取 入口渠道ID、对接端标识、对接端引用、操作人类型、操作人ID（游客或员工） 等 8 个字段
   ON order_group_latest.order_group_no = order_latest.order_group_no              -- 按 order_group_no 关联
 LEFT JOIN channel_dim                                                             -- 关联「渠道/接入端维度」，取 入口渠道类型

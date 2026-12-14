@@ -168,16 +168,23 @@ def apply(etl):
   GROUP BY sku_id""", f'SKU 属性 {code} 直接取 ODS 票属性值')
 
     # ---------------- DWS：累计表、商户日汇总只读基础表 ----------------
-    pay = lambda where, q, a: f"""    SELECT buyer_customer_id, seller_tenant_id,
-           COUNT(DISTINCT order_no) AS {q},
+    # 子单明细按变更日分区：同一子单在每个有变化的日分区各一行。按支付日期筛选，多分区时按子单取最新一行再汇总（否则金额重复累加）
+    pay = lambda where, pday, q, a: f"""    SELECT buyer_customer_id, seller_tenant_id,
+           COUNT(order_no) AS {q},
            SUM(unit_price_amt * buy_ticket_qty) AS {a}
-    FROM dwd.dwd_ord_order_di
-    WHERE {where} AND pay_time IS NOT NULL AND buyer_customer_id IS NOT NULL
+    FROM (SELECT order_no, buyer_customer_id, seller_tenant_id, unit_price_amt, buy_ticket_qty,
+                 ROW_NUMBER() OVER (PARTITION BY order_no ORDER BY travel_date DESC) AS rn   -- 同一子单取最新分区
+          FROM dwd.dwd_ord_order_di
+          WHERE {where} AND {pday} AND buyer_customer_id IS NOT NULL) o
+    WHERE rn = 1
     GROUP BY buyer_customer_id, seller_tenant_id"""
-    cte(etl, 'dws_cus_customer_lifetime_df', 'today', pay(f'travel_date = {B}', 'pay_order_qty', 'pay_amt'), '今日支付：直接按买家 × 商户汇总 DWD 子单')
+    cte(etl, 'dws_cus_customer_lifetime_df', 'today',
+        pay(f'travel_date = {B}', f"DATE_FORMAT(pay_time, 'yyyyMMdd') = {B}", 'pay_order_qty', 'pay_amt'),
+        '今日支付：支付时间在今日的子单（当日分区里还有今天只改了别的字段的旧单，按支付日期过滤）')
+    d30 = f"DATE_FORMAT(DATE_SUB(TO_DATE('${{bizdate}}', 'yyyyMMdd'), 29), 'yyyyMMdd')"
     cte(etl, 'dws_cus_customer_lifetime_df', 'd30',
-        pay(f"travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${{bizdate}}', 'yyyyMMdd'), 29), 'yyyyMMdd') AND {B}", 'pay_order_30d_qty', 'pay_30d_amt'),
-        '近 30 天（含今日）：直接汇总 DWD 子单')
+        pay(f"travel_date BETWEEN {d30} AND {B}", f"DATE_FORMAT(pay_time, 'yyyyMMdd') BETWEEN {d30} AND {B}", 'pay_order_30d_qty', 'pay_30d_amt'),
+        '近 30 天（含今日）支付的子单：支付日一定有变更，扫近 30 个分区即可覆盖；按子单去重')
     sub(etl, 'dws_sup_tenant_trade_di', 'SUM(pay_order_group_qty) AS pay_order_group_qty', 'MAX(g.pay_order_group_qty) AS pay_order_group_qty')
     s = etl['dws_sup_tenant_trade_di']['sql']
     i = s.index('FROM dws.dws_ord_tenant_sku_channel_trade_di s')

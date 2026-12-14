@@ -74,6 +74,9 @@ def main():
     from supplement import flow         # 数据流收敛：无环、只读下层、同层最多一跳（同层只读基础表）
     for msg in flow.apply(etl):
         print('  flow:', msg)
+    from supplement import dwd_fix      # 明细层：子单关联聚合单最新版本、支付 / 取消时间按状态事件、敏感字段哈希 / 掩码
+    print('  dwd_fix:', dwd_fix.apply(etl))
+    dwd_fix.apply_dict(data2)
     flow_rep = flow.lineage(data2, etl)   # 上游表 / 下游表、字段上游按加工逻辑实际读的表重算，并校验无环 / 不回读 / 同层一跳
     print('  flow: 无环、无回读、同层最多一跳；最长链路', flow_rep['depth'], '层；同层引用', flow_rep['same'], '处；字段上游重指', flow_rep['fields'], '个', '；调度补节点', flow_rep['sched_added'])
     from supplement import modelcheck   # 模型检测：循环依赖、链路过长、模型冗余、指标冗余（2.0 同一套）

@@ -18,22 +18,22 @@ src_order AS (                                                                  
     SUM(buy_ticket_qty) AS order_ticket_qty,                                      -- 下单票数
     SUM(unit_price_amt*buy_ticket_qty) AS order_amt,                              -- 下单金额
     NULL AS pay_order_qty,                                                        -- 支付子单数：此来源不产出，补空
-    SUM(CASE WHEN pay_time IS NOT NULL THEN buy_ticket_qty END) AS pay_ticket_qty,  -- 支付票数
-    SUM(CASE WHEN pay_time IS NOT NULL THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
-    COUNT(DISTINCT CASE WHEN s.pay_time IS NOT NULL                               -- 支付买家数｜口径：已支付的真人买家，剔除匿名与占位买家
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN buy_ticket_qty END) AS pay_ticket_qty,  -- 支付票数
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
+    COUNT(DISTINCT CASE WHEN DATE_FORMAT(s.pay_time, 'yyyyMMdd') = '${bizdate}'   -- 支付买家数｜口径：已支付的真人买家，剔除匿名与占位买家
         AND s.buyer_customer_id > 0
           AND rb.rb_customer_type = 'REAL' THEN s.buyer_customer_id END) AS pay_buyer_qty,  -- 支付买家数
-    BITMAP_UNION(TO_BITMAP(CASE WHEN s.pay_time IS NOT NULL                       -- 支付买家数去重位图｜口径：同上，去重位图
+    BITMAP_UNION(TO_BITMAP(CASE WHEN DATE_FORMAT(s.pay_time, 'yyyyMMdd') = '${bizdate}'  -- 支付买家数去重位图｜口径：同上，去重位图
         AND s.buyer_customer_id > 0
           AND rb.rb_customer_type = 'REAL' THEN s.buyer_customer_id END)) AS pay_buyer_bitmap,  -- 支付买家数去重位图
     NULL AS cancel_order_qty,                                                     -- 取消子单数：此来源不产出，补空
     SUM(CASE WHEN s.cancel_time IS NOT NULL THEN s.order_amt END) AS cancel_amt,  -- 取消金额｜口径：已取消子单的下单金额
     COUNT(CASE WHEN operator_type='TENANT_STAFF' THEN order_no END) AS staff_order_qty,  -- 员工代下单数
     COUNT(CASE WHEN combo_type=1 THEN order_no END) AS combo_order_qty,           -- 套票主单数
-    SUM(CASE WHEN pay_time IS NOT NULL THEN cost_price_amt * buy_ticket_qty END) AS cost_amt,  -- 成本金额
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN cost_price_amt * buy_ticket_qty END) AS cost_amt,  -- 成本金额
     NULL AS pay_minute_qty,                                                       -- 下单到支付总时长：此来源不产出，补空
     NULL AS timeout_cancel_order_qty,                                             -- 超时取消子单数：此来源不产出，补空
-    SUM(CASE WHEN s.pay_time IS NOT NULL THEN DATEDIFF(s.play_date, TO_DATE(s.pay_time)) * s.buy_ticket_qty END) AS advance_book_day_qty  -- 提前预订天数合计｜口径：（游玩日 − 支付日）× 票数
+    SUM(CASE WHEN DATE_FORMAT(s.pay_time, 'yyyyMMdd') = '${bizdate}' THEN DATEDIFF(s.play_date, TO_DATE(s.pay_time)) * s.buy_ticket_qty END) AS advance_book_day_qty  -- 提前预订天数合计｜口径：（游玩日 − 支付日）× 票数
   FROM dwd.dwd_ord_order_di s                                                     -- 来源表「子单明细」
   LEFT JOIN (SELECT customer_id AS rb_customer_id, customer_type AS rb_customer_type FROM dim.dim_cus_customer_zip
              WHERE travel_date = '${bizdate}'                                     -- 只取当日分区

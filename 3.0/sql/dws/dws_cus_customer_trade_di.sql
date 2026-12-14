@@ -24,8 +24,8 @@ src_order AS (                                    -- 来源「子单明细」按
     buyer_customer_id AS buyer_customer_id,       -- 买家游客ID
     seller_tenant_id AS seller_tenant_id,         -- 卖家租户ID
     NULL AS pay_order_qty,                        -- 支付子单数：此来源不产出，补空
-    SUM(CASE WHEN pay_time IS NOT NULL THEN buy_ticket_qty END) AS pay_ticket_qty,  -- 支付票数
-    SUM(CASE WHEN pay_time IS NOT NULL THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN buy_ticket_qty END) AS pay_ticket_qty,  -- 支付票数
+    SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
     NULL AS refund_amt,                           -- 退款金额：此来源不产出，补空
     NULL AS verify_ticket_qty                     -- 核销票数：此来源不产出，补空
   FROM dwd.dwd_ord_order_di s                     -- 来源表「子单明细」
