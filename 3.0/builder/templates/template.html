@@ -253,22 +253,23 @@ pre.code.sm{flex:none;max-height:none}
 .lg-sz{position:relative;margin:auto;flex:none}
 .lg-in{position:absolute;left:0;top:0;transform-origin:0 0}
 .lg-in svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.lg-in path{fill:none;stroke:#c3cbd9;stroke-width:1.4;transition:stroke .12s,opacity .12s}
+.lg-in path{fill:none;stroke:#b8c1d1;stroke-width:1.3;transition:stroke .12s,opacity .12s}
 .lg-in path.on{stroke:#65a30d;stroke-width:2.2}
-.lg-in.dim path:not(.on){opacity:.15}.lg-in.dim .gn:not(.on){opacity:.35}
+.lg-in.dim .eg path:not(.on){opacity:.12}.lg-in.dim .gn:not(.on){opacity:.35}
 .lg-ch{position:absolute;top:0;font-size:12px;color:#98a2b3;text-align:center;font-weight:600}
 .lg-tip{position:absolute;left:12px;bottom:8px;font-size:11px;color:#98a2b3;pointer-events:none;white-space:nowrap;padding:0 10px}
-.gn{position:absolute;background:#fff;border:1px solid #dfe3ea;border-radius:8px;padding:6px 10px;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:opacity .12s,border-color .12s;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.gn{position:absolute;background:#fff;border:1px solid #dfe3ea;border-radius:8px;padding:7px 10px;cursor:pointer;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:4px;transition:opacity .12s,border-color .12s,box-shadow .12s;box-shadow:0 1px 2px rgba(16,24,40,.05);user-select:none}
 .gn:hover,.gn.on{border-color:#84cc16}
 .gn.cur{background:#eaf6c8;border-color:#9fcf1c;box-shadow:0 0 0 3px #d9f99d}
-.gn .r1{display:flex;align-items:center;gap:6px;min-width:0}
+.gn.dragging{cursor:grabbing;box-shadow:0 8px 22px rgba(16,24,40,.18);z-index:5;transition:none}
+.gn .r1,.gn .r2{display:flex;align-items:center;gap:6px;min-width:0}
 .gn .r1 .tag{flex:none;min-width:30px;font-size:10px;line-height:16px;padding:0 4px}
 .gn .nm{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.gn .cn{font-size:11.5px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gn .cn b{color:#3f6212;font-weight:600}
+.gn .cn{font-size:11.5px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.gn .cn b{color:#3f6212;font-weight:600}
 .gn .op{flex:none;color:#98a2b3;font-size:13px;padding:0 2px;text-decoration:none}.gn .op:hover{color:#3a5bd9}
-.gx{position:absolute;top:50%;min-width:20px;height:20px;border-radius:10px;background:#fff;border:1px solid #9fcf1c;color:#4d7c0f;font-size:11px;line-height:18px;text-align:center;padding:0 5px;box-sizing:border-box;font-weight:600}
-.gx.l{left:0;transform:translate(-50%,-50%)}.gx.r{right:0;transform:translate(50%,-50%)}
-.gx.open{background:#f2f4f7;border-color:#c3cbd9;color:#667085}
+.gx{flex:none;height:18px;border-radius:9px;background:#f3fbe4;border:1px solid #b5dd5a;color:#4d7c0f;font-size:11px;line-height:16px;padding:0 7px;font-weight:600}
+.gn:hover .gx{background:#e4f5c4}
+.gx.open{background:#f2f4f7;border-color:#d0d5dd;color:#667085;font-weight:500}
 .lin-ms{flex:none;max-height:132px;overflow:auto}
 .lin-ms .sub{margin:0 0 6px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -445,9 +446,12 @@ function fieldDrawer(t,f){
     (src.length?`<div class="links">${src.map(([a,b])=>{const g=fieldOf(a,b);return`<a data-t="${esc(a)}" title="${esc(g?g.c:'')}"><span class="mono">${esc(a)}.<b>${esc(b)}</b></span>${g&&g.c?` <span style="color:#667085">${esc(String(g.c).split(/[：:（(，,]/)[0])}</span>`:''}</a>`}).join('')}</div>`:'<div class="ln-x">未追到业务库字段（本字段由常量、调度参数或系统生成）</div>')+
     `<div class="sub" style="margin-top:14px">逐层加工（自本字段向上，直到业务库）</div><ul class="ln-tree">${linTree(t,f.n,new Set(),0)}</ul>`);
 }
-/* 表级血缘图：连线 + 点击下钻。默认只展开直接上下游；点上游表继续向上展开、点下游表继续向下展开，再点收起 */
+/* 表级血缘图：连线 + 点击下钻 + 拖动。默认只展开直接上下游；点上游表继续向上展开、点下游表继续向下展开，再点收起。
+   布局：按到当前表的最长路径分列；跨级连线在中间列占一个「通道」位，从表之间的空隙穿过而不压在表上；
+   列内顺序多轮重心排序减少交叉；每条线在表的左右边各占一个接口，按对端高度排开，线与线不在端点重叠。 */
 const LORD={SRC:0,ODS:1,DIM:2,DWD:3,DWS:4,ADS:5};
-function linGraph(t){
+const LG={W:250,H:58,GX:120,GN:16,GD:12,TOP:34};
+function linLayout(t){
   const cur=t.short;
   if(!TS.lx||TS.lx.k!==cur)TS.lx={k:cur,u:new Set(),d:new Set(),z:0};
   const ex=TS.lx,nb=(x,k)=>tokens(TBM[x]?.[k]).filter(y=>TBM[y]&&y!==x),U=x=>nb(x,'up'),D=x=>nb(x,'down');
@@ -455,84 +459,130 @@ function linGraph(t){
   const grow=(x,dir)=>(dir<0?U(x):D(x)).forEach(y=>{if(!side.has(y)){side.set(y,dir);if((dir<0?ex.u:ex.d).has(y))grow(y,dir)}});
   grow(cur,-1);grow(cur,1);
   const all=(x,dir,acc=new Set())=>{(dir<0?U(x):D(x)).forEach(y=>{if(y!==cur&&!acc.has(y)){acc.add(y);all(y,dir,acc)}});return acc};
-  const nU=all(cur,-1).size,nD=all(cur,1).size;
-  // 可见节点之间的边（上游 → 下游）
   const out=new Map(),inn=new Map(),E=[],ek=new Set();
   side.forEach((_,x)=>{out.set(x,[]);inn.set(x,[])});
-  const edge=(a,b)=>{const k=a+'>'+b;if(a!==b&&side.has(a)&&side.has(b)&&!ek.has(k)){ek.add(k);E.push([a,b]);out.get(a).push(b);inn.get(b).push(a)}};
+  const edge=(a,b)=>{const k=a+'>'+b;if(a!==b&&side.has(a)&&side.has(b)&&!ek.has(k)){ek.add(k);E.push({a,b});out.get(a).push(b);inn.get(b).push(a)}};
   side.forEach((_,x)=>{U(x).forEach(y=>edge(y,x));D(x).forEach(y=>edge(x,y))});
-  // 分列：上游取到当前表的最长路径，下游取自当前表的最长路径（保证连线都从左往右）
   const mU=new Map(),mD=new Map();
   const dU=(x,st=new Set())=>{if(x===cur)return 0;if(mU.has(x))return mU.get(x);if(st.has(x))return 1;st.add(x);let v=0;out.get(x).forEach(z=>{if(side.get(z)<=0)v=Math.max(v,dU(z,st)+1)});st.delete(x);v=v||1;mU.set(x,v);return v};
   const dD=(x,st=new Set())=>{if(x===cur)return 0;if(mD.has(x))return mD.get(x);if(st.has(x))return 1;st.add(x);let v=0;inn.get(x).forEach(z=>{if(side.get(z)>=0)v=Math.max(v,dD(z,st)+1)});st.delete(x);v=v||1;mD.set(x,v);return v};
-  const col=new Map();side.forEach((s,x)=>col.set(x,s<0?-dU(x):s>0?dD(x):0));
-  const cs=[...new Set(col.values())].sort((a,b)=>a-b),cols=new Map(cs.map(c=>[c,[]]));
-  col.forEach((c,x)=>cols.get(c).push(x));
-  // 列内排序：按已排好一侧相邻节点的平均位置（减少交叉），再按分层、表名
-  const pos=new Map([[cur,0.5]]);
-  const order=c=>{const xs=cols.get(c),nbr=x=>(c<0?out.get(x):inn.get(x)).filter(z=>pos.has(z)),bc=x=>{const v=nbr(x);return v.length?v.reduce((s,z)=>s+pos.get(z),0)/v.length:.5};
-    xs.sort((a,b)=>bc(a)-bc(b)||(LORD[TBM[a].b]??9)-(LORD[TBM[b].b]??9)||a.localeCompare(b));xs.forEach((x,i)=>pos.set(x,(i+.5)/xs.length))};
-  cs.filter(c=>c<0).reverse().forEach(order);cs.filter(c=>c>0).forEach(order);
-  const W=250,H=56,GX=90,GY=12,TOP=28,maxN=Math.max(...[...cols.values()].map(v=>v.length)),hh=maxN*(H+GY)-GY;
-  const XY=new Map();cs.forEach((c,i)=>{const xs=cols.get(c),y0=TOP+(hh-(xs.length*(H+GY)-GY))/2;xs.forEach((x,k)=>XY.set(x,[i*(W+GX)+12,y0+k*(H+GY)]))});
-  const totW=cs.length*(W+GX)-GX+24,totH=TOP+hh+4;
-  const lab=c=>c===0?'当前表':c<0?`上游 ${-c} 级`:`下游 ${c} 级`;
-  const paths=E.map(([a,b])=>{const[x1,y1]=XY.get(a),[x2,y2]=XY.get(b),sx=x1+W,sy=y1+H/2,tx=x2,ty=y2+H/2,dx=Math.max(30,(tx-sx)/2);
-    return`<path data-a="${esc(a)}" data-b="${esc(b)}" d="M${sx},${sy} C${sx+dx},${sy} ${tx-dx},${ty} ${tx},${ty}" marker-end="url(#lgar)"/>`}).join('');
-  const node=x=>{const T=TBM[x],[px,py]=XY.get(x),s=side.get(x),m=T.fields.filter(isMet).length;
-    let b='';if(s<0){const n=U(x).filter(y=>!side.has(y)).length;b=ex.u.has(x)?`<span class="gx l open" title="收起上游">−</span>`:n?`<span class="gx l" title="展开上游 ${n} 张">+${n}</span>`:''}
-    if(s>0){const n=D(x).filter(y=>!side.has(y)).length;b=ex.d.has(x)?`<span class="gx r open" title="收起下游">−</span>`:n?`<span class="gx r" title="展开下游 ${n} 张">+${n}</span>`:''}
-    return`<div class="gn${x===cur?' cur':''}" data-g="${esc(x)}" style="left:${px}px;top:${py}px;width:${W}px;height:${H}px" title="${esc(x+(T.cn?' · '+T.cn:''))}">
+  // 节点：真实表 + 跨级连线的通道点
+  const N=new Map();side.forEach((s,x)=>N.set(x,{id:x,real:1,col:s<0?-dU(x):s>0?dD(x):0,L:[],R:[]}));
+  let di=0;
+  E.forEach(e=>{const A=N.get(e.a),B=N.get(e.b);e.via=[];let prev=A;
+    for(let c=A.col+1;c<B.col;c++){const d={id:'~'+(di++),real:0,col:c,L:[prev.id],R:[]};prev.R.push(d.id);N.set(d.id,d);e.via.push(d.id);prev=d}
+    if(B.col>A.col){prev.R.push(B.id);B.L.push(prev.id)}});
+  const cs=[...new Set([...N.values()].map(n=>n.col))].sort((a,b)=>a-b),cols=new Map(cs.map(c=>[c,[]]));
+  N.forEach(n=>cols.get(n.col).push(n));
+  const key=n=>n.real?(LORD[TBM[n.id].b]??9)*1e3:5e3;
+  cols.forEach(v=>v.sort((a,b)=>key(a)-key(b)||String(a.id).localeCompare(b.id)));
+  const idx=()=>cols.forEach(v=>v.forEach((n,i)=>n.i=i));idx();
+  const bary=(n,ks)=>{let s=0,c=0;ks.forEach(k=>(n[k]).forEach(id=>{s+=N.get(id).i;c++}));return c?s/c:n.i};
+  for(let it=0;it<6;it++){
+    const seq=it%2?[...cs].reverse():cs,k=it%2?['R']:['L'];
+    seq.forEach(c=>{const v=cols.get(c);v.forEach(n=>n.b=bary(n,k));v.sort((a,b)=>a.b-b.b||a.i-b.i);v.forEach((n,i)=>n.i=i)});
+  }
+  // 纵向：每列在保持顺序与最小间距的前提下，尽量对齐相邻节点的平均高度（保序回归 PAVA），左右交替多轮
+  const h=n=>n.real?LG.H:0,gap=(a,b)=>a.real&&b.real?LG.GN:LG.GD;
+  cols.forEach(v=>{let y=0;v.forEach((n,i)=>{if(i)y+=gap(v[i-1],n);n.y=y;y+=h(n)})});
+  const ctr=n=>n.y+h(n)/2;
+  const place=(v,want)=>{const off=[];let o=0;v.forEach((n,i)=>{if(i)o+=h(v[i-1])+gap(v[i-1],n);off.push(o)});
+    const B=[];v.forEach((n,i)=>{B.push({s:want[i]-off[i],c:1,n:1});while(B.length>1&&B[B.length-2].s/B[B.length-2].c>B[B.length-1].s/B[B.length-1].c){const q=B.pop(),r=B[B.length-1];r.s+=q.s;r.c+=q.c;r.n+=q.n}});
+    let i=0;B.forEach(b=>{const z=b.s/b.c;for(let k=0;k<b.n;k++,i++)v[i].y=z+off[i]})};
+  for(let it=0;it<8;it++){
+    const ks=it===7?['L','R']:it%2?['R']:['L'],seq=it%2?[...cs].reverse():cs;
+    seq.forEach(c=>{const v=cols.get(c);place(v,v.map(n=>{const ids=ks.flatMap(k=>n[k]);return ids.length?ids.reduce((s2,id)=>s2+ctr(N.get(id)),0)/ids.length-h(n)/2:n.y}))});
+  }
+  const minY=Math.min(...[...N.values()].map(n=>n.y));
+  cs.forEach((c,i)=>cols.get(c).forEach(n=>{n.x=i*(LG.W+LG.GX)+16;n.y+=LG.TOP-minY}));
+  const maxY=Math.max(...[...N.values()].map(n=>n.y+h(n)));
+  return{cur,ex,side,E,N,cs,U,D,nU:all(cur,-1).size,nD:all(cur,1).size,W:cs.length*(LG.W+LG.GX)-LG.GX+32,H:maxY+24};
+}
+// 连线路径：端口按对端高度在表的左 / 右边排开；通道点处水平穿过该列
+function linPaths(L){
+  const pt=new Map(),y=id=>{const n=L.N.get(id);return n.real?n.y+LG.H/2:n.y};
+  const ins=new Map(),outs=new Map();
+  L.E.forEach(e=>{const a=e.via.length?e.via[0]:e.b,b=e.via.length?e.via[e.via.length-1]:e.a;
+    (outs.get(e.a)||outs.set(e.a,[]).get(e.a)).push([e,y(a)]);(ins.get(e.b)||ins.set(e.b,[]).get(e.b)).push([e,y(b)])});
+  const port=(m,k)=>m.forEach((v,id)=>{const n=L.N.get(id);v.sort((p,q)=>p[1]-q[1]);const s=Math.min(14,(LG.H-16)/Math.max(1,v.length-1));
+    v.forEach(([e],i)=>e[k]=n.y+LG.H/2+(i-(v.length-1)/2)*s)});
+  port(outs,'sy');port(ins,'ty');
+  const seg=(x0,y0,x1,y1)=>{const dx=Math.max(24,(x1-x0)/2);return` C${x0+dx},${y0} ${x1-dx},${y1} ${x1},${y1}`};
+  return L.E.map(e=>{const A=L.N.get(e.a),B=L.N.get(e.b);let x=A.x+LG.W,yy=e.sy,d=`M${x},${yy}`;
+    if(B.col<=A.col){d+=seg(x,yy,B.x,e.ty)}else{
+      e.via.forEach(id=>{const n=L.N.get(id);d+=seg(x,yy,n.x,n.y)+` L${n.x+LG.W},${n.y}`;x=n.x+LG.W;yy=n.y});d+=seg(x,yy,B.x,e.ty)}
+    return`<path data-a="${esc(e.a)}" data-b="${esc(e.b)}" d="${d}" marker-end="url(#lgar)"/>`}).join('');
+}
+function linGraph(L){
+  const{cur,ex,side,U,D,cs}=L,lab=c=>c===0?'当前表':c<0?`上游 ${-c} 级`:`下游 ${c} 级`;
+  const node=x=>{const T=TBM[x],n=L.N.get(x),s=side.get(x),m=T.fields.filter(isMet).length;
+    let b='';if(s<0){const k=U(x).filter(y=>!side.has(y)).length;b=ex.u.has(x)?`<span class="gx open" title="点击收起它的上游">−</span>`:k?`<span class="gx" title="点击展开它的上游 ${k} 张">+${k} 上游</span>`:''}
+    if(s>0){const k=D(x).filter(y=>!side.has(y)).length;b=ex.d.has(x)?`<span class="gx open" title="点击收起它的下游">−</span>`:k?`<span class="gx" title="点击展开它的下游 ${k} 张">+${k} 下游</span>`:''}
+    return`<div class="gn${x===cur?' cur':''}${b?' xp':''}" data-g="${esc(x)}" style="left:${n.x}px;top:${n.y}px;width:${LG.W}px;height:${LG.H}px" title="${esc(x+(T.cn?' · '+T.cn:''))}">
       <div class="r1">${ltag(T.layer)}<span class="nm mono">${esc(x)}</span>${x!==cur?`<a class="op" data-s="${esc(x)}" title="打开这张表">↗</a>`:''}</div>
-      <div class="cn">${esc(T.cn||'')}${m?` · <b>指标 ${m}</b>`:''}</div>${b}</div>`};
-  const hasD=nD>0,hasU=nU>0;
-  return`<div class="lg-bar"><span>上游 <b>${nU}</b> · 下游 <b>${nD}</b> · 当前显示 ${side.size-1}</span>
-      <span class="seg">${hasU?'<button data-a="u">展开全部上游</button>':''}${hasD?'<button data-a="d">展开全部下游</button>':''}<button data-a="r">收起</button></span>
+      <div class="r2"><span class="cn">${esc(T.cn||'')}${m?` · <b>指标 ${m}</b>`:''}</span>${b}</div></div>`};
+  return`<div class="lg-bar"><span>上游 <b>${L.nU}</b> · 下游 <b>${L.nD}</b> · 当前显示 ${side.size-1}</span>
+      <span class="seg">${L.nU?'<button data-a="u">展开全部上游</button>':''}${L.nD?'<button data-a="d">展开全部下游</button>':''}<button data-a="r">收起</button></span>
       <span class="grow"></span>
+      <span class="seg"><button data-a="l" title="重新排列（撤销拖动）">重排</button></span>
       <span class="seg"><button data-z="-" title="缩小">−</button><i id="lgp"></i><button data-z="+" title="放大">＋</button><button data-z="0" title="适应画布">适应</button></span></div>
-    <div class="lg-box"><div class="lg-wrap"><div class="lg-sz" data-w="${totW}" data-h="${totH}"><div class="lg-in" style="width:${totW}px;height:${totH}px">
-      ${cs.map((c,i)=>`<div class="lg-ch" style="left:${i*(W+GX)+12}px;width:${W}px">${lab(c)}</div>`).join('')}
-      <svg width="${totW}" height="${totH}"><defs><marker id="lgar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#c3cbd9;stroke:none"/></marker></defs>${paths}</svg>
-      ${[...side.keys()].map(node).join('')}</div></div></div><div class="lg-tip">点表逐级展开 / 收起 · 悬停看链路 · 拖动平移 · Ctrl + 滚轮缩放</div></div>`;
+    <div class="lg-box"><div class="lg-wrap"><div class="lg-sz"><div class="lg-in" style="width:${L.W}px;height:${L.H}px">
+      ${cs.map((c,i)=>`<div class="lg-ch" style="left:${i*(LG.W+LG.GX)+16}px;width:${LG.W}px">${lab(c)}</div>`).join('')}
+      <svg width="${L.W}" height="${L.H}"><defs><marker id="lgar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#aab4c5;stroke:none"/></marker>
+        <marker id="lgar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#65a30d;stroke:none"/></marker></defs><g class="eg">${linPaths(L)}</g></svg>
+      ${[...side.keys()].map(node).join('')}</div></div></div><div class="lg-tip">点表展开 / 收起 · 拖动表调整位置 · 拖空白处平移 · Ctrl + 滚轮缩放 · 悬停看链路</div></div>`;
 }
 function linFit(pg){if(!pg||!pg.isConnected)return;pg.style.height=Math.max(520,innerHeight-pg.getBoundingClientRect().top-26)+'px'}
 addEventListener('resize',()=>linFit(document.querySelector('.lin-pg')));
 function linBind(t,box){
   linFit(box.closest('.lin-pg'));
-  let focus=0;                                     // 0 居中当前表；-1 刚展开上游 → 滚到最左；1 刚展开下游 → 滚到最右
-  const draw=f=>{focus=f||0;box.innerHTML=linGraph(t);bind()};
+  let focus=0,L;                                   // focus：0 居中当前表；-1 刚展开上游 → 滚到最左；1 刚展开下游 → 滚到最右
+  const draw=f=>{focus=f||0;L=linLayout(t);box.innerHTML=linGraph(L);bind()};
   const bind=()=>{
-    const g=box.querySelector('.lg-in'),ex=TS.lx;
-    box.querySelector('.lg-bar').onclick=e=>{const a=e.target.closest('button[data-a]');if(!a)return;
+    const g=box.querySelector('.lg-in'),ex=TS.lx,w=box.querySelector('.lg-wrap'),sz=box.querySelector('.lg-sz'),eg=g.querySelector('.eg'),svg=g.querySelector('svg');
+    let hov=null;
+    box.querySelector('.lg-bar').onclick=e=>{const z=e.target.closest('button[data-z]');if(z)return zoom(z.dataset.z==='+'?1.2:z.dataset.z==='-'?1/1.2:0);
+      const a=e.target.closest('button[data-a]');if(!a)return;
       const walk=(x,k,acc)=>tokens(TBM[x]?.[k]).forEach(y=>{if(TBM[y]&&y!==t.short&&!acc.has(y)){acc.add(y);walk(y,k,acc)}});
       const all=k=>{const acc=new Set();walk(t.short,k,acc);return acc};
-      const k=a.dataset.a;if(k==='u')all('up').forEach(x=>ex.u.add(x));else if(k==='d')all('down').forEach(x=>ex.d.add(x));else{ex.u.clear();ex.d.clear()}draw(k==='u'?-1:k==='d'?1:0)};
-    g.onclick=e=>{const o=e.target.closest('a.op');if(o){go('#/tables/'+o.dataset.s+'/lin');return}
-      const n=e.target.closest('.gn');if(!n)return;const x=n.dataset.g,lf=n.querySelector('.gx.l'),rt=n.querySelector('.gx.r');
-      if(lf){const o=ex.u.has(x);o?ex.u.delete(x):ex.u.add(x);draw(o?0:-1)}else if(rt){const o=ex.d.has(x);o?ex.d.delete(x):ex.d.add(x);draw(o?0:1)}};
-    const ps=[...g.querySelectorAll('path[data-a]')],up=new Map(),dn=new Map();
-    ps.forEach(p=>{const a=p.dataset.a,b=p.dataset.b;(dn.get(a)||dn.set(a,[]).get(a)).push(b);(up.get(b)||up.set(b,[]).get(b)).push(a)});
+      const k=a.dataset.a;if(k==='u')all('up').forEach(x=>ex.u.add(x));else if(k==='d')all('down').forEach(x=>ex.d.add(x));else if(k==='r'){ex.u.clear();ex.d.clear()}draw(k==='u'?-1:k==='d'?1:0)};
+    // 悬停高亮整条链路
+    const up=new Map(),dn=new Map();L.E.forEach(({a,b})=>{(dn.get(a)||dn.set(a,[]).get(a)).push(b);(up.get(b)||up.set(b,[]).get(b)).push(a)});
     const reach=(x,m,acc)=>(m.get(x)||[]).forEach(y=>{if(!acc.has(y)){acc.add(y);reach(y,m,acc)}});
-    g.onmouseover=e=>{const n=e.target.closest('.gn');if(!n||n._on)return;g.querySelectorAll('.gn').forEach(z=>z._on=false);n._on=true;
-      const x=n.dataset.g,A=new Set([x]),B=new Set([x]);reach(x,up,A);reach(x,dn,B);
-      g.classList.add('dim');g.querySelectorAll('.gn').forEach(z=>z.classList.toggle('on',A.has(z.dataset.g)||B.has(z.dataset.g)));
-      ps.forEach(p=>p.classList.toggle('on',(A.has(p.dataset.a)&&A.has(p.dataset.b))||(B.has(p.dataset.a)&&B.has(p.dataset.b))))};
-    g.onmouseleave=()=>{g.classList.remove('dim');g.querySelectorAll('.on').forEach(z=>z.classList.remove('on'));g.querySelectorAll('.gn').forEach(z=>z._on=false)};
-    const c=g.querySelector('.gn.cur'),w=box.querySelector('.lg-wrap');
-    // 缩放：默认适应画布（小图放大、大图缩小到可读下限），手动缩放后保留
-    const sz=box.querySelector('.lg-sz'),tw=+sz.dataset.w,th=+sz.dataset.h;
-    const fit=()=>Math.max(.55,Math.min(1.15,(w.clientWidth-24)/tw,(w.clientHeight-40)/th));
-    const apply=()=>{const k=ex.z||fit();g.style.transform=`scale(${k})`;sz.style.width=tw*k+'px';sz.style.height=th*k+'px';box.querySelector('#lgp').textContent=Math.round(k*100)+'%';return k};
-    const k=apply();
-    if(c){w.scrollLeft=focus<0?0:focus>0?w.scrollWidth:Math.max(0,sz.offsetLeft+(c.offsetLeft+c.offsetWidth/2)*k-w.clientWidth/2);w.scrollTop=Math.max(0,sz.offsetTop+(c.offsetTop+c.offsetHeight/2)*k-w.clientHeight/2)}
+    const hl=x=>{hov=x;if(!x){g.classList.remove('dim');g.querySelectorAll('.on').forEach(z=>z.classList.remove('on'));eg.querySelectorAll('path').forEach(p=>p.setAttribute('marker-end','url(#lgar)'));return}
+      const A=new Set([x]),B=new Set([x]);reach(x,up,A);reach(x,dn,B);g.classList.add('dim');
+      g.querySelectorAll('.gn').forEach(z=>z.classList.toggle('on',A.has(z.dataset.g)||B.has(z.dataset.g)));
+      eg.querySelectorAll('path').forEach(p=>{const on=(A.has(p.dataset.a)&&A.has(p.dataset.b))||(B.has(p.dataset.a)&&B.has(p.dataset.b));p.classList.toggle('on',on);p.setAttribute('marker-end',on?'url(#lgar2)':'url(#lgar)');if(on)eg.appendChild(p)})};
+    g.onmouseover=e=>{if(drag)return;const n=e.target.closest('.gn');if(n&&n.dataset.g!==hov)hl(n.dataset.g)};
+    g.onmouseleave=()=>{if(!drag)hl(null)};
+    // 缩放：默认适应画布，手动缩放后保留
+    const fit=()=>Math.max(.55,Math.min(1.15,(w.clientWidth-24)/L.W,(w.clientHeight-40)/L.H));
+    const apply=()=>{const k=ex.z||fit();g.style.width=L.W+'px';g.style.height=L.H+'px';svg.setAttribute('width',L.W);svg.setAttribute('height',L.H);
+      g.style.transform=`scale(${k})`;sz.style.width=L.W*k+'px';sz.style.height=L.H*k+'px';box.querySelector('#lgp').textContent=Math.round(k*100)+'%';return k};
     const zoom=(f,cx,cy)=>{const k0=ex.z||fit(),k1=Math.max(.3,Math.min(2.5,f?k0*f:fit()));if(!f){ex.z=0;apply();return}
       cx??=w.clientWidth/2;cy??=w.clientHeight/2;const px=(w.scrollLeft+cx-sz.offsetLeft)/k0,py=(w.scrollTop+cy-sz.offsetTop)/k0;ex.z=k1;apply();
       w.scrollLeft=sz.offsetLeft+px*k1-cx;w.scrollTop=sz.offsetTop+py*k1-cy};
-    box.querySelector('.lg-bar').addEventListener('click',e=>{const z=e.target.closest('button[data-z]');if(z)zoom(z.dataset.z==='+'?1.2:z.dataset.z==='-'?1/1.2:0)});
+    const k=apply(),c=g.querySelector('.gn.cur');
+    if(c){w.scrollLeft=focus<0?0:focus>0?w.scrollWidth:Math.max(0,sz.offsetLeft+(c.offsetLeft+c.offsetWidth/2)*k-w.clientWidth/2);w.scrollTop=Math.max(0,sz.offsetTop+(c.offsetTop+c.offsetHeight/2)*k-w.clientHeight/2)}
     w.onwheel=e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=w.getBoundingClientRect();zoom(e.deltaY<0?1.1:1/1.1,e.clientX-r.left,e.clientY-r.top)};
-    w.onmousedown=e=>{if(e.button||e.target.closest('.gn'))return;const x0=e.clientX,y0=e.clientY,l0=w.scrollLeft,t0=w.scrollTop;w.classList.add('drag');
-      const mv=ev=>{w.scrollLeft=l0-(ev.clientX-x0);w.scrollTop=t0-(ev.clientY-y0)},up=()=>{w.classList.remove('drag');removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};
-      addEventListener('mousemove',mv);addEventListener('mouseup',up)};
+    // 拖动：按住表拖动调整位置（连线跟随）；按住空白处平移画布；没拖动就是点击（展开 / 收起）
+    let drag=null;
+    w.onmousedown=e=>{if(e.button||e.target.closest('a.op'))return;const n=e.target.closest('.gn');const x0=e.clientX,y0=e.clientY,k=ex.z||fit();
+      if(n){const N=L.N.get(n.dataset.g),nx=N.x,ny=N.y;drag={n,moved:false};
+        const mv=ev=>{const dx=(ev.clientX-x0)/k,dy=(ev.clientY-y0)/k;if(!drag.moved&&Math.hypot(dx,dy)<4)return;if(!drag.moved){drag.moved=true;n.classList.add('dragging');n.parentNode.appendChild(n);hl(null)}
+          N.x=Math.max(0,nx+dx);N.y=Math.max(LG.TOP,ny+dy);n.style.left=N.x+'px';n.style.top=N.y+'px';
+          const W2=Math.max(L.W,N.x+LG.W+16),H2=Math.max(L.H,N.y+LG.H+16);if(W2!==L.W||H2!==L.H){L.W=W2;L.H=H2;apply()}
+          eg.innerHTML=linPaths(L)};
+        const upf=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',upf);n.classList.remove('dragging');
+          if(!drag.moved){const x=n.dataset.g,s=L.side.get(x);if(n.classList.contains('xp')||ex.u.has(x)||ex.d.has(x)){
+            if(s<0){const o=ex.u.has(x);o?ex.u.delete(x):ex.u.add(x);drag=null;return draw(o?0:-1)}
+            if(s>0){const o=ex.d.has(x);o?ex.d.delete(x):ex.d.add(x);drag=null;return draw(o?0:1)}}}
+          drag=null};
+        addEventListener('mousemove',mv);addEventListener('mouseup',upf);e.preventDefault();return}
+      const l0=w.scrollLeft,t0=w.scrollTop;w.classList.add('drag');
+      const mv=ev=>{w.scrollLeft=l0-(ev.clientX-x0);w.scrollTop=t0-(ev.clientY-y0)},upf=()=>{w.classList.remove('drag');removeEventListener('mousemove',mv);removeEventListener('mouseup',upf)};
+      addEventListener('mousemove',mv);addEventListener('mouseup',upf)};
+    g.onclick=e=>{const o=e.target.closest('a.op');if(o){e.preventDefault();go('#/tables/'+o.dataset.s+'/lin')}};
   };
   draw();
 }
