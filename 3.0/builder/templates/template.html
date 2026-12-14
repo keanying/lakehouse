@@ -245,6 +245,25 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .ftabs{border-bottom:1px solid var(--line);margin:-2px 0 12px}.ftabs a i{font-style:normal;color:var(--muted);font-size:11.5px;margin-left:3px}
 .lane .lh .lsub{font-weight:400;color:var(--muted);font-size:12px;margin-left:auto}.lane .lh{cursor:help}
 .lane .lrow.up .ltg0{font-size:11px;color:var(--muted);padding-top:2px}.lane .upx{font-size:12px;color:var(--muted);cursor:pointer}.lane .upx:hover{color:var(--brand)}
+.proto .c.pk{cursor:pointer;font:inherit;font-size:12.5px;transition:transform .15s,box-shadow .15s,background .15s}
+.proto .c.pk:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(45,75,192,.18)}
+.proto .c.pk.sel{background:#111;border-color:#111;color:#c6ef4e}.proto .c.m.pk.sel{background:#111;color:#c6ef4e}
+.fp-tip{font-size:12px;color:var(--muted);margin:8px 2px 0}
+.fpath{overflow:hidden;margin-top:10px;border:1px solid #dfe6cf;border-radius:10px;background:#fbfdf6}
+.fph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px dashed #dfe6cf;font-size:13px}
+.fph .fpc{font-family:var(--mono);font-size:12px;color:#4b3aa8}.fph .fpd{font-size:12px;color:var(--sub);background:#f1f5ff;border-radius:5px;padding:2px 7px}
+.fph .fpx{margin-left:auto;border:0;background:none;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}.fph .fpx:hover{color:#000}
+.fpf{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:12px}
+.fpf .hop{flex:1 1 0;min-width:132px;max-width:260px;display:flex;flex-direction:column;gap:8px}
+.fpf .hop.ui{flex:0 0 auto;min-width:72px;justify-content:center;align-items:flex-start;gap:4px}.fpf .hop.ui b{font-size:14px}
+.fpf .hx{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;min-width:0}
+.fpf .hx>.mono{display:block;font-size:11px;margin-top:4px;line-height:1.35;color:var(--text)}
+.fpf .hf{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.fpf .hf code{font-family:var(--mono);font-size:11.5px;font-weight:600;background:var(--brand-soft);padding:1px 5px;border-radius:3px}.fpf .hf i{font-style:normal;color:var(--muted);font-size:11px}
+.fpf .hp{color:var(--muted);font-size:11.5px;line-height:1.5;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fpf .arr{flex:0 0 18px;position:relative;align-self:center;height:2px;background:#cbd5b5;margin:0 4px}
+.fpf .arr::after{content:'';position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:#cbd5b5;border-right:0}
+.fpf .arr s{position:absolute;top:-3px;left:0;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#84cc16;opacity:0}
+.lane .tn.hit{background:#111;color:#c6ef4e}.lane .tn.dim{opacity:.38}
 .fnote{font-size:12px;color:var(--muted);margin-top:8px}
 .sqt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .prm{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12px;margin-bottom:10px;color:var(--sub)}.prm code{font-family:var(--mono);color:#4b3aa8}
@@ -861,12 +880,19 @@ function route(){
 window.addEventListener('hashchange',route);
 
 /* ---------- 财务报表：报表 → 出表链路 / 交互 / 查询 SQL ---------- */
-const FNS={sql:0,tab:'lane',up:0};
+const FNS={sql:0,tab:'lane',up:0,pick:''};let FIN_ESC=null;
+/* 动效：原生 Web Animations，尊重「减少动态效果」 */
+const RMO=matchMedia('(prefers-reduced-motion: reduce)');
+const EZ='cubic-bezier(.2,.8,.2,1)';
+const anim=(el,kf,o)=>!el||RMO.matches||!el.animate?null:el.animate(kf,Object.assign({duration:240,easing:EZ,fill:'backwards'},o));
+const growIn=(el,o)=>{if(!el)return;const h=el.scrollHeight;anim(el,[{height:'0px',opacity:0},{height:h+'px',opacity:1}],Object.assign({duration:300},o))};
+const growOut=(el,done)=>{const a=el&&anim(el,[{height:el.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:200,fill:'forwards'});if(a)a.onfinish=done;else done()};
 function vFin(v,a){
-  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.sql=0;FNS.up=0}
+  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.sql=0;FNS.up=0;FNS.pick=''}
   const UP=['SRC','ODS','DIM'],CORE=['DWD','DWS','ADS'];
   const ord=!!cur.code;
-  const tn=x=>`<a class="tn ${cur.ads.includes(x)||cur.det.includes(x)?'key':''}" href="#/tables/${x}/lin" title="${esc(TBM[x].cn||'')}">${esc(x)}</a>`;
+  const pk=()=>{const P=cur.fl[FNS.pick];if(!P)return null;const m=new Map();P.hops.forEach((hp,i)=>hp.forEach(x=>{[x.t,x.t.replace(/_d[if]$/,'_rt')].forEach(t=>{if(!m.has(t))m.set(t,i)})}));return m};
+  const tn=x=>{const m=pk(),o=m&&m.get(x);return`<a class="tn ${cur.ads.includes(x)||cur.det.includes(x)?'key':''}${m?(o!=null?' hit':' dim'):''}"${o!=null?` data-o="${o}"`:''} href="#/tables/${x}/lin" title="${esc(TBM[x].cn||'')}">${esc(x)}</a>`};
   const lane=ts=>{const by={};ts.forEach(x=>{const T=TBM[x];if(!T)return;(by[T.b]=by[T.b]||[]).push(x)});
     const row=l=>`<div class="lrow">${ltag(l)}<div class="tl2">${by[l].sort().map(tn).join('')}</div></div>`;
     const ups=UP.filter(l=>by[l]);
@@ -874,6 +900,13 @@ function vFin(v,a){
   const nOff=cur.off.filter(x=>TBM[x]&&TBM[x].b!=='SRC').length,nRt=cur.rt.filter(x=>TBM[x]).length;
   const dims=FIN.dims.filter(d=>d.side==='共用'||d.side===cur.side),hid=FIN.dims.filter(d=>!(d.side==='共用'||d.side===cur.side));
   const dimN=ord?['日期',...dims.map(d=>d.n)]:cur.dims.length?['日期',...cur.dims]:[];
+  const chip=(n,m='')=>cur.fl[n]?`<button type="button" class="c ${m} pk${FNS.pick===n?' sel':''}" data-f="${esc(n)}" title="点开看取数路径">${esc(n)}</button>`:`<span class="c ${m}">${esc(n)}</span>`;
+  const wb=s=>esc(s).replace(/_/g,'_<wbr>');
+  const path=()=>{const P=cur.fl[FNS.pick];if(!P)return'';const kind=P.k==='d'?'维度':P.k==='c'?'派生列':'汇总列';
+    const hx=x=>`<div class="hx">${ltag(x.l)}${TBM[x.t]?`<a class="mono" href="#/tables/${x.t}/lin">${wb(x.t)}</a>`:`<span class="mono">${wb(x.t)}</span>`}
+      <div class="hf">${x.f.map(f=>`<code>${esc(f)}</code>`).join('')}${x.more?`<i>+${x.more}</i>`:''}</div>${x.p?`<div class="hp" title="${esc(x.p)}">${esc(x.p)}</div>`:''}</div>`;
+    return`<div class="fpath"><div class="fph"><span class="pill">${kind}</span><b>「${esc(FNS.pick)}」</b>怎么取数${P.calc?`<span class="fpc">= ${esc(P.calc)}</span>`:''}${P.drill?`<span class="fpd">${esc(P.drill)}</span>`:''}<button type="button" class="fpx" title="收起（Esc）">×</button></div>
+      <div class="fpf"><div class="hop ui"><span class="tag" style="background:#111">界面</span><b>${esc(FNS.pick)}</b><div class="hp">${P.k==='d'?'维度芯片 → SELECT / ROLLUP 列':'报表列'}</div></div>${P.hops.map(hp=>`<i class="arr"><s></s></i><div class="hop">${hp.map(hx).join('')}</div>`).join('')}</div></div>`};
   const tabs=[['lane',`出表链路 <i>离线 ${nOff} · 实时 ${nRt}</i>`],...(ord?[['ia','交互规则']]:[]),['sql','查询 SQL']];
   if(!tabs.some(t=>t[0]===FNS.tab))FNS.tab='lane';
   const body=()=>FNS.tab==='lane'?`<div class="lanes">
@@ -889,18 +922,35 @@ function vFin(v,a){
    <div class="fin-main">
     <section class="card fs"><div class="fhead"><h2>${esc(cur.name)}</h2><span class="pill ${cur.phase==='一期'?'g':''}">${esc(cur.phase)}</span>${cur.code?`<span class="pill mono-s">${esc(cur.code)}</span>`:''}${cur.side?`<span class="pill b">${esc(cur.side)}维度</span>`:''}${cur.k==='unclassified'?'<span class="pill o">只有 T+1</span>':''}</div>
      <div class="proto"><span class="k">周期</span><div class="chips2"><span class="c m">开始 ~ 结束日期</span><span class="c m">日 / 周 / 月</span></div>
-      ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(n=>`<span class="c">${esc(n)}</span>`).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
-      <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>`<span class="c m">${esc(n)}</span>`).join('')}</div>
-      <span class="k">页签</span><div class="chips2">${cur.sql.map(s=>`<span class="c m">${esc(s[0])}</span>`).join('')}<span class="c m">导出</span></div></div></section>
+      ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(chip).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
+      <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>chip(n,'m')).join('')}</div>
+      <span class="k">页签</span><div class="chips2">${cur.sql.map(s=>`<span class="c m">${esc(s[0])}</span>`).join('')}<span class="c m">导出</span></div></div>
+     <div class="fp-tip">点原型里的字段，看它从哪一层、哪个字段取数</div><div id="fpath">${FNS.pick?path():''}</div></section>
     <section class="card fs"><div class="tabs ftabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${FNS.tab===k?'on':''}">${l}</a>`).join('')}</div><div id="fbody">${body()}</div></section>
    </div></div>`;
   const wire=()=>{const fb=$('#fbody');
-    const ux=fb.querySelector('.upx');if(ux)ux.onclick=()=>{FNS.up=1;fb.innerHTML=body();wire()};
+    const ux=fb.querySelector('.upx');if(ux)ux.onclick=()=>{FNS.up=1;fb.innerHTML=body();wire();fb.querySelectorAll('.lrow').forEach(r=>{if(/^(SRC|ODS|DIM)$/.test(r.querySelector('.tag')?.textContent||''))growIn(r,{duration:260})});pulse()};
     const ch=fb.querySelector('.sqt .chips');if(ch)ch.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;FNS.sql=+b.dataset.i;fb.querySelectorAll('.sqt .chip').forEach(x=>x.classList.toggle('on',x===b));$('#fsq').innerHTML=sqlHtml(cur.sql[FNS.sql][1])};
     const cp=$('#fcp');if(cp)cp.onclick=e=>copy(cur.sql[FNS.sql][1],e.target);
     const pm=$('#fpm');if(pm)pm.onclick=()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;pm.classList.toggle('on',!p.hidden)}};
-  v.querySelector('.ftabs').onclick=e=>{const t=e.target.closest('a[data-k]');if(!t)return;FNS.tab=t.dataset.k;v.querySelectorAll('.ftabs a').forEach(x=>x.classList.toggle('on',x===t));$('#fbody').innerHTML=body();wire()};
+  const pulse=()=>{const hs=[...v.querySelectorAll('#fbody .tn.hit')];hs.forEach(a=>anim(a,[{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,.0)'},{transform:'scale(1.07)',boxShadow:'0 0 0 4px rgba(132,204,22,.35)'},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,0)'}],{duration:520,delay:(+a.dataset.o||0)*110+160,fill:'none'}))};
+  const swapBody=()=>{const fb=$('#fbody');fb.innerHTML=body();wire();anim(fb,[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:200});pulse()};
+  const playPath=box=>{const fp=box.querySelector('.fpath');if(!fp)return;growIn(fp);
+    const seq=[...fp.querySelectorAll('.hop,.arr')];seq.forEach((el,i)=>{const d=80+i*55;
+      if(el.classList.contains('arr'))anim(el,[{transform:'scaleX(0)',opacity:0},{transform:'scaleX(1)',opacity:1}],{delay:d,duration:200,transformOrigin:'left'});
+      else anim(el,[{opacity:0,transform:'translateX(-10px)'},{opacity:1,transform:'none'}],{delay:d,duration:280})});
+    fp.querySelectorAll('.arr s').forEach((s,i)=>anim(s,[{left:'0%',opacity:0},{opacity:1,offset:.2},{left:'100%',opacity:0}],{delay:200+i*55*2,duration:700,easing:'ease-in-out',fill:'none'}))};
+  const pick=n=>{const box=$('#fpath'),old=box.querySelector('.fpath');const same=FNS.pick===n;FNS.pick=same?'':n;
+    v.querySelectorAll('.proto .pk').forEach(c=>c.classList.toggle('sel',c.dataset.f===FNS.pick));
+    const fill=()=>{box.innerHTML=FNS.pick?path():'';playPath(box);const x=box.querySelector('.fpx');if(x)x.onclick=()=>pick(FNS.pick);if(FNS.tab==='lane'){$('#fbody').innerHTML=body();wire();pulse()}};
+    if(old&&(same||!FNS.pick))growOut(old,fill);else fill()};
+  v.querySelector('.proto').onclick=e=>{const c=e.target.closest('.pk');if(!c)return;anim(c,[{transform:'scale(.92)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:260,fill:'none'});pick(c.dataset.f)};
+  const fx=v.querySelector('.fpx');if(fx)fx.onclick=()=>pick(FNS.pick);
+  if(FIN_ESC)document.removeEventListener('keydown',FIN_ESC);FIN_ESC=e=>{if(e.key==='Escape'&&FNS.pick&&$('#fpath'))pick(FNS.pick)};document.addEventListener('keydown',FIN_ESC);
+  v.querySelector('.ftabs').onclick=e=>{const t=e.target.closest('a[data-k]');if(!t)return;FNS.tab=t.dataset.k;v.querySelectorAll('.ftabs a').forEach(x=>x.classList.toggle('on',x===t));swapBody()};
   wire();
+  [...v.querySelectorAll('.fin-main>section')].forEach((s,i)=>anim(s,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{delay:i*60,duration:260}));
+  if(FNS.pick){playPath($('#fpath'));pulse()}
   v.scrollTop=0;
 }
 
