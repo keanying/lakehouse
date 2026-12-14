@@ -626,7 +626,7 @@ def gen_dws(tb, fl, OF):
                    f"        WHERE s.{P}\n    ) t")
             where = [w for w in where if w != P]
         if s == 'pkg_vfy':
-            frm = (f"(\n        SELECT v.*, o.ticket_id AS main_ticket_id\n        FROM {tbl} v\n        JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di) o ON o.order_no = v.main_order_no\n"
+            frm = (f"(\n        SELECT v.*, o.ticket_id AS main_ticket_id\n        FROM {tbl} v\n        JOIN (SELECT order_no, ticket_id FROM dwd.dwd_ord_order_di\n              WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${{bizdate}}', 'yyyyMMdd'), 400), 'yyyyMMdd')) o  -- 主单近 400 天下单（订单按下单日分区，限定范围避免全表扫描）\n          ON o.order_no = v.main_order_no\n"
                    f"        WHERE v.{P}\n    ) t")
             where = [w for w in where if w != P]
         if s == 'inout':

@@ -1193,32 +1193,6 @@
 "ods.ods_ord_order_di.code"
 ]
 },
-"38a1c23e5af095025d223d98478fa68b2a47726b": {
-"etl_time": [
-"dwd.dwd_ord_order_di.etl_time"
-],
-"main_ticket_id": [
-"dwd.dwd_ord_order_di.ticket_id"
-],
-"order_ticket_qty": [
-"dwd.dwd_ord_order_di.origin_ticket_qty"
-],
-"scenic_id": [
-"dwd.dwd_ord_order_action_di.scenic_id",
-"dwd.dwd_ord_order_di.scenic_id"
-],
-"sub_ticket_id": [
-"dwd.dwd_ord_order_action_di.ticket_id",
-"dwd.dwd_ord_order_di.ticket_id"
-],
-"supplier_id": [
-"dwd.dwd_ord_order_action_di.supplier_id",
-"dwd.dwd_ord_order_di.supplier_id"
-],
-"verify_ticket_qty": [
-"dwd.dwd_ord_order_action_di.verify_ticket_qty"
-]
-},
 "3a5dfa4e30a667dd46ccd11f6c9d89d4583b8f91": {
 "con_sys_bind": [
 "ods.ods_opr_retail_sixun_order_sale_detail_di.con_sys_bind",
@@ -4274,6 +4248,32 @@
 "ticket_id": [
 "dwd.dwd_ord_card_trade_di.ticket_id",
 "dwd.dwd_ord_order_action_di.ticket_id"
+]
+},
+"d72d93f909342d22071ced886ffd97b3d9678549": {
+"etl_time": [
+"dwd.dwd_ord_order_di.etl_time"
+],
+"main_ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"order_ticket_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_action_di.scenic_id",
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"sub_ticket_id": [
+"dwd.dwd_ord_order_action_di.ticket_id",
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_action_di.supplier_id",
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"verify_ticket_qty": [
+"dwd.dwd_ord_order_action_di.verify_ticket_qty"
 ]
 },
 "d8ae1afd9297ded8ed29a889f38278de621e06e7": {
