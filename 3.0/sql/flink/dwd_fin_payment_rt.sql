@@ -1,6 +1,6 @@
 -- dwd.dwd_fin_payment_rt  实时支付明细
 -- 粒度：1行=1条支付记录（payment_no）
--- 来源：ods_fin_payment_record_rt
+-- 来源：ods_fin_payment_record_rt + dim_fin_account_df + dwd_ord_order_group_di + dwd_ord_ticket_di
 -- 生成方式：Flink SQL（CDC 源表 → StarRocks 主键模型表；维表 Lookup Join）；字段 30 个：直接翻译 26 · 规则翻译 4 · 待确认 0
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
@@ -33,7 +33,7 @@ SELECT
   j3.subject_id                                             AS payee_tenant_id,   -- 收款方租户ID
   j4.sku_id                                                 AS sku_id,            -- SKU ID（按票关联）
   GET_JSON_OBJECT(a.freeze_instructions, '$[0].freezeType') AS freeze_type,       -- 冻结类型
-  ROUND(a.amount - a.settle_amount /100, 2)                 AS profit_amt,        -- 本级利润（元）= 支付金额 - 结算金额
+  ROUND((a.amount - a.settle_amount) / 100, 2)                 AS profit_amt,     -- 本级利润（元）= 支付金额 - 结算金额
   DATE_FORMAT(a.pay_time, 'yyyyMMdd')                       AS pay_date,          -- 支付日期
   CURRENT_TIMESTAMP                                         AS event_time         -- 事件时间（binlog 时间）
 FROM ods.ods_fin_payment_record_rt a                                              -- 主表「支付记录 binlog 流」

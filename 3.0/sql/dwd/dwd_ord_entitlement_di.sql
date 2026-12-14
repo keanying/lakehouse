@@ -1,6 +1,6 @@
 -- dwd.dwd_ord_entitlement_di  权益明细
 -- 粒度：1行=1个权益（entitlement_no）
--- 来源：ods_ord_entitlement_di + dwd_ord_ticket_di
+-- 来源：ods_ord_entitlement_di + ods_ord_order_di + ods_ord_ticket_di
 -- 生成方式：Spark SQL / Hive；字段 23 个：直接翻译 17 · 规则翻译 6 · 待确认 0
 -- 主表增量先去重再关联；每个 WITH 逻辑块只取用到的列并先过滤分区
 
@@ -19,10 +19,25 @@ entitlement_latest AS (                                                         
   WHERE rn = 1
     AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
 ),
-ticket_dtl AS (                                                                   -- 「票明细（出票）」当日数据，只取用到的列
-  SELECT order_no, seller_tenant_id, sku_id, ticket_no
-  FROM dwd.dwd_ord_ticket_di
-  WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
+ticket_dtl AS (                                                                   -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
+  SELECT t.ticket_no, t.order_no, o.seller_tenant_id, o.sku_id
+  FROM (
+        SELECT ticket_no,                                                         -- 归属票号
+               order_no,                                                          -- 所属子单号
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+            AND ticket_no IN (SELECT ticket_no FROM entitlement_latest)
+  ) t
+  JOIN (
+        SELECT order_no,                                                          -- 所属子单号
+               seller_tenant_id,                                                  -- 卖家租户ID
+               sku_id,                                                            -- SKU ID
+               binlog_op_type,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
+        FROM ods.ods_ord_order_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'    -- 剔除源库已删除的记录
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'                                 -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_entitlement_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
