@@ -1196,10 +1196,11 @@ def apply(S):
             ('ads_fin_merchant_report_di', 'ADS', 28, 'dq.ads_fin_order_report_dim_di、dq.ads_fin_balance_report_di')]
     for tb, layer, step, wait in plan:
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', step), ('节点', tb), ('类型', '任务'), ('说明', cn[tb]), ('分层', layer), ('规则数', 0),
-                              ('等待（上游）', wait), ('执行 / 说明', f'sql/{layer.lower()}/{tb}.sql' + ('；完成后同步 StarRocks（报表服务历史段）' if layer == 'ADS' else ''))))
+                              ('等待（上游）', wait), ('执行 / 说明', f'sql/{layer.lower()}/{tb}.sql' + ('；完成后同步 StarRocks（报表服务历史段）' if layer == 'ADS' else '；完成后同步 StarRocks（明细页 / 下钻历史段，近 13 个月）' if tb in ('dwd_fin_merchant_order_fund_di', 'dwd_fin_balance_detail_di') else ''))))
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', step + 1), ('节点', f'dq.{tb}'), ('类型', '质检'), ('说明', cn[tb] + ' 质检'), ('分层', layer),
                               ('失败处理', '阻断'), ('规则数', nq.get(tb, 2)), ('等待（上游）', tb)))
     rt_plan = [('ods_fin_fund_flow_rt', 'ODS', 'Flink CDC 源表：pft-finance.t_fund_flow'), ('ods_ord_refund_detail_rt', 'ODS', 'Flink CDC 源表：pft-order.t_refund_detail'),
+               ('ods_ord_ticket_rt', 'ODS', 'Flink CDC 源表：pft-order.t_ticket'), ('dwd_ord_ticket_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
                ('dwd_fin_refund_payment_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'), ('dwd_fin_balance_detail_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
                ('dwd_fin_merchant_order_fund_rt', 'DWD', 'StarRocks 异步物化视图，1 分钟刷新'), ('ads_fin_order_report_dim_rt', 'ADS', 'StarRocks 异步物化视图，1 分钟刷新'),
                ('ads_fin_balance_report_rt', 'ADS', 'StarRocks 异步物化视图，1 分钟刷新'), ('ads_fin_merchant_report_rt', 'ADS', 'StarRocks 异步物化视图，1 分钟刷新')]

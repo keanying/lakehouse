@@ -76,6 +76,8 @@ def main():
         print('  flow:', msg)
     flow_rep = flow.lineage(data2, etl)   # 上游表 / 下游表、字段上游按加工逻辑实际读的表重算，并校验无环 / 不回读 / 同层一跳
     print('  flow: 无环、无回读、同层最多一跳；最长链路', flow_rep['depth'], '层；同层引用', flow_rep['same'], '处；字段上游重指', flow_rep['fields'], '个', '；调度补节点', flow_rep['sched_added'])
+    from supplement import fin_page     # 页面「财务报表」：原型 → 交互 → 表怎么出 → 查 ADS 的 SQL
+    fin = fin_page.build(data2, etl)
     D2 = etl_gen.Dict(data2)
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt
@@ -123,7 +125,7 @@ def main():
     for r in cal['holiday_rows']:
         hol.setdefault(r[1], []).append([r[3], r[2], d10(r[4]), d10(r[5])])
     src = source_tables.build(DOCS / 'source', data2)   # 业务库原始表（ODS 上游）
-    html = tpl.replace('__LEGACY__', 'null').replace('__SRC__', js(src)).replace('__HOL__', js(hol)).replace('__DATA__', js(data2)).replace('__ORIG__', js(orig)).replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model)).replace('__ETL__', js(etl))
+    html = tpl.replace('__LEGACY__', 'null').replace('__SRC__', js(src)).replace('__HOL__', js(hol)).replace('__DATA__', js(data2)).replace('__ORIG__', js(orig)).replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model)).replace('__ETL__', js(etl)).replace('__FIN__', js(fin))
     (DIST).mkdir(exist_ok=True)
     (DIST / 'index.html').write_text(html, encoding='utf-8')
     DOCS.mkdir(exist_ok=True)

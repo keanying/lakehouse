@@ -1069,7 +1069,7 @@ def main():
     import page_patch
     tpl = page_patch.apply((B3 / 'templates' / 'template.html').read_text(encoding='utf-8')).replace('<title>PFT3.0 数仓字典</title>', '<title>旧版数仓标准化</title>')
     html = (tpl.replace('__LEGACY__', js(L)).replace('__SRC__', js(src)).replace('__HOL__', js(hol)).replace('__DATA__', js(disp)).replace('__ORIG__', js(orig))
-            .replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model_)).replace('__ETL__', js(etl)))
+            .replace('__CHECKS__', js(res)).replace('__META__', js(meta)).replace('__ADS__', js(model_)).replace('__ETL__', js(etl)).replace('__FIN__', 'null'))
     (out / 'index.html').write_text(html, encoding='utf-8')
     ads_model.to_xlsx(model_, out / 'ADS指标体系.xlsx', xlsx.name)
     print('页面 ->', out / 'index.html', f'{len(html) / 1e6:.1f} MB', '自检', res['summary'])
