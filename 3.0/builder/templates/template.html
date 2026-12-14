@@ -225,9 +225,9 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .fin-nav .doc{margin:12px 6px 2px;padding-top:10px;border-top:1px solid var(--line2);font-size:11.5px;color:var(--muted);line-height:1.6}
 .fin-main{display:flex;flex-direction:column;gap:14px;min-width:0}
 .fs{padding:14px 18px}.fs h3{margin:0 0 10px;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fs h3 .sub2{font-weight:400;color:var(--muted);font-size:12.5px}
-.fhead{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}.fhead h2{margin:0;font-size:19px}
+.fhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fhead h2{margin:0 6px 0 0;font-size:18px}
 .fhead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.proto{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:12px;padding:12px 14px;border:1px dashed #cfd6e4;border-radius:10px;background:#fafbfd}
+.proto{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:10px;padding:10px 12px;border:1px dashed #cfd6e4;border-radius:10px;background:#fafbfd}
 .proto .k{color:var(--muted);font-size:12.5px}
 .proto .chips2{display:flex;gap:6px;flex-wrap:wrap}
 .proto .c{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid #c9d5f5;background:#f1f5ff;color:#2d4bc0;border-radius:5px;font-size:12.5px}
@@ -242,6 +242,10 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .it{width:100%;border-collapse:collapse;font-size:12.5px}.it th{text-align:left;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .it td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:top;line-height:1.6}.it td:first-child{font-weight:600;white-space:nowrap}
 .it code{font-family:var(--mono);font-size:11.5px;color:#4b3aa8;background:#f5f3ff;padding:1px 4px;border-radius:3px}
+.ftabs{border-bottom:1px solid var(--line);margin:-2px 0 12px}.ftabs a i{font-style:normal;color:var(--muted);font-size:11.5px;margin-left:3px}
+.lane .lh .lsub{font-weight:400;color:var(--muted);font-size:12px;margin-left:auto}.lane .lh{cursor:help}
+.lane .lrow.up .ltg0{font-size:11px;color:var(--muted);padding-top:2px}.lane .upx{font-size:12px;color:var(--muted);cursor:pointer}.lane .upx:hover{color:var(--brand)}
+.fnote{font-size:12px;color:var(--muted);margin-top:8px}
 .sqt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .prm{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12px;margin-bottom:10px;color:var(--sub)}.prm code{font-family:var(--mono);color:#4b3aa8}
 @media (max-width:1100px){.fin{grid-template-columns:1fr}.fin-nav{position:static}.lanes{grid-template-columns:1fr}}
@@ -833,7 +837,7 @@ const META={overview:['总览','分层、业务域与核对结论'],tables:['表
  period:['ADS 指标体系','基础指标 × 统计周期 × 派生方式'],
  gov:['调度与治理','调度、质量规则、总线矩阵、待确认'],
  review:['核对报告','字典自动核对结果'],
- fin:['财务报表','需求原型 → 交互 → 表怎么出（离线 T+1 / 实时 T+0）→ 报表服务查 ADS 的 SQL']};
+ fin:['财务报表','每张报表：原型 · 出表链路 · 查询 SQL']};
 if(LEG){META.overview=['总览',BMETA.desc||''];META.legacy=['旧系统对照','现状问题 · 旧表 → 标准表映射 · 旧节点清单'];META.review=['标准化自检','用 PFT3.0 同一套核对规则检查标准化后的字典']}
 /* 全局时效：离线+实时 / 离线 T+1 / 实时 T+0，选定后存本地，所有页面生效，直到手动切换 */
 const RTN={'':'离线+实时','0':'离线 T+1','1':'实时 T+0'};
@@ -856,38 +860,47 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 
-/* ---------- 财务报表：需求原型 → 交互 → 表怎么出 → 查询 SQL ---------- */
-const FNS={sql:0};
+/* ---------- 财务报表：报表 → 出表链路 / 交互 / 查询 SQL ---------- */
+const FNS={sql:0,tab:'lane',up:0};
 function vFin(v,a){
-  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(a!==cur.k)FNS.sql=0;
-  const LORD=['SRC','ODS','DIM','DWD','DWS','ADS'];
-  const lane=(ts,rt)=>{const by={};ts.forEach(x=>{const T=TBM[x];if(!T)return;(by[T.b]=by[T.b]||[]).push(x)});
-    return LORD.filter(l=>by[l]).map(l=>`<div class="lrow">${ltag(l)}<div class="tl2">${by[l].sort().map(x=>`<a class="tn ${cur.ads.includes(x)||cur.det.includes(x)?'key':''}" href="#/tables/${x}/lin" title="${esc(TBM[x].cn||'')}">${esc(x)}</a>`).join('')}</div></div>`).join('')};
-  const nOff=cur.off.filter(x=>TBM[x]&&TBM[x].b!=='SRC').length,nRt=cur.rt.filter(x=>TBM[x]).length;
+  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.sql=0;FNS.up=0}
+  const UP=['SRC','ODS','DIM'],CORE=['DWD','DWS','ADS'];
   const ord=!!cur.code;
-  const allDims=FIN.dims.filter(d=>d.side==='共用'||d.side===cur.side);
-  const hidDims=FIN.dims.filter(d=>!(d.side==='共用'||d.side===cur.side));
+  const tn=x=>`<a class="tn ${cur.ads.includes(x)||cur.det.includes(x)?'key':''}" href="#/tables/${x}/lin" title="${esc(TBM[x].cn||'')}">${esc(x)}</a>`;
+  const lane=ts=>{const by={};ts.forEach(x=>{const T=TBM[x];if(!T)return;(by[T.b]=by[T.b]||[]).push(x)});
+    const row=l=>`<div class="lrow">${ltag(l)}<div class="tl2">${by[l].sort().map(tn).join('')}</div></div>`;
+    const ups=UP.filter(l=>by[l]);
+    return CORE.filter(l=>by[l]).map(row).join('')+(ups.length?(FNS.up?ups.map(row).join(''):`<div class="lrow up"><span class="ltg0">上游</span><div class="tl2"><a class="upx">${ups.map(l=>`${l} ${by[l].length}`).join(' · ')} 张 · 展开</a></div></div>`):'')};
+  const nOff=cur.off.filter(x=>TBM[x]&&TBM[x].b!=='SRC').length,nRt=cur.rt.filter(x=>TBM[x]).length;
+  const dims=FIN.dims.filter(d=>d.side==='共用'||d.side===cur.side),hid=FIN.dims.filter(d=>!(d.side==='共用'||d.side===cur.side));
+  const dimN=ord?['日期',...dims.map(d=>d.n)]:cur.dims.length?['日期',...cur.dims]:[];
+  const tabs=[['lane',`出表链路 <i>离线 ${nOff} · 实时 ${nRt}</i>`],...(ord?[['ia','交互规则']]:[]),['sql','查询 SQL']];
+  if(!tabs.some(t=>t[0]===FNS.tab))FNS.tab='lane';
+  const body=()=>FNS.tab==='lane'?`<div class="lanes">
+      <div class="lane"><div class="lh" title="${esc(FIN.prod[0][1])}"><span class="tp">T+1</span>离线 · 历史段<span class="lsub">每日凌晨跑批，查到定版水位</span></div>${lane(cur.off)}</div>
+      <div class="lane"><div class="lh" title="${esc(FIN.prod[1][1])}"><span class="tp t0">T+0</span>实时 · 今日段<span class="lsub">分钟级，离线未跑完时兜底昨日</span></div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div>
+      <div class="fnote">高亮 = 报表服务直接查的表；点表名看血缘；鼠标停在段标题上看调度说明</div>`
+   :FNS.tab==='ia'?`<table class="it"><thead><tr><th>交互</th><th>界面</th><th>取数规则</th><th>SQL 要点</th></tr></thead><tbody>${FIN.interact.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><code>${esc(r[3])}</code></td></tr>`).join('')}</tbody></table>`
+   :`<div class="sqt"><div class="chips">${cur.sql.map((s,i)=>`<button class="chip ${i===FNS.sql?'on':''}" data-i="${i}">${esc(s[0])}</button>`).join('')}</div><span class="grow" style="flex:1"></span><button class="btn" id="fpm">参数</button><button class="btn pri" id="fcp">复制 SQL</button></div>
+     <div class="prm" hidden>${FIN.params.map(p=>`<code>${esc(p[0])}</code><span>${esc(p[1])}</span>`).join('')}</div>
+     <pre class="code" id="fsq">${sqlHtml(cur.sql[FNS.sql][1])}</pre>`;
   v.innerHTML=`<div class="fin"><aside class="card fin-nav">${FIN.reports.map(g=>`<div class="fg">${esc(g.g)}</div>`+g.items.map(x=>`<a href="#/fin/${x.k}" class="${x.k===cur.k?'on':''}">${esc(x.name)}<span class="ph ${x.phase==='一期'?'p1':''}">${esc(x.phase)}</span></a>`).join('')).join('')}
-    <div class="doc">${esc(FIN.doc)}<br><a href="#/tables/fin:1">表清单里只看需求表 →</a></div></aside>
+    <div class="doc"><a href="#/tables/fin:1" title="${esc(FIN.doc)}">表清单里只看需求表 →</a></div></aside>
    <div class="fin-main">
-    <section class="card fs"><div class="fhead"><div style="flex:1;min-width:260px"><h2>${esc(cur.name)}</h2>
-      <div class="tags"><span class="pill ${cur.phase==='一期'?'g':''}">${esc(cur.phase)}</span>${cur.code?`<span class="pill">报表 <span class="mono-s">${esc(cur.code)}</span></span>`:''}${cur.side?`<span class="pill b">${esc(cur.side)}维度</span>`:''}<span class="pill">今天实时 · 历史 T+1</span>${cur.k==='unclassified'?'<span class="pill o">只有 T+1</span>':''}</div></div>
-      <div class="sub" style="margin:0;text-align:right">离线 <b>${nOff}</b> 张 · 实时 <b>${nRt}</b> 张<br><span style="font-size:12px">沿血缘追到业务库</span></div></div>
-     <div class="proto"><span class="k">统计周期</span><div class="chips2"><span class="c m">开始日期 ~ 结束日期</span><span class="c m">时间粒度：按日 / 按周 / 按月</span></div>
-      ${ord||cur.dims.length?`<span class="k">统计维度</span><div class="chips2">${ord?'<span class="c">日期</span>':''}${(ord?allDims.map(d=>d.n):cur.dims.length?['日期',...cur.dims]:[]).map(n=>`<span class="c">${esc(n)}</span>`).join('')}${hidDims.length&&ord?hidDims.map(d=>`<span class="c off" title="${esc(cur.side)}报表不开放${esc(d.side)}维度（4.3、4.4）">${esc(d.n)}</span>`).join(''):''}</div>`:''}
+    <section class="card fs"><div class="fhead"><h2>${esc(cur.name)}</h2><span class="pill ${cur.phase==='一期'?'g':''}">${esc(cur.phase)}</span>${cur.code?`<span class="pill mono-s">${esc(cur.code)}</span>`:''}${cur.side?`<span class="pill b">${esc(cur.side)}维度</span>`:''}${cur.k==='unclassified'?'<span class="pill o">只有 T+1</span>':''}</div>
+     <div class="proto"><span class="k">周期</span><div class="chips2"><span class="c m">开始 ~ 结束日期</span><span class="c m">日 / 周 / 月</span></div>
+      ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(n=>`<span class="c">${esc(n)}</span>`).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
       <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>`<span class="c m">${esc(n)}</span>`).join('')}</div>
       <span class="k">页签</span><div class="chips2">${cur.sql.map(s=>`<span class="c m">${esc(s[0])}</span>`).join('')}<span class="c m">导出</span></div></div></section>
-    <section class="card fs"><h3>表怎么出 <span class="sub2">点表名看血缘；高亮 = 报表服务直接查的表</span></h3>
-     <div class="lanes"><div class="lane"><div class="lh"><span class="tp">T+1</span>离线 · 历史段</div><div class="ld">${esc(FIN.prod[0][1])}</div>${lane(cur.off)}</div>
-      <div class="lane"><div class="lh"><span class="tp t0">T+0</span>实时 · 今日段（昨日兜底）</div><div class="ld">${esc(FIN.prod[1][1])}</div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div></section>
-    ${ord?`<section class="card fs"><h3>原型交互 → 取数规则</h3><table class="it"><thead><tr><th>交互</th><th>界面</th><th>取数规则</th><th>SQL 要点</th></tr></thead><tbody>${FIN.interact.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><code>${esc(r[3])}</code></td></tr>`).join('')}</tbody></table></section>`:''}
-    <section class="card fs"><h3>报表服务查 ADS 的 SQL <span class="sub2">StarRocks · 参数由服务端注入，维度列按白名单拼</span></h3>
-     <div class="prm">${FIN.params.map(p=>`<code>${esc(p[0])}</code><span>${esc(p[1])}</span>`).join('')}</div>
-     <div class="sqt"><div class="chips">${cur.sql.map((s,i)=>`<button class="chip ${i===FNS.sql?'on':''}" data-i="${i}">${esc(s[0])}</button>`).join('')}</div><span class="grow" style="flex:1"></span><button class="btn pri" id="fcp">复制 SQL</button></div>
-     <pre class="code" id="fsq">${sqlHtml(cur.sql[FNS.sql][1])}</pre></section>
+    <section class="card fs"><div class="tabs ftabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${FNS.tab===k?'on':''}">${l}</a>`).join('')}</div><div id="fbody">${body()}</div></section>
    </div></div>`;
-  v.querySelector('.sqt .chips').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;FNS.sql=+b.dataset.i;v.querySelectorAll('.sqt .chip').forEach(x=>x.classList.toggle('on',x===b));$('#fsq').innerHTML=sqlHtml(cur.sql[FNS.sql][1])};
-  $('#fcp').onclick=e=>copy(cur.sql[FNS.sql][1],e.target);
+  const wire=()=>{const fb=$('#fbody');
+    const ux=fb.querySelector('.upx');if(ux)ux.onclick=()=>{FNS.up=1;fb.innerHTML=body();wire()};
+    const ch=fb.querySelector('.sqt .chips');if(ch)ch.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;FNS.sql=+b.dataset.i;fb.querySelectorAll('.sqt .chip').forEach(x=>x.classList.toggle('on',x===b));$('#fsq').innerHTML=sqlHtml(cur.sql[FNS.sql][1])};
+    const cp=$('#fcp');if(cp)cp.onclick=e=>copy(cur.sql[FNS.sql][1],e.target);
+    const pm=$('#fpm');if(pm)pm.onclick=()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;pm.classList.toggle('on',!p.hidden)}};
+  v.querySelector('.ftabs').onclick=e=>{const t=e.target.closest('a[data-k]');if(!t)return;FNS.tab=t.dataset.k;v.querySelectorAll('.ftabs a').forEach(x=>x.classList.toggle('on',x===t));$('#fbody').innerHTML=body();wire()};
+  wire();
   v.scrollTop=0;
 }
 
