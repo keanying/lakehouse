@@ -22,9 +22,9 @@ merged AS (                                                 -- 按粒度键汇�
     u.stat_hour_no,                                         -- 统计小时
     u.seller_tenant_id,                                     -- 卖家租户ID
     u.verify_point_id,                                      -- 核销点ID
-    u.verify_person_qty AS verify_person_1h_qty,            -- 当小时核销人次（入园人次）
-    u.verify_fail_qty AS verify_fail_1h_qty,                -- 当小时核销失败次数
-    u.verify_fail_qty * 100 / NULLIF(u.verify_entitlement_qty, 0) AS verify_fail_1h_rate,  -- 当小时核销失败率
+    u.verify_person_qty AS verify_person_hour_qty,          -- 当小时核销人次（入园人次）
+    u.verify_fail_qty AS verify_fail_hour_qty,              -- 当小时核销失败次数
+    u.verify_fail_qty * 100 / NULLIF(u.verify_entitlement_qty, 0) AS verify_fail_hour_rate,  -- 当小时核销失败率
     u.verify_person_qty AS verify_person_1d_qty,            -- 当日核销人次（入园人次）
     u.verify_person_qty AS verify_person_7d_qty,            -- 近7日核销人次（入园人次）
     u.verify_person_qty AS verify_person_30d_qty,           -- 近30日核销人次（入园人次）
@@ -49,9 +49,9 @@ SELECT  /*+ BROADCAST(verify_point_dim) */
   merged.verify_point_id,                                   -- 核销点ID
   tenant_cur.tenant_name AS seller_tenant_name,             -- 卖家租户名称
   verify_point_dim.verify_point_name AS verify_point_name,  -- 核销点名称
-  merged.verify_person_1h_qty,                              -- 当小时核销人次（入园人次）
-  merged.verify_fail_1h_qty,                                -- 当小时核销失败次数
-  merged.verify_fail_1h_rate,                               -- 当小时核销失败率
+  merged.verify_person_hour_qty,                            -- 当小时核销人次（入园人次）
+  merged.verify_fail_hour_qty,                              -- 当小时核销失败次数
+  merged.verify_fail_hour_rate,                             -- 当小时核销失败率
   merged.verify_person_1d_qty,                              -- 当日核销人次（入园人次）
   merged.verify_person_7d_qty,                              -- 近7日核销人次（入园人次）
   merged.verify_person_30d_qty,                             -- 近30日核销人次（入园人次）

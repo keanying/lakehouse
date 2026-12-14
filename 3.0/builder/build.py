@@ -39,6 +39,8 @@ def main():
     raw = copy.deepcopy(data)            # 客户原版（页面「改造前」对照用）
     from supplement import fin_report   # 3.0 财务报表补齐（客户 Excel 不改，生成时追加）
     fin_etl, fin_new = fin_report.apply(data)
+    from supplement import naming       # 字段按应用属性命名：同名不同义的字段改名（小时表 *_1h_* → *_hour_*）
+    print('  naming: 改名字段', naming.apply(data))
     from supplement import etl_fix
     dict_fixed = etl_fix.fix_dict(data)   # 客户字典里的字段定义错误（编码被标成金额）
     from supplement import grain        # 分层调整：交易汇总粒度阶梯（字典层）+ 同粒度明细合并（生成后）

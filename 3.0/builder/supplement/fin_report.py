@@ -154,12 +154,12 @@ t('DWS', 'dws.dws_fin_merchant_unsettled_df', '预收预付在途快照', 'trave
   + [('unsettled_amt', 'DECIMAL(18,2)', '指标', '在途金额（期末预收 / 期末预付）：截至统计日日终已卖出（已采购）、尚未核销且未退款的金额，单位：元', 'T-1 快照 + 当日 SUM(balance_effect_amt)', f'dwd.{F_}.balance_effect_amt'),
      ('unsettled_ticket_qty', 'BIGINT', '指标', '在途票数：截至统计日日终在途的净票数，单位：张', 'T-1 快照 + 当日 SUM(ticket_net_qty)', f'dwd.{F_}.ticket_net_qty'),
      ('first_event_date', 'STRING', '时间', '首次进入在途的日期（收 / 付日期）', 'MIN(travel_date)', f'dwd.{F_}.travel_date')] + TD)
-MEAS = [('receive', 'ADV_RECEIPT', 'RECEIVE', '本期收', '订单卖出金额（不论款项是否到账，含授信；不含渠道手续费）'), ('refund', 'ADV_RECEIPT', 'REFUND', '本期退', '退给下级的金额（履约前退款）'),
-        ('to_revenue', 'ADV_RECEIPT', 'TO_REVENUE', '转实收', '因履约（核销；支付即结算为收款时）转入确认收入的金额'),
-        ('pay', 'ADV_PAYMENT', 'PAY', '本期付', '向上级采购付款金额'), ('return', 'ADV_PAYMENT', 'RETURN', '本期退回', '上级退回金额'),
-        ('to_cost', 'ADV_PAYMENT', 'TO_COST', '转实付', '因履约转入成本确认的金额'),
-        ('revenue', 'REVENUE', 'CONFIRM', '履约收入', '因核销确认的收入，按订单实收金额（实收单价 × 核销数量）计量，总额法'),
-        ('cost', 'COST', 'CONFIRM', '成本结算', '因核销确认的成本，按订单买入金额（当前级采购成本）计量')]
+MEAS = [('adv_receipt_receive', 'ADV_RECEIPT', 'RECEIVE', '本期收', '订单卖出金额（不论款项是否到账，含授信；不含渠道手续费）'), ('adv_receipt_refund', 'ADV_RECEIPT', 'REFUND', '本期退', '退给下级的金额（履约前退款）'),
+        ('adv_receipt_to_revenue', 'ADV_RECEIPT', 'TO_REVENUE', '转实收', '因履约（核销；支付即结算为收款时）转入确认收入的金额'),
+        ('adv_payment_pay', 'ADV_PAYMENT', 'PAY', '本期付', '向上级采购付款金额'), ('adv_payment_return', 'ADV_PAYMENT', 'RETURN', '本期退回', '上级退回金额'),
+        ('adv_payment_to_cost', 'ADV_PAYMENT', 'TO_COST', '转实付', '因履约转入成本确认的金额'),
+        ('revenue_confirm', 'REVENUE', 'CONFIRM', '履约收入', '因核销确认的收入，按订单实收金额（实收单价 × 核销数量）计量，总额法'),
+        ('cost_confirm', 'COST', 'CONFIRM', '成本结算', '因核销确认的成本，按订单买入金额（当前级采购成本）计量')]
 QTYS = [('sale_ticket_qty', '售票数', '本方收侧售出票数', "measure_code='RECEIVE'", 'ticket_net_qty'),
         ('refund_ticket_qty', '退款票数', '本方收侧退款票数（正数）', "measure_code='REFUND'", '-ticket_net_qty'),
         ('buy_ticket_qty', '采购票数', '本方付侧采购票数', "measure_code='PAY'", 'ticket_net_qty'),
@@ -195,8 +195,8 @@ OR_MEAS = [('in_amt', '本期收 / 本期付', '预收：本期收；预付：�
            ('close_amt', '期末预收 / 期末预付（日终时点值）', '预收 / 预付：该维度组合统计日日终余额；期初 = 区间首日前一天的 close_amt，期末 = 区间末日的 close_amt'),
            ('net_ticket_qty', '净票数（预收 / 预付）', '售票记正、退款记负、核销不改变票数'), ('confirm_ticket_qty', '核销票数（确认收入 / 确认成本）', '本期履约确认的票数')]
 # 每个度量按报表展开时取的 DWS 字段（字段级血缘）
-OR_SRC = {'in_amt': '预收 receive_amt / 预付 pay_amt', 'out_amt': '预收 refund_amt / 预付 return_amt', 'trans_amt': '预收 to_revenue_amt / 预付 to_cost_amt',
-          'confirm_amt': '确认收入 revenue_amt / 确认成本 cost_amt', 'close_amt': 'unsettled_amt',
+OR_SRC = {'in_amt': '预收 adv_receipt_receive_amt / 预付 adv_payment_pay_amt', 'out_amt': '预收 adv_receipt_refund_amt / 预付 adv_payment_return_amt', 'trans_amt': '预收 adv_receipt_to_revenue_amt / 预付 adv_payment_to_cost_amt',
+          'confirm_amt': '确认收入 revenue_confirm_amt / 确认成本 cost_confirm_amt', 'close_amt': 'unsettled_amt',
           'net_ticket_qty': '预收 sale_ticket_qty − refund_ticket_qty / 预付 buy_ticket_qty − return_ticket_qty',
           'confirm_ticket_qty': '确认收入 revenue_ticket_qty / 确认成本 cost_ticket_qty'}
 ORD_FIELDS = ([('merchant_tenant_id', 'BIGINT', '粒度键', '本方商户租户ID，关联 dim_sup_tenant_zip', 'dws 各表 merchant_tenant_id', 'dws.dws_fin_merchant_order_fund_di.merchant_tenant_id')] + OR_COLS
@@ -233,7 +233,7 @@ RPT = [('adv_receipt_open_amt', '期初预收', '统计日前一日日终的预�
        ('adv_payment_open_amt', '期初预付', '统计日前一日日终的预付余额（时点值）', 'snap'), ('adv_payment_pay_amt', '本期付', '向上级采购付款金额', 'sum'),
        ('adv_payment_return_amt', '本期退回', '上级退回金额', 'sum'), ('adv_payment_to_cost_amt', '转实付', '因履约转入成本确认的金额', 'sum'),
        ('adv_payment_close_amt', '期末预付', '期初 + 付 − 退回 − 转实付（时点值）', 'snap'),
-       ('revenue_amt', '履约收入', '因核销确认的收入（总额法）', 'sum'), ('cost_amt', '成本结算', '因核销确认的成本', 'sum'),
+       ('revenue_confirm_amt', '履约收入', '因核销确认的收入（总额法）', 'sum'), ('cost_confirm_amt', '成本结算', '因核销确认的成本', 'sum'),
        ('net_ticket_qty', '净票数', '售票数 − 退款票数（核销不改变票数）', 'sum'),
        ('balance_open_amt', '期初余额', '统计日第一笔流水前的可用余额（时点值）', 'snap'), ('balance_in_amt', '资金流入', '本期实际进入可用余额的金额', 'sum'),
        ('balance_out_amt', '资金流出', '本期实际离开可用余额的金额', 'sum'), ('balance_close_amt', '期末余额', '期初 + 流入 − 流出（时点值）', 'snap'),
@@ -245,15 +245,15 @@ RPT_UP = {'adv_receipt_open_amt': 'ads.ads_fin_order_report_dim_di.close_amt', '
           'net_ticket_qty': 'dws.dws_fin_merchant_order_fund_di.sale_ticket_qty、dws.dws_fin_merchant_order_fund_di.refund_ticket_qty'}
 for _f in ('balance_open_amt', 'balance_in_amt', 'balance_out_amt', 'balance_close_amt', 'recharge_amt', 'withdraw_amt', 'expense_income_amt', 'expense_out_amt', 'unclassified_flow_qty'):
     RPT_UP[_f] = f'ads.ads_fin_balance_report_di.{_f}'
-for _f, _s in (('adv_receipt_receive_amt', 'receive_amt'), ('adv_receipt_refund_amt', 'refund_amt'), ('adv_receipt_to_revenue_amt', 'to_revenue_amt'),
-               ('adv_payment_pay_amt', 'pay_amt'), ('adv_payment_return_amt', 'return_amt'), ('adv_payment_to_cost_amt', 'to_cost_amt'), ('revenue_amt', 'revenue_amt'), ('cost_amt', 'cost_amt')):
+for _f, _s in (('adv_receipt_receive_amt', 'adv_receipt_receive_amt'), ('adv_receipt_refund_amt', 'adv_receipt_refund_amt'), ('adv_receipt_to_revenue_amt', 'adv_receipt_to_revenue_amt'),
+               ('adv_payment_pay_amt', 'adv_payment_pay_amt'), ('adv_payment_return_amt', 'adv_payment_return_amt'), ('adv_payment_to_cost_amt', 'adv_payment_to_cost_amt'), ('revenue_confirm_amt', 'revenue_confirm_amt'), ('cost_confirm_amt', 'cost_confirm_amt')):
     RPT_UP[_f] = f'dws.dws_fin_merchant_order_fund_di.{_s}'
 _RC = {'adv_receipt': 'ADV_RECEIPT', 'adv_payment': 'ADV_PAYMENT'}
 _RM = {'open': '前一日 close_amt', 'close': '当日 close_amt', 'receive': 'in_amt', 'pay': 'in_amt', 'refund': 'out_amt', 'return': 'out_amt',
        'to_revenue': 'trans_amt', 'to_cost': 'trans_amt'}
 RPT_PROC = {f: f"ads_fin_order_report_dim_di：report_code = '{_RC[f[:11]]}' 的 {_RM[f[12:-4]]} 合计" for f, _, _, _ in RPT if f[:11] in _RC}
-RPT_PROC.update({'revenue_amt': "ads_fin_order_report_dim_di：report_code = 'REVENUE' 的 confirm_amt 合计",
-                 'cost_amt': "ads_fin_order_report_dim_di：report_code = 'COST' 的 confirm_amt 合计",
+RPT_PROC.update({'revenue_confirm_amt': "ads_fin_order_report_dim_di：report_code = 'REVENUE' 的 confirm_amt 合计",
+                 'cost_confirm_amt': "ads_fin_order_report_dim_di：report_code = 'COST' 的 confirm_amt 合计",
                  'net_ticket_qty': "ads_fin_order_report_dim_di：report_code = 'ADV_RECEIPT' 的 net_ticket_qty 合计"})
 # 字段级上游：商户总览按报表汇总多维表（读的是 ADS 多维表，不是 DWS）
 for _f in RPT_PROC:
@@ -805,10 +805,10 @@ GROUP BY merchant_tenant_id, account_no, report_code, fee_type_name, flow_type, 
 
 STACK = """STACK(4,
         -- 每行一个报表：报表编码, 发生额收(in), 发生额付(out), 转实收 / 实付(trans), 确认(confirm), 净票数, 确认票数
-        'ADV_RECEIPT', receive_amt, refund_amt, to_revenue_amt, z_amt, sale_ticket_qty - refund_ticket_qty, z_qty,
-        'ADV_PAYMENT', pay_amt,     return_amt, to_cost_amt,    z_amt, buy_ticket_qty - return_ticket_qty,  z_qty,
-        'REVENUE',     z_amt,       z_amt,      z_amt,          revenue_amt, z_qty,                         revenue_ticket_qty,
-        'COST',        z_amt,       z_amt,      z_amt,          cost_amt,    z_qty,                         cost_ticket_qty
+        'ADV_RECEIPT', adv_receipt_receive_amt, adv_receipt_refund_amt, adv_receipt_to_revenue_amt, z_amt, sale_ticket_qty - refund_ticket_qty, z_qty,
+        'ADV_PAYMENT', adv_payment_pay_amt,     adv_payment_return_amt, adv_payment_to_cost_amt,    z_amt, buy_ticket_qty - return_ticket_qty,  z_qty,
+        'REVENUE',     z_amt,       z_amt,      z_amt,          revenue_confirm_amt, z_qty,                         revenue_ticket_qty,
+        'COST',        z_amt,       z_amt,      z_amt,          cost_confirm_amt,    z_qty,                         cost_ticket_qty
     ) AS (report_code, in_amt, out_amt, trans_amt, confirm_amt, net_ticket_qty, confirm_ticket_qty)"""
 ETL['ads_fin_order_report_dim_di'] = ('hive', hdr('ads.ads_fin_order_report_dim_di', '订单报表多维汇总（日）',
     ['期间值：日汇总按报表展开成通用列（in / out / trans / confirm），一行一个报表 × 维度组合', '日终余额 close_amt：在途快照按维度组合汇总，没有当日发生的组合也保留（期初 / 期末要用）',
@@ -956,8 +956,8 @@ def merchant_sql(src_dim, src_bal, date_expr, rt):
            SUM(IF(report_code = 'ADV_PAYMENT', in_amt, 0))    AS adv_payment_pay_amt,
            SUM(IF(report_code = 'ADV_PAYMENT', out_amt, 0))   AS adv_payment_return_amt,
            SUM(IF(report_code = 'ADV_PAYMENT', trans_amt, 0)) AS adv_payment_to_cost_amt,
-           SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_amt,
-           SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_amt,
+           SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_confirm_amt,
+           SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_confirm_amt,
            SUM(IF(report_code = 'ADV_RECEIPT', net_ticket_qty, 0)) AS net_ticket_qty
     FROM {src_dim} WHERE travel_date = {date_expr}
     GROUP BY merchant_tenant_id
@@ -1016,8 +1016,8 @@ WITH o AS (
            SUM(IF(report_code = 'ADV_PAYMENT', in_amt, 0))    AS adv_payment_pay_amt,
            SUM(IF(report_code = 'ADV_PAYMENT', out_amt, 0))   AS adv_payment_return_amt,
            SUM(IF(report_code = 'ADV_PAYMENT', trans_amt, 0)) AS adv_payment_to_cost_amt,
-           SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_amt,
-           SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_amt,
+           SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_confirm_amt,
+           SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_confirm_amt,
            SUM(IF(report_code = 'ADV_RECEIPT', net_ticket_qty, 0)) AS net_ticket_qty
     FROM ads.ads_fin_order_report_dim_rt WHERE travel_date >= {RT_D1}
     GROUP BY travel_date, merchant_tenant_id
@@ -1083,7 +1083,7 @@ DQ = [
      "       (SELECT SUM(balance_in_amt - balance_out_amt) FROM dwd.dwd_fin_balance_detail_di WHERE travel_date = '${bizdate}') AS b;"),
     ('ads_fin_merchant_report_di', '一致性', '勾稽 7 · 全局守恒：余额变动 = 净利 + 充值 − 提现（二期费用收支就绪后启用）', '弱', '告警', 'bad_cnt = 0',
      '第八章 7；只对「核销即结算」且无在途变动的商户成立，偏差用于排查归属错误',
-     f"SELECT COUNT(*) AS bad_cnt FROM {A}\n  AND ABS((balance_close_amt - balance_open_amt) - ((revenue_amt - cost_amt) + (expense_income_amt - expense_out_amt) + recharge_amt - withdraw_amt)) > 0.01;"),
+     f"SELECT COUNT(*) AS bad_cnt FROM {A}\n  AND ABS((balance_close_amt - balance_open_amt) - ((revenue_confirm_amt - cost_confirm_amt) + (expense_income_amt - expense_out_amt) + recharge_amt - withdraw_amt)) > 0.01;"),
     ('ads_fin_unclassified_flow_di', '一致性', '待归类流水为 0（未定义费用项不得默认归类）', '强', '告警', 'cnt = 0', '5.5：非 0 时查本清单的流水类型 / 费用项，产品确认后补规则',
      "SELECT COUNT(*) AS cnt FROM ads.ads_fin_unclassified_flow_di WHERE travel_date = '${bizdate}';"),
     ('dwd_fin_merchant_order_fund_di', '一致性', '退款联动：下游预收冲减时，有上游的票本方预付也须冲减', '强', '告警', 'bad_cnt = 0', '5.2：只冲预收不冲预付会让预付挂死账',
@@ -1273,15 +1273,15 @@ def apply(S):
                                  ('基础口径', f'{code_of[base]} {base}' if base in code_of else '—'), ('口径类型', typ), ('ADS表', ads), ('ADS表中文名', adscn),
                                  ('分析粒度', grain), ('来源 DWS', src), ('使用端', '商户后台 · 财务 · 报表中心')))
         nb += 1
-    REP = [('预收报表', 'ADV_RECEIPT', [('期初预收', 'close_amt', '区间首日前一天的 close_amt 之和（时点值）', 'unsettled_amt', True), ('本期收', 'in_amt', '订单卖出金额（含授信）', 'receive_amt', False),
-                                       ('本期退', 'out_amt', '退给下级的金额', 'refund_amt', False), ('转实收', 'trans_amt', '因履约转入确认收入的金额', 'to_revenue_amt', False),
+    REP = [('预收报表', 'ADV_RECEIPT', [('期初预收', 'close_amt', '区间首日前一天的 close_amt 之和（时点值）', 'unsettled_amt', True), ('本期收', 'in_amt', '订单卖出金额（含授信）', 'adv_receipt_receive_amt', False),
+                                       ('本期退', 'out_amt', '退给下级的金额', 'adv_receipt_refund_amt', False), ('转实收', 'trans_amt', '因履约转入确认收入的金额', 'adv_receipt_to_revenue_amt', False),
                                        ('期末预收', 'close_amt', '区间末日的 close_amt 之和（时点值）', 'unsettled_amt', True), ('预收净票数', 'net_ticket_qty', '售票记正、退款记负', 'sale_ticket_qty', False)]),
-           ('预付报表', 'ADV_PAYMENT', [('期初预付', 'close_amt', '区间首日前一天的 close_amt 之和（时点值）', 'unsettled_amt', True), ('本期付', 'in_amt', '向上级采购付款金额', 'pay_amt', False),
-                                       ('本期退回', 'out_amt', '上级退回金额', 'return_amt', False), ('转实付', 'trans_amt', '因履约转入成本确认的金额', 'to_cost_amt', False),
+           ('预付报表', 'ADV_PAYMENT', [('期初预付', 'close_amt', '区间首日前一天的 close_amt 之和（时点值）', 'unsettled_amt', True), ('本期付', 'in_amt', '向上级采购付款金额', 'adv_payment_pay_amt', False),
+                                       ('本期退回', 'out_amt', '上级退回金额', 'adv_payment_return_amt', False), ('转实付', 'trans_amt', '因履约转入成本确认的金额', 'adv_payment_to_cost_amt', False),
                                        ('期末预付', 'close_amt', '区间末日的 close_amt 之和（时点值）', 'unsettled_amt', True), ('预付净票数', 'net_ticket_qty', '采购记正、退回记负', 'buy_ticket_qty', False)]),
-           ('确认收入报表', 'REVENUE', [('履约收入', 'confirm_amt', '因核销确认的收入，按订单实收金额（实收单价 × 核销数量）', 'revenue_amt', False),
+           ('确认收入报表', 'REVENUE', [('履约收入', 'confirm_amt', '因核销确认的收入，按订单实收金额（实收单价 × 核销数量）', 'revenue_confirm_amt', False),
                                        ('确认收入票数', 'confirm_ticket_qty', '核销确认的票数', 'revenue_ticket_qty', False)]),
-           ('确认成本报表', 'COST', [('成本结算', 'confirm_amt', '因核销确认的成本，按订单买入金额', 'cost_amt', False), ('确认成本票数', 'confirm_ticket_qty', '核销确认的票数', 'cost_ticket_qty', False)])]
+           ('确认成本报表', 'COST', [('成本结算', 'confirm_amt', '因核销确认的成本，按订单买入金额', 'cost_confirm_amt', False), ('确认成本票数', 'confirm_ticket_qty', '核销确认的票数', 'cost_ticket_qty', False)])]
     for rt in (False, True):
         ads = 'ads_fin_order_report_dim_rt' if rt else 'ads_fin_order_report_dim_di'
         for rep, code, ms in REP:

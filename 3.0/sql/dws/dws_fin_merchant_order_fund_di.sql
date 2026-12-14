@@ -10,48 +10,60 @@
 
 INSERT OVERWRITE TABLE dws.dws_fin_merchant_order_fund_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
-    merchant_tenant_id,                                                           -- 本方商户租户ID
-    spu_id,                                                                       -- 产品(SPU)ID
-    sku_id,                                                                       -- SKU ID
-    channel_type,                                                                 -- 下单渠道（维度）
-    seller_staff_id,                                                              -- 售票员
-    sale_point_code,                                                              -- 售票站点
-    payer_tenant_id,                                                              -- 付款方
-    payer_type,                                                                   -- 付款方类型
-    payee_tenant_id,                                                              -- 收款方
-    payee_type,                                                                   -- 收款方类型
-    sale_unit_price_amt,                                                          -- 卖出单价
-    buy_unit_price_amt,                                                           -- 买入单价
-    receive_pay_method_type,                                                      -- 收款支付方式
-    pay_pay_method_type,                                                          -- 付款支付方式
-    SUM(IF(report_code = 'ADV_RECEIPT' AND measure_code = 'RECEIVE', event_amt, 0)) AS receive_amt,  -- 本期收
-    SUM(IF(report_code = 'ADV_RECEIPT' AND measure_code = 'REFUND', event_amt, 0)) AS refund_amt,  -- 本期退
-    SUM(IF(report_code = 'ADV_RECEIPT' AND measure_code = 'TO_REVENUE', event_amt, 0)) AS to_revenue_amt,  -- 转实收
-    SUM(IF(report_code = 'ADV_PAYMENT' AND measure_code = 'PAY', event_amt, 0)) AS pay_amt,  -- 本期付
-    SUM(IF(report_code = 'ADV_PAYMENT' AND measure_code = 'RETURN', event_amt, 0)) AS return_amt,  -- 本期退回
-    SUM(IF(report_code = 'ADV_PAYMENT' AND measure_code = 'TO_COST', event_amt, 0)) AS to_cost_amt,  -- 转实付
-    SUM(IF(report_code = 'REVENUE' AND measure_code = 'CONFIRM', event_amt, 0)) AS revenue_amt,  -- 履约收入
-    SUM(IF(report_code = 'COST' AND measure_code = 'CONFIRM', event_amt, 0)) AS cost_amt,  -- 成本结算
-    SUM(IF(measure_code='RECEIVE', ticket_net_qty, 0)) AS sale_ticket_qty,        -- 售票数
-    SUM(IF(measure_code='REFUND', -ticket_net_qty, 0)) AS refund_ticket_qty,      -- 退款票数
-    SUM(IF(measure_code='PAY', ticket_net_qty, 0)) AS buy_ticket_qty,             -- 采购票数
-    SUM(IF(measure_code='RETURN', -ticket_net_qty, 0)) AS return_ticket_qty,      -- 退回票数
+    merchant_tenant_id,                                                       -- 本方商户租户ID
+    spu_id,                                                                   -- 产品(SPU)ID
+    sku_id,                                                                   -- SKU ID
+    channel_type,                                                             -- 下单渠道（维度）
+    seller_staff_id,                                                          -- 售票员
+    sale_point_code,                                                          -- 售票站点
+    payer_tenant_id,                                                          -- 付款方
+    payer_type,                                                               -- 付款方类型
+    payee_tenant_id,                                                          -- 收款方
+    payee_type,                                                               -- 收款方类型
+    sale_unit_price_amt,                                                      -- 卖出单价
+    buy_unit_price_amt,                                                       -- 买入单价
+    receive_pay_method_type,                                                  -- 收款支付方式
+    pay_pay_method_type,                                                      -- 付款支付方式
+    SUM(IF(                                                                   -- 本期收
+        report_code = 'ADV_RECEIPT' AND measure_code = 'RECEIVE',
+        event_amt,
+        0
+    )) AS adv_receipt_receive_amt,                                            -- 本期收
+    SUM(IF(report_code = 'ADV_RECEIPT' AND measure_code = 'REFUND', event_amt, 0)) AS adv_receipt_refund_amt,  -- 本期退
+    SUM(IF(                                                                   -- 转实收
+        report_code = 'ADV_RECEIPT' AND measure_code = 'TO_REVENUE',
+        event_amt,
+        0
+    )) AS adv_receipt_to_revenue_amt,                                         -- 转实收
+    SUM(IF(report_code = 'ADV_PAYMENT' AND measure_code = 'PAY', event_amt, 0)) AS adv_payment_pay_amt,  -- 本期付
+    SUM(IF(report_code = 'ADV_PAYMENT' AND measure_code = 'RETURN', event_amt, 0)) AS adv_payment_return_amt,  -- 本期退回
+    SUM(IF(                                                                   -- 转实付
+        report_code = 'ADV_PAYMENT' AND measure_code = 'TO_COST',
+        event_amt,
+        0
+    )) AS adv_payment_to_cost_amt,                                            -- 转实付
+    SUM(IF(report_code = 'REVENUE' AND measure_code = 'CONFIRM', event_amt, 0)) AS revenue_confirm_amt,  -- 履约收入
+    SUM(IF(report_code = 'COST' AND measure_code = 'CONFIRM', event_amt, 0)) AS cost_confirm_amt,  -- 成本结算
+    SUM(IF(measure_code='RECEIVE', ticket_net_qty, 0)) AS sale_ticket_qty,    -- 售票数
+    SUM(IF(measure_code='REFUND', -ticket_net_qty, 0)) AS refund_ticket_qty,  -- 退款票数
+    SUM(IF(measure_code='PAY', ticket_net_qty, 0)) AS buy_ticket_qty,         -- 采购票数
+    SUM(IF(measure_code='RETURN', -ticket_net_qty, 0)) AS return_ticket_qty,  -- 退回票数
     SUM(IF(report_code='REVENUE', confirm_ticket_qty, 0)) AS revenue_ticket_qty,  -- 确认收入票数
-    SUM(IF(report_code='COST', confirm_ticket_qty, 0)) AS cost_ticket_qty,        -- 确认成本票数
-    DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
+    SUM(IF(report_code='COST', confirm_ticket_qty, 0)) AS cost_ticket_qty,    -- 确认成本票数
+    DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time       -- ETL 加载时间
 FROM dwd.dwd_fin_merchant_order_fund_di
-WHERE travel_date = '${bizdate}'                                                  -- 只取当日分区
-GROUP BY merchant_tenant_id,                                                      -- 按粒度键汇总
-         spu_id,                                                                  -- 产品(SPU)ID
-         sku_id,                                                                  -- SKU ID
-         channel_type,                                                            -- 下单渠道（维度）
-         seller_staff_id,                                                         -- 售票员
-         sale_point_code,                                                         -- 售票站点
-         payer_tenant_id,                                                         -- 付款方
-         payer_type,                                                              -- 付款方类型
-         payee_tenant_id,                                                         -- 收款方
-         payee_type,                                                              -- 收款方类型
-         sale_unit_price_amt,                                                     -- 卖出单价
-         buy_unit_price_amt,                                                      -- 买入单价
-         receive_pay_method_type,                                                 -- 收款支付方式
+WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
+GROUP BY merchant_tenant_id,                                                  -- 按粒度键汇总
+         spu_id,                                                              -- 产品(SPU)ID
+         sku_id,                                                              -- SKU ID
+         channel_type,                                                        -- 下单渠道（维度）
+         seller_staff_id,                                                     -- 售票员
+         sale_point_code,                                                     -- 售票站点
+         payer_tenant_id,                                                     -- 付款方
+         payer_type,                                                          -- 付款方类型
+         payee_tenant_id,                                                     -- 收款方
+         payee_type,                                                          -- 收款方类型
+         sale_unit_price_amt,                                                 -- 卖出单价
+         buy_unit_price_amt,                                                  -- 买入单价
+         receive_pay_method_type,                                             -- 收款支付方式
          pay_pay_method_type;

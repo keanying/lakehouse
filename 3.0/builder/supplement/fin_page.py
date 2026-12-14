@@ -217,7 +217,7 @@ ORDER BY stat_date, account_no, lvl;
 
 
 def mer_sql(kind):
-    c = ('travel_date, adv_receipt_close_amt, adv_payment_close_amt, revenue_amt, cost_amt, expense_income_amt, expense_out_amt')
+    c = ('travel_date, adv_receipt_close_amt, adv_payment_close_amt, revenue_confirm_amt, cost_confirm_amt, expense_income_amt, expense_out_amt')
     snap = kind == 'diff'
     head = '未结转差额（二期）：期末预收 − 期末预付（时点值）' if snap else '毛利与净利（二期）：派生指标，查询时由基础表相加，不落表（原则 5）'
     body = (f"""SELECT {BKT.format(x='travel_date')} AS stat_date,
@@ -227,13 +227,13 @@ def mer_sql(kind):
 FROM (SELECT *, MAX(travel_date) OVER (PARTITION BY {BKT.format(x='travel_date')}) AS rn_end FROM base) b
 GROUP BY stat_date
 ORDER BY stat_date;""" if snap else f"""SELECT {BKT.format(x='travel_date')} AS stat_date,
-       SUM(revenue_amt) AS revenue_amt,                                      -- 履约收入
-       SUM(cost_amt) AS cost_amt,                                            -- 成本结算
-       SUM(revenue_amt) - SUM(cost_amt) AS gross_profit_amt,                 -- 订单毛利 = 履约收入 − 成本结算
-       (SUM(revenue_amt) - SUM(cost_amt)) / NULLIF(SUM(revenue_amt), 0) AS gross_margin_rate,   -- 毛利率
+       SUM(revenue_confirm_amt) AS revenue_confirm_amt,                                      -- 履约收入
+       SUM(cost_confirm_amt) AS cost_confirm_amt,                                            -- 成本结算
+       SUM(revenue_confirm_amt) - SUM(cost_confirm_amt) AS gross_profit_amt,                 -- 订单毛利 = 履约收入 − 成本结算
+       (SUM(revenue_confirm_amt) - SUM(cost_confirm_amt)) / NULLIF(SUM(revenue_confirm_amt), 0) AS gross_margin_rate,   -- 毛利率
        SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt,    -- 费用收支净额
-       SUM(revenue_amt) - SUM(cost_amt) + SUM(expense_income_amt) - SUM(expense_out_amt) AS net_profit_amt,   -- 净利 = 毛利 + 费用收支净额
-       (SUM(revenue_amt) - SUM(cost_amt) + SUM(expense_income_amt) - SUM(expense_out_amt)) / NULLIF(SUM(revenue_amt), 0) AS net_margin_rate
+       SUM(revenue_confirm_amt) - SUM(cost_confirm_amt) + SUM(expense_income_amt) - SUM(expense_out_amt) AS net_profit_amt,   -- 净利 = 毛利 + 费用收支净额
+       (SUM(revenue_confirm_amt) - SUM(cost_confirm_amt) + SUM(expense_income_amt) - SUM(expense_out_amt)) / NULLIF(SUM(revenue_confirm_amt), 0) AS net_margin_rate
 FROM base
 GROUP BY stat_date
 ORDER BY stat_date;""")
@@ -260,23 +260,23 @@ REPORTS = [
     ('订单报表', [
         dict(k='receipt', name='预收报表', phase='一期', code='ADV_RECEIPT', side='收侧', dims=R_IN, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="本期收 = 'RECEIVE'，本期退 = 'REFUND'，转实收 = 'TO_REVENUE'",
-             cols=[('adv_receipt_open_amt', 'open', '', '期初预收（时点值）'), ('receive_amt', 'sum', 'in_amt', '本期收'),
-                   ('refund_amt', 'sum', '-out_amt', '本期退（界面带负号）'), ('to_revenue_amt', 'sum', '-trans_amt', '转实收（界面带负号，原型 −240.00 标红）'),
+             cols=[('adv_receipt_open_amt', 'open', '', '期初预收（时点值）'), ('adv_receipt_receive_amt', 'sum', 'in_amt', '本期收'),
+                   ('adv_receipt_refund_amt', 'sum', '-out_amt', '本期退（界面带负号）'), ('adv_receipt_to_revenue_amt', 'sum', '-trans_amt', '转实收（界面带负号，原型 −240.00 标红）'),
                    ('adv_receipt_close_amt', 'close', '', '期末预收（时点值）= 期初 + 收 − 退 − 转实收'), ('net_ticket_qty', 'sum', 'net_ticket_qty', '净票数')],
              ui=['期初预收', '本期收', '本期退', '转实收', '期末预收']),
         dict(k='payment', name='预付报表', phase='一期', code='ADV_PAYMENT', side='付侧', dims=R_OUT, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="本期付 = 'PAY'，本期退回 = 'RETURN'，转实付 = 'TO_COST'",
-             cols=[('adv_payment_open_amt', 'open', '', '期初预付（时点值）'), ('pay_amt', 'sum', 'in_amt', '本期付'),
-                   ('return_amt', 'sum', '-out_amt', '本期退回（界面带负号）'), ('to_cost_amt', 'sum', '-trans_amt', '转实付（界面带负号）'),
+             cols=[('adv_payment_open_amt', 'open', '', '期初预付（时点值）'), ('adv_payment_pay_amt', 'sum', 'in_amt', '本期付'),
+                   ('adv_payment_return_amt', 'sum', '-out_amt', '本期退回（界面带负号）'), ('adv_payment_to_cost_amt', 'sum', '-trans_amt', '转实付（界面带负号）'),
                    ('adv_payment_close_amt', 'close', '', '期末预付（时点值）'), ('net_ticket_qty', 'sum', 'net_ticket_qty', '净票数')],
              ui=['期初预付', '本期付', '本期退回', '转实付', '期末预付']),
         dict(k='revenue', name='确认收入报表', phase='一期', code='REVENUE', side='收侧', dims=R_IN, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="履约收入 = 'CONFIRM'",
-             cols=[('revenue_amt', 'sum', 'confirm_amt', '履约收入（总额法，按实收单价 × 核销数量）'), ('revenue_ticket_qty', 'sum', 'confirm_ticket_qty', '核销票数')],
+             cols=[('revenue_confirm_amt', 'sum', 'confirm_amt', '履约收入（总额法，按实收单价 × 核销数量）'), ('revenue_ticket_qty', 'sum', 'confirm_ticket_qty', '核销票数')],
              ui=['履约收入', '核销票数']),
         dict(k='cost', name='确认成本报表', phase='一期', code='COST', side='付侧', dims=R_OUT, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="成本结算 = 'CONFIRM'",
-             cols=[('cost_amt', 'sum', 'confirm_amt', '成本结算（按买入单价）'), ('cost_ticket_qty', 'sum', 'confirm_ticket_qty', '核销票数')],
+             cols=[('cost_confirm_amt', 'sum', 'confirm_amt', '成本结算（按买入单价）'), ('cost_ticket_qty', 'sum', 'confirm_ticket_qty', '核销票数')],
              ui=['成本结算', '核销票数']),
     ]),
     ('资金报表', [

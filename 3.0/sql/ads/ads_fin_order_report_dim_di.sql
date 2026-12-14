@@ -27,10 +27,10 @@ WITH p AS (                        -- 期间值：按报表展开
            pay_pay_method_type,    -- 付款支付方式
            STACK(4,
                -- 每行一个报表：报表编码, 发生额收(in), 发生额付(out), 转实收 / 实付(trans), 确认(confirm), 净票数, 确认票数
-               'ADV_RECEIPT', receive_amt, refund_amt, to_revenue_amt, z_amt, sale_ticket_qty - refund_ticket_qty, z_qty,
-               'ADV_PAYMENT', pay_amt,     return_amt, to_cost_amt,    z_amt, buy_ticket_qty - return_ticket_qty,  z_qty,
-               'REVENUE',     z_amt,       z_amt,      z_amt,          revenue_amt, z_qty,                         revenue_ticket_qty,
-               'COST',        z_amt,       z_amt,      z_amt,          cost_amt,    z_qty,                         cost_ticket_qty
+               'ADV_RECEIPT', adv_receipt_receive_amt, adv_receipt_refund_amt, adv_receipt_to_revenue_amt, z_amt, sale_ticket_qty - refund_ticket_qty, z_qty,
+               'ADV_PAYMENT', adv_payment_pay_amt,     adv_payment_return_amt, adv_payment_to_cost_amt,    z_amt, buy_ticket_qty - return_ticket_qty,  z_qty,
+               'REVENUE',     z_amt,       z_amt,      z_amt,          revenue_confirm_amt, z_qty,                         revenue_ticket_qty,
+               'COST',        z_amt,       z_amt,      z_amt,          cost_confirm_amt,    z_qty,                         cost_ticket_qty
            ) AS (report_code, in_amt, out_amt, trans_amt, confirm_amt, net_ticket_qty, confirm_ticket_qty)
     FROM (                         -- 该报表不适用的列补 0（STACK 各行类型须一致）
         SELECT *,

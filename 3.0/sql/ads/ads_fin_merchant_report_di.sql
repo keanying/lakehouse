@@ -17,8 +17,8 @@ WITH o AS (
            SUM(IF(report_code = 'ADV_PAYMENT', in_amt, 0))    AS adv_payment_pay_amt,  -- 本期付（日）
            SUM(IF(report_code = 'ADV_PAYMENT', out_amt, 0))   AS adv_payment_return_amt,  -- 本期退回（日）
            SUM(IF(report_code = 'ADV_PAYMENT', trans_amt, 0)) AS adv_payment_to_cost_amt,  -- 转实付（日）
-           SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_amt,     -- 履约收入（日）
-           SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_amt,        -- 成本结算（日）
+           SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_confirm_amt,  -- 履约收入（日）
+           SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_confirm_amt,  -- 成本结算（日）
            SUM(IF(report_code = 'ADV_RECEIPT', net_ticket_qty, 0)) AS net_ticket_qty  -- 净票数（日）
     FROM ads.ads_fin_order_report_dim_di WHERE travel_date = '${bizdate}'
     GROUP BY merchant_tenant_id                                                   -- 按粒度键汇总
@@ -56,8 +56,8 @@ SELECT k.merchant_tenant_id,                                                    
        COALESCE(o.adv_payment_return_amt, 0) AS adv_payment_return_amt,           -- 本期退回（日）
        COALESCE(o.adv_payment_to_cost_amt, 0) AS adv_payment_to_cost_amt,         -- 转实付（日）
        COALESCE(o.adv_payment_close_amt, 0) AS adv_payment_close_amt,             -- 期末预付（日快照）
-       COALESCE(o.revenue_amt, 0) AS revenue_amt,                                 -- 履约收入（日）
-       COALESCE(o.cost_amt, 0) AS cost_amt,                                       -- 成本结算（日）
+       COALESCE(o.revenue_confirm_amt, 0) AS revenue_confirm_amt,                 -- 履约收入（日）
+       COALESCE(o.cost_confirm_amt, 0) AS cost_confirm_amt,                       -- 成本结算（日）
        COALESCE(o.net_ticket_qty, 0) AS net_ticket_qty,                           -- 净票数（日）
        COALESCE(b.balance_open_amt, 0) AS balance_open_amt,                       -- 期初余额（日快照）
        COALESCE(b.balance_in_amt, 0) AS balance_in_amt,                           -- 资金流入（日）
