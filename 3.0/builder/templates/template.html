@@ -28,6 +28,10 @@ a{color:var(--brand);cursor:pointer;text-decoration:none}a:hover{text-decoration
 .top{height:52px;flex:none;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px}
 .top h1{margin:0;font-size:16px;font-weight:650}
 .top .desc{color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rtmw{display:flex;align-items:center;gap:8px;flex:none}#rtmw .lb{color:var(--muted);font-size:12px}
+#rtmw .seg button b{font-weight:600;font-family:var(--mono);font-size:11.5px}
+.tp{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 5px;border-radius:3px;line-height:16px;background:#eef0f5;color:#667085;margin-right:6px}
+.tp.t0{background:#fff1de;color:#b54708}
 .view{flex:1;min-height:0;padding:14px 20px 16px;display:flex;flex-direction:column;overflow:hidden}
 .view.scroll{overflow:auto}
 /* 工具栏 */
@@ -42,6 +46,29 @@ a{color:var(--brand);cursor:pointer;text-decoration:none}a:hover{text-decoration
 .btn:disabled{opacity:.4;cursor:default;border-color:var(--line);color:inherit}
 .btn.pri{background:#000;border-color:#000;color:#c6ef4e}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+/* 表清单工具栏：搜索 + 分段筛选 + 重置 */
+.tbar{gap:8px 12px}
+.srch{position:relative;display:flex;align-items:center}
+.srch svg{position:absolute;left:9px;width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}
+.srch .inp{padding:0 26px 0 29px;min-width:230px;width:250px;height:30px}
+.srch .x{position:absolute;right:5px;width:20px;height:20px;border:0;border-radius:50%;background:#e9ebf0;color:var(--sub);cursor:pointer;display:none;line-height:20px;padding:0;font-size:13px}
+.srch.has .x{display:block}.srch .x:hover{background:#d5d9e2;color:#000}
+.seg{display:inline-flex;align-items:center;gap:2px;padding:2px;background:#eceee6;border-radius:8px}
+.seg button{height:26px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--sub);cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.seg button:hover{background:#fff;color:#000}
+.seg button.on{background:#000;color:#c6ef4e}
+.seg button i{font-style:normal;font-size:11px;opacity:.6}
+.seg button .dot{width:7px;height:7px;border-radius:2px;flex:none}
+.seg button.zero{opacity:.4}
+.vsep{width:1px;height:20px;background:var(--line)}
+.tgl{height:30px;padding:0 11px;border:1px dashed #c9cdd6;border-radius:8px;background:#fff;color:var(--sub);cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.tgl:hover{border-color:#b54708;color:#b54708}
+.tgl.on{border-style:solid;border-color:#f0b46b;background:#fff4e5;color:#b54708}
+.tgl i{font-style:normal;font-size:11px;opacity:.7}
+.tbar .sel{height:30px;border-radius:8px}
+.rst{height:30px;padding:0 10px;border:0;background:transparent;color:var(--brand);cursor:pointer;font-size:12.5px;border-radius:6px;display:none}
+.rst.show{display:inline-block}.rst:hover{background:var(--brand-soft)}
+.cnt b{color:var(--text);font-weight:600}
 .chip.zero{opacity:.45}
 table.tl{table-layout:fixed;width:100%}
 .tl .row1{min-width:0}
@@ -187,6 +214,33 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .drawer .dh2 h2 small{display:block;color:var(--muted);font-weight:400;font-family:var(--mono);font-size:12px}
 .drawer .body{flex:1;overflow:auto;padding:14px 18px}
 .drawer pre.code{white-space:pre-wrap;overflow-wrap:anywhere}
+.ov{display:flex;flex-direction:column;gap:12px}
+.ov-chg{border:1px solid #f6d4a8;background:#fff8ee;border-radius:10px;padding:10px 14px;color:#6b3a0a;line-height:1.7}
+.ov-chg .hd{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:2px}
+.ov-chg .was{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;padding-top:6px;border-top:1px dashed #f0c999;font-size:12.5px;color:#8a5a2b}
+.ov-chg .was>span:nth-child(odd){color:#b07a45;white-space:nowrap}
+.ov-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ov-f{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#fff;min-width:0}
+.ov-f .k{font-size:12px;color:var(--muted);margin-bottom:3px}
+.ov-f .v{font-weight:560;overflow-wrap:anywhere;line-height:1.6}
+.ov-f.w2{grid-column:span 2}.ov-f.wa{grid-column:1/-1}
+.ov-f .v .gxx{color:#b6bccb;margin:0 4px;font-weight:400}
+code.fn{white-space:nowrap;font-family:var(--mono);font-size:11.8px;background:#f1f3f6;color:#2b3448;padding:0 4px;border-radius:3px;font-weight:500}
+.ov-sec{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;min-width:0}
+.ov-h{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#f8f9f5;border-bottom:1px solid var(--line2);font-weight:600;font-size:12.5px}
+.ov-h i{font-style:normal;color:var(--muted);font-weight:400}.ov-h .grow{flex:1}.ov-h a{font-weight:400;font-size:12px}
+.ov-b{padding:10px 14px;line-height:1.75;overflow-wrap:anywhere}
+.ov-kr{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.ov-kr .pill{justify-self:start}
+.ov-ud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ov-tl .r{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line2);color:inherit;text-decoration:none;min-width:0}
+.ov-tl .r:last-child{border-bottom:0}
+.ov-tl a.r:hover{background:var(--brand-soft);text-decoration:none}
+.ov-tl .nm{font-family:var(--mono);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:60px}
+.ov-tl .cn{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;padding-left:8px}
+.ov-tl .r .tag{flex:none;transform:scale(.92)}
+.ov-none{padding:14px;color:var(--muted);font-size:12.5px}
+@media(max-width:1300px){.ov-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-ud{grid-template-columns:1fr}}
 .formula{background:#f6f8ff;border:1px solid #dfe6ff;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 /* 核对报告 */
 .rv-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.6fr;gap:12px;margin-bottom:14px}
@@ -318,7 +372,7 @@ pre.code.sm{flex:none;max-height:none}
 <div class="app">
   <nav class="rail" id="rail"></nav>
   <div class="main">
-    <div class="top"><h1 id="ttl"></h1><div class="desc" id="dsc"></div></div>
+    <div class="top"><h1 id="ttl"></h1><div class="desc" id="dsc"></div><div id="rtmw"></div></div>
     <div class="view" id="view"></div>
   </div>
 </div>
@@ -503,7 +557,7 @@ function linLayout(t){
   side.forEach((_,x)=>{D(x).forEach(y=>{if(side.has(y))SU.get(x).add(y)});U(x).forEach(y=>{if(side.has(y))SU.get(y).add(x)})});
   const LY=new Set([...side.keys()].map(x=>TBM[x].b));
   const inFP=x=>{for(const k of FP)if(k.startsWith(x+'.'))return true;return false};
-  const hid=new Set([...side.keys()].filter(x=>x!==cur&&(ex.hide.has(TBM[x].b)||ex.hide.has('RT')&&TBM[x].rt)&&!inFP(x)));
+  const hid=new Set([...side.keys()].filter(x=>x!==cur&&(ex.hide.has(TBM[x].b)||!rtOK(TBM[x])&&!['SRC','DIM'].includes(TBM[x].b))&&!inFP(x)));
   const nRT=[...side.keys()].filter(x=>x!==cur&&TBM[x].rt).length;
   hid.forEach(x=>side.delete(x));
   const out=new Map(),inn=new Map(),E=[],ek=new Map();
@@ -595,7 +649,7 @@ function linGraph(L){
       ${rows?`<div class="gl" style="max-height:${LG.MAXR*LG.RH+4}px">${rows}</div>`:''}</div>`};
   const sf=ex.f?fieldOf(ex.f.t,ex.f.n):null;
   return`<div class="lg-bar"><span>上游 <b>${L.nU}</b> · 下游 <b>${L.nD}</b> · 显示 ${side.size-1}${L.nHid?` · 隐藏 ${L.nHid}`:''}${L.X.length?` · <span title="同一列之间、跨列或反向的关系不常驻画出；悬停或选中某张表时用虚线显示">另有 ${L.X.length} 条关系已收起</span>`:''}</span>
-      <span class="seg lyr" title="点层名隐藏 / 显示该层；经隐藏表的连接画成虚线">${['SRC','ODS','DIM','DWD','DWS','ADS'].filter(l=>L.LY.has(l)).map(l=>`<button data-h="${l}" class="${ex.hide.has(l)?'off':''}">${l==='SRC'?'业务库':l}</button>`).join('')}${L.nRT?`<button data-h="RT" class="${ex.hide.has('RT')?'off':''}" title="实时表（_rt）">实时 ${L.nRT}</button>`:''}</span>
+      <span class="seg lyr" title="点层名隐藏 / 显示该层；经隐藏表的连接画成虚线">${['SRC','ODS','DIM','DWD','DWS','ADS'].filter(l=>L.LY.has(l)).map(l=>`<button data-h="${l}" class="${ex.hide.has(l)?'off':''}">${l==='SRC'?'业务库':l}</button>`).join('')}</span>
       <span class="seg">${L.nU?'<button data-a="u">展开全部上游</button>':''}${L.nD?'<button data-a="d">展开全部下游</button>':''}<button data-a="r">收起</button><button data-a="l" title="恢复自动排列（撤销拖动）">重排</button></span>
       ${ex.f?`<span class="lg-fsel">字段 <b class="mono">${esc(ex.f.t)}.${esc(ex.f.n)}</b>${sf&&sf.c?' '+esc(String(sf.c).split(/[：:（(，,]/)[0]):''}<button data-a="fd">加工说明</button><button data-a="fx" title="取消字段血缘">×</button></span>`:''}
       <span class="lg-ssel" id="lgsel"></span>
@@ -740,12 +794,23 @@ const META={overview:['总览','分层、业务域与核对结论'],tables:['表
  gov:['调度与治理','调度、质量规则、总线矩阵、待确认'],
  review:['核对报告','字典自动核对结果']};
 if(LEG){META.overview=['总览',BMETA.desc||''];META.legacy=['旧系统对照','现状问题 · 旧表 → 标准表映射 · 旧节点清单'];META.review=['标准化自检','用 PFT3.0 同一套核对规则检查标准化后的字典']}
+/* 全局时效：离线+实时 / 离线 T+1 / 实时 T+0，选定后存本地，所有页面生效，直到手动切换 */
+const RTN={'':'离线+实时','0':'离线 T+1','1':'实时 T+0'};
+const RTM={k:'pft.rtmode:'+location.pathname,v:'',on:null,
+  set(x){this.v=x;try{localStorage.setItem(this.k,x)}catch(e){}paintRTM();if(this.on)this.on()}};
+try{RTM.v=localStorage.getItem(RTM.k)||''}catch(e){}
+const rtOK=t=>!RTM.v||!t||(RTM.v==='1')===!!t.rt;
+function paintRTM(){const w=$('#rtmw');
+  if(!TB.some(t=>t.rt)||!RTM.on){w.innerHTML='';return}   // 只在受时效影响的页面显示
+  const n={'':TB.length,'0':TB.filter(t=>!t.rt).length,'1':TB.filter(t=>t.rt).length};
+  w.innerHTML=`<span class="lb">时效</span><div class="seg" title="全局生效：表清单、血缘、字段清单都按此过滤；选定后会记住">${['','0','1'].map(x=>`<button data-m="${x}" class="${RTM.v===x?'on':''}">${x===''?'离线+实时':x==='0'?'离线 <b>T+1</b>':'实时 <b>T+0</b>'}<i>${n[x]}</i></button>`).join('')}</div>`;
+  w.onclick=e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==RTM.v)RTM.set(b.dataset.m)}}
 function route(){
   const h=location.hash.replace(/^#\/?/,'');const[p,a,b]=h.split('/');const k=NAV.some(n=>n[0]===p)?p:'overview';
   document.querySelectorAll('.rail a').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
-  $('#ttl').textContent=META[k][0];$('#dsc').textContent=META[k][1];closeD();
+  $('#ttl').textContent=META[k][0];$('#dsc').textContent=META[k][1];closeD();RTM.on=null;
   const v=$('#view');v.className='view'+(['overview','period','review'].includes(k)||(k==='legacy'&&(!a||a==='issues'))?' scroll':'');v.innerHTML='';
-  ({overview:vOverview,tables:vTables,fields:vFields,metrics:vMetrics,period:vPeriod,gov:vGov,review:vReview,legacy:vLegacy})[k](v,a,b);
+  ({overview:vOverview,tables:vTables,fields:vFields,metrics:vMetrics,period:vPeriod,gov:vGov,review:vReview,legacy:vLegacy})[k](v,a,b);paintRTM();
 }
 window.addEventListener('hashchange',route);
 
@@ -796,55 +861,83 @@ const domLabel=d=>d?`${domCN(d)}`:'';
 function glossary(title){const s=sections().find(x=>x.title===title);if(!s)return'';return`<table>${s.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`}
 
 /* ---------- 表清单 ---------- */
-const TS={q:'',layer:'',domain:'',rt:'',sel:null,tab:'info',fq:''};
+const TS={q:'',layer:'',domain:'',sel:null,pin:null,tab:'info',fq:''};
 function vTables(v,a,b){
-  if(a){if(/^(layer|domain|rt):/.test(a)){const[k,x]=a.split(':');TS.layer=k==='layer'?x:'';TS.domain=k==='domain'?x:'';TS.rt=k==='rt'?'1':'';TS.q='';TS.sel=null;history.replaceState(null,'','#/tables')}else if(TBM[a]){TS.sel=a;TS.tab=b||'info';TS.fq=''}}
+  if(a){if(/^(layer|domain|rt):/.test(a)){const[k,x]=a.split(':');TS.layer=k==='layer'?x:'';TS.domain=k==='domain'?x:'';if(k==='rt')RTM.set(x==='0'?'0':'1');TS.q='';TS.sel=null;history.replaceState(null,'','#/tables')}else if(TBM[a]){TS.sel=a;TS.pin=a;TS.tab=b||'info';TS.fq=''}}
   if(!TS.sel)TS.sel=null;
   const doms=[...new Set(TB.map(t=>t.domain))].filter(Boolean).sort((a,b)=>domCN(a).localeCompare(domCN(b),'zh'));
-  v.innerHTML=`<div class="bar"><input class="inp" id="tq" placeholder="搜索表名 / 中文名 / 来源 / 字段…" value="${esc(TS.q)}">
-   <div class="chips" id="lc"><button class="chip ${!TS.layer?'on':''}" data-l="">全部<i>${TB.length}</i></button>${TLAY.map(l=>`<button class="chip ${TS.layer===l?'on':''}" data-l="${l}">${LNAME[l]||l}<i>${TB.filter(t=>t.b===l).length}</i></button>`).join('')}</div>
-   <select class="sel ${TS.domain?'act':''}" id="td"><option value="">业务域：全部</option>${doms.map(d=>`<option value="${esc(d)}" ${TS.domain===d?'selected':''}>${esc(domCN(d))}</option>`).join('')}</select>
-   <button class="chip ${TS.chg?'on':''}" id="tchg" style="${Object.keys(CHG).length?'':'display:none'}">只看改造<i>${Object.keys(CHG).length}</i></button>
-   <select class="sel ${TS.rt?'act':''}" id="tr"><option value="">离线 + 实时</option><option value="0" ${TS.rt==='0'?'selected':''}>仅离线</option><option value="1" ${TS.rt==='1'?'selected':''}>仅实时</option></select>
-   <span class="grow"></span><span class="cnt" id="tc"></span></div>
+  const nchg=Object.keys(CHG).length;
+  v.innerHTML=`<div class="bar tbar"><label class="srch ${TS.q?'has':''}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="tq" placeholder="搜索表名、中文名、字段" title="按 / 快速聚焦，Esc 清空" value="${esc(TS.q)}"><button class="x" id="tqx" title="清空搜索">×</button></label>
+   <div class="seg" id="lc" title="分层">${['',...TLAY].map(l=>`<button class="${TS.layer===l?'on':''}" data-l="${l}">${l?`<b class="dot" style="background:var(--${l})"></b>`:''}${l?LNAME[l]||l:'全部'}<i></i></button>`).join('')}</div>
+   <span class="vsep"></span><select class="sel ${TS.domain?'act':''}" id="td" title="业务域"><option value="">全部业务域</option>${doms.map(d=>`<option value="${esc(d)}" ${TS.domain===d?'selected':''}>${esc(domCN(d))}</option>`).join('')}</select>
+   ${nchg?`<button class="tgl ${TS.chg?'on':''}" id="tchg" title="只看本次改造过的表">只看改造<i></i></button>`:''}
+   <span class="grow"></span><button class="rst" id="trst">重置筛选</button><span class="cnt" id="tc"></span></div>
    <div class="split"><div class="pane"><div class="card tw" id="tl"></div></div><div class="pane"><div class="card det" id="td2"></div></div></div>`;
   /* 筛选：skip 指定不参与的条件（分层页签 / 只看改造的计数按「其余条件」实时计算） */
-  const filt=(skip)=>{const q=TS.q.toLowerCase();return TB.filter(t=>(skip==='chg'||!TS.chg||CHG[t.short])&&(skip==='layer'||!TS.layer||t.b===TS.layer)&&(!TS.domain||t.domain===TS.domain)&&(!TS.rt||(TS.rt==='1')===t.rt)&&(!q||[t.name,t.cn,t.src,t.grain,t.keys,t.note].some(x=>String(x||'').toLowerCase().includes(q))||t.fields.some(f=>f.n.toLowerCase().includes(q))))};
+  const filt=(skip)=>{const q=TS.q.toLowerCase();return TB.filter(t=>(skip==='chg'||!TS.chg||CHG[t.short])&&(skip==='layer'||!TS.layer||t.b===TS.layer)&&(!TS.domain||t.domain===TS.domain)&&(rtOK(t)||t.short===TS.pin)&&(!q||[t.name,t.cn,t.src,t.grain,t.keys,t.note].some(x=>String(x||'').toLowerCase().includes(q))||t.fields.some(f=>f.n.toLowerCase().includes(q))))};
   // 路由到指定表（血缘 ↗、表名链接等）时，若当前筛选会把它筛掉，切换筛选让它可见：分层切到它所在层，其余条件清空；不跳到列表第一张
-  if(a&&TBM[a]&&!filt().some(t=>t.short===a)){const T=TBM[a];TS.layer=TS.layer?T.b:'';TS.domain='';TS.rt='';TS.chg=false;TS.q='';
+  if(a&&TBM[a]&&!filt().some(t=>t.short===a)){const T=TBM[a];TS.layer=TS.layer?T.b:'';TS.domain='';TS.chg=false;TS.q='';
     if(!filt().some(t=>t.short===a))TS.layer='';
-    v.querySelectorAll('#lc .chip').forEach(x=>x.classList.toggle('on',x.dataset.l===TS.layer));const td=v.querySelector('#td'),tr=v.querySelector('#tr');td.value='';td.classList.remove('act');tr.value='';tr.classList.remove('act');
-    v.querySelector('#tchg').classList.remove('on');v.querySelector('#tq').value=''}
+    sync()}
+  /* 控件状态统一从 TS 回写（路由切换 / 重置共用） */
+  function sync(){
+    v.querySelectorAll('#lc button').forEach(x=>x.classList.toggle('on',x.dataset.l===TS.layer));
+    const td=v.querySelector('#td');td.value=TS.domain;td.classList.toggle('act',!!TS.domain);
+    const c=v.querySelector('#tchg');if(c)c.classList.toggle('on',!!TS.chg);
+    const q=v.querySelector('#tq');q.value=TS.q;q.parentNode.classList.toggle('has',!!TS.q);
+  }
   function counts(){
-    const B=filt('layer');                                   // 分层页签：除分层外的条件都生效
-    document.querySelectorAll('#lc .chip').forEach(c=>{const l=c.dataset.l,n=l?B.filter(t=>t.b===l).length:B.length,i=c.querySelector('i');if(i)i.textContent=n;c.classList.toggle('zero',!n)});
-    const ci=document.querySelector('#tchg i');if(ci)ci.textContent=filt('chg').filter(t=>CHG[t.short]).length;
+    const B=filt('layer');                                   // 分层：除分层外的条件都生效
+    v.querySelectorAll('#lc button').forEach(c=>{const l=c.dataset.l,n=l?B.filter(t=>t.b===l).length:B.length;c.querySelector('i').textContent=n;c.classList.toggle('zero',!n)});
+    const ci=v.querySelector('#tchg i');if(ci)ci.textContent=filt('chg').filter(t=>CHG[t.short]).length;
+    v.querySelector('#trst').classList.toggle('show',!!(TS.q||TS.layer||TS.domain||TS.chg));
   }
   function list(){
-    const L=filt();$('#tc').textContent=`${L.length} / ${TB.length} 张表`;counts();
+    const L=filt();const N=TB.filter(rtOK).length;$('#tc').innerHTML=(RTM.v?`<span class="tp ${RTM.v==='1'?'t0':''}">${RTM.v==='1'?'T+0':'T+1'}</span>`:'')+(L.filter(rtOK).length===N?`共 <b>${N}</b> 张表`:`筛出 <b>${L.filter(rtOK).length}</b> / ${N} 张`)+(L.some(t=>!rtOK(t))?' · 另含当前表':'');counts();
     if(TS.sel&&!L.some(t=>t.short===TS.sel)){TS.sel=L.length?L[0].short:null;TS.tab='info';TS.fq='';list.redetail=true}   // 当前表被筛掉：右侧跟随到列表第一张
-    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name" title="${esc(t.short)}">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}${t.rt&&/需求内/.test(t.note||'')?`<span class="pill g" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="需求内：3.0 财务报表今日段使用">需求内</span>`:t.rt&&/扩展 · 按需启用/.test(t.note||'')?`<span class="pill" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="扩展：当前需求未用到，定义先保留，需要时再接入">按需</span>`:''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted)">${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
+    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name" title="${esc(t.short)}">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}${t.rt&&/需求内/.test(t.note||'')?`<span class="pill g" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="需求内：3.0 财务报表今日段使用（T+0 实时）">需求内</span>`:t.rt&&/扩展 · 按需启用/.test(t.note||'')?`<span class="pill" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="扩展：当前需求未用到，定义先保留，需要时再接入">按需</span>`:''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted);white-space:nowrap">${t.b==='SRC'?'':`<span class="tp ${t.rt?'t0':''}" title="${t.rt?'实时：当天数据，分钟级':'离线：每日调度，次日产出'}">${t.rt?'T+0':'T+1'}</span>`}${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
     const s=$('#tl .sel');if(s&&!list.noScroll)s.scrollIntoView({block:'center'});
     if(list.redetail&&typeof detail==='function'){list.redetail=false;detail()}
   }
   $('#tl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;TS.sel=tr.dataset.s;TS.tab='info';TS.fq='';list.noScroll=true;list();detail();list.noScroll=false};
-  let tm;$('#tq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{TS.q=e.target.value.trim();list()},160)};
-  $('#lc').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;TS.layer=b.dataset.l;document.querySelectorAll('#lc .chip').forEach(x=>x.classList.toggle('on',x===b));list()};
-  $('#td').onchange=e=>{TS.domain=e.target.value;e.target.classList.toggle('act',!!TS.domain);list()};
-  $('#tchg').onclick=e=>{TS.chg=!TS.chg;e.currentTarget.classList.toggle('on',TS.chg);list()};
-  $('#tr').onchange=e=>{TS.rt=e.target.value;e.target.classList.toggle('act',!!TS.rt);list()};
+  let tm;const tq=$('#tq');
+  tq.oninput=e=>{e.target.parentNode.classList.toggle('has',!!e.target.value);clearTimeout(tm);tm=setTimeout(()=>{TS.q=e.target.value.trim();TS.pin=null;list()},160)};
+  tq.onkeydown=e=>{if(e.key==='Escape'&&tq.value){e.stopPropagation();tq.value='';TS.q='';sync();list()}};
+  $('#tqx').onclick=e=>{e.preventDefault();TS.q='';sync();list();tq.focus()};
+  $('#lc').onclick=e=>{const b=e.target.closest('button');if(!b)return;TS.pin=null;TS.layer=b.dataset.l;sync();list()};
+  RTM.on=()=>{TS.pin=TS.sel;list();detail()};   // 切换时效时当前表保留在列表里，不跳走
+  $('#td').onchange=e=>{TS.pin=null;TS.domain=e.target.value;sync();list()};
+  const tch=$('#tchg');if(tch)tch.onclick=()=>{TS.pin=null;TS.chg=!TS.chg;sync();list()};
+  $('#trst').onclick=()=>{Object.assign(TS,{q:'',layer:'',domain:'',chg:false,pin:null});sync();list()};
+  document.onkeydown=e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.contains(tq)){e.preventDefault();tq.focus()}};
   function detail(){
     const t=TBM[TS.sel],el=$('#td2');
     if(!t){el.innerHTML='<div class="empty" style="margin:auto">← 从左侧选择一张表，查看概览、字段与 DDL</div>';return}
     const tabs=[['info','概览']].concat(LEG?[]:[['lin','血缘']]).concat([['cols',`字段 (${t.fields.length})`]]);tabs.push(['ddl','DDL']);const sch=SCHED(t.short),dq=DQ(t.short);if(ETL[t.short])tabs.splice(tabs.findIndex(x=>x[0]==='cols')+1,0,['etl','加工逻辑']);if(TS.tab==='etl'&&!ETL[t.short])TS.tab='info';if(TS.tab==='orig'||TS.tab==='met')TS.tab='info';if(sch.length)tabs.push(['sch','调度']);if(dq.length)tabs.push(['dq',`质量规则 (${dq.length})`]);if(TS.tab==='sch'&&!sch.length||TS.tab==='dq'&&!dq.length)TS.tab='info';
-    el.innerHTML=`<div class="dh"><h2>${ltag(t.layer)}${esc(t.name)}<button class="btn" id="cpn" style="margin-left:auto;height:26px">复制表名</button></h2><div class="cn">${esc(t.cn)} · <span class="pill" title="业务域 ${esc(t.domain)}">${esc(domCN(t.domain))}</span> ${t.b==='SRC'?'<span class="pill">MySQL 业务库</span>':t.rt?'<span class="pill o">实时</span>':'<span class="pill g">离线</span>'}${CHG[t.short]?` <span class="pill o">改造</span>`:''}</div><div class="tabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${TS.tab===k?'on':''}">${l}</a>`).join('')}</div></div><div class="db ${['info','met','sch','dq'].includes(TS.tab)?'':'flex'}" id="dbody"></div>`;
+    el.innerHTML=`<div class="dh"><h2>${ltag(t.layer)}${esc(t.name)}<button class="btn" id="cpn" style="margin-left:auto;height:26px">复制表名</button></h2><div class="cn">${esc(t.cn)} · <span class="pill" title="业务域 ${esc(t.domain)}">${esc(domCN(t.domain))}</span> ${t.b==='SRC'?'<span class="pill">MySQL 业务库</span>':t.rt?'<span class="pill o" title="当天数据，分钟级">实时 T+0</span>':'<span class="pill g" title="每日调度，次日产出">离线 T+1</span>'}${CHG[t.short]?` <span class="pill o">改造</span>`:''}</div><div class="tabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${TS.tab===k?'on':''}">${l}</a>`).join('')}</div></div><div class="db ${['info','met','sch','dq'].includes(TS.tab)?'':'flex'}" id="dbody"></div>`;
     $('#cpn').onclick=e=>copy(t.name,e.target);
     el.querySelector('.tabs').onclick=e=>{const a=e.target.closest('a');if(a){TS.tab=a.dataset.k;detail()}};
     const body=$('#dbody');
     if(TS.tab==='info'){
-      const ot=OT[t.short];
-      body.innerHTML=(CHG[t.short]?`<div class="fs" style="margin-bottom:12px"><span>改造</span>${esc(CHG[t.short])}${ot?`<br><span>改造前粒度</span>${esc(ot.grain)}<br><span>改造前</span>${esc(ot.keys)}`:''}</div>`:'')+kvHtml([['粒度',esc(t.grain)],['后缀含义',esc(t.suffix)],['分区',esc(t.part)],['来源',esc(t.src)],['度量 / 口径 / 关键字段',esc(t.keys)],['上游表',linksHtml(t.up)],['下游表',linksHtml(t.down)],['备注',esc(String(t.note||'').replace(/[；;]?\s*【改造】.*$/s,''))]]);
-      body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){e.preventDefault();go('#/tables/'+a.dataset.t)}};
+      const ot=OT[t.short],note=String(t.note||'').replace(/[；;]?\s*【改造】.*$/s,'').trim();
+      const code=x=>esc(x).replace(/(?<![\w&*-])(\*?[a-z][a-z0-9]*(?:_[a-z0-9*]+)+|id)(?![\w;-])/g,'<code class="fn">$1</code>');
+      const grain=g=>/ × /.test(g)?String(g).split(/\s*×\s*/).map(x=>code(x)).join('<span class="gxx">×</span>'):code(g);
+      const keysH=k=>{const L=String(k||'').split(/\n|；/).map(x=>x.trim()).filter(Boolean);if(!L.length)return'';const R=L.map(x=>x.match(/^([^：:，,（(]{1,10})[：:]\s*(.+)$/));
+        return R.every(Boolean)?`<div class="ov-kr">${R.map(m=>`<span class="pill b">${esc(m[1])}</span><span>${code(m[2])}</span>`).join('')}</div>`:L.map(x=>`<div>${code(x)}</div>`).join('')};
+      const LO=x=>{const T=TBM[x];return T?TLAY.indexOf(T.b)*2+(T.rt?1:0):99};
+      const tl=(s,none)=>{const a=[...new Set(tokens(s))].sort((x,y)=>LO(x)-LO(y)||x.localeCompare(y));return a.length?`<div class="ov-tl">${a.map(x=>{const T=TBM[x];return T?`<a class="r" data-t="${x}" title="${esc(T.name)}">${ltag(T.layer)}<span class="nm">${esc(x)}</span><span class="cn">${esc(T.cn)}</span></a>`:`<div class="r"><span class="pill">外部</span><span class="nm">${esc(x)}</span></div>`}).join('')}</div>`:`<div class="ov-none">${none}</div>`};
+      const ups=new Set(tokens(t.up)),srcT=String(t.src||'').split(/\s*[+,，、]\s*/).map(x=>shortN(x.trim())).filter(Boolean),srcDup=srcT.length&&srcT.every(x=>TBM[x]);
+      const nu=new Set(tokens(t.up)).size,nd=new Set(tokens(t.down)).size;
+      body.innerHTML=`<div class="ov">`
+        +(CHG[t.short]?`<div class="ov-chg"><div class="hd"><span class="pill o">改造</span>本次改造说明</div>${esc(CHG[t.short])}${ot?`<div class="was"><span>改造前粒度</span><span>${esc(ot.grain)}</span><span>改造前口径</span><span>${esc(ot.keys)}</span></div>`:''}</div>`:'')
+        +`<div class="ov-facts"><div class="ov-f w2"><div class="k">粒度</div><div class="v">${grain(t.grain)||'—'}</div></div><div class="ov-f"><div class="k">存储 / 时效</div><div class="v">${esc(t.suffix)||'—'}${t.b==='SRC'?'':` <span class="tp ${t.rt?'t0':''}" style="margin-left:4px">${t.rt?'T+0':'T+1'}</span>`}</div></div><div class="ov-f"><div class="k">分区</div><div class="v">${code(t.part)||'—'}</div></div>`
+        +(t.src&&!srcDup?`<div class="ov-f wa"><div class="k">来源</div><div class="v" style="font-weight:400">${code(t.src)}</div></div>`:'')+`</div>`
+        +(t.keys?`<div class="ov-sec"><div class="ov-h">度量 / 口径 / 关键字段</div><div class="ov-b">${keysH(t.keys)}</div></div>`:'')
+        +`<div class="ov-ud"><div class="ov-sec"><div class="ov-h">上游表 <i>${nu}</i><span class="grow"></span>${LEG?'':`<a data-tab="lin">看血缘图 →</a>`}</div>${tl(t.up,t.b==='SRC'?'业务库表，数据源头':'无上游')}</div>`
+        +`<div class="ov-sec"><div class="ov-h">下游表 <i>${nd}</i></div>${tl(t.down,t.b==='ADS'?'应用层表，供报表 / 接口直接使用':'暂无下游读取')}</div></div>`
+        +(note?`<div class="ov-sec"><div class="ov-h">备注</div><div class="ov-b">${code(note)}</div></div>`:'')
+        +`</div>`;
+      body.onclick=e=>{const k=e.target.closest('a[data-tab]');if(k){e.preventDefault();TS.tab=k.dataset.tab;detail();return}const a=e.target.closest('a[data-t]');if(a){e.preventDefault();go('#/tables/'+a.dataset.t)}};
     }else if(TS.tab==='lin'){
       const ms=t.fields.filter(isMet),fs=ms.length?ms:t.fields.filter(f=>!/^(分区|ETL)$/.test(f.k));
       body.innerHTML=`<div class="lin-pg"><div id="lgbox" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px"></div></div>`;
@@ -882,7 +975,8 @@ function vFields(v){
   const R=RAW['字段清单'];let cols=R.cols;
   const rows=R.rows.map(r=>{const t=TBM[shortN(r[1])];const f={n:r[4],k:r[6],c:r[7]};const x=r.slice(0,7);x.push(shortCmt(f),t?caliber(t,f):String(r[7]||''),r[8],r[9]);return x});
   cols=[...R.cols.slice(0,7),'字段中文名','口径说明',R.cols[8],R.cols[9]];
-  grid(v,{state:FS,cols,rows,wide:true,filters:[0,6,5],rowCls:r=>isGK(r[6])?'gk':'',searchPh:'搜索表名 / 字段名 / 注释 / 口径 / 来源…',csvName:'字段清单',cls:['c-s','c-id','c-m','c-n','c-id','c-s','c-s','c-m','c-l','c-l','c-l'],
+  RTM.on=()=>{v.innerHTML='';vFields(v)};
+  grid(v,{state:FS,cols,rows:rows.filter(r=>rtOK(TBM[shortN(r[1])])),wide:true,filters:[0,6,5],rowCls:r=>isGK(r[6])?'gk':'',searchPh:'搜索表名 / 字段名 / 注释 / 口径 / 来源…',csvName:'字段清单',cls:['c-s','c-id','c-m','c-n','c-id','c-s','c-s','c-m','c-l','c-l','c-l'],
    cell:(i,v,q)=>i===0?ltag(v):i===1?tlink(shortN(v),q).replace(/>([^<]*)</,'>'+esc(shortN(v))+'<'):i===6?catPill(v):hl(esc(v),q)});
 }
 
@@ -1014,13 +1108,16 @@ function vGov(v,a){
   const R=RAW[SN[tab]],c=R.cols,h=$('#gh');GS[tab]??={};const ci=n=>c.indexOf(n);
   const tl=(v,q)=>{const x=shortN(String(v).replace(/^dq\./,''));return TBM[x]?tlink(x,q):hl(esc(v),q)};
   const multi=(v,q)=>String(v||'').split(/、/).map(x=>tl(x.trim(),q)).join('<br>');
+  // 调度 / 质量规则按全局时效过滤（开始、结束等非表节点始终保留）
+  const rows=tab==='wf'||tab==='dq'?R.rows.filter(r=>rtOK(TBM[shortN(String(tab==='dq'?r[3]:r[2]).replace(/^dq\./,''))])):R.rows;
+  if(tab==='wf'||tab==='dq')RTM.on=()=>vGov(v,a);
   if(tab==='wf'){
-    grid(h,{state:GS[tab],cols:c,rows:R.rows,wide:true,filters:[0,3,5,6],searchPh:'搜索节点 / 依赖 / 脚本…',csvName:'调度工作流',
+    grid(h,{state:GS[tab],cols:c,rows,wide:true,filters:[0,3,5,6],searchPh:'搜索节点 / 依赖 / 脚本…',csvName:'调度工作流',
       cls:c.map((n,i)=>({0:'c-s',1:'c-n',2:'c-id',3:'c-s',4:'c-m',5:'c-s',6:'c-s',7:'c-n',8:'c-l',9:'c-m',10:'c-l',11:'c-id'})[i]),
       cell:(i,v,q)=>i===2?tl(v,q):i===8||i===10?multi(v,q):i===5&&v?ltag(v):hl(esc(v),q),
       onRow:r=>drawer(r[2],r[0]+' · 第 '+r[1]+' 步',kvHtml(c.map((n,i)=>[n,i===8||i===10?linksHtml(String(r[i]).replace(/dq\./g,'')):esc(r[i])])))});
   }else if(tab==='dq'){
-    grid(h,{state:GS[tab],cols:c,rows:R.rows,wide:true,filters:[ci('工作流'),ci('质量维度'),ci('级别'),ci('失败处理')],searchPh:'搜索规则编号 / 表 / 规则 / SQL…',csvName:'质量规则',
+    grid(h,{state:GS[tab],cols:c,rows,wide:true,filters:[ci('工作流'),ci('质量维度'),ci('级别'),ci('失败处理')],searchPh:'搜索规则编号 / 表 / 规则 / SQL…',csvName:'质量规则',
       cls:c.map(n=>n==='检测 SQL'?'c-xl':n==='说明'?'c-l':n==='表'||n==='质检节点'?'c-id':'c-s'),
       cell:(i,v,q)=>c[i]==='表'?tl(v,q):c[i]==='级别'?`<span class="pill ${v==='强'?'r':''}">${esc(v)}</span>`:c[i]==='检测 SQL'?`<span class="mono-s">${hl(esc(v),q)}</span>`:hl(esc(v),q),
       onRow:r=>drawer(r[ci('规则')],r[0]+' · '+r[ci('表')],kvHtml(c.filter(n=>n!=='检测 SQL').map(n=>[n,n==='表'?linksHtml(r[ci(n)]):esc(r[ci(n)])]))+`<div class="sub">检测 SQL</div><pre class="code sm">${esc(r[ci('检测 SQL')])}</pre>`)});

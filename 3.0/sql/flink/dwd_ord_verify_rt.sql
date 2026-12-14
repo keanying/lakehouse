@@ -1,6 +1,6 @@
 -- dwd.dwd_ord_verify_rt  实时核销明细
 -- 粒度：1行=1次核销（verify_no）
--- 来源：ods_ord_verify_record_rt + ods_ord_entitlement_rt
+-- 来源：ods_ord_verify_record_rt + dim_opr_device_df + dim_opr_verify_point_df + dwd_ord_entitlement_di + dwd_ord_ticket_di
 -- 生成方式：Flink SQL（CDC 源表 → StarRocks 主键模型表；维表 Lookup Join）；字段 29 个：直接翻译 24 · 规则翻译 5 · 待确认 0
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 

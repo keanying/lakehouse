@@ -1,6 +1,6 @@
 -- dwd.dwd_inv_stock_change_rt  实时库存变动
 -- 粒度：1行=1次库存池数量变化
--- 来源：ods_inv_inventory_pool_rt + ods_inv_inventory_unit_rt
+-- 来源：ods_inv_inventory_pool_rt
 -- 生成方式：Flink SQL（CDC 源表 → StarRocks 主键模型表；维表 Lookup Join）；字段 21 个：直接翻译 10 · 规则翻译 11 · 待确认 0
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
