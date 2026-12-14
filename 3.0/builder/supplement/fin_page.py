@@ -332,6 +332,115 @@ PROD = [
 ]
 
 
+# 界面上的派生列：查询时现场计算，不落表
+DERIVED = {'毛利': ('履约收入 − 成本结算', ['履约收入', '成本结算']), '毛利率': ('(履约收入 − 成本结算) ÷ 履约收入', ['履约收入', '成本结算']),
+           '费用收支净额': ('费用收入 − 费用支出', ['费用收入', '费用支出']), '净利': ('毛利 + 费用收支净额', ['履约收入', '成本结算', '费用收入', '费用支出']),
+           '净利率': ('净利 ÷ 履约收入', ['履约收入', '成本结算', '费用收入', '费用支出']), '未结转差额': ('期末预收 − 期末预付', ['期末预收', '期末预付'])}
+
+
+SIDE_PFX = {'收侧': ('adv_receipt_', 'revenue_', 'sale_', 'refund_'), '付侧': ('adv_payment_', 'cost_', 'buy_', 'return_')}
+_side = lambda f: next((k for k, v in SIDE_PFX.items() if f.startswith(v)), '')
+
+
+def field_paths(data2, rep):
+    """原型里每个可点的字段（汇总列 / 维度）→ 逐跳取数路径 ADS → DWS → DWD → ODS / 业务库（按字段级血缘）"""
+    import re
+    fc = {c: i for i, c in enumerate(data2['字段清单']['cols'])}
+    short = lambda s: str(s).split('.', 1)[-1]
+    F, lay = {}, {}
+    for r in data2['字段清单']['rows']:
+        t = short(r[fc['表名（库.表）']])
+        lay[t] = str(r[fc['分层']]).split()[0].split('（')[0]
+        F[(t, r[fc['字段名']])] = r
+    for r in data2['表清单']['rows']:   # 业务库表不在字段清单里也要有分层
+        ti = data2['表清单']['cols']
+        lay.setdefault(short(r[ti.index('表名（库.表）')]), str(r[ti.index('分层')]))
+    base = lambda t: next((l for l in ('SRC', 'ODS', 'DIM', 'DWD', 'DWS', 'ADS') if l in lay.get(t, '')), 'SRC' if 'pft-' in t else '')
+
+    def ups(t, f, side=''):
+        r = F.get((t, f))
+        if not r:
+            return []
+        out = []
+        for x in re.split(r'[、,，;；\s]+', str(r[fc['上游字段']] or '')):
+            m = re.match(r'^(?:[\w-]+\.)?([\w.:-]+)\.(\w+)$', x.strip())
+            if m and m.group(2) not in ('etl_time', 'travel_date'):
+                out.append((m.group(1), m.group(2)))
+        proc = str(r[fc['加工 / 来源']] or '')
+        if not out and base(t) == 'ODS':
+            out = [(m[0], m[1]) for m in re.findall(r'(pft-[\w-]+\.t_\w+)\.(\w+)', proc)]
+        if base(t) != 'ODS':        # 同表引用（如 balance_effect_amt = event_amt × 符号）
+            out = [(t, w) for w in dict.fromkeys(re.findall(r'(?<![\w.])([a-z]\w*)(?![\w.])', proc)) if w != f and (t, w) in F] + out
+        if side and t == 'ads_fin_order_report_dim_di':   # 通用列按收 / 付侧展开
+            keep = [u for u in out if u[1].startswith(SIDE_PFX[side])]
+            out = keep or out
+        return out
+
+    def trace(start, notes=None, side=''):
+        hops, seen = [], set()
+        cur = list(dict.fromkeys((t, f, side or _side(f)) for t, f in start))   # 每个字段带着自己的收 / 付侧往上追
+        while cur and len(hops) < 6:
+            by = {}
+            for t, f, _ in cur:
+                seen.add((t, f))
+                by.setdefault(t, [])
+                if f not in by[t]:
+                    by[t].append(f)
+            hop = []
+            for t, fs in by.items():
+                r = F.get((t, fs[0]))
+                proc = str(r[fc['加工 / 来源']] or '') if r and base(t) != 'SRC' else ''
+                hop.append(dict(l=base(t), t=t, f=fs[:6], more=max(0, len(fs) - 6),
+                                p=(notes or {}).get(t) or (proc[:160] + ('…' if len(proc) > 160 else ''))))
+            hops.append(hop)
+            if any(h['l'] in ('ODS', 'SRC') for h in hop):
+                break
+            cur = list(dict.fromkeys((a, b, sd or _side(b)) for t, f, sd in cur for a, b in ups(t, f, sd) if (a, b) not in seen))
+        return hops
+
+    def cmt_hit(t, label):
+        for (tt, f), r in F.items():
+            if tt == t:
+                head = re.split(r'[（(：:，,]', str(r[fc['字段注释']] or ''))[0].strip()
+                if head == label:
+                    return f
+        for (tt, f), r in F.items():          # 「流水号」↔「资金流水号」
+            if tt == t and re.split(r'[（(：:，,]', str(r[fc['字段注释']] or ''))[0].strip().endswith(label):
+                return f
+    ads = rep['ads'][0]
+    fl = {}
+    cols = {c[3].split('（')[0]: c for c in rep.get('cols', [])}
+    drill = dict(re.findall(r"(\S+?) = '(\w+)'", rep.get('drill', '')))
+    for lab in rep['ui']:
+        if lab in cols:                                          # 订单报表：ADS 通用列按 report_code 展开到 DWS 原子列
+            n, kind, ads_col, _ = cols[lab]
+            w = f"report_code = '{rep['code']}'"
+            if kind in ('open', 'close'):
+                note = ('期初 = 桶首日前一天日终 ' if kind == 'open' else '期末 = 桶末日日终 ') + 'close_amt（时点值，不跨天相加）'
+                hops = [[dict(l='ADS', t=ads, f=['close_amt'], more=0, p=w + '；' + note)]] + trace([('dws_fin_merchant_unsettled_df', 'unsettled_amt')])
+            else:
+                hops = [[dict(l='ADS', t=ads, f=[ads_col.lstrip('-')], more=0, p=w + ('；界面取负号' if ads_col.startswith('-') else ''))]] + trace([('dws_fin_merchant_order_fund_di', n)])
+            fl[lab] = dict(k='m', hops=hops, drill=(f"点金额下钻 → 明细 {rep['det'][0]}，measure_code = '{drill[lab]}'" if lab in drill else
+                                                     '点期初 / 期末 → 在途清单（某天日终还挂着的票）' if kind in ('open', 'close') else ''))
+        elif lab in DERIVED:
+            calc, parts = DERIVED[lab]
+            comp = [cmt_hit(ads, x) for x in parts]
+            fl[lab] = dict(k='c', calc=calc, hops=[[dict(l='ADS', t=ads, f=[c for c in comp if c], more=0, p='报表服务查询时现场计算：' + calc + '（不落表）')]]
+                           + trace([(ads, c) for c in comp if c])[1:], drill='')
+        else:
+            f = cmt_hit(ads, lab) or cmt_hit(ads, lab.replace('其中', ''))
+            fl[lab] = dict(k='m', hops=trace([(ads, f)]) if f else [], drill='')
+    for c in rep.get('dims', []):                                # 维度：ADS 维度列 → 上游；带维表翻译
+        d = DUI.get(c)
+        lab = d[1] if d else '账本'
+        hops = trace([(ads, c)])
+        if d and d[3]:
+            hops.append([dict(l='DIM', t=d[3][0].split('.')[-1], f=[d[3][2]], more=0, p=f'名称翻译：按 {d[3][1]} 关联维表当前版本取 {d[3][2]}，无值显示「—」')])
+        fl[lab] = dict(k='d', hops=hops, drill='')
+    fl['日期'] = dict(k='d', hops=[[dict(l='ADS', t=ads, f=['travel_date'], more=0, p='时间桶 bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)；≤ :fixed 查离线，之后查实时')]], drill='')
+    return fl
+
+
 def build(data2, etl):
     """页面数据：报表 → 交互 → 生产链路（按血缘取上游闭包）→ SQL"""
     ti = {c: i for i, c in enumerate(data2['表清单']['cols'])}
@@ -376,7 +485,7 @@ def build(data2, etl):
             items.append(dict(k=k, name=rep['name'], phase=rep['phase'], code=rep.get('code', ''), side=rep.get('side', ''),
                               dims=[DUI[d][1] if d in DUI else '账本' for d in rep['dims']], ui=rep['ui'],
                               ads=[x for x in rep['ads'] if x], det=[x for x in (rep.get('det') or ()) if x],
-                              off=sorted(off), rt=sorted(rt - off), sql=sqls))
+                              off=sorted(off), rt=sorted(rt - off), sql=sqls, fl=field_paths(data2, rep)))
         out.append(dict(g=grp, items=items))
     return dict(doc=DOC, params=PARAMS, interact=INTERACT, prod=PROD, reports=out,
                 dims=[dict(c=d[0], n=d[1], side=d[2]) for d in DIM_UI], tables=sorted(allt))
