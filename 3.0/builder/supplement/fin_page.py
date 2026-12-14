@@ -28,6 +28,8 @@ SIDE_DIMS = {s: [d[0] for d in DIM_UI if d[2] in ('共用', s)] for s in ('收�
 ORD_OFF, ORD_RT = 'ads.ads_fin_order_report_dim_di', 'ads.ads_fin_order_report_dim_rt'
 DET_OFF, DET_RT = 'dwd.dwd_fin_merchant_order_fund_di', 'dwd.dwd_fin_merchant_order_fund_rt'
 BAL_OFF, BAL_RT = 'ads.ads_fin_balance_report_di', 'ads.ads_fin_balance_report_rt'
+EXP_OFF, EXP_RT = 'ads.ads_fin_expense_report_di', 'ads.ads_fin_expense_report_rt'
+DIMLAB = {'account_no': '账本', 'fee_item_type': '费用项'}   # 资金类报表的固定维度
 BDET_OFF, BDET_RT = 'dwd.dwd_fin_fund_flow_di', 'dwd.dwd_fin_fund_flow_rt'   # 余额明细已并入资金流水明细（本方商户行 report_code 有值）
 MER_OFF, MER_RT = 'ads.ads_fin_merchant_report_di', 'ads.ads_fin_merchant_report_rt'
 
@@ -214,26 +216,28 @@ FROM (
 {seg(BDET_OFF, BDET_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
 ) f
 WHERE f.report_code IN {rc}
-  AND f.account_no <=> :account_no{"" if expense else "      -- 点「其中充值 / 提现」时再加 flow_type IN ('RECHARGE') / ('WITHDRAW')"}
+  AND {"f.flow_type <=> :fee_item_type   -- 费用项" if expense else "f.account_no <=> :account_no      -- 点「其中充值 / 提现」时再加 flow_type IN ('RECHARGE') / ('WITHDRAW')"}
 ORDER BY f.flow_time DESC, f.flow_no
 LIMIT :page_size OFFSET :offset;"""
 
 
 def exp_sum_sql():
-    c = 'travel_date, account_no, expense_income_amt, expense_out_amt'
-    return f"""-- 费用收支报表 · 汇总页（二期；维度：日期、账本）
+    c = 'travel_date, fee_item_type, fee_item_name, expense_income_amt, expense_out_amt'
+    b = BKT.format(x='travel_date')
+    return f"""-- 费用收支报表 · 汇总页（二期；维度：日期、费用项，4.3 费用项为固定维度）
 WITH base AS (
-{seg(BAL_OFF, BAL_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
-)
-SELECT {BKT.format(x='travel_date')} AS stat_date, account_no,
+{seg(EXP_OFF, EXP_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
+),
+x AS (SELECT {b} AS bkt, fee_item_type, fee_item_name, expense_income_amt, expense_out_amt FROM base)
+SELECT bkt AS stat_date, fee_item_type,
+       IF(GROUPING(fee_item_type) = 1, NULL, MAX(fee_item_name)) AS fee_item_name,   -- 费用项名称（小计行为空）
        SUM(expense_income_amt) AS expense_income_amt,                        -- 费用收入
        SUM(expense_out_amt)    AS expense_out_amt,                           -- 费用支出（应用套餐、平台服务费、手续费）
-       SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt,    -- 费用收支净额（派生，查询时算）
-       GROUPING_ID({BKT.format(x='travel_date')}, account_no) AS lvl
-FROM base
-GROUP BY ROLLUP({BKT.format(x='travel_date')}, account_no)
-ORDER BY stat_date, account_no, lvl;
--- 按费用项拆分（应用套餐 / 服务费 / 手续费各一列）需要 ADS 增加费用类型粒度，二期启动时补，当前从明细页按费用类型筛"""
+       SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt,    -- 费用收支净额 = 收 − 支（派生，查询时算）
+       GROUPING_ID(bkt, fee_item_type) AS lvl
+FROM x
+GROUP BY ROLLUP(bkt, fee_item_type)
+ORDER BY stat_date, fee_item_type, lvl;"""
 
 
 def mer_sql(kind, dims):
@@ -267,12 +271,12 @@ FROM r
 {chr(10).join(js)}
 ORDER BY r.bkt, {', '.join('r.' + d for d in dims)}, r.lvl;"""
     return f"""-- 毛利与净利（二期）：派生，查询时由确认收入 / 确认成本相减，不落表（原则 5）；订单毛利只看订单，净利含订单之外的费用收支（3.8）
--- 费用收支没有订单维度（4.3 费用列只有日期）：净利 / 净利率只在「各订单维度都汇总」的行（每个时间桶的小计、合计）有值，其余行显示「—」
+-- 费用收支净额取自费用收支报表（3.8）；费用收支没有订单维度（4.3 费用列只有日期）：净利 / 净利率只在「各订单维度都汇总」的行（每个时间桶的小计、合计）有值，其余行显示「—」
 WITH base AS (
 {seg(ORD_OFF, ORD_RT, 'travel_date, report_code, ' + dl + ', confirm_amt', "merchant_tenant_id = :mid AND report_code IN ('REVENUE', 'COST') AND travel_date BETWEEN :d1 AND :d2")}
 ),
 fee AS (
-{seg(MER_OFF, MER_RT, 'travel_date, expense_income_amt, expense_out_amt', 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
+{seg(EXP_OFF, EXP_RT, 'travel_date, expense_income_amt, expense_out_amt', 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
 ),
 fb AS (SELECT {b} AS bkt, SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt FROM fee GROUP BY 1),
 x AS (SELECT {b} AS bkt, report_code, {dl}, confirm_amt FROM base),
@@ -342,13 +346,13 @@ REPORTS = [
     ('资金报表', [
         dict(k='balance', name='余额报表', phase='一期', dims=['account_no'], ads=('ads_fin_balance_report_di', 'ads_fin_balance_report_rt'),
              det=('dwd_fin_fund_flow_di', 'dwd_fin_fund_flow_rt'), ui=['期初余额', '资金流入', '资金流出', '期末余额']),
-        dict(k='expense', name='费用收支报表', phase='二期', dims=['account_no'], ads=('ads_fin_balance_report_di', 'ads_fin_balance_report_rt'),
+        dict(k='expense', name='费用收支报表', phase='二期', dims=['fee_item_type'], ads=('ads_fin_expense_report_di', 'ads_fin_expense_report_rt'),
              det=('dwd_fin_fund_flow_di', 'dwd_fin_fund_flow_rt'), ui=['费用收入', '费用支出', '费用收支净额']),
     ]),
     ('汇总分析', [
         dict(k='diff', name='未结转差额', phase='二期', dims=DIFF_DIMS, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'), det=None,
              ui=['期末预收', '期末预付', '未结转差额']),
-        dict(k='profit', name='毛利与净利', phase='二期', dims=PROFIT_DIMS, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt', 'ads_fin_merchant_report_di', 'ads_fin_merchant_report_rt'), det=None,
+        dict(k='profit', name='毛利与净利', phase='二期', dims=PROFIT_DIMS, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt', 'ads_fin_expense_report_di', 'ads_fin_expense_report_rt'), det=None,
              ui=['确认收入', '确认成本', '订单毛利', '毛利率', '费用收支净额', '净利', '净利率']),
     ]),
     ('异常', [
@@ -406,7 +410,7 @@ _side = lambda f: next((k for k, v in SIDE_PFX.items() if f.startswith(v)), '')
 
 
 # 产品读得懂的一句话（维度与注释偏技术的列）
-PLAIN = {'产品': '订单买的是哪个产品（景区 / 项目），显示产品名称', '票种': '订单买的是哪种票（成人票、儿童票等），显示票种名称',
+PLAIN = {('expense', '费用项'): '这笔费用是什么：应用套餐购买、平台服务费 / 手续费等，显示费用项名称', '产品': '订单买的是哪个产品（景区 / 项目），显示产品名称', '票种': '订单买的是哪种票（成人票、儿童票等），显示票种名称',
          '下单渠道': '游客从哪里下的单：小程序 / 窗口 / H5 / OTA / 后台代下', '售票员': '是哪位员工在窗口或后台下的单；游客自己下单时为空',
          '售票站点': '在哪个站点售出；业务库暂未记录，目前为空', '付款方（分销商）': '把钱付给我们的下级分销商；散客显示「散客」',
          '卖出单价': '这张票我们实际卖了多少钱（单张）', '收款支付方式': '下级用什么方式付给我们：余额 / 微信 / 支付宝 / 授信 / 线下',
@@ -534,7 +538,7 @@ def field_paths(data2, rep):
             fl[lab] = dict(k='m', hops=trace([(ads, f)]) if f else [], drill='')
     for c in rep.get('dims', []):                                # 维度：ADS 维度列 → 上游；带维表翻译
         d = DUI.get(c)
-        lab = d[1] if d else '账本'
+        lab = d[1] if d else DIMLAB[c]
         hops = trace([(ads, c)])
         if d and d[3]:
             hops.append([dict(l='DIM', t=d[3][0].split('.')[-1], f=[d[3][2]], more=0, p=f'名称翻译：按 {d[3][1]} 关联维表当前版本取 {d[3][2]}，无值显示「—」')])
@@ -558,8 +562,8 @@ def field_paths(data2, rep):
         # 产品：一句话含义
         if lab == '日期':
             desc = '按所选统计周期和时间粒度（按日 / 按月）分组'
-        elif lab in PLAIN:
-            desc = PLAIN[lab]
+        elif (rep['k'], lab) in PLAIN or lab in PLAIN:
+            desc = PLAIN.get((rep['k'], lab)) or PLAIN[lab]
         elif v['k'] == 'c':
             desc = f"{lab} = {v['calc']}，查询时现场算"
         elif lab in cols and cols[lab][1] in ('open', 'close'):
@@ -660,7 +664,7 @@ def build(data2, etl):
             off, rt = closure(roots_off), closure([r for r in roots_rt if r])
             allt |= off | rt
             items.append(dict(k=k, name=rep['name'], phase=rep['phase'], code=rep.get('code', ''), side=rep.get('side', ''),
-                              dims=[DUI[d][1] if d in DUI else '账本' for d in rep['dims']], ui=rep['ui'],
+                              dims=[DUI[d][1] if d in DUI else DIMLAB[d] for d in rep['dims']], ui=rep['ui'],
                               ads=[x for x in rep['ads'] if x], det=[x for x in (rep.get('det') or ()) if x],
                               off=sorted(off), rt=sorted(rt - off), sql=sqls, fl=field_paths(data2, rep)))
         out.append(dict(g=grp, items=items))
