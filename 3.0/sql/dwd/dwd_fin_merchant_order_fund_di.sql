@@ -33,7 +33,12 @@ tk AS (                                                                         
     FROM tk0 WHERE rn = 1
 ),
 pay0 AS (                                                                         -- 支付记录：同理按支付单号取最新一版（退款后状态变更会再出现一次）
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn  -- 同一主键多次变更，按 binlog 时间倒序编号
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn,  -- 同一主键多次变更，按 binlog 时间倒序编号
+           MIN(IF(                                                                -- 首次以已支付出现的分区
+               pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED'),
+               travel_date,                                                       -- 数据日期
+               NULL
+           )) OVER (PARTITION BY payment_no) AS paid_dt
     FROM (SELECT * FROM dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')) p0
 ),
 pay AS (                                                                          -- 支付记录落到票（近 400 天：退款 / 核销要回找原支付）
@@ -43,7 +48,7 @@ pay AS (                                                                        
            p.pay_direction_type,
            p.pay_method_type,
            CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,2)) AS amt,  -- 分摊后金额（元）
-           p.pay_time, p.payee_tenant_id, p.payer_tenant_id
+           p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id
     FROM pay0 p
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no
     WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')
@@ -53,6 +58,7 @@ side AS (                                                                       
            MAX(IF(side = 'IN', payment_no, NULL))          AS in_payment_no,      -- 收款支付单号
            MAX(IF(side = 'IN', amt, NULL))                 AS sale_unit_price_amt,  -- 卖出单价
            MAX(IF(side = 'IN', pay_method_type, NULL))     AS receive_pay_method_type,  -- 收款支付方式
+           MAX(IF(side = 'IN', pay_time, NULL))            AS in_pay_time,
            MAX(IF(side = 'IN', counterparty, NULL))        AS payer_tenant_id,    -- 付款方
            MAX(IF(side = 'IN', cp_type, NULL))             AS payer_type,         -- 付款方类型
            MAX(IF(side = 'OUT', payment_no, NULL))         AS out_payment_no,     -- 付款支付单号
@@ -67,6 +73,7 @@ side AS (                                                                       
                payment_no,                                                        -- 本方这一侧的支付记录号
                amt,
                pay_method_type,
+               pay_time,
                order_group_no,                                                    -- 业务订单号
                IF(pay_direction_type = 'OUTBOUND', payer_tenant_id, 0) AS counterparty,  -- 交易对手ID
                IF(pay_direction_type = 'OUTBOUND', 'DISTRIBUTOR', 'CUSTOMER') AS cp_type  -- 交易对手类型
@@ -78,6 +85,7 @@ side AS (                                                                       
                payment_no,                                                        -- 本方这一侧的支付记录号
                amt,
                pay_method_type,
+               pay_time,
                order_group_no,                                                    -- 业务订单号
                payee_tenant_id,                                                   -- 收款方
                'SUPPLIER'
@@ -91,18 +99,28 @@ dims AS (                                                                       
            CAST(NULL AS STRING)                                         AS sale_point_code,  -- 售票站点：此源表无此字段，置空
            /* 源端缺口：业务库订单无售票站点 */
            IF(s.out_payment_no IS NULL, 'SELF', 'SUPPLIER')             AS payee_type,  -- 收款方类型
-           COALESCE(st.settle_timing_type, 'VERIFY')                    AS settle_timing_type  -- 结算时点
+           COALESCE(st.settle_timing_type, sn.settle_timing_type, 'VERIFY') AS settle_timing_type  -- 结算时点｜收款当天的配置；缺当天快照取最新；业务库补字段前缺省 VERIFY（待确认事项）
     FROM side s
     LEFT JOIN tk t ON t.ticket_no = s.ticket_no
     LEFT JOIN (SELECT order_group_no, MAX(channel_type) AS channel_type, MAX(operator_type) AS operator_type, MAX(operator_id) AS operator_id
                FROM dwd.dwd_ord_order_group_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
                    GROUP BY order_group_no) g ON g.order_group_no = s.order_group_no  -- 按粒度键汇总
+    LEFT JOIN (                                                                   -- 关联「结算时点配置」按键聚合｜按收款当天：配置改了只影响之后的新订单（5.8）
+        SELECT travel_date,                                                       -- 数据日期
+        tenant_id,
+        pay_method_type,
+        settle_timing_type FROM dim.dim_fin_settle_timing_df
+            WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+    ) st
+           ON st.tenant_id = s.merchant_tenant_id                                 -- 按 merchant_tenant_id→tenant_id 关联｜按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
+             AND st.pay_method_type = s.receive_pay_method_type
+             AND st.travel_date = DATE_FORMAT(s.in_pay_time, 'yyyyMMdd')
     LEFT JOIN (                                                                   -- 关联「结算时点配置」按键聚合
         SELECT tenant_id,
         pay_method_type,
         settle_timing_type FROM dim.dim_fin_settle_timing_df WHERE travel_date = '${bizdate}'
-    ) st
-           ON st.tenant_id = s.merchant_tenant_id AND st.pay_method_type = s.receive_pay_method_type  -- 按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
+    ) sn
+           ON sn.tenant_id = s.merchant_tenant_id AND sn.pay_method_type = s.receive_pay_method_type  -- 按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
 ),
 ref AS (                                                                          -- 当日成功的退款明细落到票（按退款完成时间，不按明细所在分区）：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
     SELECT r.refund_detail_no,
@@ -121,7 +139,10 @@ ref AS (                                                                        
         refund_amt,
         finish_time FROM dwd.dwd_fin_refund_payment_di
             WHERE travel_date = '${bizdate}'                                      -- 只取当日分区
-              AND DATE_FORMAT(finish_time, 'yyyyMMdd') = '${bizdate}'
+              AND (DATE_FORMAT(finish_time, 'yyyyMMdd') = '${bizdate}' OR (DATE_FORMAT(finish_time, 'yyyyMMdd') = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
+                  AND refund_detail_no NOT IN (SELECT refund_detail_no
+                      FROM dwd.dwd_fin_refund_payment_di WHERE travel_date = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
+                          AND refund_detail_status = 'SUCCESS')))
               AND refund_detail_status = 'SUCCESS'
     ) r
     JOIN (                                                                        -- 关联「退款票明细」按键聚合
@@ -143,10 +164,15 @@ ev AS (                                                                         
            'IN' AS side,                                                          -- 收付方向：IN-收 / OUT-付
            amt,
            pay_time AS event_time                                                 -- 交易时间（明细「交易时间」列）
-    FROM pay WHERE DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}'
+    FROM pay WHERE ((DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}'
+        AND paid_dt <= '${bizdate}') OR (DATE_FORMAT(pay_time, 'yyyyMMdd') = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
+          AND paid_dt = '${bizdate}'))
     UNION ALL
     SELECT 'PAYMENT', payment_no, payer_tenant_id, ticket_no, 'OUT', amt, pay_time
-    FROM pay WHERE pay_direction_type = 'OUTBOUND' AND DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}'
+    FROM pay WHERE pay_direction_type = 'OUTBOUND'
+        AND ((DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}'
+            AND paid_dt <= '${bizdate}') OR (DATE_FORMAT(pay_time, 'yyyyMMdd') = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
+              AND paid_dt = '${bizdate}'))
     UNION ALL                                                                     -- 退款上下游成对冲减（5.2 退款联动）
     SELECT 'REFUND', refund_detail_no, payee_tenant_id, ticket_no, 'IN', amt, finish_time FROM ref
     UNION ALL
@@ -163,7 +189,10 @@ verify AS (                                                                     
            MIN(release_time) AS release_time,                                     -- 解冻时间
            MIN(frozen_no) AS frozen_no                                            -- 冻结记录编号
     FROM dwd.dwd_fin_frozen_di WHERE travel_date = '${bizdate}'
-        AND DATE_FORMAT(release_time, 'yyyyMMdd') = '${bizdate}'
+        AND (DATE_FORMAT(release_time, 'yyyyMMdd') = '${bizdate}' OR (DATE_FORMAT(release_time, 'yyyyMMdd') = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
+            AND frozen_no NOT IN (SELECT frozen_no FROM dwd.dwd_fin_frozen_di
+                WHERE travel_date = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
+                  AND frozen_status = 'RELEASED')))
           AND frozen_status = 'RELEASED'
           AND release_event_type = 'VERIFY'
     GROUP BY ticket_no                                                            -- 按粒度键汇总
@@ -233,7 +262,7 @@ SELECT /*+ BROADCAST(rl) */
     d.order_no,                                                                   -- 关联订单号
     r.ticket_no,                                                                  -- 票号
     d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,
-    COALESCE(d.payer_tenant_id, 0)                                   AS payer_tenant_id,  -- 付款方
+    d.payer_tenant_id                                                AS payer_tenant_id,  -- 付款方｜散客已置 0；没有收侧支付（如只买未卖）保持空，界面「—」
     d.payer_type,                                                                 -- 付款方类型
     COALESCE(d.payee_tenant_id, 0)                                   AS payee_tenant_id,  -- 收款方
     d.payee_type,                                                                 -- 收款方类型

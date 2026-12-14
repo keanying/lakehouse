@@ -71,7 +71,7 @@ FACT_FIELDS = [
     ('order_no', 'STRING', '退化维度', '关联订单号（明细列，可复制）：子单号。支付挂聚合单、退款挂子单，统一按票落到子单（需求第十章 3）', 'dwd_ord_ticket_di.order_no', 'dwd.dwd_ord_ticket_di.order_no'),
     ('ticket_no', 'STRING', '退化维度', '票号', 'dwd_fin_payment_di.ticket_no', 'dwd.dwd_fin_payment_di.ticket_no'),
 ] + DIM_FIELDS + [
-    ('settle_timing_type', 'STRING', '状态类型', '结算时点：PAY-支付即结算，VERIFY-核销即结算（取本方收款支付方式的配置，缺省 VERIFY）', 'dim_fin_settle_timing_df', 'dim.dim_fin_settle_timing_df.settle_timing_type'),
+    ('settle_timing_type', 'STRING', '状态类型', '结算时点：PAY-支付即结算，VERIFY-核销即结算（取收款当天本方收款支付方式的配置，之后改配置不影响这张票；缺省 VERIFY）', 'dim_fin_settle_timing_df', 'dim.dim_fin_settle_timing_df.settle_timing_type'),
 ]
 TD = [('travel_date', 'STRING', '分区', '数据日期，格式 YYYYMMDD（分区字段）', '${bizdate}', ''),
       ('etl_time', 'STRING', 'ETL', 'ETL 加载时间，格式 yyyy-MM-dd HH:mm:ss', '调度写入', '')]
@@ -358,6 +358,7 @@ RULES = [
     ('FR31', 'FUND_FLOW', 'FREEZE', '', '', '', 'NONE', 'OUT', '冻结', 0, '冻结：不进表（5.2-11）', 'CONFIRMED'),
     ('FR32', 'FUND_FLOW', 'UNFREEZE', '', '', 'REFUND', 'NONE', 'IN', '解冻', 0, '解冻（退款释放）：不进表（5.2-12）', 'CONFIRMED'),
     ('FR33', 'FUND_FLOW', 'UNFREEZE', '', 'IN', 'VERIFY', 'BALANCE', 'IN', '结算', 1, '解冻（核销触发，界面叫「结算」）：本方份额转入可用余额 → 余额流入（3.6、5.8）', 'CONFIRMED'),
+    ('FR44', 'FUND_FLOW', 'UNFREEZE', '', 'OUT', 'VERIFY', 'BALANCE', 'OUT', '结算', -1, '解冻（核销触发，付侧）：付给上级的结算从可用余额流出（5.4「解冻（核销触发）· 付」；原型余额明细「结算 · 支出」，对方为供应商）', 'CONFIRMED'),
     ('FR34', 'FUND_FLOW', 'RECHARGE', '', 'IN', '', 'BALANCE', 'IN', '充值/扣款', 1, '充值：仅余额 +（5.2-9）', 'CONFIRMED'),
     ('FR35', 'FUND_FLOW', 'RECHARGE', '', 'OUT', '', 'BALANCE', 'OUT', '充值/扣款', -1, '扣款：仅余额 −（5.4）', 'CONFIRMED'),
     ('FR36', 'FUND_FLOW', 'WITHDRAW', '', 'OUT', '', 'BALANCE', 'OUT', '提现', -1, '提现：仅余额 −（5.2-10）', 'CONFIRMED'),
@@ -424,8 +425,15 @@ def fact_sql(dialect):
                f"           UNION ALL SELECT * FROM dwd.dwd_fin_payment_rt WHERE {win2})")
     day = (lambda c: f"DATE_FORMAT({c}, 'yyyyMMdd')") if hive else (lambda c: f"DATE_FORMAT({c}, '%Y%m%d')")
     on_day = (lambda c: f"{day(c)} = '${{bizdate}}'") if hive else (lambda c: f"{day(c)} >= {RT_D1}")   # 业务时间落在本次计算的日期
-    refund_src = (f"dwd.dwd_fin_refund_payment_di WHERE {P}" if hive else f"dwd.dwd_fin_refund_payment_rt WHERE {win2}") + f" AND {on_day('finish_time')}"
-    frozen_src = (f"dwd.dwd_fin_frozen_di WHERE {P}" if hive else f"dwd.dwd_fin_frozen_rt WHERE {win2}") + f" AND {on_day('release_time')}"
+    # 跨零点迟到：业务时间是昨天、记录今天才进分区的，昨天的跑批看不到，今天补记（event_time 仍是真实时间）；昨天分区里已有的不再记，不丢不重
+    late = (lambda c, k, t, w: f"({on_day(c)} OR ({day(c)} = {Y} AND {k} NOT IN (SELECT {k} FROM {t} WHERE travel_date = {Y} AND {w})))") if hive else (lambda c, k, t, w: on_day(c))
+    refund_src = (f"dwd.dwd_fin_refund_payment_di WHERE {P}" if hive else f"dwd.dwd_fin_refund_payment_rt WHERE {win2}") + \
+        f" AND {late('finish_time', 'refund_detail_no', 'dwd.dwd_fin_refund_payment_di', chr(39).join(['refund_detail_status = ', 'SUCCESS', '']))}"
+    frozen_src = (f"dwd.dwd_fin_frozen_di WHERE {P}" if hive else f"dwd.dwd_fin_frozen_rt WHERE {win2}") + \
+        f" AND {late('release_time', 'frozen_no', 'dwd.dwd_fin_frozen_di', chr(39).join(['frozen_status = ', 'RELEASED', '']))}"
+    pay_day = (f"(({day('pay_time')} = '${{bizdate}}' AND paid_dt <= '${{bizdate}}') OR ({day('pay_time')} = {Y} AND paid_dt = '${{bizdate}}'))" if hive
+               else on_day('pay_time'))   # 支付：首次以已支付状态出现的分区 = 今天，且支付时间是昨天 → 迟到补记
+    settle_hist = (f"dim.dim_fin_settle_timing_df WHERE {WIN}" if hive else f"hive_catalog.dim.dim_fin_settle_timing_df WHERE {win}")
     settle_src = (f"dim.dim_fin_settle_timing_df WHERE {P}" if hive else
                   "hive_catalog.dim.dim_fin_settle_timing_df WHERE travel_date = (SELECT MAX(travel_date) FROM hive_catalog.dim.dim_fin_settle_timing_df "
                   "WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '%Y%m%d'))")
@@ -454,13 +462,14 @@ tk AS (   -- 聚合单内按单价占比（全 0 元时均分），用于把按�
     FROM tk0 WHERE rn = 1
 ),
 pay0 AS (   -- 支付记录：同理按支付单号取最新一版（退款后状态变更会再出现一次）
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn,
+           MIN(IF(pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED'), travel_date, NULL)) OVER (PARTITION BY payment_no) AS paid_dt   -- 首次以已支付出现的分区
     FROM {pay_src} p0
 ),
 pay AS (   -- 支付记录落到票（近 400 天：退款 / 核销要回找原支付）
     SELECT p.payment_no, p.order_group_no, COALESCE(NULLIF(p.ticket_no, ''), t.ticket_no) AS ticket_no, p.pay_direction_type, p.pay_method_type,
            CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,2)) AS amt,
-           p.pay_time, p.payee_tenant_id, p.payer_tenant_id
+           p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id
     FROM pay0 p
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no
     WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')
@@ -470,6 +479,7 @@ side AS (   -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4�
            MAX(IF(side = 'IN', payment_no, NULL))          AS in_payment_no,
            MAX(IF(side = 'IN', amt, NULL))                 AS sale_unit_price_amt,
            MAX(IF(side = 'IN', pay_method_type, NULL))     AS receive_pay_method_type,
+           MAX(IF(side = 'IN', pay_time, NULL))            AS in_pay_time,
            MAX(IF(side = 'IN', counterparty, NULL))        AS payer_tenant_id,
            MAX(IF(side = 'IN', cp_type, NULL))             AS payer_type,
            MAX(IF(side = 'OUT', payment_no, NULL))         AS out_payment_no,
@@ -478,12 +488,12 @@ side AS (   -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4�
            MAX(IF(side = 'OUT', counterparty, NULL))       AS payee_tenant_id,
            MAX(order_group_no)                             AS order_group_no
     FROM (
-        SELECT payee_tenant_id AS merchant_tenant_id, ticket_no, 'IN' AS side, payment_no, amt, pay_method_type, order_group_no,
+        SELECT payee_tenant_id AS merchant_tenant_id, ticket_no, 'IN' AS side, payment_no, amt, pay_method_type, pay_time, order_group_no,
                IF(pay_direction_type = 'OUTBOUND', payer_tenant_id, 0) AS counterparty,
                IF(pay_direction_type = 'OUTBOUND', 'DISTRIBUTOR', 'CUSTOMER') AS cp_type
         FROM pay
         UNION ALL
-        SELECT payer_tenant_id, ticket_no, 'OUT', payment_no, amt, pay_method_type, order_group_no, payee_tenant_id, 'SUPPLIER'
+        SELECT payer_tenant_id, ticket_no, 'OUT', payment_no, amt, pay_method_type, pay_time, order_group_no, payee_tenant_id, 'SUPPLIER'
         FROM pay WHERE pay_direction_type = 'OUTBOUND'
     ) x
     GROUP BY merchant_tenant_id, ticket_no
@@ -493,13 +503,15 @@ dims AS (   -- 订单维度：产品 / 票种取票，下单渠道 / 售票员�
            IF(g.operator_type = 'TENANT_STAFF', g.operator_id, NULL)   AS seller_staff_id,
            CAST(NULL AS STRING)                                         AS sale_point_code,   /* 源端缺口：业务库订单无售票站点 */
            IF(s.out_payment_no IS NULL, 'SELF', 'SUPPLIER')             AS payee_type,
-           COALESCE(st.settle_timing_type, 'VERIFY')                    AS settle_timing_type
+           COALESCE(st.settle_timing_type, sn.settle_timing_type, 'VERIFY') AS settle_timing_type   -- 收款当天的配置；缺当天快照取最新；业务库补字段前缺省 VERIFY（待确认事项）
     FROM side s
     LEFT JOIN tk t ON t.ticket_no = s.ticket_no
     LEFT JOIN (SELECT order_group_no, MAX(channel_type) AS channel_type, MAX(operator_type) AS operator_type, MAX(operator_id) AS operator_id
                FROM {og_src} GROUP BY order_group_no) g ON g.order_group_no = s.order_group_no
-    LEFT JOIN (SELECT tenant_id, pay_method_type, settle_timing_type FROM {settle_src}) st
-           ON st.tenant_id = s.merchant_tenant_id AND st.pay_method_type = s.receive_pay_method_type
+    LEFT JOIN (SELECT travel_date, tenant_id, pay_method_type, settle_timing_type FROM {settle_hist}) st   -- 按收款当天：配置改了只影响之后的新订单（5.8）
+           ON st.tenant_id = s.merchant_tenant_id AND st.pay_method_type = s.receive_pay_method_type AND st.travel_date = {day('s.in_pay_time')}
+    LEFT JOIN (SELECT tenant_id, pay_method_type, settle_timing_type FROM {settle_src}) sn
+           ON sn.tenant_id = s.merchant_tenant_id AND sn.pay_method_type = s.receive_pay_method_type
 ),
 ref AS (   -- 当日成功的退款明细落到票（按退款完成时间，不按明细所在分区）：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
     SELECT r.refund_detail_no, r.finish_time, p.ticket_no, p.pay_direction_type, p.payee_tenant_id, p.payer_tenant_id,
@@ -512,10 +524,10 @@ ref AS (   -- 当日成功的退款明细落到票（按退款完成时间，不
 ),
 ev AS (   -- 当日资金动作（本方视角）：side IN = 收侧，OUT = 付侧
     SELECT 'PAYMENT' AS source_type, payment_no AS source_no, payee_tenant_id AS merchant_tenant_id, ticket_no, 'IN' AS side, amt, pay_time AS event_time
-    FROM pay WHERE {on_day('pay_time')}
+    FROM pay WHERE {pay_day}
     UNION ALL
     SELECT 'PAYMENT', payment_no, payer_tenant_id, ticket_no, 'OUT', amt, pay_time
-    FROM pay WHERE pay_direction_type = 'OUTBOUND' AND {on_day('pay_time')}
+    FROM pay WHERE pay_direction_type = 'OUTBOUND' AND {pay_day}
     UNION ALL   -- 退款上下游成对冲减（5.2 退款联动）
     SELECT 'REFUND', refund_detail_no, payee_tenant_id, ticket_no, 'IN', amt, finish_time FROM ref
     UNION ALL
@@ -559,7 +571,7 @@ rows_ AS (
     d.order_no,
     r.ticket_no,
     d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,
-    COALESCE(d.payer_tenant_id, 0)                                   AS payer_tenant_id,
+    d.payer_tenant_id                                                AS payer_tenant_id,   -- 散客已置 0；没有收侧支付（如只买未卖）保持空，界面「—」
     d.payer_type,
     COALESCE(d.payee_tenant_id, 0)                                   AS payee_tenant_id,
     d.payee_type,
@@ -1129,9 +1141,11 @@ DQ = [
     ('ads_fin_balance_report_di', '一致性', '勾稽 6 · 余额明细汇总一致：余额报表流入 / 流出 = 余额明细加总', '强', '阻断下游', '|a − b| ≤ 0.01', '第八章 6',
      "SELECT (SELECT SUM(balance_in_amt - balance_out_amt) FROM ads.ads_fin_balance_report_di WHERE travel_date = '${bizdate}') AS a,\n"
      "       (SELECT SUM(balance_in_amt - balance_out_amt) FROM dwd.dwd_fin_balance_detail_di WHERE travel_date = '${bizdate}') AS b;"),
-    ('ads_fin_merchant_report_di', '一致性', '勾稽 7 · 全局守恒：余额变动 = 净利 + 充值 − 提现（二期费用收支就绪后启用）', '弱', '告警', 'bad_cnt = 0',
+    ('ads_fin_merchant_report_di', '一致性', '勾稽 7 · 全局守恒：余额变动 = 净利 + 充值 − 扣款 − 提现（二期费用收支就绪后启用）', '弱', '告警', 'bad_cnt = 0',
      '第八章 7；只对「核销即结算」且无在途变动的商户成立，偏差用于排查归属错误',
-     f"SELECT COUNT(*) AS bad_cnt FROM {A}\n  AND ABS((balance_close_amt - balance_open_amt) - ((revenue_confirm_amt - cost_confirm_amt) + (expense_income_amt - expense_out_amt) + recharge_amt - withdraw_amt)) > 0.01;"),
+     f"SELECT COUNT(*) AS bad_cnt FROM {A} m\nLEFT JOIN (SELECT merchant_tenant_id, SUM(fund_out_amt) AS deduct_amt FROM dws.dws_fin_merchant_balance_di\n"
+     "           WHERE travel_date = '${bizdate}' AND flow_type = 'RECHARGE' AND report_code = 'BALANCE' GROUP BY merchant_tenant_id) k ON k.merchant_tenant_id = m.merchant_tenant_id   -- 扣款（5.4 充值/扣款 · 付）\n"
+     "WHERE ABS((m.balance_close_amt - m.balance_open_amt) - ((m.revenue_confirm_amt - m.cost_confirm_amt) + (m.expense_income_amt - m.expense_out_amt) + m.recharge_amt - COALESCE(k.deduct_amt, 0) - m.withdraw_amt)) > 0.01;"),
     ('ads_fin_merchant_report_di', '一致性', '勾稽 4 · 未结转一致：总览的期末预收 / 预付 = 多维汇总 close_amt 按商户加总（未结转差额按维度查多维汇总，与总览须是同一个数）', '强', '阻断下游', 'bad_cnt = 0',
      '第八章 4；差额本身 = 期末预收 − 期末预付，查询时算，校验的是两边的来源一致',
      f"SELECT COUNT(*) AS bad_cnt FROM {A} m\nLEFT JOIN (SELECT merchant_tenant_id, SUM(IF(report_code = 'ADV_RECEIPT', close_amt, 0)) AS r, SUM(IF(report_code = 'ADV_PAYMENT', close_amt, 0)) AS p\n"

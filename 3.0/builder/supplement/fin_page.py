@@ -207,7 +207,11 @@ def bal_det_sql(expense=False):
     c = ('flow_time, merchant_tenant_id, account_no, flow_type, fee_item_code, fee_type_name, report_code, counterparty_tenant_id, counterparty_type, '
          'related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date')
     rc = "('EXPENSE')" if expense else "('BALANCE', 'EXPENSE')"
-    return f"""-- {'费用收支' if expense else '余额'}报表 · 明细页 / 下钻（交易时间、费用类型、所属账本、对方商户、业务流水号、业务订单号、关联订单号、变动金额、快照余额）
+    which = ("-- :measure：费用收入 → change_amt > 0；费用支出 → change_amt < 0；净额 / 行合计 → 不加方向" if expense else
+             "-- :measure：资金流入 → change_amt > 0；资金流出 → change_amt < 0；其中充值 → flow_type = 'RECHARGE' AND change_amt > 0；其中提现 → flow_type = 'WITHDRAW'")
+    return f"""-- {'费用收支' if expense else '余额'}报表 · 明细页 / 点金额下钻（交易时间、费用类型、所属账本、对方商户、业务流水号、业务订单号、关联订单号、变动金额、快照余额）
+-- 下钻按被点的列加方向，抽屉合计 = 被点的数（7.6 #3）
+{which}
 SELECT f.flow_time AS trade_time, f.fee_type_name AS fee_type, f.account_no, f.counterparty_tenant_id, f.counterparty_type,
        f.flow_no AS biz_flow_no, f.biz_order_no, f.related_no AS rel_order_no,
        f.change_amt AS amt,                 -- 变动金额（带符号）
@@ -216,7 +220,24 @@ FROM (
 {seg(BDET_OFF, BDET_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
 ) f
 WHERE f.report_code IN {rc}
-  AND {"f.flow_type <=> :fee_item_type   -- 费用项" if expense else "f.account_no <=> :account_no      -- 点「其中充值 / 提现」时再加 flow_type IN ('RECHARGE') / ('WITHDRAW')"}
+  AND {"f.flow_type <=> :fee_item_type   -- 费用项" if expense else "f.account_no <=> :account_no"}
+  AND (:measure IS NULL OR (:measure = 'in' AND f.change_amt > 0) OR (:measure = 'out' AND f.change_amt < 0)
+       {"" if expense else "OR (:measure = 'recharge' AND f.flow_type = 'RECHARGE' AND f.change_amt > 0) OR (:measure = 'withdraw' AND f.flow_type = 'WITHDRAW')"})
+ORDER BY f.flow_time DESC, f.flow_no
+LIMIT :page_size OFFSET :offset;   -- 抽屉合计另跑 SUM(f.change_amt)，不随分页"""
+
+
+def bal_snap_sql():
+    c = 'flow_time, merchant_tenant_id, account_no, fee_type_name, report_code, counterparty_tenant_id, counterparty_type, related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date'
+    return f"""-- 余额报表 · 点「期初 / 期末」下钻：列同明细页；该账本截至 :snap_date 的全部余额流水（原型：期初 = 首日前累计、期末 = 截至末日累计）
+-- :snap_date = 期初格子取桶首日前一天，期末格子取桶末日；第一行（最近一笔）的快照余额 = 被点的数，合计 = 期初建账 + 全部流入 − 流出
+SELECT f.flow_time AS trade_time, f.fee_type_name AS fee_type, f.account_no, f.counterparty_tenant_id, f.counterparty_type,
+       f.flow_no AS biz_flow_no, f.biz_order_no, f.related_no AS rel_order_no,
+       f.change_amt AS amt, f.balance_after_amt AS snap_balance
+FROM (
+{seg(BDET_OFF, BDET_RT, c, 'merchant_tenant_id = :mid AND account_no = :account_no AND travel_date <= :snap_date')}
+) f
+WHERE f.report_code IN ('BALANCE', 'EXPENSE')
 ORDER BY f.flow_time DESC, f.flow_no
 LIMIT :page_size OFFSET :offset;"""
 
@@ -290,7 +311,7 @@ r AS (   -- 用户只选了部分维度时，ROLLUP 里只放选中的那几个�
     GROUP BY ROLLUP(bkt, {dl})
 ),
 y AS (
-    SELECT r.*, IF(r.g_all, IF(r.g_bkt = 1, (SELECT SUM(expense_net_amt) FROM fb), fb.expense_net_amt), NULL) AS expense_net_amt   -- 费用收支净额（收 − 支）
+    SELECT r.*, IF(r.g_all, COALESCE(IF(r.g_bkt = 1, (SELECT SUM(expense_net_amt) FROM fb), fb.expense_net_amt), 0), NULL) AS expense_net_amt   -- 费用收支净额（收 − 支）；当期没有费用流水 = 0
     FROM r LEFT JOIN fb ON fb.bkt = r.bkt
 )
 SELECT y.lvl, y.bkt AS stat_date,
@@ -652,9 +673,9 @@ def build(data2, etl):
                 if any(c[1] == 'open' for c in rep['cols']):
                     sqls.append(('期初 / 期末下钻（列同明细页）', snap_det_sql(rep)))
             elif k == 'balance':
-                sqls = [('汇总页', bal_sum_sql()), ('明细页 / 金额下钻', bal_det_sql())]
+                sqls = [('汇总页', bal_sum_sql()), ('明细页 / 金额下钻', bal_det_sql()), ('期初 / 期末下钻（列同明细页）', bal_snap_sql())]
             elif k == 'expense':
-                sqls = [('汇总页', exp_sum_sql()), ('明细页', bal_det_sql(True))]
+                sqls = [('汇总页', exp_sum_sql()), ('明细页 / 金额下钻', bal_det_sql(True))]
             elif k in ('diff', 'profit'):
                 sqls = [('汇总页', mer_sql(k, rep['dims']))]
             else:
