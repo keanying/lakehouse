@@ -290,6 +290,7 @@ pre.code.sm{flex:none;max-height:none}
 .gr.met .fnm{color:#3f6212}.gr.gk .fnm{color:#b54708}
 .gr.fp{background:#f3fbe4;border-left-color:#84cc16}.gr.fs{background:#d9f99d;border-left-color:#4d7c0f}.gr.fs .fnm{font-weight:700}
 .lg-in path.ind{stroke-dasharray:5 4}
+.lg-in path.xe{stroke:#65a30d;stroke-width:1.6;stroke-dasharray:4 4;opacity:.9}
 .lg-zm{position:absolute;right:10px;top:10px;z-index:4;box-shadow:0 1px 4px rgba(16,24,40,.08)}
 .lg-zm button,.lg-zm i{font-size:12px}
 :is(.lg-bar,.lg-box) .seg.lyr button{padding:4px 9px;font-size:11.5px}.lg-bar .seg.lyr button.off{color:#c0c6d0;text-decoration:line-through;background:#f8f9fb}
@@ -502,19 +503,27 @@ function linLayout(t){
   side.forEach((_,x)=>{D(x).forEach(y=>{if(side.has(y))SU.get(x).add(y)});U(x).forEach(y=>{if(side.has(y))SU.get(y).add(x)})});
   const LY=new Set([...side.keys()].map(x=>TBM[x].b));
   const inFP=x=>{for(const k of FP)if(k.startsWith(x+'.'))return true;return false};
-  const hid=new Set([...side.keys()].filter(x=>x!==cur&&ex.hide.has(TBM[x].b)&&!inFP(x)));
+  const hid=new Set([...side.keys()].filter(x=>x!==cur&&(ex.hide.has(TBM[x].b)||ex.hide.has('RT')&&TBM[x].rt)&&!inFP(x)));
+  const nRT=[...side.keys()].filter(x=>x!==cur&&TBM[x].rt).length;
   hid.forEach(x=>side.delete(x));
   const out=new Map(),inn=new Map(),E=[],ek=new Map();
   side.forEach((_,x)=>{out.set(x,[]);inn.set(x,[])});
   const edge=(a,b,ind)=>{const k=a+'>'+b;if(a===b)return;const o=ek.get(k);if(o){if(!ind)o.ind=false;return}const e={a,b,ind};ek.set(k,e);E.push(e);out.get(a).push(b);inn.get(b).push(a)};
   side.forEach((_,a)=>{const seen=new Set(),st=[...SU.get(a)].map(y=>[y,false]).reverse();
     while(st.length){const[y,ind]=st.pop();if(seen.has(y)&&!(!ind&&!hid.has(y)))continue;seen.add(y);if(hid.has(y))SU.get(y).forEach(z=>{if(z!==a)st.push([z,true])});else edge(a,y,ind)}});
-  const mU=new Map(),mD=new Map();
-  const dU=(x,st=new Set())=>{if(x===cur)return 0;if(mU.has(x))return mU.get(x);if(st.has(x))return 1;st.add(x);let v=0;out.get(x).forEach(z=>{if(side.get(z)<=0)v=Math.max(v,dU(z,st)+1)});st.delete(x);v=v||1;mU.set(x,v);return v};
-  const dD=(x,st=new Set())=>{if(x===cur)return 0;if(mD.has(x))return mD.get(x);if(st.has(x))return 1;st.add(x);let v=0;inn.get(x).forEach(z=>{if(side.get(z)>=0)v=Math.max(v,dD(z,st)+1)});st.delete(x);v=v||1;mD.set(x,v);return v};
+  // 分列：按到当前表的「最短跳数」——直接上下游都在第 1 列，展开一层多一列（和大多数血缘工具一致）
+  const COL=new Map([[cur,0]]);
+  const bfs=(dir)=>{let q=[cur];while(q.length){const nq=[];q.forEach(a=>(dir>0?out:inn).get(a).forEach(b=>{if(!COL.has(b)&&side.get(b)*dir>0){COL.set(b,COL.get(a)+dir);nq.push(b)}}));q=nq}};
+  bfs(1);bfs(-1);
+  for(let it=0;it<6;it++)side.forEach((s,x)=>{if(COL.has(x))return;const o=out.get(x).filter(y=>COL.has(y)),i=inn.get(x).filter(y=>COL.has(y));
+    if(o.length)COL.set(x,Math.min(...o.map(y=>COL.get(y)))-1);else if(i.length)COL.set(x,Math.max(...i.map(y=>COL.get(y)))+1)});
+  side.forEach((s,x)=>{if(!COL.has(x))COL.set(x,s<0?-1:1)});
+  // 只画相邻两列之间、顺着方向的连线；同列 / 跨列 / 反向的关系收起来，悬停或选中某张表时再虚线画出
+  const X=[];for(let i=E.length-1;i>=0;i--){const e=E[i];if(COL.get(e.b)-COL.get(e.a)!==1){X.push(e);E.splice(i,1)}}
+  for(let i=X.length-1;i>=0;i--){const e=X[i],r=E.find(z=>z.a===e.b&&z.b===e.a);if(r){r.bi=1;X.splice(i,1)}}
   const N=new Map();side.forEach((s,x)=>{const fs=linFields(TBM[x]),open=ex.open.has(x)?ex.open.get(x):x===cur,
       rows=open?fs:ex.f?fs.filter(f=>FP.has(x+'.'+f.n)):[],r=Math.min(rows.length,LG.MAXR);
-    N.set(x,{id:x,real:1,col:s<0?-dU(x):s>0?dD(x):0,L:[],R:[],fs,rows,open,h:LG.HD+(r?r*LG.RH+8:0)})});
+    N.set(x,{id:x,real:1,col:COL.get(x),L:[],R:[],fs,rows,open,h:LG.HD+(r?r*LG.RH+8:0)})});
   let di=0;
   const DM=new Map(),link=(a,b)=>{if(!a.R.includes(b.id))a.R.push(b.id);if(!b.L.includes(a.id))b.L.push(a.id)};
   E.forEach(e=>{const A=N.get(e.a),B=N.get(e.b);e.via=[];let prev=A;
@@ -523,7 +532,7 @@ function linLayout(t){
     if(B.col>A.col)link(prev,B)});
   const cs=[...new Set([...N.values()].map(n=>n.col))].sort((a,b)=>a-b),cols=new Map(cs.map(c=>[c,[]]));
   N.forEach(n=>cols.get(n.col).push(n));
-  const key=n=>n.real?(LORD[TBM[n.id].b]??9)*1e3:5e3;
+  const key=n=>n.real?(LORD[TBM[n.id].b]??9)*1e3+(TBM[n.id].rt?500:0):5e3;
   cols.forEach(v=>{v.sort((a,b)=>key(a)-key(b)||String(a.id).localeCompare(b.id));v.forEach((n,i)=>n.i=i)});
   const bary=(n,ks)=>{let s=0,c=0;ks.forEach(k=>n[k].forEach(id=>{s+=N.get(id).i;c++}));return c?s/c:n.i};
   for(let it=0;it<6;it++){const seq=it%2?[...cs].reverse():cs,k=it%2?['R']:['L'];
@@ -539,7 +548,7 @@ function linLayout(t){
   const minY=Math.min(...[...N.values()].map(n=>n.y));
   cs.forEach((c,i)=>cols.get(c).forEach(n=>{n.x=i*(LG.W+LG.GX)+16;n.y+=LG.TOP-minY}));
   const maxY=Math.max(...[...N.values()].map(n=>n.y+h(n)));
-  return{cur,ex,side,E,N,cs,U,D,FP,LY,nHid:hid.size,nU:all(cur,-1).size,nD:all(cur,1).size,W:cs.length*(LG.W+LG.GX)-LG.GX+32,H:maxY+24};
+  return{cur,ex,side,E,X,N,cs,U,D,FP,LY,nRT,nHid:hid.size,nU:all(cur,-1).size,nD:all(cur,1).size,W:cs.length*(LG.W+LG.GX)-LG.GX+32,H:maxY+24};
 }
 const lgSeg=(x0,y0,x1,y1)=>{const dx=Math.max(24,(x1-x0)/2);return` C${x0+dx},${y0} ${x1-dx},${y1} ${x1},${y1}`};
 function lgRoute(L,e,sy,ty){const A=L.N.get(e.a),B=L.N.get(e.b);let x=A.x+LG.W,yy=sy,d=`M${x},${yy}`;
@@ -553,8 +562,15 @@ function linPaths(L){
   const port=(m,k)=>m.forEach((v,id)=>{const n=L.N.get(id),hops=[...new Map(v.map(q=>[q[2],q[1]])).entries()].sort((p,q)=>p[1]-q[1]).map(q=>q[0]);
     const s=Math.min(8,(LG.HD-18)/Math.max(1,hops.length-1));v.forEach(([e,,hop])=>{const i=hops.indexOf(hop);e[k]=n.y+LG.HD/2+(i-(hops.length-1)/2)*s})});
   port(outs,'sy');port(ins,'ty');
-  return L.E.map(e=>`<path data-a="${esc(e.a)}" data-b="${esc(e.b)}"${e.ind?' class="ind"':''} d="${lgRoute(L,e,e.sy,e.ty)}" marker-end="url(#lgar)"/>`).join('');
+  return L.E.map(e=>`<path data-a="${esc(e.a)}" data-b="${esc(e.b)}"${e.ind?' class="ind"':''} d="${lgRoute(L,e,e.sy,e.ty)}" marker-end="url(#lgar)"${e.bi?' marker-start="url(#lgar)" data-bi="1"':''}><title>${esc(e.a)} ${e.bi?'⇄':'→'} ${esc(e.b)}${e.bi?'（互为上下游）':''}</title></path>`).join('');
 }
+// 收起的关系（同列 / 跨列 / 反向）：悬停或选中时虚线画出
+function linXPaths(L,x){
+  return L.X.filter(e=>e.a===x||e.b===x).map(e=>{const A=L.N.get(e.a),B=L.N.get(e.b),ay=A.y+LG.HD/2,by=B.y+LG.HD/2;let d;
+    if(B.col>A.col)d=`M${A.x+LG.W},${ay}`+lgSeg(A.x+LG.W,ay,B.x,by);
+    else if(B.col===A.col){const r=A.x+LG.W,o=40+Math.min(60,Math.abs(by-ay)/6);d=`M${r},${ay} C${r+o},${ay} ${r+o},${by} ${r},${by}`}
+    else{const o=50;d=`M${A.x},${ay} C${A.x-o},${ay} ${B.x+LG.W+o},${by} ${B.x+LG.W},${by}`}
+    return`<path class="xe" d="${d}" marker-end="url(#lgar2)"><title>${esc(e.a)} → ${esc(e.b)}</title></path>`}).join('')}
 // 字段级连线：从上游字段行连到下游字段行；行被卡片滚动遮住时贴在列表上 / 下沿
 function linFPaths(L,g){
   if(!L.ex.f)return'';
@@ -578,15 +594,15 @@ function linGraph(L){
       <div class="r2"><span class="cn">${esc(T.cn||'')}${m?` · <b>指标 ${m}</b>`:''}</span><span class="fc2 tg" title="${n.open?'收起字段':'展开字段'}">${n.fs.length} 字段 ${n.open?'▴':'▾'}</span>${b}</div></div>
       ${rows?`<div class="gl" style="max-height:${LG.MAXR*LG.RH+4}px">${rows}</div>`:''}</div>`};
   const sf=ex.f?fieldOf(ex.f.t,ex.f.n):null;
-  return`<div class="lg-bar"><span>上游 <b>${L.nU}</b> · 下游 <b>${L.nD}</b> · 显示 ${side.size-1}${L.nHid?` · 隐藏 ${L.nHid}`:''}</span>
-      <span class="seg lyr" title="点层名隐藏 / 显示该层；经隐藏表的连接画成虚线">${['SRC','ODS','DIM','DWD','DWS','ADS'].filter(l=>L.LY.has(l)).map(l=>`<button data-h="${l}" class="${ex.hide.has(l)?'off':''}">${l==='SRC'?'业务库':l}</button>`).join('')}</span>
+  return`<div class="lg-bar"><span>上游 <b>${L.nU}</b> · 下游 <b>${L.nD}</b> · 显示 ${side.size-1}${L.nHid?` · 隐藏 ${L.nHid}`:''}${L.X.length?` · <span title="同一列之间、跨列或反向的关系不常驻画出；悬停或选中某张表时用虚线显示">另有 ${L.X.length} 条关系已收起</span>`:''}</span>
+      <span class="seg lyr" title="点层名隐藏 / 显示该层；经隐藏表的连接画成虚线">${['SRC','ODS','DIM','DWD','DWS','ADS'].filter(l=>L.LY.has(l)).map(l=>`<button data-h="${l}" class="${ex.hide.has(l)?'off':''}">${l==='SRC'?'业务库':l}</button>`).join('')}${L.nRT?`<button data-h="RT" class="${ex.hide.has('RT')?'off':''}" title="实时表（_rt）">实时 ${L.nRT}</button>`:''}</span>
       <span class="seg">${L.nU?'<button data-a="u">展开全部上游</button>':''}${L.nD?'<button data-a="d">展开全部下游</button>':''}<button data-a="r">收起</button><button data-a="l" title="恢复自动排列（撤销拖动）">重排</button></span>
       ${ex.f?`<span class="lg-fsel">字段 <b class="mono">${esc(ex.f.t)}.${esc(ex.f.n)}</b>${sf&&sf.c?' '+esc(String(sf.c).split(/[：:（(，,]/)[0]):''}<button data-a="fd">加工说明</button><button data-a="fx" title="取消字段血缘">×</button></span>`:''}
       <span class="lg-ssel" id="lgsel"></span>
 </div>
     <div class="lg-box"><span class="seg lg-zm"><button data-z="-" title="缩小">−</button><i id="lgp"></i><button data-z="+" title="放大">＋</button><button data-z="0" title="缩放到能看到全部">全部</button><button data-z="c" title="回到当前表">当前表</button></span><div class="lg-wrap"><div class="lg-in${ex.f?' fsel':''}" style="width:${L.W}px;height:${L.H}px">
-      <svg width="${L.W}" height="${L.H}"><defs><marker id="lgar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#aab4c5;stroke:none"/></marker>
-        <marker id="lgar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#65a30d;stroke:none"/></marker></defs><g class="eg">${linPaths(L)}</g><g class="ef"></g></svg>
+      <svg width="${L.W}" height="${L.H}"><defs><marker id="lgar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:#aab4c5;stroke:none"/></marker>
+        <marker id="lgar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:#65a30d;stroke:none"/></marker></defs><g class="eg">${linPaths(L)}</g><g class="ex"></g><g class="ef"></g></svg>
       ${[...side.keys()].map(node).join('')}</div></div><div class="lg-tip">点表头选中并展开上下游（选中的表位置不动，新加的表闪一下）· 点空白取消选中 · 点「字段 ▾」看字段 · 点字段追溯来源 · 拖卡片调整位置 · 拖空白处 / 滚轮平移 · Ctrl + 滚轮缩放</div></div>`;
 }
 function linFit(pg){if(!pg||!pg.isConnected)return;pg.style.height=Math.max(520,innerHeight-pg.getBoundingClientRect().top-26)+'px'}
@@ -622,10 +638,11 @@ function linBind(t,box){
     // 悬停表头高亮整条表级链路
     const up=new Map(),dn=new Map();L.E.forEach(({a,b})=>{(dn.get(a)||dn.set(a,[]).get(a)).push(b);(up.get(b)||up.set(b,[]).get(b)).push(a)});
     const reach=(x,m,acc)=>(m.get(x)||[]).forEach(y=>{if(!acc.has(y)){acc.add(y);reach(y,m,acc)}});
-    const hl=x=>{hov=x;if(!x){g.classList.remove('dim');g.querySelectorAll('.gn.on,.eg path.on').forEach(z=>z.classList.remove('on'));eg.querySelectorAll('path').forEach(p=>p.setAttribute('marker-end','url(#lgar)'));return}
-      const A=new Set([x]),B=new Set([x]);reach(x,up,A);reach(x,dn,B);g.classList.add('dim');
+    const xg=g.querySelector('.ex');
+    const hl=x=>{hov=x;xg.innerHTML=x?linXPaths(L,x):'';if(!x){g.classList.remove('dim');g.querySelectorAll('.gn.on,.eg path.on').forEach(z=>z.classList.remove('on'));eg.querySelectorAll('path').forEach(p=>{p.setAttribute('marker-end','url(#lgar)');if(p.dataset.bi)p.setAttribute('marker-start','url(#lgar)')});return}
+      const A=new Set([x]),B=new Set([x]);reach(x,up,A);reach(x,dn,B);g.classList.add('dim');L.X.forEach(e=>{if(e.a===x)B.add(e.b);if(e.b===x)A.add(e.a)});
       g.querySelectorAll('.gn').forEach(z=>z.classList.toggle('on',A.has(z.dataset.g)||B.has(z.dataset.g)));
-      eg.querySelectorAll('path').forEach(p=>{const on=(A.has(p.dataset.a)&&A.has(p.dataset.b))||(B.has(p.dataset.a)&&B.has(p.dataset.b));p.classList.toggle('on',on);p.setAttribute('marker-end',on?'url(#lgar2)':'url(#lgar)');if(on)eg.appendChild(p)})};
+      eg.querySelectorAll('path').forEach(p=>{const on=(A.has(p.dataset.a)&&A.has(p.dataset.b))||(B.has(p.dataset.a)&&B.has(p.dataset.b));p.classList.toggle('on',on);p.setAttribute('marker-end',on?'url(#lgar2)':'url(#lgar)');if(p.dataset.bi)p.setAttribute('marker-start',on?'url(#lgar2)':'url(#lgar)');if(on)eg.appendChild(p)})};
     // 选中：点过的表一直高亮它的整条上下游链路（悬停其他表时临时切换，移开恢复）
     const base=()=>!ex.f&&ex.sel&&L.N.has(ex.sel)?ex.sel:null,rest=()=>{const b=base();if(hov!==b)hl(b)};
     const gc=x=>g.querySelector(`.gn[data-g="${CSS.escape(x)}"]`);
@@ -676,7 +693,7 @@ function linBind(t,box){
       if(n){const N=L.N.get(n.dataset.g),nx=N.x,ny=N.y,row=e.target.closest('.gr'),head=e.target.closest('.gh');drag={moved:false};
         const mv=ev=>{const dx=(ev.clientX-x0)/k,dy=(ev.clientY-y0)/k;if(!drag.moved&&Math.hypot(dx,dy)<4)return;if(!drag.moved){drag.moved=true;n.classList.add('dragging');n.parentNode.appendChild(n);hl(null)}
           N.x=nx+dx;N.y=ny+dy;n.style.left=N.x+'px';n.style.top=N.y+'px';
-          eg.innerHTML=linPaths(L);redrawF()};
+          eg.innerHTML=linPaths(L);redrawF();if(hov)xg.innerHTML=linXPaths(L,hov)};
         const upf=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',upf);n.classList.remove('dragging');const moved=drag.moved;drag=null;if(moved)return rest();
           const x=n.dataset.g,s=L.side.get(x);
           if(e.target.closest('.tg')){ex.open.set(x,!L.N.get(x).open);ex.sel=x;return draw(0,x)}
