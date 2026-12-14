@@ -1,0 +1,5261 @@
+{
+"028db0bf4fc5afdd342a572169a663900c8c8c04": {
+"age_group": [
+"dwd.dwd_ord_traveler_di.age_group"
+],
+"city_code": [
+"dwd.dwd_ord_traveler_di.city_code"
+],
+"district_code": [
+"dwd.dwd_ord_traveler_di.district_code"
+],
+"etl_time": [
+"dwd.dwd_ord_traveler_di.etl_time"
+],
+"fellow_group": [
+"dwd.dwd_ord_traveler_di.fellow_qty"
+],
+"gender": [
+"dwd.dwd_ord_traveler_di.gender"
+],
+"order_mode": [
+"dwd.dwd_ord_traveler_di.order_mode"
+],
+"order_order_qty": [
+"dwd.dwd_ord_traveler_di.order_no"
+],
+"order_role": [
+"dwd.dwd_ord_traveler_di.order_role"
+],
+"pay_mode": [
+"dwd.dwd_ord_traveler_di.pay_mode"
+],
+"pay_sale_amt": [
+"dwd.dwd_ord_traveler_di.ticket_price_amt"
+],
+"province_code": [
+"dwd.dwd_ord_traveler_di.province_code"
+],
+"scenic_id": [
+"dwd.dwd_ord_traveler_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_traveler_di.supplier_id"
+],
+"team_type": [
+"dwd.dwd_ord_traveler_di.team_flag"
+],
+"ticket_id": [
+"dwd.dwd_ord_traveler_di.ticket_id"
+],
+"verify_sale_amt": [
+"dwd.dwd_ord_traveler_di.ticket_price_amt"
+]
+},
+"02a0159c2816c965a050d940a4ccb086610cb24d": {
+"day_cum_qty": [
+"ods.ods_trf_device_inout_journal_di.create_time",
+"ods.ods_trf_device_inout_journal_di.id",
+"ods.ods_trf_device_inout_journal_di.land_id",
+"ods.ods_trf_device_inout_journal_di.num",
+"ods.ods_trf_device_inout_journal_di.roll_type"
+],
+"gate_group_id": [
+"ods.ods_trf_device_inout_journal_di.node_id"
+],
+"inout_id": [
+"ods.ods_trf_device_inout_journal_di.id"
+],
+"inout_time": [
+"ods.ods_trf_device_inout_journal_di.create_time"
+],
+"inout_type": [
+"ods.ods_trf_device_inout_journal_di.roll_type"
+],
+"person_qty": [
+"ods.ods_trf_device_inout_journal_di.num"
+],
+"scenic_id": [
+"ods.ods_trf_device_inout_journal_di.land_id"
+],
+"site_id": [
+"ods.ods_trf_device_inout_journal_di.site_id"
+],
+"supplier_id": [
+"ods.ods_trf_device_inout_journal_di.sid"
+],
+"terminal_no": [
+"ods.ods_trf_device_inout_journal_di.device_key"
+],
+"ticket_id": [
+"ods.ods_trf_device_inout_journal_di.tid"
+],
+"visit_date": [
+"ods.ods_trf_device_inout_journal_di.create_time"
+],
+"visit_hour": [
+"ods.ods_trf_device_inout_journal_di.create_time"
+]
+},
+"02a43cfff5e921f418c0133608e3c9f27b4adffb": {
+"buyer_member_id": [
+"ods.ods_trf_all_dis_orders_df.member_id",
+"ods.ods_trf_distribute_order_df.order_member_id"
+],
+"commission_amt": [
+"ods.ods_trf_all_dis_orders_df.develop_money",
+"ods.ods_trf_all_dis_orders_df.recommend_money",
+"ods.ods_trf_distribute_order_df.total_reward"
+],
+"commission_status": [
+"ods.ods_trf_all_dis_orders_df.last_status",
+"ods.ods_trf_distribute_order_df.reward_status"
+],
+"delete_flag": [
+"ods.ods_trf_distribute_order_df.is_delete"
+],
+"order_amt": [
+"ods.ods_trf_all_dis_orders_df.total_money",
+"ods.ods_trf_distribute_order_df.real_pay_money"
+],
+"order_no": [
+"ods.ods_trf_all_dis_orders_df.order_id",
+"ods.ods_trf_distribute_order_df.order_num"
+],
+"order_status": [
+"ods.ods_trf_all_dis_orders_df.order_status",
+"ods.ods_trf_distribute_order_df.order_status"
+],
+"order_time": [
+"ods.ods_trf_all_dis_orders_df.create_time",
+"ods.ods_trf_distribute_order_df.order_time"
+],
+"product_id": [
+"ods.ods_trf_all_dis_orders_df.pid"
+],
+"profit_amt": [
+"ods.ods_trf_all_dis_orders_df.profit"
+],
+"promote_order_id": [
+"ods.ods_trf_all_dis_orders_df.id",
+"ods.ods_trf_distribute_order_df.id"
+],
+"promote_type": [
+"ods.ods_trf_all_dis_orders_df.all_dis_type"
+],
+"promoter_id": [
+"ods.ods_trf_all_dis_orders_df.dis_id",
+"ods.ods_trf_distribute_order_df.seller_id"
+],
+"scenic_id": [
+"ods.ods_trf_distribute_order_df.land_id"
+],
+"self_buy_flag": [
+"ods.ods_trf_all_dis_orders_df.is_self"
+],
+"settle_time": [
+"ods.ods_trf_all_dis_orders_df.complete_time",
+"ods.ods_trf_distribute_order_df.settle_time"
+],
+"supplier_id": [
+"ods.ods_trf_all_dis_orders_df.sid",
+"ods.ods_trf_distribute_order_df.sid"
+],
+"ticket_id": [
+"ods.ods_trf_distribute_order_df.ticket_id"
+],
+"ticket_qty": [
+"ods.ods_trf_all_dis_orders_df.tnum",
+"ods.ods_trf_distribute_order_df.ticket_num"
+],
+"verify_time": [
+"ods.ods_trf_distribute_order_df.write_off_time"
+]
+},
+"058dbe2be1f546192b4609084464b28ea21947ac": {
+"con_sys_bind": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.con_sys_bind",
+"ods.ods_opr_retail_xisland_order_item_di.con_sys_bind",
+"ods.ods_opr_retail_xisland_refund_order_item_di.con_sys_bind",
+"ods.ods_opr_retail_yinbao_ticket_item_di.con_sys_bind"
+],
+"discount_amt": [
+"ods.ods_opr_retail_sixun_order_di.payment_money",
+"ods.ods_opr_retail_sixun_order_di.sale_money",
+"ods.ods_opr_retail_sixun_order_sale_detail_di.sale_money",
+"ods.ods_opr_retail_xisland_order_item_di.discount_amount",
+"ods.ods_opr_retail_yinbao_ticket_item_di.quantity",
+"ods.ods_opr_retail_yinbao_ticket_item_di.sell_price",
+"ods.ods_opr_retail_yinbao_ticket_item_di.total_amount"
+],
+"goods_category": [
+"ods.ods_opr_retail_xisland_order_item_di.class_name",
+"ods.ods_opr_retail_xisland_refund_order_item_di.class_name"
+],
+"goods_code": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.product_name",
+"ods.ods_opr_retail_xisland_order_item_di.product_name",
+"ods.ods_opr_retail_xisland_refund_order_item_di.product_name",
+"ods.ods_opr_retail_yinbao_ticket_item_di.product_barcode",
+"ods.ods_opr_retail_yinbao_ticket_item_di.product_uid"
+],
+"goods_name": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.product_name",
+"ods.ods_opr_retail_xisland_order_item_di.product_name",
+"ods.ods_opr_retail_xisland_refund_order_item_di.product_name",
+"ods.ods_opr_retail_yinbao_ticket_item_di.name"
+],
+"invalid_flag": [
+"ods.ods_opr_retail_yinbao_ticket_di.invalid"
+],
+"item_id": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.id",
+"ods.ods_opr_retail_xisland_order_item_di.id",
+"ods.ods_opr_retail_xisland_refund_order_item_di.id",
+"ods.ods_opr_retail_yinbao_ticket_item_di.id"
+],
+"item_qty": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.sale_num",
+"ods.ods_opr_retail_xisland_order_item_di.quantity",
+"ods.ods_opr_retail_xisland_refund_order_item_di.quantity",
+"ods.ods_opr_retail_yinbao_ticket_item_di.quantity"
+],
+"member_id": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.member_id",
+"ods.ods_opr_retail_xisland_order_item_di.member_id",
+"ods.ods_opr_retail_xisland_refund_order_item_di.member_id",
+"ods.ods_opr_retail_yinbao_ticket_item_di.member_id"
+],
+"number_of_people": [
+"ods.ods_opr_retail_sixun_order_di.number_of_people",
+"ods.ods_opr_retail_sixun_order_sale_detail_di.order_no",
+"ods.ods_opr_retail_sixun_order_sale_detail_di.seq_no",
+"ods.ods_opr_retail_yinbao_ticket_di.ticket_spend_detail",
+"ods.ods_opr_retail_yinbao_ticket_item_di.id",
+"ods.ods_opr_retail_yinbao_ticket_item_di.uid"
+],
+"operator": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.operator",
+"ods.ods_opr_retail_xisland_order_di.create_name",
+"ods.ods_opr_retail_xisland_refund_order_di.create_name",
+"ods.ods_opr_retail_yinbao_ticket_di.cashier"
+],
+"order_no": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.order_no",
+"ods.ods_opr_retail_xisland_order_item_di.order_code",
+"ods.ods_opr_retail_xisland_refund_order_item_di.order_code",
+"ods.ods_opr_retail_yinbao_ticket_item_di.sn"
+],
+"order_time": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.sale_time",
+"ods.ods_opr_retail_xisland_order_item_di.order_create_time",
+"ods.ods_opr_retail_xisland_refund_order_item_di.refund_create_time",
+"ods.ods_opr_retail_yinbao_ticket_di.date_time"
+],
+"pay_amt": [
+"ods.ods_opr_retail_sixun_order_di.payment_money",
+"ods.ods_opr_retail_sixun_order_di.sale_money",
+"ods.ods_opr_retail_sixun_order_sale_detail_di.sale_money",
+"ods.ods_opr_retail_xisland_order_item_di.pay_amount",
+"ods.ods_opr_retail_xisland_refund_order_item_di.refund_amount",
+"ods.ods_opr_retail_yinbao_ticket_item_di.total_amount"
+],
+"profit_amt": [
+"ods.ods_opr_retail_yinbao_ticket_item_di.total_profit"
+],
+"refund_flag": [
+"ods.ods_opr_retail_sixun_order_di.status",
+"ods.ods_opr_retail_yinbao_ticket_di.ticket_type"
+],
+"refund_no": [
+"ods.ods_opr_retail_xisland_refund_order_item_di.refund_code"
+],
+"sale_amt": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.sale_money",
+"ods.ods_opr_retail_xisland_order_item_di.amount",
+"ods.ods_opr_retail_xisland_refund_order_item_di.refund_amount",
+"ods.ods_opr_retail_yinbao_ticket_item_di.quantity",
+"ods.ods_opr_retail_yinbao_ticket_item_di.sell_price"
+],
+"shop_category": [
+"ods.ods_opr_retail_sixun_shop_df.shop_category",
+"ods.ods_opr_retail_xisland_order_di.business_type",
+"ods.ods_opr_retail_xisland_refund_order_di.business_type"
+],
+"shop_code": [
+"ods.ods_opr_retail_sixun_order_sale_detail_di.shop_code",
+"ods.ods_opr_retail_xisland_order_di.store_name",
+"ods.ods_opr_retail_xisland_refund_order_di.store_name",
+"ods.ods_opr_retail_yinbao_ticket_di.app_id"
+],
+"unit_price": [
+"ods.ods_opr_retail_xisland_order_item_di.unit_price",
+"ods.ods_opr_retail_xisland_refund_order_item_di.unit_price",
+"ods.ods_opr_retail_yinbao_ticket_item_di.sell_price"
+]
+},
+"063a540c7ac25e0842fea5b020b473a922e2e6dd": {
+"servicer": [
+"dim.dim_sup_member_df.member_name"
+],
+"user_account": [
+"dim.dim_sup_member_df.account"
+],
+"user_name": [
+"dim.dim_sup_member_df.member_name"
+]
+},
+"09e85e4aa18330d54e810613bd13bcf2eaed8047": {
+"etl_time": [
+"dwd.dwd_opr_hotel_order_df.etl_time"
+],
+"hotel_booking_adult_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_cancel_adult_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_cancel_child_qty": [
+"dwd.dwd_opr_hotel_order_df.child_qty",
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_cancel_guest_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.child_qty",
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_cancel_order_qty": [
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_cancel_pay_amt": [
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.pay_amt",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_cancel_room_qty": [
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.reserve_time",
+"dwd.dwd_opr_hotel_order_df.room_qty"
+],
+"hotel_booking_cancel_sales_amt": [
+"dwd.dwd_opr_hotel_order_df.charge_amt",
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_child_qty": [
+"dwd.dwd_opr_hotel_order_df.child_qty",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_guest_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.child_qty",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_order_qty": [
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_pay_amt": [
+"dwd.dwd_opr_hotel_order_df.pay_amt",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_booking_room_qty": [
+"dwd.dwd_opr_hotel_order_df.reserve_time",
+"dwd.dwd_opr_hotel_order_df.room_qty"
+],
+"hotel_booking_sales_amt": [
+"dwd.dwd_opr_hotel_order_df.charge_amt",
+"dwd.dwd_opr_hotel_order_df.reserve_time"
+],
+"hotel_checkin_adult_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.arrive_date"
+],
+"hotel_checkin_cancel_adult_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.order_status"
+],
+"hotel_checkin_cancel_child_qty": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.child_qty",
+"dwd.dwd_opr_hotel_order_df.order_status"
+],
+"hotel_checkin_cancel_guest_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.child_qty",
+"dwd.dwd_opr_hotel_order_df.order_status"
+],
+"hotel_checkin_cancel_order_qty": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.order_status"
+],
+"hotel_checkin_cancel_pay_amt": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.pay_amt"
+],
+"hotel_checkin_cancel_room_qty": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.order_status",
+"dwd.dwd_opr_hotel_order_df.room_qty"
+],
+"hotel_checkin_cancel_sales_amt": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.charge_amt",
+"dwd.dwd_opr_hotel_order_df.order_status"
+],
+"hotel_checkin_child_qty": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.child_qty"
+],
+"hotel_checkin_guest_qty": [
+"dwd.dwd_opr_hotel_order_df.adult_qty",
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.child_qty"
+],
+"hotel_checkin_order_qty": [
+"dwd.dwd_opr_hotel_order_df.arrive_date"
+],
+"hotel_checkin_pay_amt": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.pay_amt"
+],
+"hotel_checkin_room_qty": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.room_qty"
+],
+"hotel_checkin_sales_amt": [
+"dwd.dwd_opr_hotel_order_df.arrive_date",
+"dwd.dwd_opr_hotel_order_df.charge_amt"
+],
+"hotel_code": [
+"dwd.dwd_opr_hotel_order_df.hotel_code"
+],
+"hotel_revenue_amt": [
+"dwd.dwd_opr_hotel_order_df.room_qty",
+"dwd.dwd_opr_hotel_order_df.room_rate_amt"
+],
+"hotel_room_night_qty": [
+"dwd.dwd_opr_hotel_order_df.room_qty"
+]
+},
+"0d8556f117f89f23646ad40be76e8886f0451265": {
+"amount": [
+"ods.ods_sup_oa_customer_visit_ledger_df.je"
+],
+"commission_flag": [
+"ods.ods_sup_oa_customer_visit_ledger_df.tc"
+],
+"cooperation_type": [
+"ods.ods_sup_oa_customer_visit_ledger_df.hzlx"
+],
+"customer_name": [
+"ods.ods_sup_oa_customer_visit_ledger_df.khmc"
+],
+"flow_no": [
+"ods.ods_sup_oa_customer_visit_ledger_df.lcbh"
+],
+"member_id": [
+"ods.ods_sup_oa_customer_visit_ledger_df.ptid"
+],
+"modify_time": [
+"ods.ods_sup_oa_customer_visit_ledger_df.modedatamodifydatetime"
+],
+"order_abnormal_flag": [
+"ods.ods_sup_oa_customer_visit_ledger_df.ddyc"
+],
+"request_id": [
+"ods.ods_sup_oa_customer_visit_ledger_df.requestid"
+],
+"staff_id": [
+"ods.ods_sup_oa_customer_visit_ledger_df.modedatacreater"
+],
+"visit_id": [
+"ods.ods_sup_oa_customer_visit_ledger_df.id"
+],
+"visit_time": [
+"ods.ods_sup_oa_customer_visit_ledger_df.modedatacreatedate",
+"ods.ods_sup_oa_customer_visit_ledger_df.modedatacreatetime"
+],
+"visit_type": [
+"ods.ods_sup_oa_customer_visit_ledger_df.s"
+]
+},
+"12eac9fd073154d3b45c618d356076d8fff7b0eb": {},
+"181092baf2bf31f2cbfb93f08aec633817f87ab7": {
+"buy_no": [
+"ods.ods_opr_module_used_df.create_time",
+"ods.ods_opr_module_used_df.id",
+"ods.ods_opr_module_used_df.member_id",
+"ods.ods_opr_module_used_df.module_id"
+],
+"contract_no": [
+"ods.ods_opr_module_package_log_ext_df.contract_no",
+"ods.ods_opr_module_used_ext_df.contract_no"
+],
+"cooperation_mode": [
+"ods.ods_opr_module_package_log_ext_df.cooperation_mode"
+],
+"customer_service_group": [
+"dim.dim_sup_staff_df.staff_group_name"
+],
+"customer_service_id": [
+"ods.ods_opr_module_package_log_df.customer_service"
+],
+"customer_service_name": [
+"dim.dim_sup_staff_df.staff_name"
+],
+"free_trial_flag": [
+"ods.ods_opr_module_used_df.use_free"
+],
+"member_id": [
+"ods.ods_opr_module_package_log_df.member_id",
+"ods.ods_opr_module_used_df.member_id"
+],
+"module_actual_amt": [
+"ods.ods_opr_module_used_ext_df.details"
+],
+"module_id": [
+"ods.ods_opr_module_used_df.module_id"
+],
+"module_invoice_amt": [
+"ods.ods_opr_module_used_ext_df.details"
+],
+"module_name": [
+"dim.dim_opr_module_package_df.module_name"
+],
+"module_open_id": [
+"ods.ods_opr_module_used_df.id"
+],
+"module_pay_amt": [
+"ods.ods_opr_module_used_ext_df.details"
+],
+"module_performance_amt": [
+"ods.ods_opr_module_used_ext_df.details"
+],
+"module_price_amt": [
+"ods.ods_opr_module_price_df.fee"
+],
+"module_status": [
+"ods.ods_opr_module_used_df.status"
+],
+"open_time": [
+"ods.ods_opr_module_package_log_df.add_time",
+"ods.ods_opr_module_used_df.create_time"
+],
+"open_type": [
+"ods.ods_opr_module_package_log_ext_df.open_type",
+"ods.ods_opr_module_used_df.type"
+],
+"out_trade_no": [
+"ods.ods_opr_module_package_log_df.out_trade_no",
+"ods.ods_opr_module_used_ext_df.out_trade_no",
+"ods.ods_opr_module_used_log_df.out_trade_no"
+],
+"package_id": [
+"ods.ods_opr_module_package_log_df.package_id"
+],
+"package_invoice_amt": [
+"ods.ods_opr_module_package_log_df.details"
+],
+"package_name": [
+"dim.dim_opr_module_package_df.package_name"
+],
+"package_open_id": [
+"ods.ods_opr_module_package_log_df.id"
+],
+"package_pay_amt": [
+"ods.ods_opr_module_package_log_df.details"
+],
+"package_performance_amt": [
+"ods.ods_opr_module_package_log_df.details"
+],
+"package_price_amt": [
+"dim.dim_opr_module_package_df.package_fee_amt"
+],
+"package_role": [
+"dim.dim_opr_module_package_df.package_role"
+],
+"pay_back_flag": [
+"ods.ods_opr_module_package_log_df.is_pay"
+],
+"period_days": [
+"ods.ods_opr_module_package_log_df.begin_time",
+"ods.ods_opr_module_package_log_df.end_time",
+"ods.ods_opr_module_price_df.mode"
+],
+"remark": [
+"ods.ods_opr_module_package_log_df.remarks"
+],
+"repayment_record": [
+"ods.ods_opr_module_package_log_ext_df.repayment_record",
+"ods.ods_opr_module_used_ext_df.repayment_record"
+],
+"sale_man_group": [
+"dim.dim_sup_staff_df.staff_group_name"
+],
+"sale_man_id": [
+"ods.ods_opr_module_package_log_df.saleman",
+"ods.ods_opr_module_used_ext_df.saleman"
+],
+"sale_man_name": [
+"dim.dim_sup_staff_df.staff_name"
+],
+"sign_remark": [
+"ods.ods_opr_module_used_ext_df.sign_remark"
+],
+"sign_time": [
+"ods.ods_opr_module_package_log_ext_df.sign_time",
+"ods.ods_opr_module_used_ext_df.sign_time"
+],
+"stop_time": [
+"ods.ods_opr_module_package_log_ext_df.stop_type",
+"ods.ods_opr_module_package_log_ext_df.time_details",
+"ods.ods_opr_module_used_ext_df.stop_type",
+"ods.ods_opr_module_used_ext_df.time_details"
+],
+"stop_type": [
+"ods.ods_opr_module_package_log_ext_df.stop_type",
+"ods.ods_opr_module_used_ext_df.stop_type"
+],
+"upgrade_flag": [
+"ods.ods_opr_module_package_log_df.is_update"
+],
+"valid_end_time": [
+"ods.ods_opr_module_package_log_df.end_time",
+"ods.ods_opr_module_used_df.expire_time",
+"ods.ods_opr_module_used_ext_df.time_details"
+],
+"valid_start_time": [
+"ods.ods_opr_module_package_log_df.begin_time",
+"ods.ods_opr_module_used_df.begin_time",
+"ods.ods_opr_module_used_ext_df.time_details"
+]
+},
+"191620494d4d2e2799bbd13258f88f7506178d14": {
+"active_status": [
+"ods.ods_ord_team_order_df.active_status"
+],
+"active_time": [
+"ods.ods_ord_team_order_df.active_time"
+],
+"city_code": [
+"ods.ods_ord_team_order_df.city_code"
+],
+"distributor_group_id": [
+"ods.ods_ord_team_order_df.group_id"
+],
+"distributor_id": [
+"ods.ods_ord_team_order_df.fid"
+],
+"district_code": [
+"ods.ods_ord_team_order_df.county_code"
+],
+"first_verify_time": [
+"ods.ods_ord_team_order_df.first_check_time"
+],
+"guide_id": [
+"ods.ods_ord_team_order_df.guide"
+],
+"lodging_flag": [
+"ods.ods_ord_team_order_df.is_lodging"
+],
+"order_time": [
+"ods.ods_ord_team_order_df.ordertime"
+],
+"order_type": [
+"ods.ods_ord_team_order_df.ordertype"
+],
+"pay_status": [
+"ods.ods_ord_team_order_df.pay_status"
+],
+"play_date": [
+"ods.ods_ord_team_order_df.playtime"
+],
+"province_code": [
+"ods.ods_ord_team_order_df.province_code"
+],
+"scenic_qty": [
+"ods.ods_ord_team_order_link_df.lid"
+],
+"supplier_id": [
+"ods.ods_ord_team_order_df.aid"
+],
+"team_order_no": [
+"ods.ods_ord_team_order_df.ordernum"
+],
+"team_person_qty": [
+"ods.ods_ord_team_order_df.tnum"
+],
+"team_status": [
+"ods.ods_ord_team_order_df.status"
+],
+"team_type_id": [
+"ods.ods_ord_team_order_df.team_type_id"
+],
+"update_time": [
+"ods.ods_ord_team_order_df.updatetime"
+]
+},
+"193718b2e3f52e34cf0c27a1870c62598ec6b233": {
+"etl_time": [
+"dws.dws_sup_member_di.etl_time"
+],
+"login_member_bitmap": [
+"dws.dws_sup_member_di.login_member_qty"
+],
+"member_id": [
+"dws.dws_ord_supplier_di.supplier_id",
+"dws.dws_sup_member_di.member_id"
+],
+"module_open_qty": [
+"dws.dws_sup_member_di.module_open_qty"
+],
+"order_sale_amt": [
+"dws.dws_ord_supplier_di.order_sale_amt"
+],
+"pay_sale_amt": [
+"dws.dws_ord_supplier_di.pay_sale_amt"
+]
+},
+"1b62bef84c2fe378290806fd818745b96e274058": {
+"advance_day_group": [
+"dws.dws_ord_scenic_pre_booking_di.advance_day_group"
+],
+"city_code": [
+"dws.dws_ord_scenic_pre_booking_di.city_code"
+],
+"district_code": [
+"dws.dws_ord_scenic_pre_booking_di.district_code"
+],
+"etl_time": [
+"dws.dws_ord_scenic_pre_booking_di.etl_time"
+],
+"order_order_qty": [
+"dws.dws_ord_scenic_pre_booking_di.order_order_qty"
+],
+"order_role": [
+"dws.dws_ord_scenic_pre_booking_di.order_role"
+],
+"order_sale_amt": [
+"dws.dws_ord_scenic_pre_booking_di.order_sale_amt"
+],
+"order_ticket_qty": [
+"dws.dws_ord_scenic_pre_booking_di.order_ticket_qty"
+],
+"province_code": [
+"dws.dws_ord_scenic_pre_booking_di.province_code"
+],
+"scenic_id": [
+"dws.dws_ord_scenic_pre_booking_di.scenic_id"
+],
+"supplier_id": [
+"dws.dws_ord_scenic_pre_booking_di.supplier_id"
+],
+"ticket_id": [
+"dws.dws_ord_scenic_pre_booking_di.ticket_id"
+]
+},
+"1d8b4103f39a367bb9f6536114ad60552d4c2e9f": {},
+"1e89e3a690624ea41161dc22e459976129663e21": {
+"aio_bonus_amt": [
+"dwd.dwd_ord_card_trade_di.bonus_amt"
+],
+"aio_channel": [
+"dwd.dwd_ord_card_trade_di.channel"
+],
+"aio_pay_type": [
+"dwd.dwd_ord_card_trade_di.pay_type"
+],
+"aio_principal_amt": [
+"dwd.dwd_ord_card_trade_di.principal_amt"
+],
+"aio_trade_amt": [
+"dwd.dwd_ord_card_trade_di.trade_amt"
+],
+"etl_time": [
+"dwd.dwd_ord_card_trade_di.etl_time"
+],
+"pay_mode": [
+"dwd.dwd_ord_card_trade_di.order_pay_mode"
+],
+"scenic_id": [
+"dwd.dwd_ord_card_trade_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_card_trade_di.supplier_id"
+],
+"ticket_id": [
+"dwd.dwd_ord_card_trade_di.ticket_id"
+],
+"trade_source": [
+"dwd.dwd_ord_card_trade_di.trade_source"
+],
+"trade_type": [
+"dwd.dwd_ord_card_trade_di.trade_type"
+]
+},
+"1fe296a32ebc49f4aac9f0fa5f319f211c93b1ae": {
+"distributor_total_qty": [
+"dim.dim_sup_member_relation_zip.distributor_id",
+"dim.dim_sup_member_relation_zip.end_date"
+],
+"etl_time": [
+"dwd.dwd_opr_product_open_di.etl_time"
+],
+"login_member_qty": [
+"dwd.dwd_sup_member_login_di.member_id"
+],
+"member_id": [
+"dim.dim_prd_ticket_df.supplier_id",
+"dim.dim_sup_member_relation_zip.supplier_id",
+"dwd.dwd_opr_product_open_di.member_id",
+"dwd.dwd_sup_member_login_di.member_id"
+],
+"new_distributor_qty": [
+"dim.dim_sup_member_relation_zip.add_time",
+"dim.dim_sup_member_relation_zip.distributor_id"
+],
+"onshelf_product_qty": [
+"dim.dim_prd_ticket_df.ticket_status"
+]
+},
+"227c62b92e2aa0a4089e61a9fbaa7ad3c22f7c99": {
+"coupon_code": [
+"ods.ods_mkt_coupon_use_log_df.coupon_code"
+],
+"coupon_qty": [
+"ods.ods_mkt_coupon_use_log_df.coupon_code"
+],
+"coupon_use_id": [
+"ods.ods_mkt_coupon_use_log_df.id"
+],
+"deduct_amt": [
+"ods.ods_mkt_coupon_use_log_df.all_use_coupon_money"
+],
+"member_id": [
+"ods.ods_mkt_coupon_use_log_df.fid"
+],
+"order_no": [
+"ods.ods_mkt_coupon_use_log_df.use_order_num"
+],
+"supplier_id": [
+"ods.ods_mkt_coupon_use_log_df.aid"
+],
+"trade_no": [
+"ods.ods_mkt_coupon_use_log_df.tradeid"
+],
+"use_status": [
+"ods.ods_mkt_coupon_use_log_df.status"
+],
+"use_time": [
+"ods.ods_mkt_coupon_use_log_df.use_time"
+]
+},
+"239daee50366baeefaf6658c6a3b712604020d36": {
+"area_code": [
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"city_code": [
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"city_name": [
+"ods.ods_opr_idcard_city_df.city"
+],
+"district_name": [
+"ods.ods_opr_idcard_city_df.country"
+],
+"lat": [
+"ods.ods_opr_region_area_df.lat"
+],
+"lng": [
+"ods.ods_opr_region_area_df.lng"
+],
+"province_code": [
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"province_name": [
+"ods.ods_opr_idcard_city_df.province"
+],
+"zip_code": [
+"ods.ods_opr_region_area_df.zip_code"
+]
+},
+"261a0b2972eadfcd2cfd4859b2a6aaf1c3705020": {
+"age_group": [
+"dws.dws_ord_scenic_traveler_profile_di.age_group"
+],
+"behavior_type": [
+"dws.dws_ord_scenic_traveler_profile_di.behavior_type"
+],
+"city_code": [
+"dws.dws_ord_scenic_traveler_profile_di.city_code"
+],
+"district_code": [
+"dws.dws_ord_scenic_traveler_profile_di.district_code"
+],
+"etl_time": [
+"dws.dws_ord_scenic_traveler_profile_di.etl_time"
+],
+"fellow_group": [
+"dws.dws_ord_scenic_traveler_profile_di.fellow_group"
+],
+"gender": [
+"dws.dws_ord_scenic_traveler_profile_di.gender"
+],
+"order_mode": [
+"dws.dws_ord_scenic_traveler_profile_di.order_mode"
+],
+"order_order_qty": [
+"dws.dws_ord_scenic_traveler_profile_di.order_order_qty"
+],
+"order_role": [
+"dws.dws_ord_scenic_traveler_profile_di.order_role"
+],
+"order_ticket_qty": [
+"dws.dws_ord_scenic_traveler_profile_di.order_ticket_qty"
+],
+"pay_mode": [
+"dws.dws_ord_scenic_traveler_profile_di.pay_mode"
+],
+"pay_sale_amt": [
+"dws.dws_ord_scenic_traveler_profile_di.pay_sale_amt"
+],
+"pay_ticket_qty": [
+"dws.dws_ord_scenic_traveler_profile_di.pay_ticket_qty"
+],
+"province_code": [
+"dws.dws_ord_scenic_traveler_profile_di.province_code"
+],
+"scenic_id": [
+"dws.dws_ord_scenic_traveler_profile_di.scenic_id"
+],
+"supplier_id": [
+"dws.dws_ord_scenic_traveler_profile_di.supplier_id"
+],
+"team_type": [
+"dws.dws_ord_scenic_traveler_profile_di.team_type"
+],
+"ticket_id": [
+"dws.dws_ord_scenic_traveler_profile_di.ticket_id"
+],
+"traveler_qty": [
+"dws.dws_ord_scenic_traveler_profile_di.traveler_qty"
+],
+"verify_sale_amt": [
+"dws.dws_ord_scenic_traveler_profile_di.verify_sale_amt"
+],
+"verify_ticket_qty": [
+"dws.dws_ord_scenic_traveler_profile_di.verify_ticket_qty"
+]
+},
+"27183dde4a51b3409a039249c8dbe79c679efaf8": {
+"enter_qty": [
+"dws.dws_trf_scenic_inout_hrs.enter_qty"
+],
+"etl_time": [
+"dws.dws_trf_scenic_inout_hrs.etl_time"
+],
+"exit_qty": [
+"dws.dws_trf_scenic_inout_hrs.exit_qty"
+],
+"gate_group_id": [
+"dws.dws_trf_scenic_inout_hrs.gate_group_id"
+],
+"in_park_qty": [
+"dws.dws_trf_scenic_inout_hrs.in_park_qty",
+"dws.dws_trf_scenic_inout_hrs.stat_hour"
+],
+"scenic_id": [
+"dws.dws_trf_scenic_inout_hrs.scenic_id"
+],
+"stay_minutes_qty": [
+"dws.dws_trf_scenic_inout_hrs.stay_minutes_qty"
+],
+"stay_person_qty": [
+"dws.dws_trf_scenic_inout_hrs.stay_person_qty"
+],
+"verify_ticket_qty": [
+"dws.dws_trf_scenic_inout_hrs.verify_ticket_qty"
+]
+},
+"2eb9c7ff0474cad616461f9a6ba1573210732298": {
+"etl_time": [
+"dws.dws_opr_retail_di.etl_time"
+],
+"goods_code": [
+"dws.dws_opr_retail_di.goods_code"
+],
+"pay_mode": [
+"dws.dws_opr_retail_di.pay_mode"
+],
+"retail_customer_qty": [
+"dws.dws_opr_retail_di.retail_customer_qty"
+],
+"retail_discount_amt": [
+"dws.dws_opr_retail_di.retail_discount_amt"
+],
+"retail_item_qty": [
+"dws.dws_opr_retail_di.retail_item_qty"
+],
+"retail_order_qty": [
+"dws.dws_opr_retail_di.retail_order_qty"
+],
+"retail_pay_amt": [
+"dws.dws_opr_retail_di.retail_pay_amt"
+],
+"retail_profit_amt": [
+"dws.dws_opr_retail_di.retail_profit_amt"
+],
+"retail_refund_amt": [
+"dws.dws_opr_retail_di.retail_refund_amt"
+],
+"retail_refund_item_qty": [
+"dws.dws_opr_retail_di.retail_refund_item_qty"
+],
+"retail_refund_profit_amt": [
+"dws.dws_opr_retail_di.retail_refund_profit_amt"
+],
+"retail_sale_amt": [
+"dws.dws_opr_retail_di.retail_sale_amt"
+],
+"scenic_id": [
+"dws.dws_opr_retail_di.scenic_id"
+],
+"shop_code": [
+"dws.dws_opr_retail_di.shop_code"
+]
+},
+"300abb5ab4bcb676c42deb462233a2373231ec01": {
+"add_time": [
+"ods.ods_fin_account_book_subject_df.add_time"
+],
+"can_integral": [
+"ods.ods_fin_account_book_subject_df.can_integral"
+],
+"can_invoice": [
+"ods.ods_fin_account_book_subject_df.can_invoice"
+],
+"can_withdraw": [
+"ods.ods_fin_account_book_subject_df.can_withdraw"
+],
+"ext_rule": [
+"ods.ods_fin_account_book_subject_df.ext"
+],
+"is_default": [
+"ods.ods_fin_account_book_subject_df.is_default"
+],
+"priority": [
+"ods.ods_fin_account_book_subject_df.priority"
+],
+"refund_expire_hour_qty": [
+"ods.ods_fin_account_book_subject_df.refund_expires"
+],
+"refund_limit_amt": [
+"ods.ods_fin_account_book_subject_df.refund_limit"
+],
+"remaining_limit_amt": [
+"ods.ods_fin_account_book_subject_df.remaining_limit"
+],
+"remark": [
+"ods.ods_fin_account_book_subject_df.remark"
+],
+"repeatable": [
+"ods.ods_fin_account_book_subject_df.repeatable"
+],
+"subject_code": [
+"ods.ods_fin_account_book_subject_df.subject_code"
+],
+"subject_name": [
+"ods.ods_fin_account_book_subject_df.subject_name"
+],
+"subject_type": [
+"ods.ods_fin_account_book_subject_df.type"
+],
+"third_party_flag": [
+"ods.ods_fin_account_book_subject_df.third_party"
+],
+"trade_type": [
+"ods.ods_fin_account_book_subject_df.trade_type"
+],
+"unit": [
+"ods.ods_fin_account_book_subject_df.unit"
+],
+"update_time": [
+"ods.ods_fin_account_book_subject_df.update_time"
+]
+},
+"31055853e49260fb85ca55147a93722da63dbba0": {
+"account": [
+"ods.ods_opr_distribute_system_type_df.account"
+],
+"channel_aggregation_name": [
+"ods.ods_opr_channel_df.is_line_off"
+],
+"channel_code": [
+"ods.ods_opr_channel_df.order_channel_id",
+"ods.ods_opr_distribute_system_type_df.distribute_system_type",
+"ods.ods_opr_third_purchase_system_df.coopb"
+],
+"channel_name": [
+"ods.ods_opr_channel_df.channel_name",
+"ods.ods_opr_distribute_system_type_df.distribute_system_name",
+"ods.ods_opr_third_purchase_system_df.system_name"
+],
+"is_group": [
+"ods.ods_opr_channel_df.is_group"
+],
+"is_line_off": [
+"ods.ods_opr_channel_df.is_line_off"
+],
+"member_id": [
+"ods.ods_opr_distribute_system_type_df.user_id"
+],
+"order_channel_id": [
+"ods.ods_opr_channel_df.order_channel_id"
+],
+"rule_code": [
+"ods.ods_opr_distribute_system_type_df.dcodeurl_like"
+],
+"track_source_id": [
+"ods.ods_opr_channel_df.track_source_id"
+]
+},
+"320080fa9462b9b4b44145224a22d84919d48f23": {},
+"3267b4ce7187270427fbe41659f7e06a2b3142ff": {
+"city_name": [
+"ods.ods_sup_crm_sales_order_df.field_jfo4a__c"
+],
+"create_time": [
+"ods.ods_sup_crm_sales_order_df.create_time"
+],
+"crm_account_id": [
+"ods.ods_sup_crm_sales_order_df.account_id"
+],
+"crm_account_name": [
+"ods.ods_sup_crm_sales_order_df.account_id__r"
+],
+"crm_order_id": [
+"ods.ods_sup_crm_sales_order_df.id"
+],
+"crm_order_name": [
+"ods.ods_sup_crm_sales_order_df.name"
+],
+"customer_type": [
+"ods.ods_sup_crm_sales_order_df.field_2uy29__c"
+],
+"installment_flag": [
+"ods.ods_sup_crm_sales_order_df.field_aril1__c"
+],
+"last_modified_time": [
+"ods.ods_sup_crm_sales_order_df.last_modified_time"
+],
+"life_status": [
+"ods.ods_sup_crm_sales_order_df.life_status"
+],
+"logistics_status": [
+"ods.ods_sup_crm_sales_order_df.logistics_status"
+],
+"no_receipt_amt": [
+"ods.ods_sup_crm_sales_order_df.no_receipt_amount"
+],
+"opportunity_id": [
+"ods.ods_sup_crm_sales_order_df.new_opportunity_id"
+],
+"order_amt": [
+"ods.ods_sup_crm_sales_order_df.order_amount"
+],
+"order_time": [
+"ods.ods_sup_crm_sales_order_df.order_time"
+],
+"owner_department": [
+"ods.ods_sup_crm_sales_order_df.owner_department"
+],
+"owner_department_id": [
+"ods.ods_sup_crm_sales_order_df.owner_department_id"
+],
+"payment_amt": [
+"ods.ods_sup_crm_sales_order_df.payment_amount"
+],
+"product_amt": [
+"ods.ods_sup_crm_sales_order_df.product_amount"
+],
+"province_name": [
+"ods.ods_sup_crm_sales_order_df.field_xjw8n__c"
+],
+"receipt_amt": [
+"ods.ods_sup_crm_sales_order_df.receipt_amount"
+],
+"receipt_status": [
+"ods.ods_sup_crm_sales_order_df.receipt_status"
+],
+"refund_amt": [
+"ods.ods_sup_crm_sales_order_df.refund_amount"
+],
+"scenic_type": [
+"ods.ods_sup_crm_sales_order_df.field_8ys5r__c"
+],
+"standard_contract_flag": [
+"ods.ods_sup_crm_sales_order_df.field_a4xac__c"
+]
+},
+"349bfb6b0215c2b72c22cc264d4dc0ade63a2454": {
+"after_sale_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.after_sale_cost_amt"
+],
+"after_sale_refund_amt": [
+"dws.dws_ord_supplier_ticket_di.after_sale_refund_amt"
+],
+"buyer_bitmap": [
+"dws.dws_ord_supplier_ticket_di.buyer_qty"
+],
+"cancel_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_cost_amt"
+],
+"cancel_cost_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_cost_discount_amt"
+],
+"cancel_cost_fee_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_cost_fee_amt"
+],
+"cancel_fee_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_fee_amt"
+],
+"cancel_order_qty": [
+"dws.dws_ord_supplier_ticket_di.cancel_order_qty"
+],
+"cancel_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_sale_amt"
+],
+"cancel_sale_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_sale_discount_amt"
+],
+"cancel_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.cancel_ticket_qty"
+],
+"etl_time": [
+"dws.dws_ord_supplier_ticket_di.etl_time"
+],
+"finish_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.finish_cost_amt"
+],
+"finish_order_qty": [
+"dws.dws_ord_supplier_ticket_di.finish_order_qty"
+],
+"finish_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.finish_sale_amt"
+],
+"finish_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.finish_ticket_qty"
+],
+"order_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.order_cost_amt"
+],
+"order_order_qty": [
+"dws.dws_ord_supplier_ticket_di.order_order_qty"
+],
+"order_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.order_sale_amt"
+],
+"order_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.order_ticket_qty"
+],
+"pay_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.pay_cost_amt"
+],
+"pay_cost_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.pay_cost_discount_amt"
+],
+"pay_order_qty": [
+"dws.dws_ord_supplier_ticket_di.pay_order_qty"
+],
+"pay_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.pay_sale_amt"
+],
+"pay_sale_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.pay_sale_discount_amt"
+],
+"pay_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.pay_ticket_qty"
+],
+"reprint_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.reprint_ticket_qty"
+],
+"revoke_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.revoke_cost_amt"
+],
+"revoke_cost_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.revoke_cost_discount_amt"
+],
+"revoke_cost_fee_amt": [
+"dws.dws_ord_supplier_ticket_di.revoke_cost_fee_amt"
+],
+"revoke_fee_amt": [
+"dws.dws_ord_supplier_ticket_di.revoke_fee_amt"
+],
+"revoke_order_qty": [
+"dws.dws_ord_supplier_ticket_di.revoke_order_qty"
+],
+"revoke_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.revoke_sale_amt"
+],
+"revoke_sale_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.revoke_sale_discount_amt"
+],
+"revoke_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.revoke_ticket_qty"
+],
+"scenic_id": [
+"dws.dws_ord_supplier_ticket_di.scenic_id"
+],
+"ticket_id": [
+"dws.dws_ord_supplier_ticket_di.ticket_id"
+],
+"verify_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_cost_amt"
+],
+"verify_cost_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_cost_discount_amt"
+],
+"verify_order_qty": [
+"dws.dws_ord_supplier_ticket_di.verify_order_qty"
+],
+"verify_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_sale_amt"
+],
+"verify_sale_discount_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_sale_discount_amt"
+],
+"verify_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.verify_ticket_qty"
+]
+},
+"413d36d492411df7d52e54a78abb72623d46272d": {
+"test_flag": [
+"dim.dim_sup_member_df.test_flag"
+]
+},
+"43dd9030da0fc9dbfa90b2bb0e627bbc4f56f8a5": {
+"cancel_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_cost_amt"
+],
+"cancel_order_qty": [
+"dws.dws_ord_supplier_ticket_di.cancel_order_qty"
+],
+"cancel_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_sale_amt"
+],
+"cancel_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.cancel_ticket_qty"
+],
+"distributor_total_qty": [
+"dws.dws_sup_member_di.distributor_total_qty"
+],
+"etl_time": [
+"dws.dws_ord_supplier_ticket_di.etl_time"
+],
+"member_id": [
+"dws.dws_ord_supplier_ticket_di.supplier_id",
+"dws.dws_sup_member_di.member_id"
+],
+"new_distributor_qty": [
+"dws.dws_sup_member_di.new_distributor_qty"
+],
+"onshelf_product_qty": [
+"dws.dws_sup_member_di.onshelf_product_qty"
+],
+"order_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.order_cost_amt"
+],
+"order_order_qty": [
+"dws.dws_ord_supplier_ticket_di.order_order_qty"
+],
+"order_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.order_sale_amt"
+],
+"order_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.order_ticket_qty"
+],
+"pay_order_qty": [
+"dws.dws_ord_supplier_ticket_di.pay_order_qty"
+],
+"pay_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.pay_sale_amt"
+],
+"pay_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.pay_ticket_qty"
+],
+"scenic_id": [
+"dws.dws_ord_supplier_ticket_di.scenic_id"
+],
+"ticket_id": [
+"dws.dws_ord_supplier_ticket_di.ticket_id"
+],
+"verify_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_cost_amt"
+],
+"verify_order_qty": [
+"dws.dws_ord_supplier_ticket_di.verify_order_qty"
+],
+"verify_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_sale_amt"
+],
+"verify_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.verify_ticket_qty"
+]
+},
+"4d94f58ccb142ff640dbfe93ba8229743c5d000e": {
+"distributor_id": [
+"dwd.dwd_ord_order_di.distributor_id"
+],
+"marketing_type": [
+"dim.dim_trf_account_tag_f.tag_code",
+"dwd.dwd_trf_promoter_order_df.promote_source"
+],
+"order_mode": [
+"dwd.dwd_ord_order_di.order_mode"
+],
+"order_no": [
+"dwd.dwd_ord_order_di.order_no"
+],
+"order_role": [
+"dwd.dwd_ord_order_di.order_role"
+],
+"order_time": [
+"dwd.dwd_ord_order_di.order_time"
+],
+"sale_amt": [
+"dwd.dwd_ord_order_di.origin_ticket_qty",
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"ticket_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+]
+},
+"54586f589ee110a567bb5be9ba8bf549f5a2d543": {
+"activity_id": [
+"ods.ods_mkt_group_booking_orders_df.activity_id"
+],
+"group_id": [
+"ods.ods_mkt_group_booking_orders_df.group_id"
+],
+"group_order_id": [
+"ods.ods_mkt_group_booking_orders_df.id"
+],
+"group_price_amt": [
+"ods.ods_mkt_group_booking_df.price"
+],
+"member_id": [
+"ods.ods_mkt_group_booking_orders_df.mid"
+],
+"order_no": [
+"ods.ods_mkt_group_booking_orders_df.ordernum"
+],
+"order_time": [
+"ods.ods_mkt_group_booking_orders_df.create_time"
+],
+"sale_channel": [
+"ods.ods_mkt_group_booking_orders_df.sale_channel"
+],
+"scenic_id": [
+"ods.ods_mkt_group_booking_df.lid"
+],
+"supplier_id": [
+"ods.ods_mkt_group_booking_orders_df.sid"
+],
+"ticket_id": [
+"ods.ods_mkt_group_booking_df.tid"
+],
+"valid_man_qty": [
+"ods.ods_mkt_group_booking_df.valid_mans"
+]
+},
+"5a862ab7bb5703cb3a5788487db7a0e4a0023304": {
+"after_sale_cost_amt": [
+"ods.ods_ord_report_dwm_common_di.after_cost_price"
+],
+"after_sale_qty": [
+"ods.ods_ord_report_dwm_common_di.after_sale_count"
+],
+"after_sale_sale_amt": [
+"ods.ods_ord_report_dwm_common_di.after_sale_price"
+],
+"business_no": [
+"ods.ods_ord_report_dwm_common_di.business_no"
+],
+"cancel_cost_amt": [
+"ods.ods_ord_report_dwm_common_di.cancel_cost_price"
+],
+"cancel_cost_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.cancel_cost_discount_price"
+],
+"cancel_cost_fee_amt": [
+"ods.ods_ord_report_dwm_common_di.cancel_cost_fee"
+],
+"cancel_qty": [
+"ods.ods_ord_report_dwm_common_di.cancel_count"
+],
+"cancel_sale_amt": [
+"ods.ods_ord_report_dwm_common_di.cancel_sale_price"
+],
+"cancel_sale_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.cancel_sale_discount_price"
+],
+"cancel_sale_fee_amt": [
+"ods.ods_ord_report_dwm_common_di.cancel_sale_fee"
+],
+"collect_qty": [
+"ods.ods_ord_report_dwm_common_di.collect_count"
+],
+"cost_pay_mode": [
+"ods.ods_ord_report_dwm_common_di.cost_pay_mode"
+],
+"cost_unit_price": [
+"ods.ods_ord_report_dwm_common_di.cost_unit_price"
+],
+"distributor_id": [
+"ods.ods_ord_report_dwm_common_di.distributor_id"
+],
+"member_id": [
+"ods.ods_ord_report_dwm_common_di.merchant_id"
+],
+"operate_channel": [
+"ods.ods_ord_report_dwm_common_di.operate_channel"
+],
+"operate_site_id": [
+"ods.ods_ord_report_dwm_common_di.operate_site_id"
+],
+"operate_time": [
+"ods.ods_ord_report_dwm_common_di.operated_at"
+],
+"operate_type": [
+"ods.ods_ord_report_dwm_common_di.operate_type"
+],
+"operator_id": [
+"ods.ods_ord_report_dwm_common_di.operator_id"
+],
+"order_mode": [
+"ods.ods_ord_report_dwm_common_di.sale_channel"
+],
+"order_no": [
+"ods.ods_ord_report_dwm_common_di.order_no"
+],
+"pack_type": [
+"ods.ods_ord_report_dwm_common_di.pack_type"
+],
+"parent_order_no": [
+"ods.ods_ord_report_dwm_common_di.parent_order_no"
+],
+"pay_cost_amt": [
+"ods.ods_ord_report_dwm_common_di.pay_cost_price"
+],
+"pay_cost_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.pay_cost_discount_price"
+],
+"pay_mode": [
+"ods.ods_ord_report_dwm_common_di.sale_pay_mode"
+],
+"pay_qty": [
+"ods.ods_ord_report_dwm_common_di.pay_count"
+],
+"pay_sale_amt": [
+"ods.ods_ord_report_dwm_common_di.pay_sale_price"
+],
+"pay_sale_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.pay_sale_discount_price"
+],
+"poi_id": [
+"ods.ods_ord_report_dwm_common_di.poi_id"
+],
+"product_id": [
+"ods.ods_ord_report_dwm_common_di.spu_id"
+],
+"product_type": [
+"ods.ods_ord_report_dwm_common_di.product_type"
+],
+"reprint_qty": [
+"ods.ods_ord_report_dwm_common_di.reprint_count"
+],
+"revoke_cost_amt": [
+"ods.ods_ord_report_dwm_common_di.revoke_cost_price"
+],
+"revoke_cost_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.revoke_cost_discount_price"
+],
+"revoke_cost_fee_amt": [
+"ods.ods_ord_report_dwm_common_di.revoke_cost_fee"
+],
+"revoke_qty": [
+"ods.ods_ord_report_dwm_common_di.revoke_count"
+],
+"revoke_sale_amt": [
+"ods.ods_ord_report_dwm_common_di.revoke_sale_price"
+],
+"revoke_sale_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.revoke_sale_discount_price"
+],
+"revoke_sale_fee_amt": [
+"ods.ods_ord_report_dwm_common_di.revoke_sale_fee"
+],
+"sale_unit_price": [
+"ods.ods_ord_report_dwm_common_di.sale_unit_price"
+],
+"sell_operator_id": [
+"ods.ods_ord_report_dwm_common_di.sell_operator_id"
+],
+"sell_site_id": [
+"ods.ods_ord_report_dwm_common_di.sell_site_id"
+],
+"supplier_id": [
+"ods.ods_ord_report_dwm_common_di.parent_merchant_id"
+],
+"ticket_id": [
+"ods.ods_ord_report_dwm_common_di.sku_id"
+],
+"trade_no": [
+"ods.ods_ord_report_dwm_common_di.trade_no"
+],
+"verify_cost_amt": [
+"ods.ods_ord_report_dwm_common_di.verify_cost_price"
+],
+"verify_cost_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.verify_cost_discount_price"
+],
+"verify_qty": [
+"ods.ods_ord_report_dwm_common_di.verify_count"
+],
+"verify_sale_amt": [
+"ods.ods_ord_report_dwm_common_di.verify_sale_price"
+],
+"verify_sale_discount_amt": [
+"ods.ods_ord_report_dwm_common_di.verify_sale_discount_price"
+]
+},
+"5b54c5c6fa838f84b637ef69f9aa7fe4c9314407": {
+"balance_amt": [
+"ods.ods_prd_resource_amount_operation_track_df.balance"
+],
+"counterparty_member_id": [
+"ods.ods_prd_resource_amount_operation_track_df.trad_member_id"
+],
+"operation_amt": [
+"ods.ods_prd_resource_amount_operation_track_df.money"
+],
+"operation_content": [
+"ods.ods_prd_resource_amount_operation_track_df.msg",
+"ods.ods_prd_resource_product_record_df.daction"
+],
+"operation_time": [
+"ods.ods_prd_resource_amount_operation_track_df.add_time",
+"ods.ods_prd_resource_product_record_df.record_time",
+"ods.ods_prd_resource_salesman_log_df.update_time"
+],
+"operation_type": [
+"ods.ods_prd_resource_amount_operation_track_df.op_type",
+"ods.ods_prd_resource_amount_operation_track_df.track_type",
+"ods.ods_prd_resource_product_record_df.operate_type",
+"ods.ods_prd_resource_salesman_log_df.resource_type"
+],
+"operator_id": [
+"ods.ods_prd_resource_amount_operation_track_df.opid",
+"ods.ods_prd_resource_product_record_df.operator_id"
+],
+"order_no": [
+"ods.ods_prd_resource_amount_operation_track_df.ordernum"
+],
+"product_id": [
+"ods.ods_prd_resource_product_record_df.pid"
+],
+"record_id": [
+"ods.ods_prd_resource_amount_operation_track_df.id",
+"ods.ods_prd_resource_product_record_df.id",
+"ods.ods_prd_resource_salesman_log_df.id"
+],
+"salesman_id": [
+"ods.ods_prd_resource_salesman_log_df.salesman_id"
+],
+"scenic_id": [
+"ods.ods_prd_resource_salesman_log_df.lid"
+],
+"serial_no": [
+"ods.ods_prd_resource_amount_operation_track_df.serial_num"
+],
+"supplier_id": [
+"ods.ods_prd_resource_amount_operation_track_df.member_id",
+"ods.ods_prd_resource_product_record_df.sid",
+"ods.ods_prd_resource_salesman_log_df.sid"
+]
+},
+"5dab1f6de238476f2dfc3f2ef66647221b2ca202": {
+"cut_amt": [
+"ods.ods_mkt_cut_price_join_df.cut_money"
+],
+"cut_id": [
+"ods.ods_mkt_cut_price_join_df.cut_id"
+],
+"cut_join_id": [
+"ods.ods_mkt_cut_price_join_df.id"
+],
+"cut_status": [
+"ods.ods_mkt_cut_price_join_df.status"
+],
+"cut_times_qty": [
+"ods.ods_mkt_cut_price_join_df.cut_times"
+],
+"join_time": [
+"ods.ods_mkt_cut_price_join_df.create_time"
+],
+"member_id": [
+"ods.ods_mkt_cut_price_join_df.mid"
+],
+"order_no": [
+"ods.ods_mkt_cut_price_join_df.ordernum"
+],
+"product_id": [
+"ods.ods_mkt_cut_price_df.pid"
+],
+"supplier_id": [
+"ods.ods_mkt_cut_price_join_df.sid"
+],
+"update_time": [
+"ods.ods_mkt_cut_price_join_df.update_time"
+]
+},
+"63849934855d15d70e6a71f12e11d79ce678e60e": {
+"account_available_expense_amt": [
+"dwd.dwd_fin_trade_journal_di.available_amt",
+"dwd.dwd_fin_trade_journal_di.available_trade_type"
+],
+"account_available_income_amt": [
+"dwd.dwd_fin_trade_journal_di.available_amt",
+"dwd.dwd_fin_trade_journal_di.available_trade_type"
+],
+"account_balance_amt": [
+"dwd.dwd_fin_trade_journal_di.balance_amt",
+"dwd.dwd_fin_trade_journal_di.trade_time"
+],
+"account_book_id": [
+"dwd.dwd_fin_trade_journal_di.account_book_id"
+],
+"account_expense_amt": [
+"dwd.dwd_fin_trade_journal_di.trade_amt"
+],
+"account_frozen_expense_amt": [
+"dwd.dwd_fin_trade_journal_di.frozen_amt",
+"dwd.dwd_fin_trade_journal_di.frozen_trade_type"
+],
+"account_frozen_income_amt": [
+"dwd.dwd_fin_trade_journal_di.frozen_amt",
+"dwd.dwd_fin_trade_journal_di.frozen_trade_type"
+],
+"account_id": [
+"dwd.dwd_fin_trade_journal_di.account_id"
+],
+"account_income_amt": [
+"dwd.dwd_fin_trade_journal_di.trade_amt"
+],
+"etl_time": [
+"dwd.dwd_fin_trade_journal_di.etl_time"
+],
+"subject_code": [
+"dwd.dwd_fin_trade_journal_di.subject_code"
+],
+"template_item_code": [
+"dwd.dwd_fin_trade_journal_di.template_item_code"
+],
+"trade_account_id": [
+"dwd.dwd_fin_trade_journal_di.trade_account_id"
+]
+},
+"66cba7adf4d1ac37b52d3698825b4626524e3b84": {
+"all_distributor_flag": [
+"ods.ods_prd_resource_purchase_recode_list_df.all_distributor"
+],
+"auto_group_ids": [
+"ods.ods_prd_resource_purchase_recode_list_df.group_ids"
+],
+"fail_reason": [
+"ods.ods_prd_resource_purchase_recode_list_df.reason"
+],
+"operator_id": [
+"ods.ods_prd_resource_purchase_recode_list_df.opid"
+],
+"price_spread_amt": [
+"ods.ods_prd_resource_purchase_recode_list_df.price_spread"
+],
+"product_id": [
+"ods.ods_prd_resource_purchase_recode_list_df.pid"
+],
+"purchase_mode": [
+"ods.ods_prd_resource_purchase_recode_list_df.operation_status"
+],
+"purchase_record_id": [
+"ods.ods_prd_resource_purchase_recode_list_df.id"
+],
+"purchase_status": [
+"ods.ods_prd_resource_purchase_recode_list_df.status"
+],
+"purchase_time": [
+"ods.ods_prd_resource_purchase_recode_list_df.add_time"
+],
+"purchaser_id": [
+"ods.ods_prd_resource_purchase_recode_list_df.fid"
+],
+"supplier_id": [
+"ods.ods_prd_resource_purchase_recode_list_df.sid"
+],
+"ticket_id": [
+"ods.ods_prd_resource_purchase_recode_list_df.ticket_id"
+],
+"update_time": [
+"ods.ods_prd_resource_purchase_recode_list_df.update_time"
+]
+},
+"67569a302ae57e05cb4901d09c377885f89c3bf7": {
+"alpha_2_code": [
+"ods.ods_opr_country_region_df.alpha_2_code"
+],
+"alpha_3_code": [
+"ods.ods_opr_country_region_df.alpha_3_code"
+],
+"area_code": [
+"ods.ods_opr_city_phone_df.area_code",
+"ods.ods_opr_city_phone_df.pft_area_code"
+],
+"carrier_type": [
+"ods.ods_opr_city_phone_df.type"
+],
+"city_code": [
+"ods.ods_opr_city_phone_df.city_code"
+],
+"city_name": [
+"ods.ods_opr_city_phone_df.city_name"
+],
+"country_code": [
+"ods.ods_opr_city_phone_df.country_code",
+"ods.ods_opr_global_phone_area_df.country_id"
+],
+"country_full_name": [
+"ods.ods_opr_country_region_df.full_name_zh"
+],
+"country_full_name_en": [
+"ods.ods_opr_country_region_df.full_name_en"
+],
+"country_name": [
+"ods.ods_opr_city_phone_df.country_name",
+"ods.ods_opr_country_region_df.name_zh"
+],
+"country_name_en": [
+"ods.ods_opr_country_region_df.name_en"
+],
+"is_country": [
+"ods.ods_opr_country_region_df.is_country"
+],
+"lat": [
+"ods.ods_opr_city_phone_df.lat"
+],
+"lng": [
+"ods.ods_opr_city_phone_df.lng"
+],
+"numeric_3_code": [
+"ods.ods_opr_country_region_df.numeric_3_code"
+],
+"phone_prefix": [
+"ods.ods_opr_city_phone_df.number",
+"ods.ods_opr_global_phone_area_df.phone_area_code"
+],
+"province_code": [
+"ods.ods_opr_city_phone_df.province_code"
+],
+"province_name": [
+"ods.ods_opr_city_phone_df.province_name"
+],
+"zip_code": [
+"ods.ods_opr_city_phone_df.zip_code"
+]
+},
+"676c2746a4635dfdb6321bfabdf6e85ebceada88": {
+"after_sale_cost_amt": [
+"dwd.dwd_ord_mps_detail_di.after_sale_cost_amt"
+],
+"after_sale_income_amt": [
+"dwd.dwd_ord_order_action_di.service_fee_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"after_sale_refund_amt": [
+"dwd.dwd_ord_order_action_di.refund_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"after_sale_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"buyer_qty": [
+"dwd.dwd_ord_order_di.taker_id_card_hash"
+],
+"cancel_cost_amt": [
+"dwd.dwd_ord_order_action_di.cost_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_cost_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.cancel_cost_discount_amt"
+],
+"cancel_cost_fee_amt": [
+"dwd.dwd_ord_mps_detail_di.cancel_cost_fee_amt"
+],
+"cancel_fee_amt": [
+"dwd.dwd_ord_order_action_di.service_fee_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_sale_amt": [
+"dwd.dwd_ord_order_action_di.sale_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_sale_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.cancel_sale_discount_amt"
+],
+"cancel_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"distributor_id": [
+"dwd.dwd_ord_mps_detail_di.distributor_id",
+"dwd.dwd_ord_order_action_di.distributor_id",
+"dwd.dwd_ord_order_di.distributor_id"
+],
+"etl_time": [
+"dwd.dwd_ord_mps_detail_di.etl_time"
+],
+"finish_cost_amt": [
+"dwd.dwd_ord_order_action_di.cost_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"finish_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"finish_sale_amt": [
+"dwd.dwd_ord_order_action_di.sale_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"finish_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"order_cost_amt": [
+"dwd.dwd_ord_order_di.cost_price_amt",
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"order_mode": [
+"dwd.dwd_ord_mps_detail_di.order_mode",
+"dwd.dwd_ord_order_action_di.order_mode",
+"dwd.dwd_ord_order_di.order_mode"
+],
+"order_no": [
+"dwd.dwd_ord_mps_detail_di.order_no",
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_di.order_no"
+],
+"order_role": [
+"dwd.dwd_ord_mps_detail_di.pack_type",
+"dwd.dwd_ord_order_action_di.order_role",
+"dwd.dwd_ord_order_di.order_role"
+],
+"order_sale_amt": [
+"dwd.dwd_ord_order_di.origin_ticket_qty",
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"order_ticket_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"pay_cost_amt": [
+"dwd.dwd_ord_order_action_di.cost_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"pay_cost_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.pay_cost_discount_amt"
+],
+"pay_mode": [
+"dwd.dwd_ord_mps_detail_di.pay_mode",
+"dwd.dwd_ord_order_action_di.pay_mode",
+"dwd.dwd_ord_order_di.pay_mode"
+],
+"pay_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"pay_sale_amt": [
+"dwd.dwd_ord_order_action_di.sale_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"pay_sale_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.pay_sale_discount_amt"
+],
+"pay_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"print_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"print_sale_amt": [
+"dwd.dwd_ord_order_action_di.sale_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"print_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"province_code": [
+"dwd.dwd_ord_order_action_di.taker_province_code",
+"dwd.dwd_ord_order_di.taker_province_code"
+],
+"reprint_ticket_qty": [
+"dwd.dwd_ord_mps_detail_di.reprint_qty"
+],
+"revoke_cost_amt": [
+"dwd.dwd_ord_order_action_di.cost_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"revoke_cost_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.revoke_cost_discount_amt"
+],
+"revoke_cost_fee_amt": [
+"dwd.dwd_ord_mps_detail_di.revoke_cost_fee_amt"
+],
+"revoke_fee_amt": [
+"dwd.dwd_ord_order_action_di.service_fee_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"revoke_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"revoke_sale_amt": [
+"dwd.dwd_ord_order_action_di.sale_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"revoke_sale_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.revoke_sale_discount_amt"
+],
+"revoke_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"scenic_id": [
+"dwd.dwd_ord_mps_detail_di.product_id",
+"dwd.dwd_ord_order_action_di.scenic_id",
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_mps_detail_di.member_id",
+"dwd.dwd_ord_order_action_di.supplier_id",
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"team_type": [
+"dwd.dwd_ord_order_action_di.team_flag",
+"dwd.dwd_ord_order_di.team_flag"
+],
+"ticket_id": [
+"dwd.dwd_ord_mps_detail_di.ticket_id",
+"dwd.dwd_ord_order_action_di.ticket_id",
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"verify_cost_amt": [
+"dwd.dwd_ord_order_action_di.verify_cost_amt"
+],
+"verify_cost_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.verify_cost_discount_amt"
+],
+"verify_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no"
+],
+"verify_sale_amt": [
+"dwd.dwd_ord_order_action_di.verify_sale_amt"
+],
+"verify_sale_discount_amt": [
+"dwd.dwd_ord_mps_detail_di.verify_sale_discount_amt"
+],
+"verify_ticket_qty": [
+"dwd.dwd_ord_order_action_di.verify_ticket_qty"
+]
+},
+"67d17a24a7e302c7700fda6d926431828b29d995": {
+"activity_name": [
+"ods.ods_mkt_seckill_v2_df.activity_name"
+],
+"activity_price_amt": [
+"ods.ods_mkt_cut_price_df.price",
+"ods.ods_mkt_group_booking_df.price",
+"ods.ods_mkt_seckill_v2_df.price"
+],
+"activity_record_id": [
+"ods.ods_mkt_cut_price_df.id",
+"ods.ods_mkt_group_booking_df.id",
+"ods.ods_mkt_seckill_v2_df.id"
+],
+"create_time": [
+"ods.ods_mkt_cut_price_df.create_time",
+"ods.ods_mkt_group_booking_df.create_time",
+"ods.ods_mkt_seckill_v2_df.create_time"
+],
+"main_activity_id": [
+"ods.ods_mkt_group_booking_df.activity_id",
+"ods.ods_mkt_seckill_v2_df.activity_id"
+],
+"parent_supplier_id": [
+"ods.ods_mkt_cut_price_df.aid",
+"ods.ods_mkt_group_booking_df.aid"
+],
+"product_id": [
+"ods.ods_mkt_cut_price_df.pid"
+],
+"scenic_id": [
+"ods.ods_mkt_group_booking_df.lid"
+],
+"sold_qty": [
+"ods.ods_mkt_cut_price_df.quantity_sold",
+"ods.ods_mkt_group_booking_df.sold_num",
+"ods.ods_mkt_seckill_v2_df.quantity_sold"
+],
+"storage_qty": [
+"ods.ods_mkt_cut_price_df.storage",
+"ods.ods_mkt_group_booking_df.storage",
+"ods.ods_mkt_seckill_v2_df.storage"
+],
+"supplier_id": [
+"ods.ods_mkt_cut_price_df.sid",
+"ods.ods_mkt_group_booking_df.sid",
+"ods.ods_mkt_seckill_v2_df.sid"
+],
+"ticket_id": [
+"ods.ods_mkt_group_booking_df.tid"
+],
+"valid_flag": [
+"ods.ods_mkt_cut_price_df.status",
+"ods.ods_mkt_group_booking_df.status",
+"ods.ods_mkt_seckill_v2_df.status"
+]
+},
+"6bd32321893f435afa50b8ec7f731281ecdf66f9": {
+"api_order_id": [
+"ods.ods_trf_all_api_order_di.id"
+],
+"api_order_no": [
+"ods.ods_trf_all_api_order_di.apiorder"
+],
+"api_order_status": [
+"ods.ods_trf_all_api_order_di.ostatus"
+],
+"api_product_code": [
+"ods.ods_trf_all_api_order_di.bcode"
+],
+"code_query_status": [
+"ods.ods_trf_all_api_order_di.code_query_status"
+],
+"con_sys_id": [
+"ods.ods_trf_all_api_order_di.coopb"
+],
+"create_time": [
+"ods.ods_trf_all_api_order_di.ctime"
+],
+"distributor_id": [
+"ods.ods_trf_all_api_order_di.fid"
+],
+"error_msg": [
+"ods.ods_trf_all_api_order_di.errormsg"
+],
+"fail_flag": [
+"ods.ods_trf_all_api_order_di.errormsg"
+],
+"handle_status": [
+"ods.ods_trf_all_api_order_di.handlestatus"
+],
+"order_no": [
+"ods.ods_trf_all_api_order_di.pftorder"
+],
+"query_status": [
+"ods.ods_trf_all_api_order_di.select_status"
+],
+"query_time": [
+"ods.ods_trf_all_api_order_di.select_time"
+],
+"remote_order_no": [
+"ods.ods_trf_all_api_order_di.remoteorder"
+],
+"temp_order_no": [
+"ods.ods_trf_all_api_order_di.temporder"
+],
+"ticket_qty": [
+"ods.ods_trf_all_api_order_di.ostnum"
+],
+"update_time": [
+"ods.ods_trf_all_api_order_di.utime"
+]
+},
+"6d9746804f19ff3c25a26dc2501f771dcc5ab14a": {
+"age_group": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"birth_year": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"first_order_date": [
+"ods.ods_ord_order_traveler_di.order_time"
+],
+"first_visit_date": [
+"ods.ods_ord_order_traveler_di.check_time"
+],
+"gender": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"id_card_type": [
+"ods.ods_ord_order_traveler_di.voucher_type"
+],
+"last_order_date": [
+"ods.ods_ord_order_traveler_di.order_time"
+],
+"last_visit_date": [
+"ods.ods_ord_order_traveler_di.check_time"
+],
+"order_qty": [
+"ods.ods_ord_order_traveler_di.orderid"
+],
+"phone_hash": [
+"ods.ods_ord_order_traveler_di.mobile"
+],
+"real_name_flag": [
+"ods.ods_cus_tourist_auth_info_df.status"
+],
+"source_city_code": [
+"ods.ods_opr_city_phone_df.city_code",
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"source_province_code": [
+"ods.ods_opr_city_phone_df.province_code",
+"ods.ods_opr_idcard_city_df.idcard"
+],
+"tourist_key": [
+"ods.ods_ord_order_traveler_di.idcard"
+],
+"visit_qty": [
+"ods.ods_ord_order_traveler_di.check_time"
+],
+"visit_scenic_qty": [
+"ods.ods_ord_order_traveler_di.check_time",
+"ods.ods_ord_order_traveler_di.lid"
+]
+},
+"6d9c5c3b91a88a1c2da988cbe7fcc29cfd5883ab": {},
+"701bacd379583562f4bf1b7f0537afc7192a17a0": {},
+"72f17069e8121e39a5c06626336b9ac5e505a2ac": {
+"box_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.box_id"
+],
+"box_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.box_name"
+],
+"car_in_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.car_in_id"
+],
+"car_no": [
+"ods.ods_opr_parking_daoer5_entry_record_di.car_no",
+"ods.ods_opr_parking_daoer5_exit_record_di.car_no",
+"ods.ods_opr_parking_daoer_entry_record_di.car_no",
+"ods.ods_opr_parking_daoer_exit_record_di.car_no",
+"ods.ods_opr_parking_ketuo_entry_record_di.plate_no",
+"ods.ods_opr_parking_ketuo_exit_record_di.plate_no",
+"ods.ods_opr_parking_shuaichen_entry_record_di.plate_num",
+"ods.ods_opr_parking_shuaichen_exit_record_di.plate_num",
+"ods.ods_opr_parking_zhihui_entry_record_di.car_no",
+"ods.ods_opr_parking_zhihui_exit_record_di.car_no"
+],
+"car_no_type": [
+"ods.ods_opr_parking_daoer5_entry_record_di.car_no_type"
+],
+"card_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.card_id",
+"ods.ods_opr_parking_daoer_entry_record_di.card_id",
+"ods.ods_opr_parking_daoer_exit_record_di.card_id"
+],
+"card_no_mask": [
+"ods.ods_opr_parking_daoer5_entry_record_di.card_no",
+"ods.ods_opr_parking_daoer_entry_record_di.card_no",
+"ods.ods_opr_parking_daoer_exit_record_di.card_no",
+"ods.ods_opr_parking_ketuo_entry_record_di.card_no",
+"ods.ods_opr_parking_ketuo_exit_record_di.card_no"
+],
+"card_type_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.card_type_id",
+"ods.ods_opr_parking_daoer5_exit_record_di.card_type_id"
+],
+"card_type_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.card_type_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.card_type_name",
+"ods.ods_opr_parking_daoer_entry_record_di.card_type_name",
+"ods.ods_opr_parking_daoer_exit_record_di.card_type_name"
+],
+"cflag": [
+"ods.ods_opr_parking_daoer5_entry_record_di.cflag"
+],
+"con_sys_bind": [
+"ods.ods_opr_parking_daoer5_entry_record_di.con_sys_bind",
+"ods.ods_opr_parking_daoer5_exit_record_di.con_sys_bind",
+"ods.ods_opr_parking_daoer_entry_record_di.con_sys_bind",
+"ods.ods_opr_parking_daoer_exit_record_di.con_sys_bind",
+"ods.ods_opr_parking_ketuo_entry_record_di.con_sys_bind",
+"ods.ods_opr_parking_ketuo_exit_record_di.con_sys_bind",
+"ods.ods_opr_parking_shuaichen_entry_record_di.con_sys_bind",
+"ods.ods_opr_parking_shuaichen_exit_record_di.con_sys_bind",
+"ods.ods_opr_parking_zhihui_entry_record_di.con_sys_bind",
+"ods.ods_opr_parking_zhihui_exit_record_di.con_sys_bind"
+],
+"contact_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.contact_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.contact_name"
+],
+"controlip": [
+"ods.ods_opr_parking_daoer5_entry_record_di.controlip"
+],
+"correct_car_no": [
+"ods.ods_opr_parking_daoer5_entry_record_di.correct_car_no"
+],
+"create_time": [
+"ods.ods_opr_parking_daoer5_entry_record_di.create_time"
+],
+"data_origin": [
+"ods.ods_opr_parking_daoer5_entry_record_di.data_origin"
+],
+"delete_code": [
+"ods.ods_opr_parking_daoer5_entry_record_di.delete_code"
+],
+"description": [
+"ods.ods_opr_parking_daoer5_entry_record_di.description"
+],
+"entrance_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.entrance_id"
+],
+"entrance_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.entrance_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.entrance_name"
+],
+"entrance_user_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.entrance_user_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.entrance_user_name"
+],
+"fee_amt": [
+"ods.ods_opr_parking_daoer5_exit_record_di.pay_charge",
+"ods.ods_opr_parking_daoer_exit_record_di.pay_charge",
+"ods.ods_opr_parking_shuaichen_exit_record_di.paid_amount",
+"ods.ods_opr_parking_zhihui_exit_record_di.total_amount"
+],
+"id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.id",
+"ods.ods_opr_parking_daoer5_exit_record_di.id",
+"ods.ods_opr_parking_daoer_entry_record_di.id",
+"ods.ods_opr_parking_daoer_exit_record_di.id",
+"ods.ods_opr_parking_ketuo_entry_record_di.id",
+"ods.ods_opr_parking_ketuo_exit_record_di.id",
+"ods.ods_opr_parking_shuaichen_entry_record_di.id",
+"ods.ods_opr_parking_shuaichen_exit_record_di.id",
+"ods.ods_opr_parking_zhihui_entry_record_di.id",
+"ods.ods_opr_parking_zhihui_exit_record_di.id"
+],
+"in_pic": [
+"ods.ods_opr_parking_daoer5_entry_record_di.in_pic",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_pic"
+],
+"in_time": [
+"ods.ods_opr_parking_daoer5_entry_record_di.in_time",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_time",
+"ods.ods_opr_parking_daoer_exit_record_di.entry_time",
+"ods.ods_opr_parking_ketuo_exit_record_di.cap_time",
+"ods.ods_opr_parking_shuaichen_exit_record_di.car_type",
+"ods.ods_opr_parking_shuaichen_exit_record_di.channel_name",
+"ods.ods_opr_parking_shuaichen_exit_record_di.con_sys_bind",
+"ods.ods_opr_parking_shuaichen_exit_record_di.discount_amount",
+"ods.ods_opr_parking_shuaichen_exit_record_di.exit_time",
+"ods.ods_opr_parking_shuaichen_exit_record_di.id",
+"ods.ods_opr_parking_shuaichen_exit_record_di.member_id",
+"ods.ods_opr_parking_shuaichen_exit_record_di.order_num",
+"ods.ods_opr_parking_shuaichen_exit_record_di.paid_amount",
+"ods.ods_opr_parking_shuaichen_exit_record_di.park_code",
+"ods.ods_opr_parking_shuaichen_exit_record_di.park_name",
+"ods.ods_opr_parking_shuaichen_exit_record_di.park_time",
+"ods.ods_opr_parking_shuaichen_exit_record_di.plate_num",
+"ods.ods_opr_parking_shuaichen_exit_record_di.sync_create_time",
+"ods.ods_opr_parking_shuaichen_exit_record_di.sync_update_time",
+"ods.ods_opr_parking_shuaichen_exit_record_di.total_amount",
+"ods.ods_opr_parking_shuaichen_exit_record_di.travel_date",
+"ods.ods_opr_parking_shuaichen_exit_record_di.type",
+"ods.ods_opr_parking_zhihui_exit_record_di.enter_time"
+],
+"in_way": [
+"ods.ods_opr_parking_daoer5_entry_record_di.in_way"
+],
+"in_way_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.in_way_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_way_name"
+],
+"inout_time": [
+"ods.ods_opr_parking_daoer5_entry_record_di.in_time",
+"ods.ods_opr_parking_daoer5_exit_record_di.out_time",
+"ods.ods_opr_parking_daoer_entry_record_di.entry_time",
+"ods.ods_opr_parking_daoer_exit_record_di.exit_time",
+"ods.ods_opr_parking_ketuo_entry_record_di.cap_time",
+"ods.ods_opr_parking_ketuo_exit_record_di.cap_time",
+"ods.ods_opr_parking_shuaichen_entry_record_di.enter_time",
+"ods.ods_opr_parking_shuaichen_exit_record_di.exit_time",
+"ods.ods_opr_parking_zhihui_entry_record_di.enter_time",
+"ods.ods_opr_parking_zhihui_exit_record_di.out_time"
+],
+"is_load": [
+"ods.ods_opr_parking_daoer5_entry_record_di.is_load"
+],
+"member_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.member_id",
+"ods.ods_opr_parking_daoer5_exit_record_di.member_id",
+"ods.ods_opr_parking_daoer_entry_record_di.member_id",
+"ods.ods_opr_parking_daoer_exit_record_di.member_id",
+"ods.ods_opr_parking_ketuo_entry_record_di.member_id",
+"ods.ods_opr_parking_ketuo_exit_record_di.member_id",
+"ods.ods_opr_parking_shuaichen_entry_record_di.member_id",
+"ods.ods_opr_parking_shuaichen_exit_record_di.member_id",
+"ods.ods_opr_parking_zhihui_entry_record_di.member_id",
+"ods.ods_opr_parking_zhihui_exit_record_di.member_id"
+],
+"next_car_no": [
+"ods.ods_opr_parking_daoer5_entry_record_di.next_car_no"
+],
+"object_id": [
+"ods.ods_opr_parking_daoer5_entry_record_di.object_id"
+],
+"operator_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.operator_name"
+],
+"park_owner": [
+"ods.ods_opr_parking_daoer5_entry_record_di.park_owner"
+],
+"parking_lot_code": [
+"ods.ods_opr_parking_daoer5_entry_record_di.parking_no",
+"ods.ods_opr_parking_daoer5_exit_record_di.account_charge",
+"ods.ods_opr_parking_daoer5_exit_record_di.appearances_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.appearances_user_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.car_no",
+"ods.ods_opr_parking_daoer5_exit_record_di.card_type_id",
+"ods.ods_opr_parking_daoer5_exit_record_di.card_type_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.con_sys_bind",
+"ods.ods_opr_parking_daoer5_exit_record_di.contact_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.dis_amount",
+"ods.ods_opr_parking_daoer5_exit_record_di.entrance_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.entrance_user_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.id",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_id",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_pic",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_time",
+"ods.ods_opr_parking_daoer5_exit_record_di.in_way_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.member_id",
+"ods.ods_opr_parking_daoer5_exit_record_di.out_pic",
+"ods.ods_opr_parking_daoer5_exit_record_di.out_time",
+"ods.ods_opr_parking_daoer5_exit_record_di.out_way_name",
+"ods.ods_opr_parking_daoer5_exit_record_di.pay_charge",
+"ods.ods_opr_parking_daoer5_exit_record_di.payment_info",
+"ods.ods_opr_parking_daoer5_exit_record_di.small",
+"ods.ods_opr_parking_daoer5_exit_record_di.sync_create_time",
+"ods.ods_opr_parking_daoer5_exit_record_di.sync_update_time",
+"ods.ods_opr_parking_daoer5_exit_record_di.travel_date",
+"ods.ods_opr_parking_daoer_entry_record_di.entry_name",
+"ods.ods_opr_parking_daoer_exit_record_di.entry_name",
+"ods.ods_opr_parking_ketuo_entry_record_di.cap_place",
+"ods.ods_opr_parking_ketuo_exit_record_di.cap_place",
+"ods.ods_opr_parking_shuaichen_entry_record_di.park_code",
+"ods.ods_opr_parking_shuaichen_exit_record_di.park_code",
+"ods.ods_opr_parking_zhihui_entry_record_di.park_key",
+"ods.ods_opr_parking_zhihui_exit_record_di.park_key"
+],
+"parking_name": [
+"ods.ods_opr_parking_daoer5_entry_record_di.parking_name"
+],
+"parking_no": [
+"ods.ods_opr_parking_daoer5_entry_record_di.parking_no"
+],
+"phone_mask": [
+"ods.ods_opr_parking_daoer5_entry_record_di.phone"
+],
+"save_time": [
+"ods.ods_opr_parking_daoer5_entry_record_di.save_time"
+],
+"small": [
+"ods.ods_opr_parking_daoer5_entry_record_di.small",
+"ods.ods_opr_parking_daoer5_exit_record_di.small"
+]
+},
+"79601880457f1f905a9e88ac7a710009573ec89f": {},
+"7c12db3a4919ed507d27a419d2005b32de8256a3": {
+"cancel_cost_amt": [
+"dwd.dwd_ord_order_action_di.cost_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_sale_amt": [
+"dwd.dwd_ord_order_action_di.sale_amt",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"cancel_ticket_qty": [
+"dwd.dwd_ord_order_action_di.ticket_qty",
+"dwd.dwd_ord_order_action_di.track_action"
+],
+"etl_time": [
+"dwd.dwd_ord_order_action_di.etl_time"
+],
+"order_cost_amt": [
+"dwd.dwd_ord_order_di.cost_price_amt",
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"order_mode": [
+"dwd.dwd_ord_order_action_di.order_mode",
+"dwd.dwd_ord_order_di.order_mode"
+],
+"order_role": [
+"dwd.dwd_ord_order_action_di.order_role",
+"dwd.dwd_ord_order_di.order_role"
+],
+"order_sale_amt": [
+"dwd.dwd_ord_order_di.origin_ticket_qty",
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"order_ticket_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_action_di.scenic_id",
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"stat_hour": [
+"dwd.dwd_ord_order_action_di.action_time",
+"dwd.dwd_ord_order_di.order_time"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_action_di.supplier_id",
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_action_di.ticket_id",
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"verify_cost_amt": [
+"dwd.dwd_ord_order_action_di.verify_cost_amt"
+],
+"verify_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no"
+],
+"verify_sale_amt": [
+"dwd.dwd_ord_order_action_di.verify_sale_amt"
+],
+"verify_ticket_qty": [
+"dwd.dwd_ord_order_action_di.verify_ticket_qty"
+]
+},
+"83f6fb0d9723656f849f0d66b9352602250bdc3e": {
+"order_time": [
+"dwd.dwd_ord_order_di.order_time"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"settle_amt": [
+"dwd.dwd_ord_order_di.ticket_qty"
+],
+"test_flag": [
+"dwd.dwd_ord_order_di.test_flag"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"ticket_qty": [
+"dwd.dwd_ord_order_di.ticket_qty"
+]
+},
+"872dc50d2c46e112e050ea03ab040046514ec015": {
+"customer_id": [
+"dim.dim_sup_member_df.customer_id"
+],
+"etl_time": [
+"dim.dim_sup_company_df.etl_time"
+],
+"first_active_date": [
+"dim.dim_cus_tourist_df.first_order_date",
+"dim.dim_sup_member_df.register_time"
+],
+"last_active_date": [
+"dim.dim_cus_tourist_df.last_order_date",
+"dim.dim_cus_tourist_df.last_visit_date",
+"dim.dim_sup_member_df.last_login_time"
+],
+"member_id": [
+"dim.dim_sup_member_df.member_id"
+],
+"province_code": [
+"dim.dim_cus_tourist_df.source_province_code"
+],
+"source_id": [
+"dim.dim_cus_tourist_df.tourist_key",
+"dim.dim_sup_company_df.company_id",
+"dim.dim_sup_member_df.member_id"
+],
+"status": [
+"dim.dim_sup_member_df.member_status"
+],
+"test_flag": [
+"dim.dim_sup_member_df.test_flag"
+],
+"user_key": [
+"dim.dim_cus_tourist_df.tourist_key",
+"dim.dim_sup_company_df.company_id",
+"dim.dim_sup_member_df.member_id"
+],
+"user_name_mask": [
+"dim.dim_sup_company_df.company_name",
+"dim.dim_sup_member_df.member_name"
+]
+},
+"8a6334ef23d434e00054488f7af44d35f9b10c86": {
+"apply_remark": [
+"ods.ods_ord_annual_card_active_apply_df.apply_remark"
+],
+"audit_remark": [
+"ods.ods_ord_annual_card_active_apply_df.audit_remark"
+],
+"audit_status": [
+"ods.ods_ord_annual_card_active_apply_df.state"
+],
+"bonus_amt": [
+"ods.ods_fin_card_order_journal_di.award_pay_money",
+"ods.ods_fin_card_order_refund_journal_di.award_refund_money",
+"ods.ods_ord_allinone_card_trades_di.physical_bonus"
+],
+"bonus_balance_amt": [
+"ods.ods_ord_allinone_card_trades_di.physical_bonus_balance"
+],
+"card_id": [
+"ods.ods_ord_allinone_card_trades_di.aio_card_id",
+"ods.ods_ord_annual_card_active_apply_df.annual_id",
+"ods.ods_ord_annual_card_trade_di.card_id",
+"ods.ods_ord_park_card_order_df.card_id"
+],
+"card_no_mask": [
+"ods.ods_ord_allinone_card_trades_di.card_no",
+"ods.ods_ord_annual_card_trade_di.card_no"
+],
+"card_package_name": [
+"ods.ods_ord_annual_card_trade_di.p_name"
+],
+"card_product_id": [
+"ods.ods_ord_annual_card_trade_di.pid"
+],
+"channel": [
+"ods.ods_ord_allinone_card_trades_di.channel"
+],
+"counterparty_member_id": [
+"ods.ods_fin_card_order_journal_di.order_member_id"
+],
+"member_id": [
+"ods.ods_fin_card_order_journal_di.member_id",
+"ods.ods_fin_card_order_refund_journal_di.member_id",
+"ods.ods_ord_allinone_card_trades_di.member_id",
+"ods.ods_ord_annual_card_trade_di.member_id",
+"ods.ods_ord_park_card_order_df.member_id"
+],
+"operator_id": [
+"ods.ods_fin_card_order_journal_di.operate_id",
+"ods.ods_fin_card_order_refund_journal_di.operate_id",
+"ods.ods_ord_allinone_card_trades_di.operate_id",
+"ods.ods_ord_annual_card_active_apply_df.op_id",
+"ods.ods_ord_annual_card_trade_di.operator_id",
+"ods.ods_ord_park_card_order_df.op_id"
+],
+"order_no": [
+"ods.ods_ord_annual_card_trade_di.ordernum"
+],
+"order_pay_mode": [
+"dwd.dwd_ord_order_di.pay_mode"
+],
+"pay_status": [
+"ods.ods_fin_card_order_journal_di.pay_status"
+],
+"pay_type": [
+"ods.ods_ord_allinone_card_trades_di.pay_type"
+],
+"pay_way": [
+"ods.ods_ord_annual_card_trade_di.payway"
+],
+"physics_no": [
+"ods.ods_ord_annual_card_trade_di.physics_no"
+],
+"principal_amt": [
+"ods.ods_fin_card_order_journal_di.balance_pay_money",
+"ods.ods_fin_card_order_refund_journal_di.balance_refund_money",
+"ods.ods_ord_allinone_card_trades_di.physical_principal"
+],
+"principal_balance_amt": [
+"ods.ods_ord_allinone_card_trades_di.physical_principal_balance"
+],
+"refund_status": [
+"ods.ods_fin_card_order_journal_di.refund_status",
+"ods.ods_fin_card_order_refund_journal_di.refund_status"
+],
+"related_trade_no": [
+"ods.ods_fin_card_order_refund_journal_di.ordernum"
+],
+"remark": [
+"ods.ods_ord_annual_card_trade_di.remark"
+],
+"scenic_id": [
+"dim.dim_prd_ticket_df.scenic_id",
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"site_id": [
+"ods.ods_ord_allinone_card_trades_di.site_id"
+],
+"sub_merchant_id": [
+"ods.ods_ord_allinone_card_trades_di.sub_merchant_id"
+],
+"supplier_id": [
+"ods.ods_fin_card_order_journal_di.sid",
+"ods.ods_fin_card_order_refund_journal_di.sid",
+"ods.ods_ord_allinone_card_trades_di.sid",
+"ods.ods_ord_annual_card_active_apply_df.sid",
+"ods.ods_ord_annual_card_trade_di.sid",
+"ods.ods_ord_park_card_order_df.sid"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id",
+"ods.ods_ord_annual_card_active_apply_df.tid",
+"ods.ods_ord_annual_card_trade_di.ticket_id"
+],
+"trade_amt": [
+"ods.ods_fin_card_order_journal_di.money",
+"ods.ods_fin_card_order_refund_journal_di.refund_money",
+"ods.ods_ord_allinone_card_trades_di.money",
+"ods.ods_ord_annual_card_trade_di.pay_money",
+"ods.ods_ord_park_card_order_df.money"
+],
+"trade_channel": [
+"ods.ods_ord_annual_card_trade_di.source"
+],
+"trade_id": [
+"ods.ods_fin_card_order_journal_di.id",
+"ods.ods_fin_card_order_refund_journal_di.id",
+"ods.ods_ord_allinone_card_trades_di.id",
+"ods.ods_ord_annual_card_active_apply_df.id",
+"ods.ods_ord_annual_card_trade_di.id",
+"ods.ods_ord_park_card_order_df.id"
+],
+"trade_no": [
+"ods.ods_fin_card_order_journal_di.ordernum",
+"ods.ods_fin_card_order_refund_journal_di.refund_order_num",
+"ods.ods_ord_allinone_card_trades_di.ordernum",
+"ods.ods_ord_annual_card_active_apply_df.id",
+"ods.ods_ord_annual_card_trade_di.ordernum",
+"ods.ods_ord_park_card_order_df.ordernum"
+],
+"trade_qty": [
+"ods.ods_ord_annual_card_trade_di.num"
+],
+"trade_time": [
+"ods.ods_fin_card_order_journal_di.create_time",
+"ods.ods_fin_card_order_refund_journal_di.create_time",
+"ods.ods_ord_allinone_card_trades_di.create_time",
+"ods.ods_ord_annual_card_active_apply_df.create_time",
+"ods.ods_ord_annual_card_trade_di.add_time",
+"ods.ods_ord_park_card_order_df.order_time"
+],
+"trade_type": [
+"ods.ods_ord_allinone_card_trades_di.operation_type",
+"ods.ods_ord_annual_card_trade_di.type"
+],
+"update_time": [
+"ods.ods_ord_annual_card_active_apply_df.update_time",
+"ods.ods_ord_annual_card_trade_di.update_time"
+],
+"virtual_no": [
+"ods.ods_ord_annual_card_trade_di.virtual_no"
+],
+"wrist_id": [
+"ods.ods_ord_allinone_card_trades_di.wrist_id"
+]
+},
+"8af71108c83c7a08e896988916b185f142114263": {
+"etl_time": [
+"dwd.dwd_opr_retail_order_di.etl_time"
+],
+"goods_code": [
+"dwd.dwd_opr_retail_order_di.goods_code"
+],
+"retail_customer_qty": [
+"dwd.dwd_opr_retail_order_di.number_of_people",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_discount_amt": [
+"dwd.dwd_opr_retail_order_di.discount_amt",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_item_qty": [
+"dwd.dwd_opr_retail_order_di.item_qty",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_order_qty": [
+"dwd.dwd_opr_retail_order_di.order_no",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_pay_amt": [
+"dwd.dwd_opr_retail_order_di.pay_amt",
+"dwd.dwd_opr_retail_order_di.refund_flag",
+"dwd.dwd_opr_retail_order_di.sale_amt"
+],
+"retail_profit_amt": [
+"dwd.dwd_opr_retail_order_di.profit_amt",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_refund_amt": [
+"dwd.dwd_opr_retail_order_di.refund_flag",
+"dwd.dwd_opr_retail_order_di.sale_amt"
+],
+"retail_refund_item_qty": [
+"dwd.dwd_opr_retail_order_di.item_qty",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_refund_profit_amt": [
+"dwd.dwd_opr_retail_order_di.profit_amt",
+"dwd.dwd_opr_retail_order_di.refund_flag"
+],
+"retail_sale_amt": [
+"dwd.dwd_opr_retail_order_di.refund_flag",
+"dwd.dwd_opr_retail_order_di.sale_amt"
+],
+"retail_vendor": [
+"dwd.dwd_opr_retail_order_di.retail_vendor"
+],
+"shop_code": [
+"dwd.dwd_opr_retail_order_di.shop_code"
+],
+"supplier_id": [
+"dwd.dwd_opr_retail_order_di.member_id"
+]
+},
+"8cac57cd4c2d2bd2b912b4e63076bb1a8ff574f4": {
+"dict_code": [
+"ods.ods_opr_common_dict_df.code",
+"ods.ods_opr_land_topic_df.land_topic",
+"ods.ods_opr_order_status_df.order_status",
+"ods.ods_opr_resource_type_df.resource_type"
+],
+"dict_name": [
+"ods.ods_opr_common_dict_df.name",
+"ods.ods_opr_land_topic_df.land_topic_name",
+"ods.ods_opr_order_status_df.order_status_name",
+"ods.ods_opr_resource_type_df.resource_type_name"
+],
+"dict_type": [
+"ods.ods_opr_common_dict_df.dict_type"
+]
+},
+"8d660064da170e09db50709a652f4b996f1b393a": {
+"product_name": [
+"ods.ods_prd_scenic_df.title"
+],
+"product_type_code": [
+"ods.ods_prd_scenic_df.p_type"
+],
+"test_flag": [
+"ods.ods_prd_scenic_df.title",
+"ods.ods_sup_member_df.group_id"
+]
+},
+"8ed58c86efe4507f94eb9fbe9b94fab88633ea23": {},
+"8fcce79f943ac9d19b9ae38783c0de2d235a24ed": {
+"enter_qty": [
+"dwd.dwd_trf_scenic_inout_di.inout_type",
+"dwd.dwd_trf_scenic_inout_di.person_qty"
+],
+"etl_time": [
+"dwd.dwd_ord_order_action_di.etl_time"
+],
+"exit_qty": [
+"dwd.dwd_trf_scenic_inout_di.inout_type",
+"dwd.dwd_trf_scenic_inout_di.person_qty"
+],
+"gate_group_id": [
+"dwd.dwd_trf_scenic_inout_di.gate_group_id"
+],
+"in_park_qty": [
+"dwd.dwd_ord_order_action_di.action_time",
+"dwd.dwd_ord_order_action_di.scenic_id",
+"dwd.dwd_ord_order_action_di.supplier_id",
+"dwd.dwd_ord_order_action_di.terminal_no",
+"dwd.dwd_ord_order_action_di.terminal_type",
+"dwd.dwd_ord_order_action_di.ticket_id",
+"dwd.dwd_ord_traveler_di.scenic_id",
+"dwd.dwd_trf_scenic_inout_di.gate_group_id",
+"dwd.dwd_trf_scenic_inout_di.inout_time",
+"dwd.dwd_trf_scenic_inout_di.inout_type",
+"dwd.dwd_trf_scenic_inout_di.person_qty",
+"dwd.dwd_trf_scenic_inout_di.scenic_id",
+"dwd.dwd_trf_scenic_inout_di.supplier_id",
+"dwd.dwd_trf_scenic_inout_di.terminal_no",
+"dwd.dwd_trf_scenic_inout_di.ticket_id",
+"ods.ods_ord_order_traveler_track_di.insert_time",
+"ods.ods_ord_order_traveler_track_di.tid"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_action_di.scenic_id",
+"dwd.dwd_ord_traveler_di.scenic_id",
+"dwd.dwd_trf_scenic_inout_di.scenic_id"
+],
+"stat_hour": [
+"dwd.dwd_ord_order_action_di.action_time",
+"dwd.dwd_trf_scenic_inout_di.inout_time",
+"ods.ods_ord_order_traveler_track_di.insert_time"
+],
+"stay_minutes_qty": [
+"ods.ods_ord_order_traveler_track_di.insert_time"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_action_di.supplier_id",
+"dwd.dwd_trf_scenic_inout_di.supplier_id"
+],
+"terminal_no": [
+"dwd.dwd_ord_order_action_di.terminal_no",
+"dwd.dwd_trf_scenic_inout_di.terminal_no"
+],
+"terminal_type": [
+"dwd.dwd_ord_order_action_di.terminal_type"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_action_di.ticket_id",
+"dwd.dwd_trf_scenic_inout_di.ticket_id",
+"ods.ods_ord_order_traveler_track_di.tid"
+],
+"verify_order_qty": [
+"dwd.dwd_ord_order_action_di.order_no"
+],
+"verify_person_qty": [
+"dwd.dwd_ord_order_action_di.traveler_qty",
+"dwd.dwd_ord_order_action_di.verify_ticket_qty"
+],
+"verify_ticket_qty": [
+"dwd.dwd_ord_order_action_di.verify_ticket_qty"
+]
+},
+"935c830fff642a39765f14ef692705c2c3b124a6": {},
+"949372de2eb62f8afd957cabf67824d90fbeb887": {
+"account_adjust": [
+"ods.ods_fin_trade_journal_di.account_adjust"
+],
+"account_book_id": [
+"ods.ods_fin_trade_journal_di.account_book_id"
+],
+"account_id": [
+"ods.ods_fin_trade_journal_di.account_id"
+],
+"account_type": [
+"ods.ods_fin_trade_journal_di.account_type"
+],
+"available_amt": [
+"ods.ods_fin_trade_journal_di.available_money"
+],
+"available_remain_amt": [
+"ods.ods_fin_trade_journal_di.available_remain_money"
+],
+"available_trade": [
+"ods.ods_fin_trade_journal_di.available_trade"
+],
+"available_trade_type": [
+"ods.ods_fin_trade_journal_di.available_trade_type"
+],
+"balance_amt": [
+"ods.ods_fin_trade_journal_di.lmoney"
+],
+"channel": [
+"ods.ods_fin_trade_journal_di.channel"
+],
+"customer_id": [
+"ods.ods_fin_trade_journal_di.customer_id"
+],
+"daction": [
+"ods.ods_fin_trade_journal_di.daction"
+],
+"dmoney": [
+"ods.ods_fin_trade_journal_di.dmoney"
+],
+"dtype": [
+"ods.ods_fin_trade_journal_di.dtype"
+],
+"frozen_amt": [
+"ods.ods_fin_trade_journal_di.frozen_money"
+],
+"frozen_remain_amt": [
+"ods.ods_fin_trade_journal_di.frozen_remain_money"
+],
+"frozen_trade": [
+"ods.ods_fin_trade_journal_di.frozen_trade"
+],
+"frozen_trade_type": [
+"ods.ods_fin_trade_journal_di.frozen_trade_type"
+],
+"function_code": [
+"ods.ods_fin_trade_journal_di.function_code"
+],
+"id": [
+"ods.ods_fin_trade_journal_di.id"
+],
+"journal_id": [
+"ods.ods_fin_trade_journal_di.id"
+],
+"last_trade_id": [
+"ods.ods_fin_trade_journal_di.last_trade_id"
+],
+"lmoney": [
+"ods.ods_fin_trade_journal_di.lmoney"
+],
+"member_id": [
+"ods.ods_fin_trade_journal_di.fid"
+],
+"memo": [
+"ods.ods_fin_trade_journal_di.memo"
+],
+"operator_id": [
+"ods.ods_fin_trade_journal_di.opid"
+],
+"order_no": [
+"ods.ods_fin_trade_journal_di.orderid"
+],
+"order_status": [
+"ods.ods_fin_trade_journal_di.status"
+],
+"ptype": [
+"ods.ods_fin_trade_journal_di.ptype"
+],
+"recmonth": [
+"ods.ods_fin_trade_journal_di.recmonth"
+],
+"rectime": [
+"ods.ods_fin_trade_journal_di.rectime"
+],
+"reversal_trade_id": [
+"ods.ods_fin_trade_journal_di.reversal_trade_id"
+],
+"sequence": [
+"ods.ods_fin_trade_journal_di.sequence"
+],
+"settle_mark": [
+"ods.ods_fin_trade_journal_di.settle_mark"
+],
+"subject_code": [
+"ods.ods_fin_trade_journal_di.subject_code"
+],
+"subject_type": [
+"ods.ods_fin_trade_journal_di.subject_type"
+],
+"supplier_id": [
+"ods.ods_fin_trade_journal_di.aid"
+],
+"template_code": [
+"ods.ods_fin_trade_journal_di.template_code"
+],
+"template_item_code": [
+"ods.ods_fin_trade_journal_di.template_item_code"
+],
+"total_trade": [
+"ods.ods_fin_trade_journal_di.total_trade"
+],
+"trade_account_id": [
+"ods.ods_fin_trade_journal_di.trade_account_id"
+],
+"trade_amt": [
+"ods.ods_fin_trade_journal_di.daction",
+"ods.ods_fin_trade_journal_di.dmoney"
+],
+"trade_limit_amt": [
+"ods.ods_fin_trade_journal_di.trade_limit_money"
+],
+"trade_limit_total": [
+"ods.ods_fin_trade_journal_di.trade_limit_total"
+],
+"trade_limit_type": [
+"ods.ods_fin_trade_journal_di.trade_limit_type"
+],
+"trade_no": [
+"ods.ods_fin_trade_journal_di.trade_no"
+],
+"trade_subject_code": [
+"ods.ods_fin_trade_journal_di.trade_subject_code"
+],
+"trade_time": [
+"ods.ods_fin_trade_journal_di.rectime"
+]
+},
+"9811736b5b16c2b81c254a39d513a811523eba21": {
+"etl_time": [
+"dwd.dwd_opr_parking_record_di.etl_time"
+],
+"park_entry_qty": [
+"dwd.dwd_opr_parking_record_di.inout_type"
+],
+"park_exit_qty": [
+"dwd.dwd_opr_parking_record_di.inout_type"
+],
+"park_fee_amt": [
+"dwd.dwd_opr_parking_record_di.fee_amt",
+"dwd.dwd_opr_parking_record_di.inout_type"
+],
+"park_in_lot_qty": [
+"dwd.dwd_opr_parking_record_di.inout_type"
+],
+"park_minute_qty": [
+"dwd.dwd_opr_parking_record_di.in_time",
+"dwd.dwd_opr_parking_record_di.inout_time",
+"dwd.dwd_opr_parking_record_di.inout_type"
+],
+"parking_lot_code": [
+"dwd.dwd_opr_parking_record_di.parking_lot_code"
+],
+"parking_vendor": [
+"dwd.dwd_opr_parking_record_di.parking_vendor"
+],
+"stat_hour": [
+"dwd.dwd_opr_parking_record_di.inout_time"
+]
+},
+"9c5457a54642bab58c75369c5a5a1c38d5e4b419": {
+"etl_time": [
+"dwd.dwd_ord_order_di.etl_time"
+],
+"new_user_flag": [
+"dim.dim_cus_tourist_df.first_order_date"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"taker_phone_hash": [
+"dwd.dwd_ord_order_di.taker_phone_hash"
+]
+},
+"9d6984f02014ac7866ec228b2ac04a6e62a137af": {
+"account_no": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.accnt"
+],
+"adult_qty": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.adult"
+],
+"agent_id": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.agent_id"
+],
+"arrive_date": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.arr"
+],
+"channel_code": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.channel"
+],
+"charge_amt": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.charge"
+],
+"child_qty": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.children"
+],
+"company_id": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.compan_id"
+],
+"con_sys_bind_id": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.con_sys_bind"
+],
+"create_time": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.create_date"
+],
+"depart_date": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.dep"
+],
+"deposit_amt": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.deposit"
+],
+"group_account_no": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.grp_accnt"
+],
+"hotel_code": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.hotel_code"
+],
+"hotel_name": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.hotel_name"
+],
+"hotel_order_id": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.id"
+],
+"market_code": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.market"
+],
+"modify_time": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.modify_date"
+],
+"night_qty": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.arr",
+"ods.ods_opr_hotel_lvyun_hotel_master_df.dep"
+],
+"order_status": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.sta"
+],
+"ota_order_no": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.ota_rsv_no"
+],
+"pay_amt": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.pay"
+],
+"rate_code": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rate_code"
+],
+"reserve_no": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rsv_no"
+],
+"reserve_time": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rsv_date"
+],
+"reserve_type": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rsv_type"
+],
+"room_no": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rmno"
+],
+"room_qty": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rmnum"
+],
+"room_rate_amt": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.real_rate"
+],
+"room_type_code": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.rmtype"
+],
+"source_code": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.src"
+],
+"source_id": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.source_id"
+],
+"supplier_id": [
+"ods.ods_opr_hotel_lvyun_hotel_master_df.member_id"
+]
+},
+"9f5c52c033b1ade1161e36f2bef8896b722b552d": {
+"belong_area": [
+"dim.dim_prd_scenic_df.belong_area"
+],
+"booking_channel": [
+"dwd.dwd_ord_order_di.order_mode"
+],
+"booking_channel_name": [
+"dim.dim_trf_channel_f.channel_name"
+],
+"booking_pay_amt": [
+"dwd.dwd_ord_order_di.origin_ticket_qty",
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"booking_price": [
+"dwd.dwd_ord_order_di.ticket_price_amt"
+],
+"booking_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"buyer_id": [
+"dwd.dwd_ord_order_di.buyer_id"
+],
+"cost_price": [
+"dwd.dwd_ord_order_di.cost_price_amt"
+],
+"distribute_system_code": [
+"dwd.dwd_ord_order_di.distribute_system_code"
+],
+"distribute_system_name": [
+"dim.dim_trf_channel_f.channel_name"
+],
+"distributor_id": [
+"dwd.dwd_ord_order_di.distributor_id"
+],
+"etl_time": [
+"dim.dim_prd_scenic_df.etl_time"
+],
+"fail_code": [
+"dwd.dwd_trf_api_order_di.handle_status"
+],
+"fail_reason": [
+"dwd.dwd_trf_api_order_di.error_msg"
+],
+"order_no": [
+"dwd.dwd_ord_order_di.order_no"
+],
+"order_no_land": [
+"dwd.dwd_ord_order_di.order_time",
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"order_no_purchase": [
+"dwd.dwd_ord_order_di.order_time",
+"ods.ods_prd_resource_purchase_df.fid"
+],
+"order_no_supplier": [
+"dwd.dwd_ord_order_di.order_time",
+"ods.ods_prd_resource_purchase_df.sid"
+],
+"order_pay_amt": [
+"dwd.dwd_ord_order_di.pay_amt"
+],
+"order_status": [
+"dwd.dwd_ord_order_di.order_status"
+],
+"order_time": [
+"dwd.dwd_ord_order_di.order_time"
+],
+"purchase_member_id": [
+"ods.ods_prd_resource_purchase_df.fid"
+],
+"remote_order_no": [
+"dwd.dwd_ord_order_di.remote_order_no"
+],
+"resource_center_purchase_account": [
+"dim.dim_sup_member_df.account"
+],
+"resource_center_purchase_belong_area": [
+"ods.ods_opr_resource_center_district_df.district"
+],
+"resource_center_purchase_city": [
+"dim.dim_sup_member_df.city_name"
+],
+"resource_center_purchase_is_test": [
+"dim.dim_sup_member_df.test_flag"
+],
+"resource_center_purchase_name": [
+"dim.dim_sup_member_df.member_name"
+],
+"resource_center_purchase_price": [
+"dwd.dwd_ord_order_di.ticket_qty",
+"ods.ods_ord_order_distribution_split_di.sale_money"
+],
+"resource_center_purchase_province": [
+"dim.dim_sup_member_df.province_name"
+],
+"resource_center_purchase_type": [
+"dim.dim_sup_member_df.member_type_code"
+],
+"resource_center_supplier_account": [
+"dim.dim_sup_member_df.account"
+],
+"resource_center_supplier_belong_area": [
+"ods.ods_opr_resource_center_district_df.district"
+],
+"resource_center_supplier_city": [
+"dim.dim_sup_member_df.city_name"
+],
+"resource_center_supplier_is_test": [
+"dim.dim_sup_member_df.test_flag"
+],
+"resource_center_supplier_name": [
+"dim.dim_sup_member_df.member_name"
+],
+"resource_center_supplier_province": [
+"dim.dim_sup_member_df.province_name"
+],
+"resource_center_supplier_type": [
+"dim.dim_sup_member_df.member_type_code"
+],
+"resource_id": [
+"dwd.dwd_ord_order_di.resource_id"
+],
+"resource_land_id": [
+"dim.dim_prd_scenic_df.resource_scenic_id"
+],
+"resource_land_name": [
+"dim.dim_prd_scenic_df.resource_scenic_name"
+],
+"sale_price": [
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"scenic_city_name": [
+"dim.dim_prd_scenic_df.city_name"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"scenic_name": [
+"dim.dim_prd_scenic_df.scenic_name"
+],
+"scenic_province_name": [
+"dim.dim_prd_scenic_df.province_name"
+],
+"scenic_topic": [
+"dim.dim_prd_scenic_df.scenic_topic"
+],
+"scenic_type_code": [
+"dim.dim_prd_scenic_df.scenic_type_code"
+],
+"scenic_type_name": [
+"dim.dim_prd_scenic_df.scenic_type_name"
+],
+"seller_id": [
+"dwd.dwd_ord_order_di.seller_id"
+],
+"supplier_id": [
+"ods.ods_prd_resource_purchase_df.sid"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"ticket_name": [
+"dim.dim_prd_ticket_df.ticket_full_name"
+],
+"ticket_qty": [
+"dwd.dwd_ord_order_di.ticket_qty"
+],
+"ticket_taker_city": [
+"dim.dim_opr_region_f.region_name"
+],
+"ticket_taker_province": [
+"dim.dim_opr_region_f.region_name"
+],
+"verify_time": [
+"dwd.dwd_ord_order_di.first_verify_time"
+]
+},
+"a2f021298da59261f668ace233f87c5fd4fb688a": {
+"etl_time": [
+"dws.dws_opr_hotel_di.etl_time"
+],
+"hotel_booking_adult_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_adult_qty"
+],
+"hotel_booking_cancel_adult_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_adult_qty"
+],
+"hotel_booking_cancel_child_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_child_qty"
+],
+"hotel_booking_cancel_guest_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_guest_qty"
+],
+"hotel_booking_cancel_order_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_order_qty"
+],
+"hotel_booking_cancel_pay_amt": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_pay_amt"
+],
+"hotel_booking_cancel_room_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_room_qty"
+],
+"hotel_booking_cancel_sales_amt": [
+"dws.dws_opr_hotel_di.hotel_booking_cancel_sales_amt"
+],
+"hotel_booking_child_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_child_qty"
+],
+"hotel_booking_guest_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_guest_qty"
+],
+"hotel_booking_order_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_order_qty"
+],
+"hotel_booking_pay_amt": [
+"dws.dws_opr_hotel_di.hotel_booking_pay_amt"
+],
+"hotel_booking_room_qty": [
+"dws.dws_opr_hotel_di.hotel_booking_room_qty"
+],
+"hotel_booking_sales_amt": [
+"dws.dws_opr_hotel_di.hotel_booking_sales_amt"
+],
+"hotel_checkin_adult_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_adult_qty"
+],
+"hotel_checkin_cancel_adult_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_adult_qty"
+],
+"hotel_checkin_cancel_child_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_child_qty"
+],
+"hotel_checkin_cancel_guest_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_guest_qty"
+],
+"hotel_checkin_cancel_order_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_order_qty"
+],
+"hotel_checkin_cancel_pay_amt": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_pay_amt"
+],
+"hotel_checkin_cancel_room_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_room_qty"
+],
+"hotel_checkin_cancel_sales_amt": [
+"dws.dws_opr_hotel_di.hotel_checkin_cancel_sales_amt"
+],
+"hotel_checkin_child_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_child_qty"
+],
+"hotel_checkin_guest_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_guest_qty"
+],
+"hotel_checkin_order_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_order_qty"
+],
+"hotel_checkin_pay_amt": [
+"dws.dws_opr_hotel_di.hotel_checkin_pay_amt"
+],
+"hotel_checkin_room_qty": [
+"dws.dws_opr_hotel_di.hotel_checkin_room_qty"
+],
+"hotel_checkin_sales_amt": [
+"dws.dws_opr_hotel_di.hotel_checkin_sales_amt"
+],
+"hotel_code": [
+"dws.dws_opr_hotel_di.hotel_code"
+],
+"hotel_revenue_amt": [
+"dws.dws_opr_hotel_di.hotel_revenue_amt"
+],
+"hotel_room_night_qty": [
+"dws.dws_opr_hotel_di.hotel_room_night_qty"
+]
+},
+"a70d2292f5648487d1b81ddea61937c7801a473f": {
+"add_time": [
+"ods.ods_prd_resource_product_df.add_time"
+],
+"advance_day_qty": [
+"ods.ods_prd_resource_product_df.ddays"
+],
+"belong_area": [
+"ods.ods_opr_resource_center_district_df.district"
+],
+"billing_state": [
+"ods.ods_prd_resource_product_df.billing_state"
+],
+"city_code": [
+"ods.ods_prd_resource_land_df.city_code"
+],
+"import_province_flag": [
+"ods.ods_opr_resource_center_district_df.import_province"
+],
+"max_expiration_date": [
+"ods.ods_prd_resource_product_df.max_expiration_date"
+],
+"operator_id": [
+"ods.ods_prd_resource_product_df.opid"
+],
+"platform_status": [
+"ods.ods_prd_resource_product_df.platform_status"
+],
+"price_spread_amt": [
+"ods.ods_prd_resource_product_df.price_spread"
+],
+"product_id": [
+"ods.ods_prd_resource_product_df.pid"
+],
+"province_code": [
+"ods.ods_prd_resource_land_df.province_code"
+],
+"province_name": [
+"ods.ods_opr_province_df.province_name"
+],
+"purchase_member_qty": [
+"ods.ods_prd_resource_purchase_df.fid"
+],
+"refund_rule": [
+"ods.ods_prd_resource_product_df.refund_rule"
+],
+"resource_id": [
+"ods.ods_prd_resource_product_df.id"
+],
+"resource_status": [
+"ods.ods_prd_resource_product_df.status"
+],
+"resource_type": [
+"ods.ods_prd_resource_land_attr_df.resource_type"
+],
+"sale_channel": [
+"ods.ods_prd_resource_product_df.shop"
+],
+"scenic_id": [
+"ods.ods_prd_resource_product_df.lid"
+],
+"scenic_level": [
+"ods.ods_prd_resource_land_df.land_level"
+],
+"scenic_name": [
+"ods.ods_prd_resource_land_df.land_name"
+],
+"scenic_purchase_qty": [
+"ods.ods_prd_resource_land_attr_df.purchase_num"
+],
+"scenic_sales_qty": [
+"ods.ods_prd_resource_land_attr_df.sales"
+],
+"scenic_type_code": [
+"ods.ods_prd_resource_land_df.p_type"
+],
+"supplier_id": [
+"ods.ods_prd_resource_product_df.sid"
+],
+"ticket_id": [
+"ods.ods_prd_resource_product_df.ticket_id"
+],
+"ticket_name": [
+"ods.ods_prd_resource_product_df.ticket_name"
+],
+"update_time": [
+"ods.ods_prd_resource_product_df.update_time"
+]
+},
+"aa25e941c151c8a7dd637818b3e23806aeeaab19": {
+"card_active_qty": [
+"dws.dws_ord_annual_card_di.card_active_qty"
+],
+"card_product_id": [
+"dws.dws_ord_annual_card_di.card_product_id"
+],
+"card_sale_amt": [
+"dws.dws_ord_annual_card_di.card_sale_amt"
+],
+"card_sale_qty": [
+"dws.dws_ord_annual_card_di.card_sale_qty"
+],
+"card_verify_qty": [
+"dws.dws_ord_annual_card_di.card_verify_qty"
+],
+"etl_time": [
+"dws.dws_ord_annual_card_di.etl_time"
+],
+"scenic_id": [
+"dws.dws_ord_annual_card_di.scenic_id"
+],
+"supplier_id": [
+"dws.dws_ord_annual_card_di.supplier_id"
+]
+},
+"aa642cc218273f07caa5d52cdcc7f44aedb8da09": {
+"account_level": [
+"ods.ods_sup_crm_account_df.account_level"
+],
+"account_source": [
+"ods.ods_sup_crm_account_df.account_source"
+],
+"account_type": [
+"ods.ods_sup_crm_account_df.account_type"
+],
+"biz_status": [
+"ods.ods_sup_crm_account_df.biz_status"
+],
+"city_code": [
+"ods.ods_sup_crm_account_df.city"
+],
+"city_name": [
+"ods.ods_sup_crm_account_df.city__r"
+],
+"company_id": [
+"ods.ods_sup_crm_account_df.id"
+],
+"company_name": [
+"ods.ods_sup_crm_account_df.name"
+],
+"company_no": [
+"ods.ods_sup_crm_account_df.account_no"
+],
+"cooperation_attribute": [
+"ods.ods_sup_crm_account_df.field_mvq72__c"
+],
+"country_name": [
+"ods.ods_sup_crm_account_df.country__r"
+],
+"create_time": [
+"ods.ods_sup_crm_account_df.create_time"
+],
+"credit_code": [
+"ods.ods_sup_crm_account_df.uniform_social_credit_code"
+],
+"customer_attribute": [
+"ods.ods_sup_crm_account_df.field_41liw__c"
+],
+"deal_status": [
+"ods.ods_sup_crm_account_df.deal_status"
+],
+"district_name": [
+"ods.ods_sup_crm_account_df.district__r"
+],
+"first_deal_date": [
+"ods.ods_sup_crm_account_df.field_tkx02__c"
+],
+"high_seas_name": [
+"ods.ods_sup_crm_account_df.high_seas_name"
+],
+"home_area_group": [
+"ods.ods_opr_crm_home_area_df.home_area_group"
+],
+"industry_level1": [
+"ods.ods_sup_crm_account_df.industry_level1"
+],
+"industry_level2": [
+"ods.ods_sup_crm_account_df.industry_level2"
+],
+"last_deal_amt": [
+"ods.ods_sup_crm_account_df.last_deal_closed_amount"
+],
+"last_deal_time": [
+"ods.ods_sup_crm_account_df.last_deal_closed_time"
+],
+"last_followed_time": [
+"ods.ods_sup_crm_account_df.last_followed_time"
+],
+"last_modified_time": [
+"ods.ods_sup_crm_account_df.last_modified_time"
+],
+"life_status": [
+"ods.ods_sup_crm_account_df.life_status"
+],
+"lv1_team": [
+"ods.ods_opr_crm_home_area_df.lv1_team"
+],
+"lv2_team": [
+"ods.ods_opr_crm_home_area_df.lv2_team"
+],
+"lv3_team": [
+"ods.ods_opr_crm_home_area_df.lv3_team"
+],
+"main_category": [
+"ods.ods_sup_crm_account_df.field_nz4yo__c"
+],
+"member_id": [
+"ods.ods_sup_crm_account_df.field_0w21l__c"
+],
+"owner_department": [
+"ods.ods_sup_crm_account_df.owner_department"
+],
+"owner_name": [
+"ods.ods_sup_crm_account_df.owner__r"
+],
+"platform_account": [
+"ods.ods_sup_crm_account_df.field_0w21l__c"
+],
+"province_code": [
+"ods.ods_sup_crm_account_df.province"
+],
+"province_name": [
+"ods.ods_sup_crm_account_df.province__r"
+],
+"record_type": [
+"ods.ods_sup_crm_account_df.record_type"
+],
+"scenic_level": [
+"ods.ods_sup_crm_account_df.field_0ut89__c"
+],
+"scenic_type": [
+"ods.ods_sup_crm_account_df.field_4h84y__c"
+],
+"travel_agency_type": [
+"ods.ods_sup_crm_account_df.field_5q3iq__c"
+]
+},
+"ac7beb7f12c43dc1bf37cc17198f41fdbc6499d4": {
+"etl_time": [
+"ads.ads_ord_scenic_trade_overview_di.etl_time"
+],
+"scenic_id": [
+"ads.ads_ord_scenic_trade_overview_di.scenic_id",
+"ads.ads_trf_scenic_passenger_flow_di.scenic_id"
+]
+},
+"acbf5b3b7a27e38e5725808f7a1970eef5d4ba94": {
+"etl_time": [
+"dwd.dwd_prd_resource_order_di.etl_time"
+],
+"order_sale_amt": [
+"dwd.dwd_prd_resource_order_di.booking_pay_amt"
+],
+"resource_id": [
+"dwd.dwd_prd_resource_order_di.resource_id"
+],
+"resource_order_qty": [
+"dwd.dwd_prd_resource_order_di.order_no"
+],
+"resource_purchase_qty": [
+"dwd.dwd_prd_resource_order_di.purchase_member_id"
+],
+"supplier_id": [
+"dwd.dwd_prd_resource_order_di.supplier_id"
+]
+},
+"b065a20ed97ad8548b6d54b03ebda5fc39749fc7": {
+"card_active_qty": [
+"dwd.dwd_ord_card_trade_di.trade_type"
+],
+"card_product_id": [
+"dwd.dwd_ord_card_trade_di.card_product_id"
+],
+"card_sale_amt": [
+"dwd.dwd_ord_card_trade_di.trade_amt",
+"dwd.dwd_ord_card_trade_di.trade_type"
+],
+"card_sale_qty": [
+"dwd.dwd_ord_card_trade_di.trade_type"
+],
+"card_verify_qty": [
+"dwd.dwd_ord_order_action_di.annual_card_flag"
+],
+"etl_time": [
+"dwd.dwd_ord_card_trade_di.etl_time"
+],
+"scenic_id": [
+"dwd.dwd_ord_card_trade_di.scenic_id",
+"dwd.dwd_ord_order_action_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_card_trade_di.supplier_id",
+"dwd.dwd_ord_order_action_di.supplier_id"
+],
+"ticket_id": [
+"dwd.dwd_ord_card_trade_di.ticket_id",
+"dwd.dwd_ord_order_action_di.ticket_id"
+]
+},
+"b0e2a38b0e86fb3eff36a4ddfaf2fdbebb9a9352": {
+"login_source": [
+"ods.ods_sup_member_login_log_di.login_source"
+],
+"login_time": [
+"ods.ods_sup_member_login_log_di.login_time"
+],
+"member_id": [
+"ods.ods_sup_member_login_log_di.mid"
+],
+"user_id": [
+"ods.ods_sup_member_login_log_di.mid"
+]
+},
+"b173164e8ab3556a20f4f5c9f9d4eacd80ab3db7": {
+"advance_day_qty": [
+"ods.ods_ord_order_di.ordertime",
+"ods.ods_ord_order_di.playtime"
+],
+"buyer_id": [
+"ods.ods_ord_order_di.member"
+],
+"buyer_type": [
+"dim.dim_sup_member_df.member_type_code"
+],
+"cancel_time": [
+"ods.ods_ord_order_di.ctime"
+],
+"cost_price_amt": [
+"ods.ods_ord_order_apply_di.aprice",
+"ods.ods_ord_order_distribution_split_di.cost_money",
+"ods.ods_ord_order_distribution_split_di.level"
+],
+"distribute_system_code": [
+"dim.dim_sup_member_df.distribute_system_code",
+"ods.ods_ord_order_di.ordermode"
+],
+"distributor_id": [
+"ods.ods_ord_order_distribution_split_di.buyerid",
+"ods.ods_ord_order_distribution_split_di.level"
+],
+"first_verify_time": [
+"ods.ods_ord_order_di.dtime"
+],
+"main_order_no": [
+"ods.ods_ord_order_addon_di.pack_order",
+"ods.ods_ord_order_di.ordernum"
+],
+"non_refundable_flag": [
+"ods.ods_ord_order_di.unioncheck"
+],
+"order_amt": [
+"ods.ods_ord_order_di.totalmoney"
+],
+"order_mode": [
+"ods.ods_ord_order_di.ordermode"
+],
+"order_no": [
+"ods.ods_ord_order_di.ordernum"
+],
+"order_role": [
+"ods.ods_ord_order_addon_di.ifpack"
+],
+"order_status": [
+"ods.ods_ord_order_di.status"
+],
+"order_time": [
+"ods.ods_ord_order_di.ordertime"
+],
+"origin_supplier_id": [
+"ods.ods_ord_order_di.apply_did"
+],
+"origin_ticket_qty": [
+"ods.ods_ord_order_apply_di.origin_num",
+"ods.ods_ord_order_di.tnum",
+"ods.ods_ord_order_track_di.tnum"
+],
+"pay_account_type": [
+"ods.ods_ord_order_di.paymode"
+],
+"pay_amt": [
+"ods.ods_ord_order_di.ordermode",
+"ods.ods_ord_order_di.pay_status",
+"ods.ods_ord_order_di.paymode",
+"ods.ods_ord_order_di.status",
+"ods.ods_ord_order_di.tnum",
+"ods.ods_ord_order_di.tprice"
+],
+"pay_mode": [
+"ods.ods_ord_order_di.paymode"
+],
+"pay_status": [
+"ods.ods_ord_order_di.pay_status"
+],
+"pay_time": [
+"ods.ods_ord_order_di.pay_time"
+],
+"play_date": [
+"ods.ods_ord_order_di.playtime"
+],
+"product_id": [
+"ods.ods_ord_order_di.pid"
+],
+"product_type": [
+"dim.dim_prd_scenic_df.scenic_type_code"
+],
+"purchase_system_code": [
+"ods.ods_trf_all_api_order_di.coopb"
+],
+"refund_ticket_qty": [
+"ods.ods_ord_order_apply_di.refund_num"
+],
+"remote_order_no": [
+"ods.ods_ord_order_di.remotenum"
+],
+"resource_id": [
+"ods.ods_ord_order_di.certnum"
+],
+"sale_price_amt": [
+"ods.ods_ord_order_apply_di.sale_price",
+"ods.ods_ord_order_di.ordermode",
+"ods.ods_ord_order_di.paymode",
+"ods.ods_ord_order_di.tprice"
+],
+"scenic_id": [
+"ods.ods_ord_order_di.lid"
+],
+"seller_id": [
+"ods.ods_ord_order_di.salerid"
+],
+"supplier_id": [
+"ods.ods_ord_order_di.aid"
+],
+"taker_age": [
+"ods.ods_ord_order_di.ordertime",
+"ods.ods_ord_order_di.personid",
+"ods.ods_ord_order_ticket_taker_di.personid"
+],
+"taker_city_code": [
+"dim.dim_opr_idcard_area_f.city_code",
+"dim.dim_opr_phone_area_f.city_code",
+"ods.ods_ord_team_order_df.city_code"
+],
+"taker_district_code": [
+"dim.dim_opr_idcard_area_f.area_code",
+"ods.ods_ord_team_order_df.county_code"
+],
+"taker_gender": [
+"ods.ods_ord_order_di.personid",
+"ods.ods_ord_order_ticket_taker_di.personid"
+],
+"taker_id_card_hash": [
+"ods.ods_ord_order_di.personid",
+"ods.ods_ord_order_ticket_taker_di.personid"
+],
+"taker_name_mask": [
+"ods.ods_ord_order_di.ordername"
+],
+"taker_phone_hash": [
+"ods.ods_ord_order_di.ordertel",
+"ods.ods_ord_order_ticket_taker_di.ordertel"
+],
+"taker_province_code": [
+"dim.dim_opr_idcard_area_f.province_code",
+"dim.dim_opr_phone_area_f.province_code",
+"ods.ods_ord_team_order_df.province_code"
+],
+"team_flag": [
+"ods.ods_ord_team_order_link_df.main_ordernum"
+],
+"team_order_no": [
+"ods.ods_ord_team_order_link_df.main_ordernum"
+],
+"test_flag": [
+"dim.dim_prd_scenic_df.test_flag",
+"dim.dim_prd_ticket_df.test_flag",
+"dim.dim_sup_member_df.test_flag"
+],
+"ticket_id": [
+"ods.ods_ord_order_di.tid"
+],
+"ticket_price_amt": [
+"ods.ods_ord_order_di.ordermode",
+"ods.ods_ord_order_di.paymode",
+"ods.ods_ord_order_di.tprice"
+],
+"ticket_qty": [
+"ods.ods_ord_order_di.tnum"
+],
+"trade_order_no": [
+"ods.ods_ord_order_di.trade_order_id"
+],
+"travel_date": [
+"ods.ods_ord_order_di.ordertime"
+],
+"use_coupon_flag": [
+"ods.ods_ord_order_di.onsale"
+],
+"valid_end_time": [
+"ods.ods_ord_order_di.endtime"
+],
+"valid_start_time": [
+"ods.ods_ord_order_di.begintime"
+],
+"verified_ticket_qty": [
+"ods.ods_ord_order_apply_di.verified_num"
+],
+"voucher_code": [
+"ods.ods_ord_order_di.code"
+]
+},
+"b2d798c56b52da52327c913f5db1433e1569cf47": {
+"first_seen_time": [
+"ods.ods_trf_device_inout_journal_di.create_time"
+],
+"gate_group_id": [
+"ods.ods_trf_device_inout_journal_di.node_id"
+],
+"last_seen_time": [
+"ods.ods_trf_device_inout_journal_di.create_time"
+],
+"scenic_id": [
+"ods.ods_trf_device_inout_journal_di.land_id"
+],
+"site_id": [
+"ods.ods_trf_device_inout_journal_di.site_id"
+],
+"supplier_id": [
+"ods.ods_trf_device_inout_journal_di.sid"
+],
+"terminal_no": [
+"ods.ods_trf_device_inout_journal_di.device_key"
+]
+},
+"b410ae3c0d74f1e2cbc2f7b86791878f95b11371": {},
+"b79d4bb7b18574a37525dac357c699241e1f5b2c": {
+"create_time": [
+"ods.ods_mkt_marketing_sms_task_df.create_time"
+],
+"finish_time": [
+"ods.ods_mkt_marketing_sms_task_df.finish_time"
+],
+"operator_id": [
+"ods.ods_mkt_marketing_sms_task_df.operater_id"
+],
+"push_target_type": [
+"ods.ods_mkt_marketing_sms_task_df.p_type"
+],
+"push_type_id": [
+"ods.ods_mkt_marketing_sms_task_df.push_type_id"
+],
+"send_state": [
+"ods.ods_mkt_marketing_sms_task_df.state"
+],
+"send_time": [
+"ods.ods_mkt_marketing_sms_task_df.send_time"
+],
+"sendable_flag": [
+"ods.ods_mkt_marketing_sms_task_df.is_send"
+],
+"supplier_id": [
+"ods.ods_mkt_marketing_sms_task_df.uid"
+],
+"task_id": [
+"ods.ods_mkt_marketing_sms_task_df.id"
+],
+"timing_flag": [
+"ods.ods_mkt_marketing_sms_task_df.is_timing"
+]
+},
+"bc5889c63a2afea1a48a0c72e2facfaa4cefd90b": {
+"etl_time": [
+"dws.dws_prd_resource_center_di.etl_time"
+],
+"order_sale_amt": [
+"dws.dws_prd_resource_center_di.order_sale_amt"
+],
+"resource_id": [
+"dws.dws_prd_resource_center_di.resource_id"
+],
+"resource_order_qty": [
+"dws.dws_prd_resource_center_di.resource_order_qty"
+],
+"resource_purchase_qty": [
+"dws.dws_prd_resource_center_di.resource_purchase_qty"
+],
+"supplier_id": [
+"dws.dws_prd_resource_center_di.supplier_id"
+]
+},
+"c153cf788882562b61d87fde91d7cfab97a89b2e": {
+"cost_amt": [
+"dwd.dwd_ord_order_di.cost_price_amt"
+],
+"distributor_id": [
+"dwd.dwd_ord_order_di.distributor_id"
+],
+"main_order_no": [
+"dwd.dwd_ord_order_di.main_order_no"
+],
+"order_mode": [
+"dwd.dwd_ord_order_di.order_mode"
+],
+"order_role": [
+"dwd.dwd_ord_order_di.order_role"
+],
+"pay_mode": [
+"dwd.dwd_ord_order_di.pay_mode"
+],
+"sale_amt": [
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"taker_city_code": [
+"dwd.dwd_ord_order_di.taker_city_code"
+],
+"taker_district_code": [
+"dwd.dwd_ord_order_di.taker_district_code"
+],
+"taker_province_code": [
+"dwd.dwd_ord_order_di.taker_province_code"
+],
+"team_flag": [
+"dwd.dwd_ord_order_di.team_flag"
+],
+"test_flag": [
+"dwd.dwd_ord_order_di.test_flag"
+],
+"verify_cost_amt": [
+"dwd.dwd_ord_order_di.cost_price_amt"
+],
+"verify_sale_amt": [
+"dwd.dwd_ord_order_di.sale_price_amt"
+]
+},
+"c311504c00c296b0b577b8b4625cccc69cfa0f9f": {
+"test_flag": [
+"ods.ods_prd_scenic_df.title",
+"ods.ods_sup_member_df.group_id"
+],
+"ticket_full_name": [
+"ods.ods_prd_scenic_df.title"
+]
+},
+"c4ba04b280455e843ee69519764d62c6b8e78790": {
+"after_sale_cost_amt": [
+"dws.dws_ord_supplier_order_di.after_sale_cost_amt"
+],
+"after_sale_income_amt": [
+"dws.dws_ord_supplier_order_di.after_sale_income_amt"
+],
+"after_sale_refund_amt": [
+"dws.dws_ord_supplier_order_di.after_sale_refund_amt"
+],
+"after_sale_ticket_qty": [
+"dws.dws_ord_supplier_order_di.after_sale_ticket_qty"
+],
+"buyer_qty": [
+"dws.dws_ord_supplier_order_di.buyer_qty"
+],
+"cancel_cost_amt": [
+"dws.dws_ord_supplier_order_di.cancel_cost_amt"
+],
+"cancel_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.cancel_cost_discount_amt"
+],
+"cancel_cost_fee_amt": [
+"dws.dws_ord_supplier_order_di.cancel_cost_fee_amt"
+],
+"cancel_fee_amt": [
+"dws.dws_ord_supplier_order_di.cancel_fee_amt"
+],
+"cancel_order_qty": [
+"dws.dws_ord_supplier_order_di.cancel_order_qty"
+],
+"cancel_sale_amt": [
+"dws.dws_ord_supplier_order_di.cancel_sale_amt"
+],
+"cancel_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.cancel_sale_discount_amt"
+],
+"cancel_ticket_qty": [
+"dws.dws_ord_supplier_order_di.cancel_ticket_qty"
+],
+"distributor_id": [
+"dws.dws_ord_supplier_order_di.distributor_id"
+],
+"etl_time": [
+"dws.dws_ord_supplier_order_di.etl_time"
+],
+"finish_cost_amt": [
+"dws.dws_ord_supplier_order_di.finish_cost_amt"
+],
+"finish_order_qty": [
+"dws.dws_ord_supplier_order_di.finish_order_qty"
+],
+"finish_sale_amt": [
+"dws.dws_ord_supplier_order_di.finish_sale_amt"
+],
+"finish_ticket_qty": [
+"dws.dws_ord_supplier_order_di.finish_ticket_qty"
+],
+"order_cost_amt": [
+"dws.dws_ord_supplier_order_di.order_cost_amt"
+],
+"order_mode": [
+"dws.dws_ord_supplier_order_di.order_mode"
+],
+"order_order_qty": [
+"dws.dws_ord_supplier_order_di.order_order_qty"
+],
+"order_role": [
+"dws.dws_ord_supplier_order_di.order_role"
+],
+"order_sale_amt": [
+"dws.dws_ord_supplier_order_di.order_sale_amt"
+],
+"order_ticket_qty": [
+"dws.dws_ord_supplier_order_di.order_ticket_qty"
+],
+"pay_cost_amt": [
+"dws.dws_ord_supplier_order_di.pay_cost_amt"
+],
+"pay_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.pay_cost_discount_amt"
+],
+"pay_mode": [
+"dws.dws_ord_supplier_order_di.pay_mode"
+],
+"pay_order_qty": [
+"dws.dws_ord_supplier_order_di.pay_order_qty"
+],
+"pay_sale_amt": [
+"dws.dws_ord_supplier_order_di.pay_sale_amt"
+],
+"pay_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.pay_sale_discount_amt"
+],
+"pay_ticket_qty": [
+"dws.dws_ord_supplier_order_di.pay_ticket_qty"
+],
+"print_order_qty": [
+"dws.dws_ord_supplier_order_di.print_order_qty"
+],
+"print_sale_amt": [
+"dws.dws_ord_supplier_order_di.print_sale_amt"
+],
+"print_ticket_qty": [
+"dws.dws_ord_supplier_order_di.print_ticket_qty"
+],
+"province_code": [
+"dws.dws_ord_supplier_order_di.province_code"
+],
+"reprint_ticket_qty": [
+"dws.dws_ord_supplier_order_di.reprint_ticket_qty"
+],
+"revoke_cost_amt": [
+"dws.dws_ord_supplier_order_di.revoke_cost_amt"
+],
+"revoke_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.revoke_cost_discount_amt"
+],
+"revoke_cost_fee_amt": [
+"dws.dws_ord_supplier_order_di.revoke_cost_fee_amt"
+],
+"revoke_fee_amt": [
+"dws.dws_ord_supplier_order_di.revoke_fee_amt"
+],
+"revoke_order_qty": [
+"dws.dws_ord_supplier_order_di.revoke_order_qty"
+],
+"revoke_sale_amt": [
+"dws.dws_ord_supplier_order_di.revoke_sale_amt"
+],
+"revoke_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.revoke_sale_discount_amt"
+],
+"revoke_ticket_qty": [
+"dws.dws_ord_supplier_order_di.revoke_ticket_qty"
+],
+"scenic_id": [
+"dws.dws_ord_supplier_order_di.scenic_id"
+],
+"supplier_id": [
+"dws.dws_ord_supplier_order_di.supplier_id"
+],
+"team_type": [
+"dws.dws_ord_supplier_order_di.team_type"
+],
+"ticket_id": [
+"dws.dws_ord_supplier_order_di.ticket_id"
+],
+"verify_cost_amt": [
+"dws.dws_ord_supplier_order_di.verify_cost_amt"
+],
+"verify_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.verify_cost_discount_amt"
+],
+"verify_order_qty": [
+"dws.dws_ord_supplier_order_di.verify_order_qty"
+],
+"verify_sale_amt": [
+"dws.dws_ord_supplier_order_di.verify_sale_amt"
+],
+"verify_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.verify_sale_discount_amt"
+],
+"verify_ticket_qty": [
+"dws.dws_ord_supplier_order_di.verify_ticket_qty"
+]
+},
+"c7c04d3b6c1ff099f6369ecbee5d3bc497debeb9": {
+"etl_time": [
+"dws.dws_opr_parking_hrs.etl_time"
+],
+"park_entry_qty": [
+"dws.dws_opr_parking_hrs.park_entry_qty"
+],
+"park_exit_qty": [
+"dws.dws_opr_parking_hrs.park_exit_qty"
+],
+"park_fee_amt": [
+"dws.dws_opr_parking_hrs.park_fee_amt"
+],
+"park_minute_qty": [
+"dws.dws_opr_parking_hrs.park_minute_qty"
+],
+"parking_lot_code": [
+"dws.dws_opr_parking_hrs.parking_lot_code"
+],
+"scenic_id": [
+"dws.dws_opr_parking_hrs.scenic_id"
+]
+},
+"c855f38b475c0f0e3cb9527b56e50f5aa824e16e": {
+"api_code": [
+"ods.ods_opr_sms_journal_di.api_code"
+],
+"order_no": [
+"ods.ods_opr_sms_journal_di.ordernum"
+],
+"phone_mask": [
+"ods.ods_opr_sms_journal_di.mobile"
+],
+"platform_id": [
+"ods.ods_opr_sms_journal_di.platformid"
+],
+"report_code": [
+"ods.ods_opr_sms_journal_di.report_code"
+],
+"report_time": [
+"ods.ods_opr_sms_journal_di.report_time"
+],
+"resend_flag": [
+"ods.ods_opr_sms_journal_di.is_resend"
+],
+"send_channel": [
+"ods.ods_opr_sms_journal_di.channel"
+],
+"send_time": [
+"ods.ods_opr_sms_journal_di.send_time"
+],
+"sms_id": [
+"ods.ods_opr_sms_journal_di.id"
+],
+"sms_qty": [
+"ods.ods_opr_sms_journal_di.msgcnt"
+],
+"supplier_id": [
+"ods.ods_opr_sms_journal_di.aid"
+],
+"supplier_sms_flag": [
+"ods.ods_opr_sms_journal_di.tob"
+],
+"word_qty": [
+"ods.ods_opr_sms_journal_di.wordscnt"
+]
+},
+"cbb7be334fee9c806e92dbdbdb0d5b9118cae3d8": {
+"city_code": [
+"dim.dim_opr_idcard_area_f.city_code",
+"dim.dim_opr_phone_area_f.city_code"
+],
+"country_code": [
+"dim.dim_opr_idcard_area_f.area_code",
+"dim.dim_opr_phone_area_f.province_code"
+],
+"district_code": [
+"dim.dim_opr_idcard_area_f.area_code"
+],
+"order_mode": [
+"dwd.dwd_ord_order_di.order_mode"
+],
+"order_role": [
+"dwd.dwd_ord_order_di.order_role"
+],
+"order_time": [
+"dwd.dwd_ord_order_di.order_time"
+],
+"pay_mode": [
+"dwd.dwd_ord_order_di.pay_mode"
+],
+"province_code": [
+"dim.dim_opr_idcard_area_f.province_code",
+"dim.dim_opr_phone_area_f.province_code"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"team_flag": [
+"dwd.dwd_ord_order_di.team_flag"
+],
+"test_flag": [
+"dwd.dwd_ord_order_di.test_flag"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"ticket_price_amt": [
+"dwd.dwd_ord_order_di.ticket_price_amt"
+]
+},
+"ce8661b71e74d81cbc7c2971ef7fd045bda02e8e": {
+"module_category": [
+"ods.ods_opr_module_df.category"
+],
+"module_free_day_qty": [
+"ods.ods_opr_module_df.free_day"
+],
+"module_id": [
+"ods.ods_opr_module_df.id",
+"ods.ods_opr_module_package_detail_df.module_id"
+],
+"module_name": [
+"ods.ods_opr_module_df.name"
+],
+"module_online_time": [
+"ods.ods_opr_module_df.online_time"
+],
+"module_price_amt": [
+"ods.ods_opr_module_price_df.fee"
+],
+"module_status": [
+"ods.ods_opr_module_df.status"
+],
+"operate_time": [
+"ods.ods_opr_module_package_classify_df.update_time"
+],
+"operator_id": [
+"ods.ods_opr_module_package_classify_df.op_id"
+],
+"package_classify_name": [
+"ods.ods_opr_module_package_classify_df.classify_name"
+],
+"package_fee_amt": [
+"ods.ods_opr_module_package_df.fee"
+],
+"package_id": [
+"ods.ods_opr_module_package_detail_df.package_id"
+],
+"package_month_qty": [
+"ods.ods_opr_module_package_df.unit"
+],
+"package_name": [
+"ods.ods_opr_module_package_df.name"
+],
+"package_price_amt": [
+"ods.ods_opr_module_price_df.fee"
+],
+"package_role": [
+"ods.ods_opr_module_package_df.role"
+],
+"package_status": [
+"ods.ods_opr_module_package_df.status"
+]
+},
+"d10fc5b6068b64ff8787bdff4b19b8c5bd5eca21": {
+"activity_id": [
+"ods.ods_mkt_seckill_log_df.activity_id"
+],
+"cycle_key": [
+"ods.ods_mkt_seckill_log_df.cycle_key"
+],
+"join_time": [
+"ods.ods_mkt_seckill_log_df.create_time"
+],
+"member_id": [
+"ods.ods_mkt_seckill_log_df.member_id"
+],
+"new_customer_flag": [
+"ods.ods_mkt_seckill_log_df.is_new"
+],
+"order_amt": [
+"ods.ods_mkt_seckill_log_df.money"
+],
+"order_no": [
+"ods.ods_mkt_seckill_log_df.ordernum"
+],
+"play_date": [
+"ods.ods_mkt_seckill_log_df.play_time"
+],
+"sale_channel": [
+"ods.ods_mkt_seckill_log_df.sale_channel"
+],
+"seckill_id": [
+"ods.ods_mkt_seckill_log_df.seckill_id"
+],
+"seckill_log_id": [
+"ods.ods_mkt_seckill_log_df.id"
+],
+"success_flag": [
+"ods.ods_mkt_seckill_log_df.ordernum"
+],
+"supplier_id": [
+"ods.ods_mkt_seckill_v2_df.sid"
+],
+"ticket_id": [
+"ods.ods_mkt_seckill_log_df.tid"
+],
+"ticket_qty": [
+"ods.ods_mkt_seckill_log_df.tnum"
+]
+},
+"d15bc8e76e5a4d8beec420e695112839791356cb": {
+"ota_order_qty": [
+"ods.ods_trf_ota_ctrip_trade_df.order_count"
+],
+"scenic_id": [
+"ods.ods_trf_ota_ctrip_trade_df.scenic_id"
+]
+},
+"d3f5a95fced34e0f11353158c018c5b7ad4fb637": {
+"after_sale_cost_amt": [
+"dws.dws_ord_supplier_order_di.after_sale_cost_amt"
+],
+"after_sale_income_amt": [
+"dws.dws_ord_supplier_order_di.after_sale_income_amt"
+],
+"after_sale_refund_amt": [
+"dws.dws_ord_supplier_order_di.after_sale_refund_amt"
+],
+"after_sale_ticket_qty": [
+"dws.dws_ord_supplier_order_di.after_sale_ticket_qty"
+],
+"buyer_qty": [
+"dws.dws_ord_supplier_order_di.buyer_qty"
+],
+"cancel_cost_amt": [
+"dws.dws_ord_supplier_order_di.cancel_cost_amt"
+],
+"cancel_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.cancel_cost_discount_amt"
+],
+"cancel_cost_fee_amt": [
+"dws.dws_ord_supplier_order_di.cancel_cost_fee_amt"
+],
+"cancel_fee_amt": [
+"dws.dws_ord_supplier_order_di.cancel_fee_amt"
+],
+"cancel_order_qty": [
+"dws.dws_ord_supplier_order_di.cancel_order_qty"
+],
+"cancel_sale_amt": [
+"dws.dws_ord_supplier_order_di.cancel_sale_amt"
+],
+"cancel_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.cancel_sale_discount_amt"
+],
+"cancel_ticket_qty": [
+"dws.dws_ord_supplier_order_di.cancel_ticket_qty"
+],
+"etl_time": [
+"dws.dws_ord_supplier_order_di.etl_time"
+],
+"finish_cost_amt": [
+"dws.dws_ord_supplier_order_di.finish_cost_amt"
+],
+"finish_order_qty": [
+"dws.dws_ord_supplier_order_di.finish_order_qty"
+],
+"finish_sale_amt": [
+"dws.dws_ord_supplier_order_di.finish_sale_amt"
+],
+"finish_ticket_qty": [
+"dws.dws_ord_supplier_order_di.finish_ticket_qty"
+],
+"order_cost_amt": [
+"dws.dws_ord_supplier_order_di.order_cost_amt"
+],
+"order_order_qty": [
+"dws.dws_ord_supplier_order_di.order_order_qty"
+],
+"order_sale_amt": [
+"dws.dws_ord_supplier_order_di.order_sale_amt"
+],
+"order_ticket_qty": [
+"dws.dws_ord_supplier_order_di.order_ticket_qty"
+],
+"pay_cost_amt": [
+"dws.dws_ord_supplier_order_di.pay_cost_amt"
+],
+"pay_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.pay_cost_discount_amt"
+],
+"pay_order_qty": [
+"dws.dws_ord_supplier_order_di.pay_order_qty"
+],
+"pay_sale_amt": [
+"dws.dws_ord_supplier_order_di.pay_sale_amt"
+],
+"pay_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.pay_sale_discount_amt"
+],
+"pay_ticket_qty": [
+"dws.dws_ord_supplier_order_di.pay_ticket_qty"
+],
+"print_order_qty": [
+"dws.dws_ord_supplier_order_di.print_order_qty"
+],
+"print_sale_amt": [
+"dws.dws_ord_supplier_order_di.print_sale_amt"
+],
+"print_ticket_qty": [
+"dws.dws_ord_supplier_order_di.print_ticket_qty"
+],
+"reprint_ticket_qty": [
+"dws.dws_ord_supplier_order_di.reprint_ticket_qty"
+],
+"revoke_cost_amt": [
+"dws.dws_ord_supplier_order_di.revoke_cost_amt"
+],
+"revoke_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.revoke_cost_discount_amt"
+],
+"revoke_cost_fee_amt": [
+"dws.dws_ord_supplier_order_di.revoke_cost_fee_amt"
+],
+"revoke_fee_amt": [
+"dws.dws_ord_supplier_order_di.revoke_fee_amt"
+],
+"revoke_order_qty": [
+"dws.dws_ord_supplier_order_di.revoke_order_qty"
+],
+"revoke_sale_amt": [
+"dws.dws_ord_supplier_order_di.revoke_sale_amt"
+],
+"revoke_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.revoke_sale_discount_amt"
+],
+"revoke_ticket_qty": [
+"dws.dws_ord_supplier_order_di.revoke_ticket_qty"
+],
+"supplier_id": [
+"dws.dws_ord_supplier_order_di.supplier_id"
+],
+"verify_cost_amt": [
+"dws.dws_ord_supplier_order_di.verify_cost_amt"
+],
+"verify_cost_discount_amt": [
+"dws.dws_ord_supplier_order_di.verify_cost_discount_amt"
+],
+"verify_order_qty": [
+"dws.dws_ord_supplier_order_di.verify_order_qty"
+],
+"verify_sale_amt": [
+"dws.dws_ord_supplier_order_di.verify_sale_amt"
+],
+"verify_sale_discount_amt": [
+"dws.dws_ord_supplier_order_di.verify_sale_discount_amt"
+],
+"verify_ticket_qty": [
+"dws.dws_ord_supplier_order_di.verify_ticket_qty"
+]
+},
+"db5a9d48425572960f10750f14beb43fbdc1c05c": {
+"staff_group_id": [
+"ods.ods_sup_staff_df.st_group"
+],
+"staff_group_name": [
+"ods.ods_opr_staff_group_df.staff_group_name"
+],
+"staff_id": [
+"ods.ods_sup_staff_df.id"
+],
+"staff_member_id": [
+"ods.ods_sup_staff_df.st_memberid"
+],
+"staff_name": [
+"ods.ods_sup_staff_df.st_name"
+],
+"staff_status": [
+"ods.ods_sup_staff_df.st_status"
+],
+"staff_type": [
+"ods.ods_sup_staff_df.st_type"
+]
+},
+"e0b5749a205d2b0ce7e3a622ba2abcf89d5fa7c6": {
+"city_name": [
+"ods.ods_opr_region_area_df.area_name"
+],
+"province_name": [
+"ods.ods_opr_region_area_df.area_name"
+]
+},
+"e1c8e52aa97ae9e039b8c6a6c01a0681e6e169e1": {
+"city_code": [
+"ods.ods_opr_region_area_df.area_code",
+"ods.ods_opr_region_area_df.level"
+],
+"city_id": [
+"ods.ods_opr_region_area_df.id",
+"ods.ods_opr_region_area_df.level"
+],
+"city_lat": [
+"ods.ods_opr_region_area_df.lat",
+"ods.ods_opr_region_area_df.level"
+],
+"city_lng": [
+"ods.ods_opr_region_area_df.level",
+"ods.ods_opr_region_area_df.lng"
+],
+"city_name": [
+"ods.ods_opr_region_area_df.area_name",
+"ods.ods_opr_region_area_df.level"
+],
+"city_zip_code": [
+"ods.ods_opr_region_area_df.level",
+"ods.ods_opr_region_area_df.zip_code"
+],
+"country_id": [
+"ods.ods_opr_region_area_df.country_id"
+],
+"country_name": [
+"ods.ods_opr_country_region_df.name_zh"
+],
+"district_code": [
+"ods.ods_opr_region_area_df.area_code",
+"ods.ods_opr_region_area_df.level"
+],
+"district_lat": [
+"ods.ods_opr_region_area_df.lat",
+"ods.ods_opr_region_area_df.level"
+],
+"district_lng": [
+"ods.ods_opr_region_area_df.level",
+"ods.ods_opr_region_area_df.lng"
+],
+"district_name": [
+"ods.ods_opr_region_area_df.area_name",
+"ods.ods_opr_region_area_df.level"
+],
+"district_zip_code": [
+"ods.ods_opr_region_area_df.level",
+"ods.ods_opr_region_area_df.zip_code"
+],
+"full_name": [
+"ods.ods_opr_region_area_df.join_name"
+],
+"lat": [
+"ods.ods_opr_region_area_df.lat"
+],
+"lng": [
+"ods.ods_opr_region_area_df.lng"
+],
+"parent_code": [
+"ods.ods_opr_region_area_df.parent_code"
+],
+"phone_area_code": [
+"ods.ods_opr_region_area_df.city_code"
+],
+"province_code": [
+"ods.ods_opr_region_area_df.area_code",
+"ods.ods_opr_region_area_df.level"
+],
+"province_lat": [
+"ods.ods_opr_region_area_df.lat",
+"ods.ods_opr_region_area_df.level"
+],
+"province_lng": [
+"ods.ods_opr_region_area_df.level",
+"ods.ods_opr_region_area_df.lng"
+],
+"province_name": [
+"ods.ods_opr_region_area_df.area_name",
+"ods.ods_opr_region_area_df.level"
+],
+"province_zip_code": [
+"ods.ods_opr_region_area_df.level",
+"ods.ods_opr_region_area_df.zip_code"
+],
+"region_code": [
+"ods.ods_opr_region_area_df.area_code"
+],
+"region_level": [
+"ods.ods_opr_region_area_df.level"
+],
+"region_name": [
+"ods.ods_opr_region_area_df.area_name"
+],
+"short_name": [
+"ods.ods_opr_region_area_df.short_name"
+],
+"zip_code": [
+"ods.ods_opr_region_area_df.zip_code"
+]
+},
+"e5a5f733116636d3a78b6352f561cb9842f7cf97": {},
+"e796cef62a26c34b153799f07349b55b49c3b0ba": {
+"cooperation_amt": [
+"ods.ods_sup_cooperation_other_df.cooperat_money"
+],
+"cooperation_date": [
+"ods.ods_sup_cooperation_other_df.cooperat_time"
+],
+"cooperation_id": [
+"ods.ods_sup_cooperation_other_df.id"
+],
+"cooperation_type": [
+"ods.ods_sup_cooperation_other_df.cooperat_type"
+],
+"create_time": [
+"ods.ods_sup_cooperation_other_df.create_time"
+],
+"member_id": [
+"ods.ods_sup_cooperation_other_df.member_id"
+],
+"member_name": [
+"dim.dim_sup_member_df.member_name"
+],
+"member_type_code": [
+"dim.dim_sup_member_df.member_type_code"
+],
+"remark": [
+"ods.ods_sup_cooperation_other_df.remark"
+],
+"repayment_date": [
+"ods.ods_sup_cooperation_other_df.repayment_time"
+],
+"sales_id": [
+"ods.ods_sup_cooperation_other_df.sales_id"
+],
+"update_time": [
+"ods.ods_sup_cooperation_other_df.update_time"
+]
+},
+"e835d816cb93df0ca2d08a761f103b34d2e203b3": {
+"etl_time": [
+"ods.ods_cus_scenic_customer_insight_kpi_df.etl_time"
+],
+"item_name": [
+"ods.ods_cus_scenic_customer_insight_basic_profile_df.tag_value",
+"ods.ods_cus_scenic_customer_insight_hot_poi_df.poi_name",
+"ods.ods_cus_scenic_customer_insight_hot_visits_df.poi_name",
+"ods.ods_cus_scenic_customer_insight_kpi_df.metric_name",
+"ods.ods_cus_scenic_customer_insight_source_distribution_df.name",
+"ods.ods_cus_scenic_customer_insight_source_ranking_df.name",
+"ods.ods_cus_scenic_customer_insight_travel_behavior_df.tag_value",
+"ods.ods_cus_scenic_customer_insight_visit_preference_df.preference_object",
+"ods.ods_cus_scenic_customer_insight_wealth_consume_df.tag_value",
+"ods.ods_cus_scenic_customer_insight_work_live_df.name"
+],
+"item_value_qty": [
+"ods.ods_cus_scenic_customer_insight_basic_profile_df.proportion",
+"ods.ods_cus_scenic_customer_insight_hot_poi_df.popularity",
+"ods.ods_cus_scenic_customer_insight_hot_visits_df.popularity",
+"ods.ods_cus_scenic_customer_insight_kpi_df.metric_value",
+"ods.ods_cus_scenic_customer_insight_source_distribution_df.proportion",
+"ods.ods_cus_scenic_customer_insight_source_ranking_df.proportion",
+"ods.ods_cus_scenic_customer_insight_travel_behavior_df.proportion",
+"ods.ods_cus_scenic_customer_insight_visit_preference_df.proportion",
+"ods.ods_cus_scenic_customer_insight_wealth_consume_df.proportion",
+"ods.ods_cus_scenic_customer_insight_work_live_df.proportion"
+],
+"scenic_id": [
+"ods.ods_cus_scenic_customer_insight_basic_profile_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_hot_poi_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_hot_visits_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_kpi_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_source_distribution_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_source_ranking_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_travel_behavior_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_visit_preference_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_wealth_consume_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_work_live_df.scenic_id"
+]
+},
+"e88b9125115281fb17c048698c223b448e4f65dc": {
+"con_sys_id": [
+"ods.ods_fin_invoice_records_df.sys_id"
+],
+"enterprise_name": [
+"ods.ods_fin_invoice_records_df.enterprise_name"
+],
+"fail_reason": [
+"ods.ods_fin_invoice_records_df.reason"
+],
+"invoice_code": [
+"ods.ods_fin_invoice_records_df.invoice_code"
+],
+"invoice_no": [
+"ods.ods_fin_invoice_records_df.invoice_num"
+],
+"invoice_record_id": [
+"ods.ods_fin_invoice_records_df.id"
+],
+"invoice_serial_no": [
+"ods.ods_fin_invoice_records_df.serial_num"
+],
+"invoice_source": [
+"ods.ods_fin_invoice_records_df.source"
+],
+"invoice_status": [
+"ods.ods_fin_invoice_records_df.invoice_status"
+],
+"invoice_time": [
+"ods.ods_fin_invoice_records_df.add_time"
+],
+"invoice_type": [
+"ods.ods_fin_invoice_records_df.invoice_type"
+],
+"member_id": [
+"ods.ods_fin_invoice_records_df.member_id"
+],
+"operator_id": [
+"ods.ods_fin_invoice_records_df.operator_id"
+],
+"order_no": [
+"ods.ods_fin_invoice_records_df.ordernum"
+],
+"order_type": [
+"ods.ods_fin_invoice_records_df.order_type"
+],
+"out_trade_no": [
+"ods.ods_fin_invoice_records_df.out_trade_no"
+],
+"records_type": [
+"ods.ods_fin_invoice_records_df.records_type"
+],
+"red_flag": [
+"ods.ods_fin_invoice_records_df.red_info"
+],
+"supplier_id": [
+"ods.ods_fin_invoice_records_df.sid"
+],
+"tax_no": [
+"ods.ods_fin_invoice_records_df.tariff_number"
+]
+},
+"edd4ef706afa8d8187bd241643166f741ec066fa": {
+"cost_price_amt": [
+"ods.ods_prd_ticket_price_df.n_price",
+"ods.ods_prd_ticket_price_df.ptype",
+"ods.ods_prd_ticket_price_df.s_price"
+],
+"curr_price_rank": [
+"ods.ods_prd_ticket_price_df.end_date",
+"ods.ods_prd_ticket_price_df.ptype",
+"ods.ods_prd_ticket_price_df.start_date",
+"ods.ods_prd_ticket_price_df.ticket_id"
+],
+"end_date": [
+"ods.ods_prd_ticket_price_df.end_date"
+],
+"operator_id": [
+"ods.ods_prd_ticket_price_df.operater_id"
+],
+"price_id": [
+"ods.ods_prd_ticket_price_df.id"
+],
+"price_status": [
+"ods.ods_prd_ticket_price_df.status"
+],
+"price_type": [
+"ods.ods_prd_ticket_price_df.ptype"
+],
+"product_id": [
+"ods.ods_prd_ticket_price_df.pid"
+],
+"sale_price_amt": [
+"ods.ods_prd_ticket_price_df.l_price"
+],
+"scenic_id": [
+"ods.ods_prd_ticket_df.landid"
+],
+"special_price_amt": [
+"ods.ods_prd_ticket_price_df.s_price"
+],
+"start_date": [
+"ods.ods_prd_ticket_price_df.start_date"
+],
+"storage_qty": [
+"ods.ods_prd_ticket_price_df.storage"
+],
+"ticket_id": [
+"ods.ods_prd_ticket_price_df.ticket_id"
+],
+"update_time": [
+"ods.ods_prd_ticket_price_df.update_time"
+],
+"weekday_price_amt": [
+"ods.ods_prd_ticket_price_df.n_price"
+],
+"weekdays": [
+"ods.ods_prd_ticket_price_df.weekdays"
+],
+"weekend_price_amt": [
+"ods.ods_prd_ticket_price_df.m_price"
+],
+"window_price_amt": [
+"ods.ods_prd_ticket_price_df.window_price"
+]
+},
+"ee91e97a6bc737fb3fb06f0fe8387f50a107bbdc": {
+"etl_time": [
+"dwd.dwd_mkt_order_tag_di.etl_time"
+],
+"marketing_type": [
+"dwd.dwd_mkt_order_tag_di.marketing_type"
+],
+"order_order_qty": [
+"dwd.dwd_mkt_order_tag_di.order_no"
+],
+"order_sale_amt": [
+"dwd.dwd_mkt_order_tag_di.sale_amt"
+],
+"order_ticket_qty": [
+"dwd.dwd_mkt_order_tag_di.ticket_qty"
+],
+"scenic_id": [
+"dwd.dwd_mkt_order_tag_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_mkt_order_tag_di.supplier_id"
+]
+},
+"f6ea5fc0cdb39fcf651b215223f25f449295327b": {
+"cancel_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_cost_amt"
+],
+"cancel_order_qty": [
+"dws.dws_ord_supplier_ticket_di.cancel_order_qty"
+],
+"cancel_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.cancel_sale_amt"
+],
+"cancel_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.cancel_ticket_qty"
+],
+"distributor_id": [
+"dws.dws_ord_supplier_ticket_di.distributor_id"
+],
+"etl_time": [
+"dws.dws_ord_supplier_ticket_di.etl_time"
+],
+"order_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.order_cost_amt"
+],
+"order_mode": [
+"dws.dws_ord_supplier_ticket_di.order_mode"
+],
+"order_order_qty": [
+"dws.dws_ord_supplier_ticket_di.order_order_qty"
+],
+"order_role": [
+"dws.dws_ord_supplier_ticket_di.order_role"
+],
+"order_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.order_sale_amt"
+],
+"order_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.order_ticket_qty"
+],
+"pay_mode": [
+"dws.dws_ord_supplier_ticket_di.pay_mode"
+],
+"pay_order_qty": [
+"dws.dws_ord_supplier_ticket_di.pay_order_qty"
+],
+"pay_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.pay_sale_amt"
+],
+"pay_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.pay_ticket_qty"
+],
+"province_code": [
+"dws.dws_ord_supplier_ticket_di.province_code"
+],
+"scenic_id": [
+"dws.dws_ord_supplier_ticket_di.scenic_id"
+],
+"ticket_id": [
+"dws.dws_ord_supplier_ticket_di.ticket_id"
+],
+"verify_cost_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_cost_amt"
+],
+"verify_order_qty": [
+"dws.dws_ord_supplier_ticket_di.verify_order_qty"
+],
+"verify_sale_amt": [
+"dws.dws_ord_supplier_ticket_di.verify_sale_amt"
+],
+"verify_ticket_qty": [
+"dws.dws_ord_supplier_ticket_di.verify_ticket_qty"
+]
+},
+"f95545dad106a00ec775c56e32b66a900f7437ac": {
+"advance_day_group": [
+"dwd.dwd_ord_order_di.advance_day_qty"
+],
+"city_code": [
+"dwd.dwd_ord_order_di.taker_city_code"
+],
+"district_code": [
+"dwd.dwd_ord_order_di.taker_district_code"
+],
+"etl_time": [
+"dwd.dwd_ord_order_di.etl_time"
+],
+"order_role": [
+"dwd.dwd_ord_order_di.order_role"
+],
+"order_sale_amt": [
+"dwd.dwd_ord_order_di.origin_ticket_qty",
+"dwd.dwd_ord_order_di.sale_price_amt"
+],
+"order_ticket_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"province_code": [
+"dwd.dwd_ord_order_di.taker_province_code"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+]
+},
+"fb071b14682d266b410fd5ccdf9a95dd49313fef": {
+"account_available_expense_amt": [
+"dws.dws_fin_account_trans_di.account_available_expense_amt"
+],
+"account_available_income_amt": [
+"dws.dws_fin_account_trans_di.account_available_income_amt"
+],
+"account_balance_amt": [
+"dws.dws_fin_account_trans_di.account_balance_amt"
+],
+"account_book_id": [
+"dws.dws_fin_account_trans_di.account_book_id"
+],
+"account_expense_amt": [
+"dws.dws_fin_account_trans_di.account_expense_amt"
+],
+"account_frozen_expense_amt": [
+"dws.dws_fin_account_trans_di.account_frozen_expense_amt"
+],
+"account_frozen_income_amt": [
+"dws.dws_fin_account_trans_di.account_frozen_income_amt"
+],
+"account_id": [
+"dws.dws_fin_account_trans_di.account_id"
+],
+"account_income_amt": [
+"dws.dws_fin_account_trans_di.account_income_amt"
+],
+"etl_time": [
+"dws.dws_fin_account_trans_di.etl_time"
+],
+"subject_code": [
+"dws.dws_fin_account_trans_di.subject_code"
+],
+"template_item_code": [
+"dws.dws_fin_account_trans_di.template_item_code"
+],
+"trade_account_id": [
+"dws.dws_fin_account_trans_di.trade_account_id"
+]
+},
+"fbd40ce040eecbfc57e14d9870c49698c767c040": {},
+"fbe0cc595169a6ad7ec7d2846e8bbfd0a70c8325": {
+"etl_time": [
+"dwd.dwd_ord_order_di.etl_time"
+],
+"main_ticket_id": [
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"order_ticket_qty": [
+"dwd.dwd_ord_order_di.origin_ticket_qty"
+],
+"scenic_id": [
+"dwd.dwd_ord_order_action_di.scenic_id",
+"dwd.dwd_ord_order_di.scenic_id"
+],
+"sub_ticket_id": [
+"dwd.dwd_ord_order_action_di.ticket_id",
+"dwd.dwd_ord_order_di.ticket_id"
+],
+"supplier_id": [
+"dwd.dwd_ord_order_action_di.supplier_id",
+"dwd.dwd_ord_order_di.supplier_id"
+],
+"verify_ticket_qty": [
+"dwd.dwd_ord_order_action_di.verify_ticket_qty"
+]
+}
+}

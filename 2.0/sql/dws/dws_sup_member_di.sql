@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×商户
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_sup_member_login_di、dim_sup_member_relation_zip、dim_prd_ticket_df、dwd_opr_product_open_di
+-- 上游：dim_prd_ticket_df、dim_sup_member_relation_zip、dwd_opr_product_open_di、dwd_sup_member_login_di
 -- 替代旧任务 4 个（上线对数一致后下线）：
 --   · 业务工厂/内部信息/财务部/客户属性cus_company/dws_cus_company_login_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）
 --   · 业务工厂/内部信息/财务部/客户属性cus_company/dws_cus_company_partner_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）

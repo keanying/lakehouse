@@ -3,7 +3,7 @@
 -- 粒度：1行=1个零售单据商品行（含退货 / 退款行）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_opr_retail_yinbao_ticket_item_di、ods_opr_retail_yinbao_ticket_di、ods_opr_retail_sixun_order_sale_detail_di、ods_opr_retail_sixun_order_di、ods_opr_retail_sixun_shop_df、ods_opr_retail_xisland_order_item_di、ods_opr_retail_xisland_order_di、ods_opr_retail_xisland_refund_order_item_di、ods_opr_retail_xisland_refund_order_di
+-- 上游：ods_opr_retail_sixun_order_di、ods_opr_retail_sixun_order_sale_detail_di、ods_opr_retail_sixun_shop_df、ods_opr_retail_xisland_order_di、ods_opr_retail_xisland_order_item_di、ods_opr_retail_xisland_refund_order_di、ods_opr_retail_xisland_refund_order_item_di、ods_opr_retail_yinbao_ticket_di、ods_opr_retail_yinbao_ticket_item_di
 -- 业务规则 / 修正：
 --   · 原表只到单头（件数、商品为空），改为商品行；银豹人数取单头就餐人数报文，思迅取单头人数，均只记在每单第一行，按行求和不重复
 --   · 思迅商品行没有实付，按单头 实付 / 应收 比例分摊；待确认：银豹就餐人数报文的键名（peopleNum）上线前核对

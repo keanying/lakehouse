@@ -3,7 +3,7 @@
 -- 粒度：1行=1张门票×1个价格配置（平日 / 特殊日期区间）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_prd_ticket_price_df、ods_prd_ticket_df
+-- 上游：ods_prd_ticket_df、ods_prd_ticket_price_df
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_商品域/dim_prod_price_d_f（EMR_SPARK_SQL，cron 00 30 00 * * ?）
 --   · 数据平台/DWS/dws_scenic_ticket_price_zipper_di（SERVERLESS_SPARK_SQL，cron 00 26 00 * * ?）

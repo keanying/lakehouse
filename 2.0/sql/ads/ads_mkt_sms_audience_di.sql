@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×景区×取票人（哈希）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：dwd_ord_order_di、dwd_ord_traveler_di
+-- 上游：dim_cus_tourist_df、dwd_ord_order_di
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据中台/应用数据层(ADS)/营销短信/ads_order_draw_d_i（EMR_SPARK_SQL，cron 00 15 00 * * ?）
 --   · 数据中台/应用数据层(ADS)/营销短信/ads_order_draw_new_user_d_f（EMR_SPARK_SQL，cron 00 00 01 * * ?）

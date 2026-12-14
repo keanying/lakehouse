@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×商户
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：dws_sup_member_di、dws_ord_supplier_di
+-- 上游：dws_ord_supplier_di、dws_sup_member_di
 -- 性能：
 --   · ADS 只存日粒度：周 / 月 / 年 / 节假日 / 自定义区间与同比环比在查询时关联 dim_opr_period_f（见「指标口径 · ADS 业务指标」）
 --   · 比率类不落比率值，只存分子分母；去重类存位图；快照类取日终值

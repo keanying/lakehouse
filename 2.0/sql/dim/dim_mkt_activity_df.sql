@@ -3,7 +3,7 @@
 -- 粒度：1行=1个营销活动（抢购 / 拼团 / 砍价）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_mkt_seckill_v2_df、ods_mkt_group_booking_df、ods_mkt_cut_price_df
+-- 上游：ods_mkt_cut_price_df、ods_mkt_group_booking_df、ods_mkt_seckill_v2_df
 -- 业务规则 / 修正：
 --   · 三类活动表状态码相反（抢购 0 删 1 正常；拼团 1 正常 2 删；砍价 0 正常 1 删），统一为 valid_flag
 --   · 海报 / 物料中心为营销素材配置，未被在用报表使用，保留 ODS 不进维度

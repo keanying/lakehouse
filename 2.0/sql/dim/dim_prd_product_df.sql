@@ -3,7 +3,7 @@
 -- 粒度：1行=1个产品（pid）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_prd_ticket_df、dim_prd_scenic_df
+-- 上游：ods_prd_scenic_df、ods_sup_member_df、dim_prd_ticket_df
 -- 业务规则 / 修正：
 --   · 旧系统没有产品维度，产品属性散在票维表；pid 与景区 1:1，名称 / 类型取景区
 -- 性能：
@@ -38,6 +38,14 @@ SELECT
     MAX(GREATEST(t.test_flag, COALESCE(s.test_flag, 0)))             AS test_flag,  -- 是否测试产品
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM t
-LEFT JOIN (SELECT scenic_id, scenic_name, scenic_type_code, test_flag FROM dim.dim_prd_scenic_df) s  -- 关联「景区维度」按键聚合
-  ON s.scenic_id = t.scenic_id                                                    -- 按 scenic_id 关联
+LEFT JOIN (SELECT CAST(l.id AS BIGINT) AS scenic_id, l.title AS scenic_name, l.p_type AS scenic_type_code,
+                  IF(
+                      l.title LIKE '%测试%' OR l.title LIKE '%压测%' OR m.group_id IN ('2', '3'),
+                      1,
+                      0
+                  ) AS test_flag                                                  -- 是否测试产品
+           FROM ods.ods_prd_scenic_df l
+           LEFT JOIN ods.ods_sup_member_df m                                      -- 关联「会员角色表」
+             ON CAST(m.id AS BIGINT) = CAST(l.apply_did AS BIGINT) AND m.travel_date = '${bizdate}'
+           WHERE l.travel_date = '${bizdate}') s ON s.scenic_id = t.scenic_id     -- 只取当日分区｜景区名 / 类型 / 测试标记直接取 ODS，不再经景区维度
 GROUP BY t.product_id                                                             -- 按粒度键汇总

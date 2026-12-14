@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×供应商（西安博物院）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWS 当日分区；完成后回流 / 服务层读取
--- 上游：ods_ord_order_traveler_track_di、ods_ord_order_traveler_ext_di、dwd_ord_traveler_di、dwd_ord_order_di
+-- 上游：ods_ord_order_traveler_ext_di、ods_ord_order_traveler_track_di、dwd_ord_order_di、dwd_ord_traveler_di
 -- 替代旧任务 2 个（上线对数一致后下线）：
 --   · 数据平台/业务需求工作流/西安博物院_日报/ads_prd_attraction_visitor_stats_df（EMR_SPARK_SQL，cron 00 07 05 * * ?）
 --   · 数据平台/业务需求工作流/西安博物院_日报/西安博物院_日报数据/ads_prd_attraction_visitor_stats_di（EMR_SPARK_SQL，cron 00 05 18 * * ?）

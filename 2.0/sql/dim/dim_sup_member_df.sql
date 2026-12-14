@@ -3,7 +3,7 @@
 -- 粒度：1行=1个平台账号（pft_member）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_sup_member_df、ods_sup_member_ext_df、ods_sup_customer_certification_df、ods_sup_member_product_config_df、ods_opr_region_area_df、ods_sup_member_relation_df、ods_prd_scenic_df、ods_opr_distribute_system_type_df、ods_opr_datav_auth_df、ods_trf_tb_bind_df、ods_fin_merchant_payment_method_df
+-- 上游：ods_fin_merchant_payment_method_df、ods_opr_datav_auth_df、ods_opr_distribute_system_type_df、ods_opr_region_area_df、ods_prd_scenic_df、ods_sup_customer_certification_df、ods_sup_member_df、ods_sup_member_ext_df、ods_sup_member_product_config_df、ods_sup_member_relation_df、ods_trf_tb_bind_df
 -- 替代旧任务 9 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_用户域/dim_user_d_f（EMR_SPARK_SQL，cron 00 00 01 * * ?）
 --   · 数据平台/DIM/dim_cus_member_info_df（SERVERLESS_SPARK_SQL，cron 00 14 00 * * ?）

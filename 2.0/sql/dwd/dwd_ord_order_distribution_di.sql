@@ -3,7 +3,7 @@
 -- 粒度：1行=1张订单×1级分销
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_ord_order_distribution_split_di、ods_ord_order_distribution_detail_di、dwd_ord_order_di
+-- 上游：ods_ord_order_distribution_split_di、dwd_ord_order_di
 -- 替代旧任务 7 个（上线对数一致后下线）：
 --   · 数据中台/DW/dwd_split_d_i（EMR_SPARK_SQL，cron 00 30 00 * * ?）
 --   · 数据中台/DW/dwd_order_split_d_i（EMR_SPARK_SQL，cron 00 00 03 * * ?）

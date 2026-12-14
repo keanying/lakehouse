@@ -3,7 +3,7 @@
 -- 粒度：1行=1小时×景区×闸机组×终端
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_trf_scenic_inout_di
+-- 上游：ods_ord_order_traveler_track_di、dim_trf_gate_f、dwd_ord_order_action_di、dwd_ord_traveler_di、dwd_trf_scenic_inout_di
 -- 替代旧任务 17 个（上线对数一致后下线）：
 --   · 业务工厂/票务数据/出入园/出入园周月数据汇总工作流/dws_scenic_inout_cycle_summary_d_i（EMR_SPARK_SQL，cron 00 20 00 * * ?）
 --   · 业务工厂/票务数据/出入园/出入园周月数据汇总工作流/dws_scenic_inout_week_summary_d_i（EMR_SPARK_SQL，cron 00 20 00 * * ?）

@@ -3,7 +3,7 @@
 -- 粒度：1行=1位游客（证件号哈希）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：dwd_ord_traveler_di、dwd_ord_order_di、ods_cus_tourist_info_df、ods_cus_tourist_auth_info_df、dim_opr_idcard_area_f、dim_opr_phone_area_f
+-- 上游：ods_cus_tourist_auth_info_df、ods_cus_tourist_info_df、ods_opr_city_phone_df、ods_opr_idcard_city_df、ods_ord_order_traveler_di、ods_prd_scenic_df、ods_sup_member_df
 -- 业务规则 / 修正：
 --   · 旧系统没有游客维度，复购 / 首游等在各 ADS 里临时 COUNT DISTINCT personid
 -- 性能：
@@ -13,20 +13,44 @@
 DROP TABLE IF EXISTS tmp.dim_cus_tourist_df_${bizdate};
 
 CREATE TABLE tmp.dim_cus_tourist_df_${bizdate} STORED AS ORC AS
-WITH today AS (                                                                   -- 今日新增的游客明细（排除测试订单）
-    SELECT id_card_hash AS tourist_key,                                           -- 游客键 = SHA256(证件类型 + 证件号)
-           id_card_type,                                                          -- 证件类型
-           gender,                                                                -- 性别
-           YEAR(CURRENT_DATE()) - age AS birth_year,                              -- 出生年份
-           province_code,
-           city_code,
-           phone_hash,                                                            -- 最近手机号哈希
-           SUBSTR(order_time, 1, 10) AS order_date,
-           SUBSTR(verify_time, 1, 10) AS visit_date,                              -- 游览日期
-           order_no,
-           scenic_id
-    FROM dwd.dwd_ord_traveler_di
-    WHERE travel_date = '${bizdate}' AND id_card_hash IS NOT NULL AND test_flag = 0  -- 只取当日分区，并按条件过滤
+WITH today AS (                                                                   -- 今日游客直接取 ODS 订单游客（不回读 DWD；游客维度成为基础表）
+    SELECT SUBSTRING_INDEX(t.idcard, '#', -1) AS tourist_key,                     -- 游客键 = SHA256(证件类型 + 证件号)｜游客键 = 证件号哈希（ODS 已脱敏：前缀 # 哈希）
+           t.voucher_type AS id_card_type,                                        -- 证件类型
+           IF(LENGTH(SUBSTRING_INDEX(t.idcard, '#', 1)) = 11,
+              IF(CAST(SUBSTR(t.idcard, 11, 1) AS INT) % 2 = 1, 'M', 'F'), 'U') AS gender,  -- 证件前缀 11 位 = 地区 6 + 出生年 4 + 性别位 1
+           IF(
+               LENGTH(SUBSTRING_INDEX(t.idcard, '#', 1)) = 11,
+               CAST(SUBSTR(t.idcard, 7, 4) AS INT),
+               NULL
+           ) AS birth_year,                                                       -- 出生年份
+           COALESCE(IF(ic.area_code IS NOT NULL, CONCAT(SUBSTR(ic.area_code, 1, 2), '0000'), NULL),  -- 证件地区优先，手机号段次之
+                    ph.province_code) AS province_code,                           -- 客源省编码（取票人证件 / 手机号归属）
+           COALESCE(IF(ic.area_code IS NOT NULL, CONCAT(SUBSTR(ic.area_code, 1, 4), '00'), NULL),
+                    ph.city_code) AS city_code,                                   -- 客源市编码
+           SUBSTRING_INDEX(t.mobile, '#', -1) AS phone_hash,                      -- 最近手机号哈希
+           FROM_UNIXTIME(CAST(t.order_time AS BIGINT), 'yyyy-MM-dd') AS order_date,
+           SUBSTR(NULLIF(t.check_time, '0'), 1, 10) AS visit_date,                -- 游览日期
+           t.orderid AS order_no,                                                 -- 订单号
+           CAST(t.lid AS BIGINT) AS scenic_id                                     -- 景区ID
+    FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY orderid, idx ORDER BY update_time DESC) AS rn  -- 同一主键多次变更，按 binlog 时间倒序编号
+          FROM ods.ods_ord_order_traveler_di WHERE travel_date = '${bizdate}') t
+    LEFT JOIN (SELECT LPAD(CAST(idcard AS STRING), 6, '0') AS area_code FROM ods.ods_opr_idcard_city_df WHERE travel_date = '${bizdate}') ic  -- 关联「dim身份证号市（待确认）」按键聚合
+      ON ic.area_code = SUBSTR(t.idcard, 1, 6)
+    LEFT JOIN (SELECT CAST(number AS STRING) AS phone_prefix, CAST(province_code AS STRING) AS province_code, CAST(city_code AS STRING) AS city_code
+               FROM ods.ods_opr_city_phone_df WHERE travel_date = '${bizdate}') ph
+      ON ph.phone_prefix = SUBSTRING_INDEX(t.mobile, '#', 1)
+    LEFT JOIN (SELECT CAST(l.id AS BIGINT) AS scenic_id, l.title AS scenic_name, l.p_type AS scenic_type_code,
+                  IF(
+                      l.title LIKE '%测试%' OR l.title LIKE '%压测%' OR m.group_id IN ('2', '3'),
+                      1,
+                      0
+                  ) AS test_flag                                                  -- 是否测试订单
+           FROM ods.ods_prd_scenic_df l
+           LEFT JOIN ods.ods_sup_member_df m                                      -- 关联「会员角色表」
+             ON CAST(m.id AS BIGINT) = CAST(l.apply_did AS BIGINT) AND m.travel_date = '${bizdate}'
+           WHERE l.travel_date = '${bizdate}') s ON s.scenic_id = CAST(t.lid AS BIGINT)  -- 只取当日分区
+    WHERE t.rn = 1 AND SUBSTRING_INDEX(t.idcard, '#', -1) <> '' AND t.idcard IS NOT NULL
+      AND COALESCE(s.test_flag, 0) = 0                                            -- 排除测试景区的游客
 ),
 n AS (
     SELECT tourist_key,                                                           -- 游客键 = SHA256(证件类型 + 证件号)

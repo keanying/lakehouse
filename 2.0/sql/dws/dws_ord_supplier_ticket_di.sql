@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×供应商×景区×门票×分销商×下单渠道×支付方式×主子单×团散×客源省
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_order_di、dwd_ord_order_action_di、dwd_ord_order_distribution_di
+-- 上游：dws_ord_supplier_order_di
 -- 替代旧任务 28 个（上线对数一致后下线）：
 --   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_summary_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）
 --   · 业务工厂/报表数据/预定验证报表/预定验证报表工作流/dws_daily_report_summary_full_d_i（EMR_SPARK_SQL，cron 00 22 00 * * ?）

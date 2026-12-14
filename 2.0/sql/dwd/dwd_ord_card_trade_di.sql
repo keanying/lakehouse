@@ -3,7 +3,7 @@
 -- 粒度：1行=1笔卡交易（年卡：售卡 / 续费 / 补卡 / 取消 / 激活 / 特权支付 / 激活申请；一卡通：卡操作 / 消费 / 退款 / IC 卡购卡）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_ord_annual_card_trade_di、ods_ord_annual_card_active_apply_df、dim_prd_ticket_df、ods_ord_allinone_card_trades_di、ods_fin_card_order_journal_di、ods_fin_card_order_refund_journal_di、ods_ord_park_card_order_df、dwd_ord_order_di
+-- 上游：ods_fin_card_order_journal_di、ods_fin_card_order_refund_journal_di、ods_ord_allinone_card_trades_di、ods_ord_annual_card_active_apply_df、ods_ord_annual_card_trade_di、ods_ord_park_card_order_df、dim_prd_ticket_df、dwd_ord_order_di
 -- 业务规则 / 修正：
 --   · 合并原 dwd_ord_annual_card_trade_di、dwd_ord_allinone_card_trade_di（同一业务过程、同一粒度）；card_kind 区分来源，汇总时按 card_kind 过滤
 --   · 修正交易类型码值：源表 0 售卡 1 续费 2 补卡 3 取消 4 激活 5 验证（特权支付），原映射把 2（补卡）当激活

@@ -503,8 +503,10 @@ const fieldOf=(t,n)=>(TBM[t]?.fields||[]).find(x=>x.n===n);
 /* 字段的上游字段：「上游字段」列（层.表.字段）；ODS 字段取「加工 / 来源」里的业务库字段（库.表.字段） */
 function fieldUps(t,f){
   const out=[],seen=new Set(),add=(a,b)=>{const k=a+'.'+b;if(TBM[a]&&!seen.has(k)){seen.add(k);out.push([a,b])}};
-  String(f.u||'').split(/[、,，;；\s]+/).forEach(x=>{const m=x.trim().match(/^(?:\w+\.)?(\w+)\.(\w+)$/);if(m)add(m[1],m[2])});
+  String(f.u||'').split(/[、,，;；\s]+/).forEach(x=>{x=x.trim();const i=x.lastIndexOf('.');if(i>0&&TBM[x.slice(0,i)])return add(x.slice(0,i),x.slice(i+1));   // 表名本身带 . / : 的业务库表
+    const m=x.match(/^(?:\w+\.)?(\w+)\.(\w+)$/);if(m)add(m[1],m[2])});
   if(!out.length&&TBM[t]?.b==='ODS')(String(f.s||'').match(/[\w-]+\.t_\w+\.\w+/g)||[]).forEach(x=>{const i=x.lastIndexOf('.');add(x.slice(0,i),x.slice(i+1))});
+  if(!out.length&&TBM[t]?.b==='ODS')tokens(TBM[t].up).forEach(u=>{const g=TBM[u]?.b==='SRC'&&TBM[u].fields.find(x=>x.n.toLowerCase()===String(f.n).toLowerCase());if(g)add(u,g.n)});   // ODS 与业务库同名字段
   return out;
 }
 function srcOf(t,n,acc=new Map(),seen=new Set()){            // 一路追到的业务库字段
@@ -789,7 +791,7 @@ if(!LEG){for(const k of ['fields','metrics'])NAV.splice(NAV.findIndex(n=>n[0]===
 if(LEG){NAV.splice(NAV.length-1,0,['legacy','旧系统对照','layers']);NAV[NAV.length-1][1]='标准化自检'}
 $('#rail').innerHTML='<a class="lg" href="../../index.html" title="返回入口（切换 2.0 / 3.0）" style="display:block"></a>'+NAV.map(([k,l,i])=>`<a href="#/${k}" data-k="${k}" ><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span></a>`).join('');
 const go=h=>{location.hash=h};
-const META={overview:['总览','分层、业务域与核对结论'],tables:['表清单',LEG?'选表查看概览、字段与加工逻辑':'选表查看概览、血缘、字段与加工逻辑'],fields:['字段清单','全部分层表的字段明细，点表名跳转到表详情'],metrics:['指标口径','① 口径字典 → ② ADS 指标清单 → ③ 业务指标（指标 × 统计周期）'],
+const META={overview:['总览','分层、业务域与核对结论'],tables:['表清单','选表查看概览、血缘、字段与加工逻辑'],fields:['字段清单','全部分层表的字段明细，点表名跳转到表详情'],metrics:['指标口径','① 口径字典 → ② ADS 指标清单 → ③ 业务指标（指标 × 统计周期）'],
  period:['ADS 指标体系','基础指标 × 统计周期 × 派生方式'],
  gov:['调度与治理','调度、质量规则、总线矩阵、待确认'],
  review:['核对报告','字典自动核对结果']};
@@ -799,6 +801,7 @@ const RTN={'':'离线+实时','0':'离线 T+1','1':'实时 T+0'};
 const RTM={k:'pft.rtmode:'+location.pathname,v:'',on:null,
   set(x){this.v=x;try{localStorage.setItem(this.k,x)}catch(e){}paintRTM();if(this.on)this.on()}};
 try{RTM.v=localStorage.getItem(RTM.k)||''}catch(e){}
+const HASRT=TB.some(t=>t.rt);   // 没有实时表（2.0）时不显示时效开关与逐行 T+n 标记
 const rtOK=t=>!RTM.v||!t||(RTM.v==='1')===!!t.rt;
 function paintRTM(){const w=$('#rtmw');
   if(!TB.some(t=>t.rt)||!RTM.on){w.innerHTML='';return}   // 只在受时效影响的页面显示
@@ -895,7 +898,7 @@ function vTables(v,a,b){
   function list(){
     const L=filt();const N=TB.filter(rtOK).length;$('#tc').innerHTML=(RTM.v?`<span class="tp ${RTM.v==='1'?'t0':''}">${RTM.v==='1'?'T+0':'T+1'}</span>`:'')+(L.filter(rtOK).length===N?`共 <b>${N}</b> 张表`:`筛出 <b>${L.filter(rtOK).length}</b> / ${N} 张`)+(L.some(t=>!rtOK(t))?' · 另含当前表':'');counts();
     if(TS.sel&&!L.some(t=>t.short===TS.sel)){TS.sel=L.length?L[0].short:null;TS.tab='info';TS.fq='';list.redetail=true}   // 当前表被筛掉：右侧跟随到列表第一张
-    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name" title="${esc(t.short)}">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}${t.rt&&/需求内/.test(t.note||'')?`<span class="pill g" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="需求内：3.0 财务报表今日段使用（T+0 实时）">需求内</span>`:t.rt&&/扩展 · 按需启用/.test(t.note||'')?`<span class="pill" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="扩展：当前需求未用到，定义先保留，需要时再接入">按需</span>`:''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted);white-space:nowrap">${t.b==='SRC'?'':`<span class="tp ${t.rt?'t0':''}" title="${t.rt?'实时：当天数据，分钟级':'离线：每日调度，次日产出'}">${t.rt?'T+0':'T+1'}</span>`}${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
+    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name" title="${esc(t.short)}">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}${t.rt&&/需求内/.test(t.note||'')?`<span class="pill g" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="需求内：3.0 财务报表今日段使用（T+0 实时）">需求内</span>`:t.rt&&/扩展 · 按需启用/.test(t.note||'')?`<span class="pill" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="扩展：当前需求未用到，定义先保留，需要时再接入">按需</span>`:''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted);white-space:nowrap">${t.b==='SRC'||!HASRT?'':`<span class="tp ${t.rt?'t0':''}" title="${t.rt?'实时：当天数据，分钟级':'离线：每日调度，次日产出'}">${t.rt?'T+0':'T+1'}</span>`}${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
     const s=$('#tl .sel');if(s&&!list.noScroll)s.scrollIntoView({block:'center'});
     if(list.redetail&&typeof detail==='function'){list.redetail=false;detail()}
   }
@@ -913,7 +916,7 @@ function vTables(v,a,b){
   function detail(){
     const t=TBM[TS.sel],el=$('#td2');
     if(!t){el.innerHTML='<div class="empty" style="margin:auto">← 从左侧选择一张表，查看概览、字段与 DDL</div>';return}
-    const tabs=[['info','概览']].concat(LEG?[]:[['lin','血缘']]).concat([['cols',`字段 (${t.fields.length})`]]);tabs.push(['ddl','DDL']);const sch=SCHED(t.short),dq=DQ(t.short);if(ETL[t.short])tabs.splice(tabs.findIndex(x=>x[0]==='cols')+1,0,['etl','加工逻辑']);if(TS.tab==='etl'&&!ETL[t.short])TS.tab='info';if(TS.tab==='orig'||TS.tab==='met')TS.tab='info';if(sch.length)tabs.push(['sch','调度']);if(dq.length)tabs.push(['dq',`质量规则 (${dq.length})`]);if(TS.tab==='sch'&&!sch.length||TS.tab==='dq'&&!dq.length)TS.tab='info';
+    const tabs=[['info','概览'],['lin','血缘']].concat([['cols',`字段 (${t.fields.length})`]]);tabs.push(['ddl','DDL']);const sch=SCHED(t.short),dq=DQ(t.short);if(ETL[t.short])tabs.splice(tabs.findIndex(x=>x[0]==='cols')+1,0,['etl','加工逻辑']);if(TS.tab==='etl'&&!ETL[t.short])TS.tab='info';if(TS.tab==='orig'||TS.tab==='met')TS.tab='info';if(sch.length)tabs.push(['sch','调度']);if(dq.length)tabs.push(['dq',`质量规则 (${dq.length})`]);if(TS.tab==='sch'&&!sch.length||TS.tab==='dq'&&!dq.length)TS.tab='info';
     el.innerHTML=`<div class="dh"><h2>${ltag(t.layer)}${esc(t.name)}<button class="btn" id="cpn" style="margin-left:auto;height:26px">复制表名</button></h2><div class="cn">${esc(t.cn)} · <span class="pill" title="业务域 ${esc(t.domain)}">${esc(domCN(t.domain))}</span> ${t.b==='SRC'?'<span class="pill">MySQL 业务库</span>':t.rt?'<span class="pill o" title="当天数据，分钟级">实时 T+0</span>':'<span class="pill g" title="每日调度，次日产出">离线 T+1</span>'}${CHG[t.short]?` <span class="pill o">改造</span>`:''}</div><div class="tabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${TS.tab===k?'on':''}">${l}</a>`).join('')}</div></div><div class="db ${['info','met','sch','dq'].includes(TS.tab)?'':'flex'}" id="dbody"></div>`;
     $('#cpn').onclick=e=>copy(t.name,e.target);
     el.querySelector('.tabs').onclick=e=>{const a=e.target.closest('a');if(a){TS.tab=a.dataset.k;detail()}};
@@ -933,7 +936,7 @@ function vTables(v,a,b){
         +`<div class="ov-facts"><div class="ov-f w2"><div class="k">粒度</div><div class="v">${grain(t.grain)||'—'}</div></div><div class="ov-f"><div class="k">存储 / 时效</div><div class="v">${esc(t.suffix)||'—'}${t.b==='SRC'?'':` <span class="tp ${t.rt?'t0':''}" style="margin-left:4px">${t.rt?'T+0':'T+1'}</span>`}</div></div><div class="ov-f"><div class="k">分区</div><div class="v">${code(t.part)||'—'}</div></div>`
         +(t.src&&!srcDup?`<div class="ov-f wa"><div class="k">来源</div><div class="v" style="font-weight:400">${code(t.src)}</div></div>`:'')+`</div>`
         +(t.keys?`<div class="ov-sec"><div class="ov-h">度量 / 口径 / 关键字段</div><div class="ov-b">${keysH(t.keys)}</div></div>`:'')
-        +`<div class="ov-ud"><div class="ov-sec"><div class="ov-h">上游表 <i>${nu}</i><span class="grow"></span>${LEG?'':`<a data-tab="lin">看血缘图 →</a>`}</div>${tl(t.up,t.b==='SRC'?'业务库表，数据源头':'无上游')}</div>`
+        +`<div class="ov-ud"><div class="ov-sec"><div class="ov-h">上游表 <i>${nu}</i><span class="grow"></span><a data-tab="lin">看血缘图 →</a></div>${tl(t.up,t.b==='SRC'?'业务库表，数据源头':'无上游')}</div>`
         +`<div class="ov-sec"><div class="ov-h">下游表 <i>${nd}</i></div>${tl(t.down,t.b==='ADS'?'应用层表，供报表 / 接口直接使用':'暂无下游读取')}</div></div>`
         +(note?`<div class="ov-sec"><div class="ov-h">备注</div><div class="ov-b">${code(note)}</div></div>`:'')
         +`</div>`;
@@ -947,7 +950,7 @@ function vTables(v,a,b){
       const F=t.fields.map(f=>[f.no,f.n,f.t,f.k,shortCmt(f),caliber(t,f),f.s]);
       const H=t.b==='SRC'?['#','字段名','类型','类别','中文名','字段注释','约束 / 默认值']:['#','字段名','类型','类别','中文名','口径说明','加工 / 来源'];
       body.innerHTML='';const box=document.createElement('div');box.style.cssText='flex:1;min-height:0;display:flex;flex-direction:column';body.appendChild(box);
-      grid(box,{cols:H,rows:F,cls:['c-n','c-id','c-s','c-s','c-cm','c-kou','c-src'],filters:[3],searchPh:'筛选字段名 / 注释…',pageSize:200,csvName:t.short+'_fields',rowCls:r=>isGK(r[3])?'gk':'',state:{q:TS.fq,f:{},sort:null,page:0},cell:(i,v,q)=>i===3?catPill(v):i===5?(v?`<span class="kou">${hl(esc(v),q)}</span>`:'<span style="color:#c3c8d3">—</span>'):hl(esc(v),q),onRow:r=>{const f=t.fields.find(x=>x.no===r[0]&&x.n===r[1]);if(!LEG)return fieldDrawer(t.short,f);drawer(f.n,t.name,(caliber(t,f)?`<div class="sub">口径说明</div><div class="formula" style="font-family:inherit">${esc(caliber(t,f))}</div>`:'')+kvHtml([['序号',f.no],['类型',esc(f.t)],['类别',catPill(f.k)],['字段注释',esc(f.c)],['加工 / 来源',esc(f.s)],['上游字段',esc(f.u)]]))}});
+      grid(box,{cols:H,rows:F,cls:['c-n','c-id','c-s','c-s','c-cm','c-kou','c-src'],filters:[3],searchPh:'筛选字段名 / 注释…',pageSize:200,csvName:t.short+'_fields',rowCls:r=>isGK(r[3])?'gk':'',state:{q:TS.fq,f:{},sort:null,page:0},cell:(i,v,q)=>i===3?catPill(v):i===5?(v?`<span class="kou">${hl(esc(v),q)}</span>`:'<span style="color:#c3c8d3">—</span>'):hl(esc(v),q),onRow:r=>{const f=t.fields.find(x=>x.no===r[0]&&x.n===r[1]);return fieldDrawer(t.short,f);drawer(f.n,t.name,(caliber(t,f)?`<div class="sub">口径说明</div><div class="formula" style="font-family:inherit">${esc(caliber(t,f))}</div>`:'')+kvHtml([['序号',f.no],['类型',esc(f.t)],['类别',catPill(f.k)],['字段注释',esc(f.c)],['加工 / 来源',esc(f.s)],['上游字段',esc(f.u)]]))}});
     }else if(TS.tab==='etl'){
       const e=ETL[t.short],st=e.stats;const KN={hive:'Spark SQL / Hive（离线日调度）',flink:'Flink SQL（实时）',starrocks:'StarRocks 物化视图（实时）',legacy:'旧系统实现（参考，按标准模型重写）',std:'标准实现 · Spark SQL（离线日调度）',di:'DataWorks 数据集成 · 离线同步（脚本模式 JSON）'};
       body.innerHTML=`<div class="dtool" style="flex-wrap:wrap"><span class="sub" style="margin:0">${KN[e.kind]} · <span class="mono-s">${esc(e.path)}</span></span>${e.kind==='legacy'?`<span class="pill o">旧任务 ${st.nodes||0} 个</span>`:e.kind==='std'||e.kind==='di'?(st.nodes?`<span class="pill b">替代旧任务 ${st.nodes} 个</span>`:`<span class="pill g">新建</span>`):`<span class="pill g">直接翻译 ${st.auto||0}</span><span class="pill b">规则翻译 ${st.rule||0}</span>`}${st.review?`<span class="pill o">待确认 ${st.review}</span><button class="btn" id="etodo" style="height:26px">定位待确认</button>`:''}<span class="grow" style="flex:1"></span><button class="btn pri" id="cpe">复制${e.kind==='legacy'?'':e.kind==='di'?'配置':' SQL'}</button></div><pre class="code" id="esql">${sqlHtml(e.sql)}</pre>${e.legacy?`<details class="legacy-old" style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">旧实现（${st.nodes||0} 个旧任务原脚本，仅供上线对数，对数一致后下线）</summary><pre class="code" style="margin-top:8px">${sqlHtml(e.legacy)}</pre></details>`:''}`;

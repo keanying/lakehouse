@@ -3,7 +3,7 @@
 -- 粒度：1行=1张票（tid）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_prd_ticket_df、ods_prd_package_tickets_df、dim_prd_scenic_df
+-- 上游：ods_prd_package_tickets_df、ods_prd_scenic_df、ods_prd_ticket_df、ods_sup_member_df
 -- 替代旧任务 4 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_商品域/dim_prod_d_f（EMR_SPARK_SQL，cron 00 30 00 * * ?）
 --   · 数据平台/DIM/dim_attr_ticket_info_df（SERVERLESS_SPARK_SQL，cron 00 25 00 * * ?）
@@ -63,5 +63,14 @@ SELECT /*+ BROADCAST(pr) */
     IF(t.title LIKE '%测试%' OR s.test_flag = 1, 1, 0)               AS test_flag,  -- 是否测试票
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM ticket t
-LEFT JOIN (SELECT scenic_id, scenic_name, test_flag FROM dim.dim_prd_scenic_df) s ON s.scenic_id = t.scenic_id
+LEFT JOIN (SELECT CAST(l.id AS BIGINT) AS scenic_id, l.title AS scenic_name, l.p_type AS scenic_type_code,
+                  IF(
+                      l.title LIKE '%测试%' OR l.title LIKE '%压测%' OR m.group_id IN ('2', '3'),
+                      1,
+                      0
+                  ) AS test_flag                                                  -- 是否测试票
+           FROM ods.ods_prd_scenic_df l
+           LEFT JOIN ods.ods_sup_member_df m                                      -- 关联「会员角色表」
+             ON CAST(m.id AS BIGINT) = CAST(l.apply_did AS BIGINT) AND m.travel_date = '${bizdate}'
+           WHERE l.travel_date = '${bizdate}') s ON s.scenic_id = t.scenic_id     -- 只取当日分区｜景区名 / 测试标记直接取 ODS（票维度成为基础表，产品、供应商维度读它只算一跳）
 LEFT JOIN package_role pr ON pr.ticket_id = t.ticket_id

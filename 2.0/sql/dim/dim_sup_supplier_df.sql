@@ -3,7 +3,7 @@
 -- 粒度：1行=1个供应商（租户，sid）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：dim_sup_member_df、ods_sup_member_ext_df、ods_sup_supplier_extinfo_df、ods_sup_customer_certification_df、dim_prd_scenic_df、dim_prd_ticket_df、dim_sup_member_relation_zip
+-- 上游：ods_prd_scenic_df、ods_sup_customer_certification_df、ods_sup_member_df、ods_sup_member_ext_df、ods_sup_supplier_extinfo_df、dim_prd_ticket_df、dim_sup_member_df、dim_sup_member_relation_zip
 -- 替代旧任务 4 个（上线对数一致后下线）：
 --   · 数据平台/平台湖仓工作流/经营数据/dim_cus_core_attributes_df（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）
 --   · 数据平台/平台湖仓工作流/经营数据/dim_cus_user_customer_info_df（SERVERLESS_SPARK_SQL，cron 00 00 00 * * ?）
@@ -44,7 +44,8 @@ cert AS (                                                                       
 ),
 enable AS (SELECT CAST(fid AS BIGINT) AS supplier_id, MIN(enable_time) AS enable_time  -- 启用日期
     FROM ods.ods_sup_supplier_extinfo_df WHERE travel_date = '${bizdate}' GROUP BY CAST(fid AS BIGINT)),
-scenic AS (SELECT supplier_id, COUNT(1) AS scenic_qty FROM dim.dim_prd_scenic_df GROUP BY supplier_id),
+scenic AS (SELECT CAST(apply_did AS BIGINT) AS supplier_id, COUNT(1) AS scenic_qty  -- 发布的景区数｜景区数直接数 ODS 景区（同景区维度全量）
+    FROM ods.ods_prd_scenic_df WHERE travel_date = '${bizdate}' GROUP BY CAST(apply_did AS BIGINT)),
 ticket AS (
     SELECT supplier_id,                                                           -- 供应商ID（租户ID）
            SUM(IF(ticket_status = '1', 1, 0)) AS onsale_ticket_qty,               -- 在售票种数

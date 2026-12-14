@@ -3,7 +3,7 @@
 -- 粒度：1行=1张经资源中心采购商品产生的订单（当日下单，按唯一订单号去重）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：dwd_ord_order_di、ods_prd_resource_purchase_df、dwd_ord_order_distribution_di、dwd_trf_api_order_di、dim_prd_scenic_df、dim_prd_ticket_df、dim_sup_member_df、dim_trf_channel_f、dim_opr_region_f、ods_opr_resource_center_district_df
+-- 上游：ods_opr_resource_center_district_df、ods_ord_order_distribution_split_di、ods_prd_resource_purchase_df、dim_opr_region_f、dim_prd_scenic_df、dim_prd_ticket_df、dim_sup_member_df、dim_trf_channel_f、dwd_ord_order_di、dwd_trf_api_order_di
 -- 替代旧任务 1 个（上线对数一致后下线）：
 --   · 业务工厂/内部信息/财务部/资源中心考核2/dwd_resource_center_order_d_f（EMR_SPARK_SQL，cron 00 00 00 * * ?）
 -- 业务规则 / 修正：
@@ -87,7 +87,7 @@ FROM (
                rc.region_name AS taker_city,
                api.fail_code,                                                     -- 对接下单失败处理码
                api.fail_reason,                                                   -- 对接下单失败原因
-               dist.purchase_cost_amt,
+               dist.price_amt * o.ticket_qty AS purchase_cost_amt,
                ms.account AS ms_account,
                ms.member_name AS ms_name,
                ms.province_name AS ms_province,
@@ -154,7 +154,13 @@ FROM (
         LEFT JOIN (SELECT order_no, MAX(CAST(handle_status AS STRING)) AS fail_code, MAX(error_msg) AS fail_reason FROM dwd.dwd_trf_api_order_di
                    WHERE travel_date = '${bizdate}'                               -- 只取当日分区
                      AND fail_flag = 1 GROUP BY order_no) api ON api.order_no = o.order_no
-        LEFT JOIN (SELECT order_no, buyer_id, SUM(price_amt * ticket_qty) AS purchase_cost_amt FROM dwd.dwd_ord_order_distribution_di
-                   WHERE travel_date = '${bizdate}' GROUP BY order_no,            -- 只取当日分区
-                   buyer_id) dist ON dist.order_no = o.order_no AND dist.buyer_id = o.rc_purchase_id
+        LEFT JOIN (SELECT orderid, CAST(buyerid AS BIGINT) AS buyer_id, SUM(CAST(sale_money AS DECIMAL(18,6))) / 100 AS price_amt  -- 采购单价直接取 ODS 分销拆单（同分销明细口径）
+                   FROM (SELECT *, ROW_NUMBER() OVER (                            -- 同一主键多次变更，按 binlog 时间倒序编号
+                       PARTITION BY orderid,
+                       sellerid,
+                       buyerid ORDER BY update_time DESC
+                   ) AS rn                                                        -- 去重序号（1 = 最新）
+                         FROM ods.ods_ord_order_distribution_split_di WHERE travel_date = '${bizdate}') x
+                   WHERE rn = 1 GROUP BY orderid,
+                   CAST(buyerid AS BIGINT)) dist ON dist.orderid = o.order_no AND dist.buyer_id = o.rc_purchase_id
     ) t

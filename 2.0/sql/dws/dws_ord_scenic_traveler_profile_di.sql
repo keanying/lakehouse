@@ -3,7 +3,7 @@
 -- 粒度：1行=1天×景区×门票×行为（预订 / 核销）×主子单×客源省市×性别×年龄段×同行人数段
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_traveler_di、dwd_ord_order_di、dwd_ord_order_action_di
+-- 上游：dwd_ord_traveler_di
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
 --   · 来源：trv_book = dwd.dwd_ord_traveler_di（预订游客：当日下单）；trv_verify = dwd.dwd_ord_traveler_di（核销游客：当日验证）

@@ -3,7 +3,7 @@
 -- 粒度：1行=1张子订单（ordernum）
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 ODS 当日分区与相关维表
--- 上游：ods_ord_order_di、ods_ord_order_addon_di、ods_ord_order_apply_di、ods_ord_order_ticket_taker_di、ods_trf_all_api_order_di、dim_prd_ticket_df、dim_prd_scenic_df、dim_sup_member_df
+-- 上游：ods_ord_order_addon_di、ods_ord_order_apply_di、ods_ord_order_di、ods_ord_order_distribution_split_di、ods_ord_order_ticket_taker_di、ods_ord_order_track_di、ods_ord_team_order_df、ods_ord_team_order_link_df、ods_trf_all_api_order_di、dim_opr_idcard_area_f、dim_opr_phone_area_f、dim_prd_scenic_df、dim_prd_ticket_df、dim_sup_member_df
 -- 替代旧任务 25 个（上线对数一致后下线）：
 --   · 数据中台/DW/dwd_order_d_i（EMR_SPARK_SQL，cron 00 00 03 * * ?）
 --   · 数据平台/DWD/dwd_ord_order_details_di（SERVERLESS_SPARK_SQL，cron 00 11 01 * * ?）

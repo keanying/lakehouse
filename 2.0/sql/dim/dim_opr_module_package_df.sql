@@ -3,7 +3,7 @@
 -- 粒度：1行=1个套餐×1个包含模块（单独售卖的模块 package_id = 0）
 -- 分区：无分区
 -- 调度：每日，ODS 全部完成后；维表之间按上游顺序
--- 上游：ods_opr_module_df、ods_opr_module_package_df、ods_opr_module_package_detail_df、ods_opr_module_package_classify_df、ods_opr_module_price_df
+-- 上游：ods_opr_module_df、ods_opr_module_package_classify_df、ods_opr_module_package_detail_df、ods_opr_module_package_df、ods_opr_module_price_df
 -- 替代旧任务 3 个（上线对数一致后下线）：
 --   · 数据中台/数据维度(DIM)/dim_其他/dim_pft_module_package_classify_d_f（EMR_SPARK_SQL，cron 00 27 00 * * ?）
 --   · 业务工厂/内部信息/财务部/客户属性cus_company/pft001_to_dim_prod_pft_module_package_detail_d_f（DI，cron 00 00 06 * * ?）

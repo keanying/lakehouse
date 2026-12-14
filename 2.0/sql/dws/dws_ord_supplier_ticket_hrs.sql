@@ -3,7 +3,7 @@
 -- 粒度：1行=1小时×供应商×景区×门票×下单渠道×主子单
 -- 分区：travel_date（YYYYMMDD）
 -- 调度：每日，依赖上游 DWD 当日分区
--- 上游：dwd_ord_order_di、dwd_ord_order_action_di
+-- 上游：dwd_ord_order_action_di、dwd_ord_order_di
 -- 性能：
 --   · 同一来源的指标在一个子查询里预聚合（一次扫描），各来源 UNION ALL 后按粒度汇总，不做明细级 JOIN
 --   · 来源：ord = dwd.dwd_ord_order_di（预订：下单日分区 = bizdate，已支付（含现场支付、含之后取消））；trk = dwd.dwd_ord_order_action_di（订单操作：操作日分区 = bizdate）；vfy = dwd.dwd_ord_order_action_di（核销：订单操作明细中的核销行（计票的），验证日分区 = bizdate）
