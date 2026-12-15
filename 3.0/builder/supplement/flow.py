@@ -212,7 +212,13 @@ ORD = {'ODS': 0, 'DIM': 1, 'DWD': 2, 'DWS': 3, 'ADS': 4}
 
 def refs(sql, names):
     s = re.sub(r'--[^\n]*|/\*.*?\*/', '', sql or '', flags=re.S)
-    return {m.split('.')[-1] for m in re.findall(r'(?:FROM|JOIN|\bTABLE)\s+([\w.]+)', s, re.I)} & names  # TABLE：Flink 窗口 TABLE(TUMBLE(TABLE dwd.x, …))
+    out = set()
+    for m in re.findall(r'(?:FROM|JOIN|\bTABLE)\s+([\w.]+)', s, re.I):   # TABLE：Flink 窗口 TABLE(TUMBLE(TABLE dwd.x, …))
+        m = m.split('.')[-1]
+        if m.endswith('_cur_v'):   # StarRocks「最新就绪版本」视图（Flink lookup 用）= 读它的底表
+            m = next((m[:-6] + x for x in ('_df', '_zip') if m[:-6] + x in names), m)
+        out.add(m)
+    return out & names
 
 
 def lineage(data, etl, field_up=None):

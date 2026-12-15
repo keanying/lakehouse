@@ -99,7 +99,11 @@ SELECT
         'FREEZE',
         'UNFREEZE'
     ) THEN 0
-         WHEN f.amount >= 0 THEN COALESCE(pi.payer_tenant_id, 0) ELSE COALESCE(po.payee_tenant_id, 0) END,  -- 对方商户（明细筛选）｜对方商户；银行 / 平台 / 本方 / 散客为 0
+         WHEN f.amount >= 0 THEN IF(                                              -- 对方商户（明细筛选）｜对方商户；银行 / 平台 / 本方 / 散客（游客直付）为 0，同离线
+             pi.pay_direction_type = 'INBOUND',
+             0,
+             COALESCE(pi.payer_tenant_id, 0)
+         ) ELSE COALESCE(po.payee_tenant_id, 0) END,
          NULL) AS counterparty_tenant_id,                                         -- 对方商户（明细筛选）
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), CASE
         WHEN f.flow_type IN ('RECHARGE', 'WITHDRAW') THEN 'BANK' WHEN f.flow_type IN ('FEE', 'RESOURCE') THEN 'PLATFORM'

@@ -2,7 +2,7 @@
 -- dim.dim_fin_settle_timing_df（StarRocks 服务副本）  结算时点配置
 -- 依据：《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）
 -- 业务规则：
---   · 用途：实时订单资金：按收款当天的结算时点配置（历史支付回看近 400 天，保留 401 个分区）
+--   · 用途：实时订单资金：按收款当天的结算时点配置（Flink 按首笔收款日点查，几百天前付款今天核销也要当天的配置，保留 401 个分区）
 --   · Hive 维表仍是唯一加工源；本表是同步出的只读副本，列与 Hive 同名同义，报表服务 / StarRocks 加工只读本表，不再经 hive_catalog 读外表
 --   · 按 travel_date 日分区，保留最近 401 个就绪分区；同步完成后登记 dim_opr_data_ready_f，报表服务按登记取本表分区（参数 :dt_dim_fin_settle_timing_df），当日同步有误标 STALE 即自动退回上一个分区
 --   · 超出保留个数的分区：先摘登记，次日删分区（dim_opr_data_ready_f.sql ③ ⑤）
@@ -44,3 +44,14 @@ SELECT tenant_id,
        travel_date
 FROM hive_catalog.dim.dim_fin_settle_timing_df
 WHERE travel_date = '${bizdate}';
+
+-- ③ 最新就绪版本视图（建一次；Flink 订单资金作业 lookup 用：收款当天没有配置快照时的兜底：最新配置）
+--    只露出登记为 READY 的最新一个分区：当日同步有误标 STALE 即自动退回上一个分区；Flink 侧按键点查、缓存 10 分钟
+CREATE VIEW IF NOT EXISTS dim.dim_fin_settle_timing_cur_v AS
+SELECT tenant_id,
+       pay_method_type,
+       settle_timing_type,
+       valid_start_time,
+       etl_time
+FROM dim.dim_fin_settle_timing_df
+WHERE travel_date = (SELECT MAX(biz_date) FROM dim.dim_opr_data_ready_f WHERE table_name = 'dim.dim_fin_settle_timing_df' AND ready_status = 'READY');

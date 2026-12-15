@@ -1,185 +1,133 @@
+-- ================================================================================================
 -- dwd.dwd_fin_fund_flow_di  资金流水明细（含商户报表归属）
--- 粒度：1行=1条资金流水（全部账户）
--- 资金流水与商户余额明细是同一条流水（余额明细 = 商户 / 分销商账户的流水 + 报表归属、对方商户、业务订单号），合成一张：全部账户的流水都在，商户 / 分销商账户行另带报表归属列（report_code 非空），余额报表按 report_code IS NOT NULL 取数
--- 合并：「资金流水明细」（流水本身）+「商户余额明细（余额报表事实）」（商户 / 分销商账户的报表归属），后者的加工逻辑原样保留为 CTE，按流水号左关联
-WITH   -- WITH
-fund_flow_rn AS (                                                             -- 「资金流水」当日增量，同一主键按 binlog 时间倒序编号
-  SELECT account_no, amount, balance_after, balance_before, create_time, fee_item, flow_no, flow_type, id,   -- 账户编号、支付金额（分）、变动后余额（分）、变动前余额（分）、创建时间、费用项（短信费/提现手续费等）、流水号、流水类型、主键ID
-         payment_batch_no, related_no, remark, tenant_id, update_time, binlog_op_type,   -- 关联支付批次号(追溯资金动作来源)、关联业务号（订单号/退款号/提现号等）、备注、租户ID、更新时间、变更类型
-         ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
-  FROM ods.ods_fin_fund_flow_di   -- 读「资金流水」
-  WHERE travel_date = '${bizdate}'                                            -- 只取当日分区
+-- 依据：《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）
+-- 业务规则：
+--   · 粒度：1 行 = 1 条资金流水（全部账户）；商户 / 分销商账户的行另带报表归属列（report_code 非空），余额报表按 report_code IS NOT NULL 取数
+--   · 只取商户 / 分销商账户做归属（平台账户不算），双式记账只算本方这一条（第十章 2）
+--   · 归属按规则表：命中多条取最具体（带冻结事件 > 带方向 > 带费用项）；都不命中 = UNCLASSIFIED（5.5），进「待归类流水」清单
+--   · 解冻流水分核销 / 退款：关联同账户的冻结记录，先按冻结单号、再按票号（关联键待研发确认）
+--   · 对方商户：订单类按支付批次号找支付记录的另一侧（流入取付款方、支出取收款方，散客为 0）；充值 / 提现为银行；费用为平台；冻结 / 解冻为本方
+--   · 金额：源表单位为分，入仓按十进制精确换算为元（不走浮点除法）
+-- 性能：
+--   · ODS 当日分区去重后一条流水只过一遍：账户、冻结事件、归属规则、对方都在同一条链路上关联，不再把归属结果和流水本身自关联
+--   · 对方商户只回查今天流水涉及的支付批次（小表半关联），不再每天把近 400 天支付记录按批次全量汇总
+--   · 账户维度、归属规则为小表 BROADCAST
+-- ================================================================================================
+WITH
+flow AS (   -- 当日资金流水：ODS 同一条流水可能有多条 binlog（插入后又被更新），按主键取最新一版，剔除源库已删除的
+    SELECT id, flow_no, account_no, flow_type, amount, balance_before, balance_after, related_no, payment_batch_no,
+           fee_item, remark, tenant_id, create_time, update_time
+    FROM (
+        SELECT f.*, ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn
+        FROM ods.ods_fin_fund_flow_di f
+        WHERE travel_date = '${bizdate}'   -- 只读当日分区
+    ) x
+    WHERE rn = 1
+      AND binlog_op_type <> 'D'
 ),
-fund_flow_latest AS (                                                         -- 「资金流水」每个主键只保留最新一条，剔除已删除记录
-  SELECT account_no, amount, balance_after, balance_before, create_time, fee_item, flow_no, flow_type, id,   -- 账户编号、支付金额（分）、变动后余额（分）、变动前余额（分）、创建时间、费用项（短信费/提现手续费等）、流水号、流水类型、主键ID
-         payment_batch_no, related_no, remark, tenant_id, update_time   -- 关联支付批次号(追溯资金动作来源)、关联业务号（订单号/退款号/提现号等）、备注、租户ID、更新时间
-  FROM fund_flow_rn   -- 读上一步 fund_flow_rn（流水去重编号）
-  WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'D'                                                 -- 剔除源库已删除的记录
+m AS (   -- 流水 + 账户（全部账户都保留）；金额分 → 元；方向相对本方账户
+    SELECT /*+ BROADCAST(a) */
+           f.*,
+           CAST(CAST(f.amount AS DECIMAL(20,0)) / 100 AS DECIMAL(18,6))         AS change_amt,
+           CAST(CAST(f.balance_before AS DECIMAL(20,0)) / 100 AS DECIMAL(18,6)) AS balance_before_amt,
+           CAST(CAST(f.balance_after AS DECIMAL(20,0)) / 100 AS DECIMAL(18,6))  AS balance_after_amt,
+           IF(f.amount >= 0, 'IN', 'OUT')                                        AS direction_type,
+           a.account_type, a.subject_id,
+           IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), 1, 0)              AS biz_flag   -- 1 = 商户 / 分销商账户：要做报表归属
+    FROM flow f
+    LEFT JOIN (SELECT account_no, account_type, subject_id FROM dim.dim_fin_account_df WHERE travel_date = '${bizdate}') a
+           ON a.account_no = f.account_no
 ),
-account_dim AS (                                                              -- 「账户维度」当日数据，只取用到的列
-  SELECT account_no, account_type, subject_id   -- 账户编号、账户类型、主体ID（商户/分销商/平台）
-  FROM dim.dim_fin_account_df   -- 读「账户维度」
-  WHERE travel_date = '${bizdate}'                                            -- 只取当日分区
+fe AS (   -- 当日释放的冻结记录：给解冻流水认核销 / 退款
+    SELECT account_no, frozen_no, ticket_no, release_event_type
+    FROM dwd.dwd_fin_frozen_di
+    WHERE travel_date = '${bizdate}'
+      AND frozen_status = 'RELEASED'
 ),
-ff AS (                                                                       -- 资金流水（全部账户）
-    SELECT  /*+ BROADCAST(account_dim) */   -- BROADCAST 提示：小表广播到各节点，避免大表 shuffle
-      fund_flow_latest.id                             AS flow_id,             -- 资金流水ID（源表主键 id）
-      fund_flow_latest.flow_no                        AS flow_no,             -- 流水号
-      fund_flow_latest.account_no                     AS account_no,          -- 归属账户编号
-      fund_flow_latest.flow_type                      AS flow_type,           -- 流水类型
-      ROUND(fund_flow_latest.amount / 100, 6)         AS change_amt,          -- 变动金额
-      ROUND(fund_flow_latest.balance_before / 100, 6) AS balance_before_amt,  -- 变动前余额（元）
-      ROUND(fund_flow_latest.balance_after / 100, 6)  AS balance_after_amt,   -- 变动后余额（元）
-      fund_flow_latest.related_no                     AS related_no,          -- 关联业务号（订单号/退款号/提现号等）
-      fund_flow_latest.payment_batch_no               AS payment_batch_no,    -- 关联支付批次号(追溯资金动作来源)
-      fund_flow_latest.fee_item                       AS fee_item_code,       -- 费用项（短信费/提现手续费等）
-      fund_flow_latest.remark                         AS remark_desc,         -- 备注
-      fund_flow_latest.tenant_id                      AS tenant_id,           -- 租户ID（分库维度）
-      fund_flow_latest.create_time                    AS create_time,         -- 创建时间
-      fund_flow_latest.update_time                    AS update_time,         -- 更新时间
-      account_dim.account_type                        AS account_type,        -- 账户类型
-      account_dim.subject_id                          AS subject_id,          -- 账户主体ID
-      CASE WHEN fund_flow_latest.amount >= 0 THEN 1 ELSE 2 END AS flow_direction_type,  -- 资金方向｜口径：变动金额 ≥ 0 为入账（1），< 0 为出账（2）
-      fund_flow_latest.create_time                    AS flow_time,           -- 流水发生时间
-      CURRENT_TIMESTAMP()                             AS etl_time             -- ETL 加载时间
-    FROM fund_flow_latest   -- 读上一步 fund_flow_latest（流水最新一版）
-    LEFT JOIN account_dim                                                     -- 关联「账户维度」，取 账户类型、账户主体ID
-      ON account_dim.account_no = fund_flow_latest.account_no                 -- 按 account_no 关联
+mf AS (   -- 商户 / 分销商账户的流水 + 冻结事件（解冻流水先按冻结单号对上，对不上再按票号）
+    SELECT m.flow_no, m.flow_type, m.fee_item, m.direction_type, m.account_no, m.payment_batch_no,
+           COALESCE(e1.release_event_type, e2.release_event_type) AS frozen_event_type
+    FROM m
+    LEFT JOIN fe e1
+           ON m.flow_type = 'UNFREEZE' AND e1.account_no = m.account_no AND e1.frozen_no = m.related_no
+    LEFT JOIN fe e2
+           ON m.flow_type = 'UNFREEZE' AND e1.frozen_no IS NULL AND e2.account_no = m.account_no AND e2.ticket_no = m.related_no
+    WHERE m.biz_flag = 1
 ),
-f AS (   -- 本方账户流水
-    SELECT /*+ BROADCAST(a) */ f.flow_no,   -- BROADCAST 提示：小表广播到各节点，避免大表 shuffle
-           f.flow_time,                                                       -- 流水发生时间
-           f.account_no,                                                      -- 归属账户编号
-           a.subject_id AS merchant_tenant_id,                                -- 本方商户租户ID（账户主体）
-           a.account_type,                                                    -- 账户类型
-           f.flow_type,                                                       -- 流水类型
-           f.fee_item_code,                                                   -- 费用项（短信费/提现手续费等）
-           f.change_amt, f.balance_before_amt, f.balance_after_amt, f.related_no, f.payment_batch_no,   -- 变动金额、变动前余额（元）、变动后余额（元）、关联业务号（订单号/退款号/提现号等）、关联支付批次号(追溯资金动作来源)
-           IF(f.change_amt >= 0, 'IN', 'OUT') AS direction_type               -- 方向（相对本方商户）
-    FROM ff f   -- 读上一步 ff（全部账户流水）
-    JOIN (   -- 关联子查询（内关联：只保留匹配上的）
-        SELECT account_no,                                                    -- 归属账户编号
-        subject_id,                                                           -- 账户主体ID
-        account_type FROM dim.dim_fin_account_df WHERE travel_date = '${bizdate}' AND account_type IN ('MERCHANT', 'DISTRIBUTOR')   -- 读「账户维度」；只取当日分区
-    ) a                                                                       -- 主表当日增量，按主键取最新一条
-      ON a.account_no = f.account_no                                          -- 按 account_no 关联
+hit AS (   -- 归属规则：同一条流水命中多条时取最具体的一条（带冻结事件 > 带方向 > 带费用项；规则里空串 = 不限）
+    SELECT flow_no, report_code, measure_code, fee_type_name
+    FROM (
+        SELECT /*+ BROADCAST(r) */
+               mf.flow_no, r.report_code, r.measure_code, r.fee_type_name,
+               ROW_NUMBER() OVER (PARTITION BY mf.flow_no
+                                  ORDER BY (r.frozen_event_type <> '') DESC, (r.direction_type <> '') DESC, (r.fee_item_code <> '') DESC) AS rn
+        FROM mf
+        JOIN (SELECT * FROM dim.dim_fin_report_rule_f WHERE source_type = 'FUND_FLOW') r
+          ON r.flow_type = mf.flow_type
+         AND (r.fee_item_code = '' OR r.fee_item_code = mf.fee_item)
+         AND (r.direction_type = '' OR r.direction_type = mf.direction_type)
+         AND (r.frozen_event_type = '' OR r.frozen_event_type = COALESCE(mf.frozen_event_type, ''))
+    ) x
+    WHERE rn = 1
 ),
-fe AS (                                                                       -- 当日释放的冻结记录：解冻流水的冻结事件
-    SELECT account_no,                                                        -- 归属账户编号
-           frozen_no,   -- 冻结记录编号
-           ticket_no,   -- 票号
-           release_event_type FROM dwd.dwd_fin_frozen_di WHERE travel_date = '${bizdate}' AND frozen_status = 'RELEASED'   -- 读「冻结/解冻明细」；只取当日分区；按状态过滤
+pp AS (   -- 今天流水涉及的支付批次下的支付记录（近 400 天：退款 / 核销的流水要找几天前的支付）
+    SELECT batch_no, payee_account_no, payer_account_no, payee_tenant_id, payer_tenant_id, pay_direction_type, order_group_no
+    FROM dwd.dwd_fin_payment_di
+    WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd') AND '${bizdate}'
+      AND batch_no IN (SELECT payment_batch_no FROM mf WHERE payment_batch_no > '')   -- 只查今天用到的批次
 ),
-m AS (   -- 流水 + 冻结事件
-    SELECT f.*, COALESCE(e1.release_event_type, e2.release_event_type) AS frozen_event_type  -- 冻结事件（解冻流水）
-    FROM f   -- 读上一步 f（本方账户流水）
-    LEFT JOIN fe e1   -- 关联上一步 fe（冻结记录）（左关联：没匹配上也保留）
-      ON f.flow_type = 'UNFREEZE' AND e1.account_no = f.account_no AND e1.frozen_no = f.related_no  -- 按 account_no、related_no→frozen_no 关联
-    LEFT JOIN fe e2   -- 关联上一步 fe（冻结记录）（左关联：没匹配上也保留）
-      ON f.flow_type = 'UNFREEZE'   -- 关联条件（含筛选）
-        AND e1.frozen_no IS NULL   -- 只取该列为空的行（前面的关联没匹配上 / 尚无值）
-        AND e2.account_no = f.account_no   -- 关联条件
-        AND e2.ticket_no = f.related_no   -- 关联条件
-),
-hit AS (                                                                      -- 规则匹配：取最具体的一条
-    SELECT * FROM (
-        SELECT m.flow_no, r.report_code, r.measure_code, r.fee_type_name,   -- 流水号、报表、归属列编码、费用类型
-               ROW_NUMBER() OVER (                                            -- 同一主键多次变更，按 binlog 时间倒序编号｜去重序号（1 = 最新）
-                   PARTITION BY m.flow_no ORDER BY (r.frozen_event_type <> '') DESC,
-                   (r.direction_type <> '') DESC,
-                   (r.fee_item_code <> '') DESC
-               ) AS rn                                                        -- 去重序号（1 = 最新）
-        FROM m   -- 读上一步 m（流水 + 冻结事件）
-        JOIN (SELECT * FROM dim.dim_fin_report_rule_f WHERE source_type = 'FUND_FLOW') r  -- 关联「财务报表归属规则」按键聚合
-          ON r.flow_type = m.flow_type AND (r.fee_item_code = '' OR r.fee_item_code = m.fee_item_code)  -- 按 flow_type、fee_item_code 关联
-         AND (r.direction_type = '' OR r.direction_type = m.direction_type)   -- 过滤条件
-           AND (r.frozen_event_type = '' OR r.frozen_event_type = COALESCE(m.frozen_event_type, ''))   -- 过滤条件
-    ) z WHERE rn = 1   -- 子查询结果再过滤：每个键只留最新一版
-),
-pin AS (                                                                      -- 流入：本方为收款方的支付记录 → 对方 = 付款方
-    SELECT batch_no,   -- 批量支付单号(同批共享)
-           payee_account_no AS account_no,                                    -- 归属账户编号
-           MAX(payer_tenant_id) AS cp_id,                                     -- 交易对手ID
-           MAX(pay_direction_type) AS dir,                                    -- 资金方向
-           MAX(order_group_no) AS order_group_no                              -- 归属聚合单号
-    FROM dwd.dwd_fin_payment_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「支付明细」；过滤条件
-        AND '${bizdate}' GROUP BY batch_no,   -- 过滤条件
-    payee_account_no   -- 收款方账户
-),
-pout AS (                                                                     -- 支出：本方为付款方的支付记录 → 对方 = 收款方
-    SELECT batch_no,   -- 批量支付单号(同批共享)
-           payer_account_no AS account_no,                                    -- 归属账户编号
-           MAX(payee_tenant_id) AS cp_id,                                     -- 交易对手ID
-           MAX(order_group_no) AS order_group_no                              -- 归属聚合单号
-    FROM dwd.dwd_fin_payment_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「支付明细」；过滤条件
-        AND '${bizdate}' GROUP BY batch_no,   -- 过滤条件
-    payer_account_no   -- 付款方账户
-),
-bd AS (                                                                       -- 商户 / 分销商账户流水的报表归属（原「商户余额明细（余额报表事实）」）
-    SELECT /*+ BROADCAST(h) */   -- BROADCAST 提示：小表广播到各节点，避免大表 shuffle
-        m.flow_no,                                                            -- 业务流水号
-        m.flow_time,                                                          -- 流水发生时间｜交易时间
-        m.merchant_tenant_id,                                                 -- 本方商户租户ID（账户主体）
-        m.account_no,                                                         -- 归属账户编号｜所属账本
-        m.account_type,                                                       -- 账户类型
-        m.flow_type,                                                          -- 流水类型（业务库枚举）
-        COALESCE(m.fee_item_code, '')                                    AS fee_item_code,  -- 费用项（短信费/提现手续费等）｜费用项
-        m.frozen_event_type,                                                  -- 冻结事件（解冻流水）
-        COALESCE(h.report_code, 'UNCLASSIFIED')                          AS report_code,  -- 归属
-        COALESCE(h.measure_code, 'UNCLASSIFIED')                         AS measure_code,  -- 归属列编码
-        COALESCE(h.fee_type_name, m.flow_type)                           AS fee_type_name,  -- 费用类型
-        IF(m.change_amt >= 0, '流入', '支出')                             AS direction_name,  -- 收支方向（明细筛选）
-        m.change_amt,                                                         -- 变动金额
-        m.balance_before_amt,                                                 -- 变动前余额（元）｜变动前可用余额（元）
-        m.balance_after_amt,                                                  -- 变动后余额（元）｜余额
-        CASE WHEN m.flow_type IN ('RECHARGE', 'WITHDRAW', 'FEE', 'RESOURCE', 'FREEZE', 'UNFREEZE') THEN 0
-             WHEN m.direction_type = 'IN' THEN COALESCE(pi.cp_id, 0) ELSE COALESCE(po.cp_id, 0) END              AS counterparty_tenant_id,  -- 对方商户（明细筛选）
-        CASE WHEN m.flow_type IN ('RECHARGE', 'WITHDRAW') THEN 'BANK'
-             WHEN m.flow_type IN ('FEE', 'RESOURCE') THEN 'PLATFORM'
-             WHEN m.flow_type IN ('FREEZE', 'UNFREEZE') THEN 'SELF'
-             WHEN m.direction_type = 'IN' THEN IF(pi.dir = 'INBOUND', 'CUSTOMER', 'DISTRIBUTOR')
-             ELSE 'SUPPLIER' END                                                                                    AS counterparty_type,  -- 对方类型
-        COALESCE(pi.order_group_no, po.order_group_no)                   AS biz_order_no,  -- 业务订单号
-        m.related_no,                                                         -- 关联业务号（订单号/退款号/提现号等）｜关联订单号
-        m.payment_batch_no,                                                   -- 关联支付批次号(追溯资金动作来源)｜关联支付批次号
-        DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time   -- ETL 加载时间
-    FROM m   -- 读上一步 m（流水 + 冻结事件）
-    LEFT JOIN hit h ON h.flow_no = m.flow_no   -- 关联上一步 hit（命中的归属规则（取最具体一条））（左关联：没匹配上也保留）
-    LEFT JOIN pin pi   -- 关联上一步 pin（入账流水的付款方）（左关联：没匹配上也保留）
-      ON m.direction_type = 'IN' AND pi.batch_no = m.payment_batch_no AND pi.account_no = m.account_no  -- 按 payment_batch_no→batch_no、account_no 关联
-    LEFT JOIN pout po   -- 关联上一步 pout（出账流水的收款方）（左关联：没匹配上也保留）
-      ON m.direction_type = 'OUT' AND po.batch_no = m.payment_batch_no AND po.account_no = m.account_no  -- 按 payment_batch_no→batch_no、account_no 关联
+cp AS (   -- （批次, 本方账户）→ 对方：本方是收款方时对方 = 付款方（游客直付记 0，分销商采购记分销商）；本方是付款方时对方 = 收款方（上级供应商）
+    SELECT batch_no, payee_account_no AS account_no, 'IN' AS direction_type,
+           MAX(IF(pay_direction_type = 'INBOUND', 0, payer_tenant_id))                AS cp_id,
+           MAX(IF(pay_direction_type = 'INBOUND', 'CUSTOMER', 'DISTRIBUTOR'))         AS cp_type,
+           MAX(order_group_no)                                                       AS order_group_no
+    FROM pp
+    GROUP BY batch_no, payee_account_no
+    UNION ALL
+    SELECT batch_no, payer_account_no, 'OUT', MAX(payee_tenant_id), 'SUPPLIER', MAX(order_group_no)
+    FROM pp
+    GROUP BY batch_no, payer_account_no
 )
-INSERT OVERWRITE TABLE dwd.dwd_fin_fund_flow_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT /*+ BROADCAST(bd) */   -- BROADCAST 提示：小表广播到各节点，避免大表 shuffle
-    ff.flow_id,                                                               -- 资金流水ID（源表主键 id）
-    ff.flow_no,                                                               -- 流水号
-    ff.account_no,                                                            -- 归属账户编号
-    ff.flow_type,                                                             -- 流水类型
-    ff.change_amt,                                                            -- 变动金额
-    ff.balance_before_amt,                                                    -- 变动前余额（元）
-    ff.balance_after_amt,                                                     -- 变动后余额（元）
-    ff.related_no,                                                            -- 关联业务号（订单号/退款号/提现号等）
-    ff.payment_batch_no,                                                      -- 关联支付批次号(追溯资金动作来源)
-    ff.fee_item_code,                                                         -- 费用项（短信费/提现手续费等）
-    ff.remark_desc,                                                           -- 备注
-    ff.tenant_id,                                                             -- 租户ID（分库维度）
-    ff.create_time,                                                           -- 创建时间
-    ff.update_time,                                                           -- 更新时间
-    ff.account_type,                                                          -- 账户类型
-    ff.subject_id,                                                            -- 账户主体ID
-    ff.flow_direction_type,                                                   -- 资金方向
-    ff.flow_time,                                                             -- 流水发生时间
-    bd.merchant_tenant_id,                                                    -- 本方商户租户ID（账户主体）
-    bd.frozen_event_type,                                                     -- 冻结事件（解冻流水）
-    bd.report_code,                                                           -- 归属
-    bd.measure_code,                                                          -- 归属列编码
-    bd.fee_type_name,                                                         -- 费用类型
-    bd.direction_name,                                                        -- 收支方向（明细筛选）
-    bd.counterparty_tenant_id,                                                -- 对方商户（明细筛选）
-    bd.counterparty_type,                                                     -- 对方类型
-    bd.biz_order_no,                                                          -- 业务订单号
-    CURRENT_TIMESTAMP() AS etl_time                                           -- ETL 加载时间
-FROM ff   -- 读上一步 ff（全部账户流水）
-LEFT JOIN bd ON bd.flow_no = ff.flow_no;   -- 关联上一步 bd（商户账户行的报表归属）（左关联：没匹配上也保留）
+INSERT OVERWRITE TABLE dwd.dwd_fin_fund_flow_di PARTITION (travel_date = '${bizdate}')
+SELECT m.id                                  AS flow_id,
+       m.flow_no,
+       m.account_no,
+       m.flow_type,
+       m.change_amt,                                                     -- 变动金额（元，带符号：入账 +、出账 −）
+       m.balance_before_amt,
+       m.balance_after_amt,
+       m.related_no,                                                     -- 关联业务号：订单号 / 退款号 / 提现号 / 冻结单号 / 票号
+       m.payment_batch_no,
+       m.fee_item                            AS fee_item_code,
+       m.remark                              AS remark_desc,
+       m.tenant_id,
+       m.create_time,
+       m.update_time,
+       m.account_type,
+       m.subject_id,
+       IF(m.amount >= 0, 1, 2)               AS flow_direction_type,     -- 1 入账、2 出账
+       m.create_time                         AS flow_time,
+       -- 以下报表归属列只在商户 / 分销商账户行有值；平台等其他账户为空
+       IF(m.biz_flag = 1, m.subject_id, NULL)                                AS merchant_tenant_id,
+       mf.frozen_event_type,
+       IF(m.biz_flag = 1, COALESCE(h.report_code, 'UNCLASSIFIED'), NULL)     AS report_code,    -- 没命中规则 = 待归类，不默认归到任何报表
+       IF(m.biz_flag = 1, COALESCE(h.measure_code, 'UNCLASSIFIED'), NULL)    AS measure_code,
+       IF(m.biz_flag = 1, COALESCE(h.fee_type_name, m.flow_type), NULL)      AS fee_type_name,
+       IF(m.biz_flag = 1, IF(m.amount >= 0, '流入', '支出'), NULL)            AS direction_name,
+       CASE WHEN m.biz_flag = 0 THEN NULL
+            WHEN m.flow_type IN ('RECHARGE', 'WITHDRAW', 'FEE', 'RESOURCE', 'FREEZE', 'UNFREEZE') THEN 0   -- 银行 / 平台 / 本方，不是商户
+            ELSE COALESCE(c.cp_id, 0) END                                    AS counterparty_tenant_id,
+       CASE WHEN m.biz_flag = 0 THEN NULL
+            WHEN m.flow_type IN ('RECHARGE', 'WITHDRAW') THEN 'BANK'
+            WHEN m.flow_type IN ('FEE', 'RESOURCE') THEN 'PLATFORM'
+            WHEN m.flow_type IN ('FREEZE', 'UNFREEZE') THEN 'SELF'
+            WHEN m.direction_type = 'IN' THEN COALESCE(c.cp_type, 'DISTRIBUTOR')
+            ELSE 'SUPPLIER' END                                              AS counterparty_type,
+       IF(m.biz_flag = 1, c.order_group_no, NULL)                            AS biz_order_no,   -- 业务订单号（聚合单号）
+       DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss')              AS etl_time
+FROM m
+LEFT JOIN mf  ON mf.flow_no = m.flow_no
+LEFT JOIN hit h ON h.flow_no = m.flow_no
+LEFT JOIN cp c
+       ON c.batch_no = m.payment_batch_no AND c.account_no = m.account_no AND c.direction_type = m.direction_type;
+

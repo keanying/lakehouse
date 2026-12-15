@@ -3,7 +3,9 @@
   1. 定版 + 调整 = 重算（改金额 / 改维度 / 删除 / 新增四种情况）；2. 同批次重跑幂等；
   3. 口径未变再重述不产生调整；4. 再次更正只产生新的差额；5. 行存在数（去重回查用）正确。
 重算部分（rc）是日常口径同一段 CTE，由 verify.py 之外的离线回归覆盖，这里直接给定重算结果。"""
-import os, re, duckdb
+import os, re, sys, duckdb
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
+from supplement.fin_report import FACT_FIELDS   # noqa: E402
 
 SQL = open(os.path.join(os.path.dirname(__file__), '../../../sql/dwd/dwd_fin_merchant_order_fund_di.sql')).read()
 i = SQL.index('fz AS (')
@@ -12,7 +14,7 @@ FZ = FZ[FZ.index('(') + 1:]
 SEL = SQL[SQL.index('\n', SQL.index("PARTITION (travel_date = '${post_date}'")) + 1:].split('-- 重算与')[0].rstrip().rstrip(';')
 SEL = SEL.replace("DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss')", "'now'")
 MEAS = ('event_amt', 'balance_effect_amt', 'ticket_net_qty', 'confirm_ticket_qty')
-NAMES = ['fund_event_id'] + [n for n in re.findall(r'(\w+),\s*--', FZ.split('FROM')[0]) if n != 'fund_event_id']
+NAMES = [f[0] for f in FACT_FIELDS]   # 定版 / 调整行的列 = 事实表业务列（不含原业务日期、行存在数、分区）
 D = '20261015'
 
 con = duckdb.connect()
