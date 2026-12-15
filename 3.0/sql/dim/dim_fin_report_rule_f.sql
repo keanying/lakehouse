@@ -37,20 +37,20 @@ FROM VALUES   -- 内嵌数据行（逐行列出）
         ('FR10', 'PAY_SETTLE', '', '', 'IN', '', 'REVENUE', 'CONFIRM', '结算', 1, '支付即结算：下单时确认收入（5.8）', 'PENDING'),
         ('FR11', 'PAY_SETTLE', '', '', 'OUT', '', 'ADV_PAYMENT', 'TO_COST', '结算', -1, '支付即结算：成本随收入同时确认（配比）', 'PENDING'),
         ('FR12', 'PAY_SETTLE', '', '', 'OUT', '', 'COST', 'CONFIRM', '结算', 1, '支付即结算：成本随收入同时确认（配比）', 'PENDING'),
-        ('FR31', 'FUND_FLOW', 'FREEZE', '', '', '', 'NONE', 'OUT', '冻结', 0, '冻结：不进表（5.2-11）', 'CONFIRMED'),
-        ('FR32', 'FUND_FLOW', 'UNFREEZE', '', '', 'REFUND', 'NONE', 'IN', '解冻', 0, '解冻（退款释放）：不进表（5.2-12）', 'CONFIRMED'),
-        ('FR33', 'FUND_FLOW', 'UNFREEZE', '', 'IN', 'VERIFY', 'BALANCE', 'IN', '结算', 1, '解冻（核销触发，界面叫「结算」）：本方份额转入可用余额 → 余额流入（3.6、5.8）', 'CONFIRMED'),
-        ('FR44', 'FUND_FLOW', 'UNFREEZE', '', 'OUT', 'VERIFY', 'BALANCE', 'OUT', '结算', -1, '解冻（核销触发，付侧）：付给上级的结算从可用余额流出（5.4「解冻（核销触发）· 付」；原型余额明细「结算 · 支出」，对方为供应商）', 'CONFIRMED'),
-        ('FR34', 'FUND_FLOW', 'RECHARGE', '', 'IN', '', 'BALANCE', 'IN', '充值/扣款', 1, '充值：仅余额 +（5.2-9）', 'CONFIRMED'),
-        ('FR35', 'FUND_FLOW', 'RECHARGE', '', 'OUT', '', 'BALANCE', 'OUT', '充值/扣款', -1, '扣款：仅余额 −（5.4）', 'CONFIRMED'),
-        ('FR36', 'FUND_FLOW', 'WITHDRAW', '', 'OUT', '', 'BALANCE', 'OUT', '提现', -1, '提现：仅余额 −（5.2-10）', 'CONFIRMED'),
+        ('FR31', 'FUND_FLOW', 'FREEZE', '', '', '', 'NONE', 'FREEZE', '冻结', 0, '冻结：不进表（5.2-11）', 'CONFIRMED'),
+        ('FR32', 'FUND_FLOW', 'UNFREEZE', '', '', 'REFUND', 'NONE', 'UNFREEZE', '解冻', 0, '解冻（退款释放）：不进表（5.2-12）', 'CONFIRMED'),
+        ('FR33', 'FUND_FLOW', 'UNFREEZE', '', 'IN', 'VERIFY', 'BALANCE', 'SETTLE', '结算', 1, '解冻（核销触发，界面叫「结算」）：本方份额转入可用余额 → 余额流入（3.6、5.8）', 'CONFIRMED'),
+        ('FR44', 'FUND_FLOW', 'UNFREEZE', '', 'OUT', 'VERIFY', 'BALANCE', 'SETTLE', '结算', -1, '解冻（核销触发，付侧）：付给上级的结算从可用余额流出（5.4「解冻（核销触发）· 付」；原型余额明细「结算 · 支出」，对方为供应商）', 'CONFIRMED'),
+        ('FR34', 'FUND_FLOW', 'RECHARGE', '', 'IN', '', 'BALANCE', 'RECHARGE', '充值/扣款', 1, '充值：仅余额 +（5.2-9）', 'CONFIRMED'),
+        ('FR35', 'FUND_FLOW', 'RECHARGE', '', 'OUT', '', 'BALANCE', 'DEDUCT', '充值/扣款', -1, '扣款：仅余额 −（5.4）', 'CONFIRMED'),
+        ('FR36', 'FUND_FLOW', 'WITHDRAW', '', 'OUT', '', 'BALANCE', 'WITHDRAW', '提现', -1, '提现：仅余额 −（5.2-10）', 'CONFIRMED'),
         ('FR37', 'FUND_FLOW', 'FEE', '', 'OUT', '', 'EXPENSE', 'EXPENSE', '手续费', -1, '平台服务费 / 手续费：费用收支 · 支出（5.2-8）', 'CONFIRMED'),
         ('FR38', 'FUND_FLOW', 'FEE', '', 'IN', '', 'EXPENSE', 'INCOME', '手续费', 1, '手续费退回：费用收支 · 收入', 'PENDING'),
         ('FR39', 'FUND_FLOW', 'RESOURCE', '', 'OUT', '', 'EXPENSE', 'EXPENSE', '应用套餐购买', -1, '应用套餐购买：费用收支 · 支出，同时计入余额流出（5.2-7、5.4）', 'CONFIRMED'),
-        ('FR40', 'FUND_FLOW', 'PAYMENT', '', '', '', 'NONE', '', '付款', 0, '下单收款：订单报表取支付记录；核销即结算订单的收款与冻结 / 采购划付在可用余额上相抵，不进余额（支付即结算订单待结算时点字段补齐后改 BALANCE）', 'PENDING'),
-        ('FR41', 'FUND_FLOW', 'REFUND', '', '', '', 'NONE', '', '退款', 0, '订单退款：与退款释放、上级退回在可用余额上相抵，不进余额', 'PENDING'),
-        ('FR42', 'FUND_FLOW', 'TRANSFER_OUT', '', '', '', 'NONE', '', '付款', 0, '采购划付（下单时从本单收款中划出）：与收款相抵，不进余额；需求未定义此流水类型', 'PENDING'),
-        ('FR43', 'FUND_FLOW', 'TRANSFER_IN', '', '', '', 'NONE', '', '付款', 0, '采购划入：同上；业务库注释未列此值，以实际数据为准', 'PENDING')
+        ('FR40', 'FUND_FLOW', 'PAYMENT', '', '', '', 'NONE', 'PAYMENT', '付款', 0, '下单收款：订单报表取支付记录；核销即结算订单的收款与冻结 / 采购划付在可用余额上相抵，不进余额（支付即结算订单待结算时点字段补齐后改 BALANCE）', 'PENDING'),
+        ('FR41', 'FUND_FLOW', 'REFUND', '', '', '', 'NONE', 'REFUND', '退款', 0, '订单退款：与退款释放、上级退回在可用余额上相抵，不进余额', 'PENDING'),
+        ('FR42', 'FUND_FLOW', 'TRANSFER_OUT', '', '', '', 'NONE', 'TRANSFER_OUT', '付款', 0, '采购划付（下单时从本单收款中划出）：与收款相抵，不进余额；需求未定义此流水类型', 'PENDING'),
+        ('FR43', 'FUND_FLOW', 'TRANSFER_IN', '', '', '', 'NONE', 'TRANSFER_IN', '付款', 0, '采购划入：同上；业务库注释未列此值，以实际数据为准', 'PENDING')
     AS v(
         rule_code,         -- 规则编码
         source_type,       -- 来源

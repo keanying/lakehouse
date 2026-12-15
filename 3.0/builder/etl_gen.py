@@ -1381,7 +1381,9 @@ def annotate(sql, t, D):
     fcm = {x['n']: short_cmt(x['cmt']) for x in D.f.get(t, [])}
     if not hasattr(D, '_gcm'):                      # 全字典同名字段的中文名（中间 CTE 列用）
         cnt = collections.defaultdict(collections.Counter)
-        for fs in D.f.values():
+        for tn, fs in D.f.items():
+            if tn.endswith('_v'):                   # 视图字段照抄服务表注释，不参与同名字段计票（否则视图一多就改写别处的中文名）
+                continue
             for x in fs:
                 v = short_cmt(x['cmt'])
                 if v and v != x['n']:

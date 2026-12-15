@@ -77,11 +77,13 @@ for (rc, t), xs in tk.items():
 FT = {'充值/扣款': 'RECHARGE', '提现': 'WITHDRAW', '结算': 'SETTLE', '应用套餐购买': 'APP_PACKAGE'}
 def cp(n):
     return {'银行': ('BANK', None), '散客': ('CUSTOMER', 0), '平台': ('PLATFORM', None)}.get(n, ('DISTRIBUTOR', gid('tenant', n)))
+def FM(ft, amt):   # 归属列编码：与归属规则 FR33~FR39 一致（同一流水类型按方向分编码）
+    return {'RECHARGE': 'RECHARGE' if amt > 0 else 'DEDUCT', 'WITHDRAW': 'WITHDRAW', 'SETTLE': 'SETTLE', 'APP_PACKAGE': 'INCOME' if amt > 0 else 'EXPENSE'}[ft]
 flow = []
 for r in P['raw']['yue']:
     ct, cid = cp(r['cp'])
     flow.append(dict(flow_time=r['date'], merchant_tenant_id=MID, account_no=r['acc'], flow_type=FT[r['feeType']], fee_item_code=None, fee_type_name=r['feeType'],
-                     report_code='EXPENSE' if r['feeType'] == '应用套餐购买' else 'BALANCE', counterparty_tenant_id=cid, counterparty_type=ct,
+                     report_code='EXPENSE' if r['feeType'] == '应用套餐购买' else 'BALANCE', measure_code=FM(FT[r['feeType']], r['amt']), counterparty_tenant_id=cid, counterparty_type=ct,
                      related_no=NULLS(r['ord']), biz_order_no=NULLS(r['bizOrderNo']), flow_no=r['bizFlowNo'], change_amt=r['amt'], balance_after_amt=r['bal'], frozen_event_type=None,
                      travel_date=day(r['date'])))
 for x in dwd:   # 关账：正常资金动作 = NONE 分区、原业务日期 = 发生日、行存在数 1
@@ -275,9 +277,9 @@ def resolve(reqs, tag):
 # 报表列定义：与线上同一张表 dim.dim_fin_report_column_f（维护源 fin_report.REPORT_COLS）。元数据里的列定义行换成「按 finsql.colQuery 查这张表」的结果，
 # 与报表服务同一条取数路径（查表 → colsFrom 转列）；另放一行停用的列，必须被过滤掉
 from supplement.fin_report import REPORT_COLS
-load('dim.dim_fin_report_column_f', [dict(report_code=r[0], column_code=r[1], measure_code=r[4], column_name=r[2], column_type=r[3], sort_no=r[5], column_desc=r[6],
+load('dim.dim_fin_report_column_f', [dict(report_code=r[0], column_code=r[1], measure_code=r[4], column_name=r[2], column_type=r[3], direction_type=r[7], sort_no=r[5], column_desc=r[6],
                                           column_status='ACTIVE') for r in REPORT_COLS]
-     + [dict(report_code='ADV_RECEIPT', column_code='adv_receipt_old_amt', measure_code='RECEIVE', column_name='已停用的列', column_type='PERIOD', sort_no=9,
+     + [dict(report_code='ADV_RECEIPT', column_code='adv_receipt_old_amt', measure_code='RECEIVE', column_name='已停用的列', column_type='PERIOD', direction_type='', sort_no=9,
              column_desc='停用', column_status='INACTIVE')])
 _FQ = os.path.join(H, '../../templates/finsql.js')
 COLROWS = 0
@@ -545,6 +547,53 @@ for (rk, dims, rg, view), out in X_OUT.items():
     cn = X_OUT.get((rk, dims, rg, 'count'))
     if rk != 'unclassified' and cn and cn[0]['est_rows'] != n0:
         res['行数预估 ≠ 实际行数'].append(f'{rk} {dims} {rg}: {cn[0]["est_rows"]} / {n0}')
+# 报表视图（ads.*_v，对外入口）：执行建视图语句里的查询（与线上同一份 SQL 文件），核对
+#   ① 不放大行数（列定义 / 维表关联都是一对一）② 订单视图按 report_column_name 汇总 = 明细按列定义归列；余额视图流入 / 流出 = 按方向汇总
+#   ③ 名称取最近一个 READY 分区（STALE、更早的分区都不取）④ 列与字典一致
+import glob as _glob
+from supplement.fin_report import REPORT_COLS as _RC, T as _T
+_col = {(r[0], r[4]): r[2] for r in _RC if r[3] == 'PERIOD'}
+# 样例明细来自原型数据，只带报表用到的列；字典里有、样例没有的列（如 payee_type）补成空列，让视图能按线上结构执行（只影响该列取值，不影响行数与金额核对）
+for _tb, _dn in (('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_merchant_order_fund_di'), ('dwd.dwd_fin_fund_flow_rt', 'dwd.dwd_fin_balance_detail_di')):
+    _have = {r[0] for r in con.execute(f'DESCRIBE {_tb}').fetchall()}
+    for _f in next(x['fields'] for x in _T if x['name'] == _dn):
+        if _f[0] not in _have:
+            _ty = 'DOUBLE' if _f[1].startswith('DECIMAL') else 'BIGINT' if _f[1] in ('BIGINT', 'INT') else 'VARCHAR'
+            con.execute(f'ALTER TABLE {_tb} ADD COLUMN {_f[0]} {_ty}')
+            stat['view_fixture_null_cols'] += 1
+for _vf in sorted(_glob.glob(os.path.join(H, '../../../sql/starrocks/ads_fin_*_v.sql'))):
+    _v = os.path.basename(_vf)[:-4]
+    _body = re.search(r'\nAS\n(.*?);', open(_vf, encoding='utf-8').read(), re.S).group(1)
+    _rows = run(f'SELECT * FROM (\n{_body}\n) v WHERE merchant_tenant_id = {MID}')
+    _want = [f[0] for f in next(x['fields'] for x in _T if x['name'] == f'ads.{_v}')]
+    _bad = []
+    if list(_rows[0].keys()) != _want:
+        _bad.append(f'列与字典不一致：{list(_rows[0].keys())}')
+    if _v == 'ads_fin_balance_detail_v':
+        _src = [f for f in flow if f['report_code'] is not None]
+        if len(_rows) != len(_src):
+            _bad.append(f'行数 {len(_rows)} ≠ 资金流水 {len(_src)}')
+        for _k, _sg in (('balance_in_amt', 1), ('balance_out_amt', -1)):
+            _a, _b = sum(num(r[_k]) for r in _rows), sum(_sg * f['change_amt'] for f in _src if _sg * f['change_amt'] > 0)
+            if abs(_a - _b) > .01:
+                _bad.append(f'{_k} {_a} ≠ {_b}')
+    else:
+        _rc = re.search(r"f\.report_code = '(\w+)'", _body).group(1)
+        _src = [x for x in dwd if x['report_code'] == _rc]
+        if len(_rows) != len(_src):
+            _bad.append(f'行数 {len(_rows)} ≠ 明细 {len(_src)}')
+        _g1, _g2 = collections.Counter(), collections.Counter()
+        for r in _rows:
+            _g1[r['report_column_name']] += num(r['balance_effect_amt'])
+        for x in _src:
+            _g2[_col[(_rc, x['measure_code'])]] += num(x['balance_effect_amt'])
+        if any(abs(_g1[k] - _g2[k]) > .01 for k in set(_g1) | set(_g2)):
+            _bad.append(f'按列汇总 {dict(_g1)} ≠ {dict(_g2)}')
+        if any(r.get('spu_name') == '错误名称' for r in _rows) or any(str(r.get('payer_tenant_name') or r.get('payee_tenant_name') or '') == '旧名称' for r in _rows):
+            _bad.append('名称没取最近就绪分区')
+    stat['view_ok' if not _bad else 'view_bad'] += 1
+    if _bad:
+        res['报表视图'].append(f'{_v}: ' + '；'.join(_bad))
 stat['x_reports'] = len(X_OUT)
 stat['col_rows'] = COLROWS   # 从列定义表查到的列定义行（各报表元数据合计）
 stat['skip_price_dim_cases'] = len(SKIP_PRICE)

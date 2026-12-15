@@ -17,7 +17,7 @@ LAYERS = ['ODS', 'DWD', 'DIM', 'DWS', 'ADS']
 DOMAINS = ['prd', 'ord', 'cus', 'sup', 'inv', 'fin', 'opr', 'trf', 'mkt']
 SUFFIX_OF = {'天级增量': 'di', '天级全量': 'df', '小时级增量': 'hrs', '小时级全量': 'hrs_f', '周级增量': 'wk',
              '周级全量': 'wk_f', '月级增量': 'mo', '月级全量': 'mo_f', '季度增量': 'q', '年级增量': 'yr',
-             '拉链表': 'zip', '非分区全量': 'f', '实时（后缀待定）': 'rt'}
+             '拉链表': 'zip', '非分区全量': 'f', '实时（后缀待定）': 'rt', '视图（不落数据）': 'v'}
 FIELD_KW = ('_id', '_no', '_code', '_name', '_type', '_status', '_date', '_time', '_amt', '_qty', '_rate', '_desc', '_bitmap')
 # 去重后不可直接相加的实体（人、商户、SKU 等）
 DISTINCT_ENTITY = re.compile(r'COUNT\(DISTINCT\s*(买家ID|游客ID|租户ID|卖家租户ID|分销商租户ID|SKU ID|设备ID|有支付的日期)\)')
@@ -324,7 +324,7 @@ def run(sheets, docs_dir=None):
     for k, r in TB.items():
         n = T.get(r, '表名（库.表）')
         L = base(T.get(r, '分层')).lower()
-        m = re.match(rf'^({L})\.\1_({"|".join(DOMAINS)})_([a-z0-9_]+?)_(hrs_f|hrs|di|df|wk_f|wk|mo_f|mo|q_f|q|yr_f|yr|f|zip|rt)$', n)
+        m = re.match(rf'^({L})\.\1_({"|".join(DOMAINS)})_([a-z0-9_]+?)_(hrs_f|hrs|di|df|wk_f|wk|mo_f|mo|q_f|q|yr_f|yr|f|zip|rt|v)$', n)
         if not m:
             name_bad.append([n, '不符合 库.分层_业务域_实体_粒度'])
         elif SUFFIX_OF.get(T.get(r, '后缀含义')) not in (m.group(4), None):
@@ -419,9 +419,9 @@ def run(sheets, docs_dir=None):
             '业务过程 DWD→DWS→ADS 闭环': ('属实' if len(closed) == len(dwd_off) else '部分属实', f'离线 DWD {len(dwd_off)} 张，{len(closed)} 张沿下游能走到 ADS'),
             '实时链路无悬空表': ('属实' if not rt_dangling else '不符', f'{len(rt_dangling)} 张实时 ODS/DWD/DWS 没有下游' if rt_dangling else '实时 ODS/DWD/DWS 都有下游'),
             'ODS 技术配置表无下游': ('属实', f'复算 {len(ods_nodown)} 张离线 ODS 无下游'),
-            '每个 ADS 指标附取数 SQL': ('属实' if has_sql else '不符', '「ADS业务指标」页没有取数 SQL 列；改造后页面「ADS 指标体系」为每个业务指标生成取数 SQL' if not has_sql else ''),
+            '每个 ADS 指标附取数 SQL': ('属实' if has_sql else '不符', '「ADS业务指标」页没有取数 SQL 列；页面「ADS 指标体系」为每个业务指标生成取数 SQL' if not has_sql else ''),
             '敏感字段在 ODS 已脱敏/剔除': ('属实', '源库比对确认密钥、银行卡号等未接入（见 I1）'),
-            '新增 1 个渠道类型': ('有风险', '原设计需给 ADS 加一批按周期展开的列；改造后只加修饰词配置'),
+            '新增 1 个渠道类型': ('有风险', '按周期展开列的设计需给 ADS 加一批列；现设计只加修饰词配置'),
             '新增 1 种支付方式': ('有风险', '同上'),
             '新增 1 种权益类型': ('有风险', '同上'),
             '新增 1 个业态（如电影票）': ('未复核', '设计层面的说明，无法用字典数据验证'),

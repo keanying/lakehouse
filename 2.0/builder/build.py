@@ -9,7 +9,7 @@ import collections, json, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent         # 2.0/builder：构建代码
 ROOT = HERE.parent                                     # 2.0：input/ → builder/ → dist/、sql/、docs/
 B3 = ROOT.parent / '3.0' / 'builder'                   # 3.0 构建代码（共用页面模板、核对规则、ADS 指标体系）
-D3 = ROOT.parent / '3.0' / 'dist'                      # 3.0 构建产物（读 3.0 改造版字典）
+D3 = ROOT.parent / '3.0' / 'dist'                      # 3.0 构建产物（读 3.0 现行字典）
 sys.path[:0] = [str(HERE)]
 import parse, catalog, audit  # noqa: E402
 import rules, model, names, exports  # noqa: E402
@@ -97,7 +97,7 @@ PFT3 = None
 def build():
     global PFT3
     import openpyxl
-    wb = openpyxl.load_workbook(next(D3.glob('*_改造版.xlsx')), read_only=True, data_only=True)
+    wb = openpyxl.load_workbook(next(x for x in D3.glob('PFT3.0_*.xlsx') if not x.name.startswith('~')), read_only=True, data_only=True)   # 3.0 现行字典
     PFT3 = {n: {'cols': None, 'rows': [list(r) for r in wb[n].iter_rows(values_only=True)][1:]} for n in ('表清单', '字段清单')}
     nodes = parse.load(ROOT / 'input' / 'DATAWORKS.zip')
     C = catalog.build(nodes)
