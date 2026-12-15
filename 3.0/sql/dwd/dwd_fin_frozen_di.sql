@@ -6,7 +6,7 @@
 
 WITH   -- WITH
 frozen_record_rn AS (                                                             -- 「冻结记录」当日增量，同一主键按 binlog 时间倒序编号
-  SELECT account_no, amount, binlog_time, create_time, external_channel, external_frozen,   -- 账户编号、支付金额（分）、binlog 变更时间、创建时间、外部渠道(external_frozen=1时)、是否外部渠道冻结
+  SELECT account_no, amount, binlog_time, create_time, external_channel, external_frozen,   -- 归属账户编号、支付金额（分）、binlog 变更时间、创建时间、外部渠道(external_frozen=1时)、是否外部渠道冻结
          external_frozen_no, freeze_type, frozen_event, frozen_no, frozen_status, id, tenant_id,   -- 外部冻结单号、冻结类型、冻结事件、冻结记录编号、状态、主键ID、租户ID
          ticket_no, update_time, binlog_op_type,   -- 归属票号、更新时间、变更类型
          ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn      -- 去重序号（1 = 最新）
@@ -14,7 +14,7 @@ frozen_record_rn AS (                                                           
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
 frozen_record_latest AS (                                                         -- 「冻结记录」每个主键只保留最新一条，剔除已删除记录
-  SELECT account_no, amount, binlog_time, create_time, external_channel, external_frozen,   -- 账户编号、支付金额（分）、binlog 变更时间、创建时间、外部渠道(external_frozen=1时)、是否外部渠道冻结
+  SELECT account_no, amount, binlog_time, create_time, external_channel, external_frozen,   -- 归属账户编号、支付金额（分）、binlog 变更时间、创建时间、外部渠道(external_frozen=1时)、是否外部渠道冻结
          external_frozen_no, freeze_type, frozen_event, frozen_no, frozen_status, id, tenant_id,   -- 外部冻结单号、冻结类型、冻结事件、冻结记录编号、状态、主键ID、租户ID
          ticket_no, update_time   -- 归属票号、更新时间
   FROM frozen_record_rn   -- 读上一步 frozen_record_rn
@@ -22,7 +22,7 @@ frozen_record_latest AS (                                                       
     AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 account_dim AS (                                                                  -- 「账户维度」当日数据，只取用到的列
-  SELECT account_no, account_type, subject_id   -- 账户编号、账户类型、主体ID（商户/分销商/平台）
+  SELECT account_no, account_type, subject_id   -- 归属账户编号、账户类型、主体ID（用户/商户）
   FROM dim.dim_fin_account_df   -- 读「账户维度」
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),

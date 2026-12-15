@@ -1720,8 +1720,46 @@ def _rows(S, sheet, vals):
     S[sheet]['rows'].append(r)
 
 
+# ---- 没有需求的实时表：删掉，只留离线（「实时 T+0 都是 Flink 业务，按需求开发；没有需求就全部做离线」）
+# 账户实时资金 / 账户资金实时：需求说明里没有「账户资金今日实时」的场景（余额报表今日段读资金流水服务表），离线 dws_fin_account_balance_df / ads_fin_account_fund_df 保留；
+# 账户 binlog 流、实时账户余额只为它们服务（下游只有这两张），一并删掉。冻结明细 dwd_fin_frozen_rt 还被资金流水服务表查找，保留
+DROP_RT = {'ads.ads_fin_account_fund_rt': ('ADS', 5), 'dws.dws_fin_account_fund_rt': ('DWS', 0),
+           'dwd.dwd_fin_account_balance_rt': ('DWD', 0), 'ods.ods_fin_account_rt': ('ODS', 0)}   # 表 → (层, 实时业务指标数)
+
+
+def drop_tables(S, drop=DROP_RT):
+    """从客户字典里删表，并清掉各 sheet 里对它们的引用：表 / 字段 / 指标行整行删；调度节点（表、dq.表、dq.recon.表）删；列表里的表名去掉"""
+    short = {t.split('.', 1)[1] for t in drop}
+    nm = '|'.join(sorted(short, key=len, reverse=True))
+    item = rf'(?:(?:dq\.(?:recon\.)?)|\w+\.)?(?:{nm})(?![\w])'
+    def strip(v):   # 「a、b、c」列表里去掉被删的表（含库名 / dq. 前缀）
+        if not isinstance(v, str) or not re.search(nm, v):
+            return v
+        v = re.sub(rf'{item}、', '', v)
+        return re.sub(rf'[、,，]\s*{item}', '', v)
+    key = {'表清单': '表名（库.表）', '字段清单': '表名（库.表）', '质量规则': '表', 'ADS业务指标': 'ADS表', '总线矩阵': '表名'}
+    for sh, v in S.items():
+        c = {x: i for i, x in enumerate(v['cols'])}
+        rows = []
+        for r in v['rows']:
+            k = str(r[c[key[sh]]]).split('.', 1)[-1] if sh in key else None
+            if k in short or (sh == '调度工作流' and re.fullmatch(item, str(r[c['节点']]))):
+                continue
+            rows.append([strip(x) for x in r])
+        v['rows'] = rows
+    L = S['分层汇总']; li = {x: i for i, x in enumerate(L['cols'])}
+    for r in L['rows']:   # 实时链路的表数 / 各层张数 / 实时业务指标数同步减掉
+        if r[li['分层']] == '实时链路':
+            r[li['表数']] = int(r[li['表数']]) - len(drop)
+            for lay in ('ODS', 'DWD', 'DWS', 'ADS'):
+                k = sum(1 for x in drop.values() if x[0] == lay)
+                r[li['说明']] = re.sub(rf'{lay} (\d+)', lambda m: f'{lay} {int(m.group(1)) - k}', str(r[li['说明']]))
+            r[li['指标产出']] = re.sub(r'(\d+) 个（实时）', lambda m: f'{int(m.group(1)) - sum(x[1] for x in drop.values())} 个（实时）', str(r[li['指标产出']]))
+
+
 def apply(S):
     """把补齐内容追加进字典 sheets（原地修改），返回 (ETL 覆盖, 新增表名集合)"""
+    drop_tables(S)
     T_, F_s, L_ = S['表清单'], S['字段清单'], S['分层汇总']
     ti = {c: i for i, c in enumerate(T_['cols'])}
     fi = {c: i for i, c in enumerate(F_s['cols'])}

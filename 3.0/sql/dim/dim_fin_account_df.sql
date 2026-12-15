@@ -6,7 +6,7 @@
 
 WITH   -- WITH
 account_src AS (                             -- 主表「统一账户」，只取用到的列
-  SELECT account_kind, account_no, create_time, id, subject_id, tenant_id, update_time   -- 账户类型、账户编号、创建时间、主键ID、主体ID（商户/分销商/平台）、租户ID、更新时间
+  SELECT account_kind, account_no, create_time, id, subject_id, tenant_id, update_time   -- 账户类型、归属账户编号、创建时间、主键ID、主体ID（用户/商户）、租户ID、更新时间
   FROM ods.ods_fin_account_df   -- 读「统一账户」
   WHERE travel_date = '${bizdate}'           -- 只取当日分区
 ),

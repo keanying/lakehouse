@@ -31,12 +31,12 @@ order_group_dtl AS (                                                            
   GROUP BY order_group_no                                                         -- 按粒度键汇总
 ),
 account_dim AS (                                                                  -- 「账户维度」当日数据，只取用到的列
-  SELECT account_no, subject_id   -- 账户编号、主体ID（商户/分销商/平台）
+  SELECT account_no, subject_id   -- 归属账户编号、主体ID（用户/商户）
   FROM dim.dim_fin_account_df   -- 读「账户维度」
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
 account_dim_2 AS (                                                                -- 「账户维度」当日数据，只取用到的列
-  SELECT account_no, subject_id   -- 账户编号、主体ID（商户/分销商/平台）
+  SELECT account_no, subject_id   -- 归属账户编号、主体ID（用户/商户）
   FROM dim.dim_fin_account_df   -- 读「账户维度」
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
