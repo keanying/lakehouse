@@ -105,6 +105,7 @@
   const ADIM = 'hive_catalog.dim.dim_fin_account_df';   // 账户维度：账本 → 所属商户
   const DDIM = 'hive_catalog.dim.dim_opr_date_f';       // 日期维度（1 行 = 1 天，date_no = yyyyMMdd）：时间桶清单、日期归属哪个桶
   const DICT = 'hive_catalog.dim.dim_opr_dict_f';       // 枚举码表：编码 → 中文名称（显示用）
+  const CLS = 'dim.dim_fin_period_close_f';              // 会计期间关账（StarRocks）：已关期间只读，关账后的更正以「以前期间调整」行过账到当期
   const RDY = 'dim.dim_opr_data_ready_f';               // 数据就绪登记表（StarRocks）：调度在「质检通过 → 同步完成」后登记（表, 业务日期）可用；重跑中标 STALE
   /* 前置查询（prep）：执行主 SQL 之前，按顺序先查，结果按列名并入参数，主 SQL 里只出现常量（分区裁剪可静态生效）。
    * 服务端约定：逐条 bind(prep.sql, 当前参数) → 取第 1 行 → 每列写回参数；need = true 且取到空值时报 prep.err，不再执行主 SQL */
@@ -202,7 +203,7 @@
   function orderFlows(meta, st, mode) {   // 明细页 / 金额下钻 / 期初期末下钻：三处列完全一致，一行 = 一笔业务流水 × 子单
     const dims = meta.detDims || meta.dims, p = Object.assign(params(st), {offset: ((st.page || 1) - 1) * (st.size || 20), page_size: st.size || 20});
     const qty = 'ticket_net_qty';   // 票数：售票 +、退款 −、核销不改变票数（3.4）
-    const cols = `event_time, report_code, measure_code, fee_type_name, source_no, order_group_no, order_no, ticket_no, ${J(dims)}, balance_effect_amt, ${qty}, travel_date`;
+    const cols = `event_time, report_code, measure_code, fee_type_name, source_no, order_group_no, order_no, ticket_no, ${J(dims)}, balance_effect_amt, ${qty}, adjust_batch_no, orig_travel_date, travel_date`;
     const wh = [], notes = [], prep = [];
     let range = 'travel_date BETWEEN :d1 AND :d2', pre = '', join = '';
     if (mode === 'detail') {
@@ -243,13 +244,13 @@
       }
     }
     const [sel, js, nc] = names(meta, dims, 'g', 'g', 0);
-    const g = `${pre}${pre ? '' : 'WITH '}g AS (   -- 明细是「票 × 资金动作」粒度，按业务流水 × 报表列 × 子单汇成一行（票数、金额相加）\n    SELECT MIN(f.event_time) AS event_time, f.source_no, f.measure_code, f.order_no, ANY_VALUE(f.fee_type_name) AS fee_type_name, ANY_VALUE(f.order_group_no) AS order_group_no, ${J(dims.map(c => `ANY_VALUE(f.${c}) AS ${c}`))},\n` +
+    const g = `${pre}${pre ? '' : 'WITH '}g AS (   -- 明细是「票 × 资金动作」粒度，按业务流水 × 报表列 × 子单汇成一行（票数、金额相加）\n    SELECT MIN(f.event_time) AS event_time, f.source_no, f.measure_code, f.order_no, f.adjust_batch_no, MIN(f.orig_travel_date) AS orig_travel_date, ANY_VALUE(f.fee_type_name) AS fee_type_name, ANY_VALUE(f.order_group_no) AS order_group_no, ${J(dims.map(c => `ANY_VALUE(f.${c}) AS ${c}`))},\n` +
       `           SUM(f.${qty}) AS ticket_qty,   -- 票数\n           SUM(f.balance_effect_amt) AS amt\n    FROM (\n${IND(seg('dwd.' + meta.det[0], 'dwd.' + meta.det[1], cols, `merchant_tenant_id = :mid AND report_code = '${meta.code}' AND ${range}`), 4)}\n    ) f${join}\n` +
-      (wh.length ? `    WHERE ${J(wh, '\n      AND ')}\n` : '') + `    GROUP BY f.source_no, f.measure_code, f.order_no   -- 其余列在同一子单上取值相同，用 ANY_VALUE，分组键窄\n)`;
+      (wh.length ? `    WHERE ${J(wh, '\n      AND ')}\n` : '') + `    GROUP BY f.source_no, f.measure_code, f.order_no, f.adjust_batch_no   -- 其余列在同一子单上取值相同，用 ANY_VALUE，分组键窄；以前期间调整单独成行\n)`;
     const what = {detail: '明细页', drill: '点金额下钻', snap: '点期初 / 期末下钻'}[mode];
     const sql = `${head(meta, st, what)}\n${notes.join('\n')}${notes.length ? '\n' : ''}${g}${nc.length ? ',\n' + J(nc, ',\n') : ''}\nSELECT g.event_time AS trade_time,     -- 交易时间\n       ${JCall(sel, '       ')}\n` +
-      `       g.fee_type_name AS fee_type,       -- 费用类型：付款 / 退款 / 结算\n       g.source_no AS biz_flow_no,        -- 业务流水号（可复制）\n       g.order_group_no AS biz_order_no,  -- 业务订单号\n` +
-      `       g.order_no AS rel_order_no,        -- 关联订单号\n       g.ticket_qty,                      -- 票数\n       g.amt                              -- 金额（带符号）\nFROM g\n${J(js, '\n')}\nORDER BY g.event_time DESC, g.source_no, g.measure_code, g.order_no   -- 与分组键一致，翻页稳定不重不漏\nLIMIT :page_size OFFSET :offset;`;
+      `       IF(g.adjust_batch_no = 'NONE', g.fee_type_name, CONCAT(g.fee_type_name, '（以前期间调整 ', g.orig_travel_date, '）')) AS fee_type,   -- 费用类型：付款 / 退款 / 结算；关账后更正标出原日期\n       g.source_no AS biz_flow_no,        -- 业务流水号（可复制）\n       g.order_group_no AS biz_order_no,  -- 业务订单号\n` +
+      `       g.order_no AS rel_order_no,        -- 关联订单号\n       g.ticket_qty,                      -- 票数\n       g.amt                              -- 金额（带符号）\nFROM g\n${J(js, '\n')}\nORDER BY g.event_time DESC, g.source_no, g.measure_code, g.order_no, g.adjust_batch_no   -- 与分组键一致，翻页稳定不重不漏\nLIMIT :page_size OFFSET :offset;`;
     const total = `${g}\nSELECT COUNT(*) AS row_cnt, SUM(ticket_qty) AS ticket_qty, SUM(amt) AS amt FROM g;   -- 合计行与导出用全量，不随翻页（7.6 #6）`;
     return {sql, total, params: p, prep};
   }
@@ -536,6 +537,8 @@
     const rt = [...new Set(all.match(/\bdwd\.dwd_\w+_rt\b/g) || [])].sort();
     if (rt.length) out.push(PREP(['final_dt'], `SELECT MIN(biz_date) AS final_dt   -- 离线定版至：该日及以前是 T+1 定版数据，之后是今日实时（页面「数据截至」）\nFROM (\n    SELECT table_name, MAX(biz_date) AS biz_date\n    FROM ${RDY}\n` +
       `    WHERE table_name IN (${J(rt.map(t => `'${t}'`))}) AND ready_status = 'READY'\n    GROUP BY table_name\n) t`, '离线定版至（仅展示，不进主 SQL）'));
+    if (rt.length) out.push(PREP(['closed_to'], `SELECT MAX(period_end_date) AS closed_to   -- 已关账至：该日及以前为已关期间，数据只读（页面标注；更正以「以前期间调整」计入当期）\nFROM ${CLS}\n` +
+      `WHERE table_name IN (${J(rt.map(t => `'${t}'`))}) AND close_status = 'CLOSED'`, '已关账至（仅展示，不进主 SQL）'));
     return out;
   }
 

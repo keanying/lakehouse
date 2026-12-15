@@ -83,6 +83,8 @@ for r in P['raw']['yue']:
                      report_code='EXPENSE' if r['feeType'] == '应用套餐购买' else 'BALANCE', counterparty_tenant_id=cid, counterparty_type=ct,
                      related_no=NULLS(r['ord']), biz_order_no=NULLS(r['bizOrderNo']), flow_no=r['bizFlowNo'], change_amt=r['amt'], balance_after_amt=r['bal'], frozen_event_type=None,
                      travel_date=day(r['date'])))
+for x in dwd:   # 关账：正常资金动作 = NONE 分区、原业务日期 = 发生日、行存在数 1
+    x.update(adjust_batch_no='NONE', orig_travel_date=x['travel_date'], adjust_row_qty=1)
 bal = []
 for acc in sorted({f['account_no'] for f in flow}):
     fs = [f for f in flow if f['account_no'] == acc]
@@ -151,6 +153,9 @@ ready = [dict(table_name=t, biz_date=dd, ready_status='STALE' if t.startswith('d
 ready += [dict(table_name='dim.' + t, biz_date=FIXED, ready_status='READY')
           for t in ('dim_fin_account_df', 'dim_prd_spu_zip', 'dim_prd_sku_zip', 'dim_sup_staff_zip', 'dim_sup_tenant_zip')]
 load('dim.dim_opr_data_ready_f', ready)
+# 会计期间关账：样例数据在 11 月，10 月及以前已关
+load('dim.dim_fin_period_close_f', [dict(period_code='202610', table_name=t, period_start_date='20261001', period_end_date='20261031', close_status='CLOSED')
+                                     for t in ('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_fund_flow_rt', 'dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')])
 print('样例表：DWD 订单资金', len(dwd), '· 在途快照', len(uns), '· 资金流水', len(flow), '· 账户余额快照', len(asnap), file=sys.stderr)
 
 # ---------- 原型交互 → 界面状态 ----------

@@ -74,6 +74,12 @@ FACT_FIELDS = [
 ] + DIM_FIELDS + [
     ('settle_timing_type', 'STRING', '状态类型', '结算时点：PAY-支付即结算，VERIFY-核销即结算（取收款当天本方收款支付方式的配置，之后改配置不影响这张票；缺省 VERIFY）', 'dim_fin_settle_timing_df', 'dim.dim_fin_settle_timing_df.settle_timing_type'),
 ]
+# 关账：已关账日期的分区只读；之后对它的更正以「调整行」过账到当前未关账日期（同一张表，二级分区 adjust_batch_no 区分）
+ADJ_FIELDS = [
+    ('orig_travel_date', 'STRING', '时间', '原业务日期 YYYYMMDD：正常行 = 发生日（= travel_date）；调整行 = 被更正的已关账日期', "正常行 '${bizdate}'；调整行 = 被重述的日期", ''),
+    ('adjust_row_qty', 'INT', '度量', '行存在数：正常行 = 1；调整行 +1 = 补记、−1 = 冲回、0 = 只改金额。按（来源单号, 类型）求和 > 0 = 已记账（去重回查用）', '正常行常量 1；调整行 = 重算 − 定版', ''),
+]
+ADJ_PART = ('adjust_batch_no', 'STRING', '分区', "二级分区 · 调整批次号：'NONE' = 正常资金动作（日常任务只覆盖这个分区）；'<重述单号>-<原业务日期>' = 以前期间调整（关账后更正，过账到 travel_date 当日）", "日常 'NONE'；重述 '${restate_no}-${bizdate}'", '')
 TD = [('travel_date', 'STRING', '分区', '数据日期，格式 YYYYMMDD（分区字段）', '${bizdate}', ''),
       ('etl_time', 'STRING', 'ETL', 'ETL 加载时间，格式 yyyy-MM-dd HH:mm:ss', '调度写入', '')]
 
@@ -129,15 +135,40 @@ t('DIM', 'dim.dim_opr_data_ready_f', '数据就绪登记', '1行=1张表 × 1个
       ('publish_time', 'STRING', '时间', '最近一次登记（发布）或标记时间，格式 yyyy-MM-dd HH:mm:ss', '登记 / 标记时写入', ''),
       TD[1]])
 
+# ---- 会计期间关账：报表依赖表按自然月关账；关账后该月分区只读，更正走重述（调整行过账到当期）
+# 受控表 = 报表服务查的服务表 + 日终快照；控制数 = 关账时点的行数 / 金额合计，之后每天核对，变了即告警
+CLOSE_CTRL = [('dwd.dwd_fin_merchant_order_fund_rt', 'SUM(balance_effect_amt)', '期间内各日'),
+              ('dwd.dwd_fin_balance_detail_rt', 'SUM(change_amt)', '期间内各日'),
+              ('dws.dws_fin_merchant_unsettled_df', 'SUM(unsettled_amt)', '期末日'),
+              ('dws.dws_fin_account_balance_df', 'SUM(closing_balance_amt)', '期末日')]
+t('DIM', 'dim.dim_fin_period_close_f', '会计期间关账', '1行=1个会计期间（自然月）× 1张受控表', '不分区全量（_f）', '无分区（StarRocks 主键表：period_code + table_name；每月 4 行）',
+  '月度关账工作流：关账检查通过后写 CLOSED 与控制数；反关账须审批后人工触发',
+  'close_status = CLOSED 的期间：受控表该月分区只读（补数守卫拒绝、同步不覆盖）；报表服务前置查询取「已关账至」；控制数每天核对',
+  'dim_opr_date_f', '报表服务（前置查询「已关账至」）、补数 / 重述守卫、关账审计',
+  '期间 = 日期维度表的自然月；顺序关账（上月未关不能关本月），只允许反关最近一个已关期间。关账后发现的错误：不改历史分区，'
+  '用重述把差额作为「以前期间调整」过账到当前未关账日期（订单资金明细 adjust_batch_no 分区），期末余额随调整进入当期，已出的历史报表不变', [
+      ('period_code', 'STRING', '主键', '会计期间，格式 yyyyMM（自然月）', '日期维度表 month_start_date', 'dim.dim_opr_date_f.month_start_date'),
+      ('table_name', 'STRING', '主键', '受控表（库.表）：订单资金明细服务表、资金流水服务表、在途快照、账户余额快照', '调度传入', ''),
+      ('period_start_date', 'STRING', '时间', '期间首日 yyyyMMdd', '日期维度表：该月最小 date_no', 'dim.dim_opr_date_f.date_no'),
+      ('period_end_date', 'STRING', '时间', '期间末日 yyyyMMdd', '日期维度表：该月最大 date_no', 'dim.dim_opr_date_f.date_no'),
+      ('close_status', 'STRING', '状态类型', '关账状态：OPEN-未关账，CLOSED-已关账（只读），REOPENED-已反关账（审批后，可补数，须重新关账）', '开期写 OPEN；关账 / 反关账更新', ''),
+      ('row_qty', 'BIGINT', '度量', '控制数 · 行数：关账时点该表本期分区行数（快照取期末日分区）；未关账为 0', '关账检查节点回传 ${row_qty}', ''),
+      ('control_amt', 'DECIMAL(18,6)', '度量', '控制数 · 金额：关账时点合计（订单资金 = 余额影响合计；资金流水 = 变动合计；快照 = 期末日余额合计）；未关账为 0', '关账检查节点回传 ${control_amt}', ''),
+      ('close_time', 'STRING', '时间', '最近一次关账时间 yyyy-MM-dd HH:mm:ss；未关账为空', '关账时写入', ''),
+      ('close_batch_no', 'STRING', '退化维度', '关账批次号（调度实例 ID）；未关账为空', '调度传入 ${batch_no}', ''),
+      ('reopen_reason_desc', 'STRING', '维度属性', '反关账原因（审批单号 + 说明）；未反关账为空', '调度传入 ${reopen_reason}', ''),
+      ('version_no', 'INT', '维度属性', '关账次数：每关账一次 +1；> 1 说明反关账后重新关过', '关账时 +1', ''),
+      TD[1]])
+
 # ---- DWD
-t('DWD', 'dwd.dwd_fin_merchant_order_fund_di', '商户订单资金明细（订单报表事实）', '1行=1个本方商户 × 1张票 × 1个资金动作（收 / 退 / 付 / 退回 / 结算）', '天级增量', 'travel_date（YYYYMMDD，= 动作发生日）',
+t('DWD', 'dwd.dwd_fin_merchant_order_fund_di', '商户订单资金明细（订单报表事实）', '1行=1个本方商户 × 1张票 × 1个资金动作（收 / 退 / 付 / 退回 / 结算）', '天级增量', 'travel_date（YYYYMMDD，= 动作发生日；调整行 = 过账日）+ adjust_batch_no（NONE = 正常；重述单号-原日期 = 以前期间调整）',
   'dwd_fin_payment_di（收 / 付，← ods_fin_payment_record_di）+ dwd_fin_refund_payment_di / dwd_ord_refund_ticket_di（退 / 退回，← ods_ord_refund_detail_di、ods_ord_refund_order_di）'
   '+ dwd_fin_frozen_di（核销解冻 → 结算，← ods_fin_frozen_record_di）+ dwd_ord_ticket_di / dwd_ord_order_group_di（订单维度）',
   '度量：event_amt、balance_effect_amt、ticket_net_qty、confirm_ticket_qty\n报表 / 列 / 费用类型：report_code、measure_code、fee_type_name\n维度：' + '、'.join(DIMS),
   'dwd_fin_payment_di、dwd_fin_refund_payment_di、dwd_ord_refund_ticket_di、dwd_fin_frozen_di、dwd_ord_ticket_di、dwd_ord_order_group_di、dim_fin_report_rule_f、dim_fin_settle_timing_df',
   'dws_fin_merchant_unsettled_df、dwd_fin_merchant_order_fund_rt',
   '预收 / 预付 / 确认收入 / 确认成本四张订单报表的汇总、下钻、明细页都由报表服务直接查本表的服务表（不落定制 ADS）（7.3：明细与汇总共用一套归属规则）；'
-  '一笔支付在收款方、采购付款方各记一行（买卖两个方向分别记，不是重复）；只取本方商户侧，避免双式记账重复（第十章 2）', FACT_FIELDS + TD)
+  '一笔支付在收款方、采购付款方各记一行（买卖两个方向分别记，不是重复）；只取本方商户侧，避免双式记账重复（第十章 2）；已关账日期只读，更正走「重述」过账为调整行（关账机制）', FACT_FIELDS + ADJ_FIELDS + [TD[0], ADJ_PART, TD[1]])
 t('DWD', 'dwd.dwd_fin_balance_detail_di', '商户余额明细（余额报表事实）', '1行=1个本方账户的 1 条资金流水', '天级增量', 'travel_date（YYYYMMDD，= 流水发生日）',
   'dwd_fin_fund_flow_di（← ods_fin_fund_flow_di）+ dim_fin_account_df（只取商户 / 分销商账户）+ dwd_fin_frozen_di（解冻的冻结事件）+ dwd_fin_payment_di（对方商户、业务订单号）+ dim_fin_report_rule_f',
   '度量：change_amt、balance_in_amt、balance_out_amt、balance_after_amt（快照余额）\n归属：report_code、fee_type_name、direction_name\n维度：account_no（账本）、counterparty_tenant_id（对方商户）',
@@ -392,6 +423,129 @@ WHERE table_name IN ('dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_b
 """)
 
 
+ETL['dim_fin_period_close_f'] = ('starrocks', hdr('dim.dim_fin_period_close_f', '会计期间关账',
+    ['期间 = 日期维度表的自然月；顺序关账：上月未关不能关本月（关账检查）',
+     '关账检查（gate 节点，阻断）：期间内每天受控表都已登记 READY、待归类流水清零、上期已关；通过后回传控制数',
+     '关账后：补数守卫拒绝起始日落在已关期间的重跑；同步不覆盖已关日期；更正只能走重述（调整行过账到当期）',
+     '反关账：只能反关最近一个已关期间，须审批（原因写 reopen_reason_desc），处理完重新关账（version_no + 1）'],
+    ['主键表，每月 4 行；报表服务前置查询按 close_status 取 MAX(period_end_date)']) + f"""
+-- ① 开期（月度关账工作流第一步）：为待关期间登记受控表；已登记的不动（主键表 INSERT 会覆盖，所以只插缺的）
+INSERT INTO dim.dim_fin_period_close_f (period_code, table_name, period_start_date, period_end_date, close_status, row_qty, control_amt,
+                                        close_time, close_batch_no, reopen_reason_desc, version_no, etl_time)
+SELECT p.period_code,
+       t.table_name,
+       p.period_start_date,
+       p.period_end_date,
+       'OPEN'                                    AS close_status,
+       0                                         AS row_qty,
+       0                                         AS control_amt,
+       NULL                                      AS close_time,           -- 未关账为空
+       NULL                                      AS close_batch_no,       -- 未关账为空
+       NULL                                      AS reopen_reason_desc,   -- 未反关账为空
+       0                                         AS version_no,
+       DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')   AS etl_time
+FROM (
+    SELECT '${{period_code}}' AS period_code, MIN(date_no) AS period_start_date, MAX(date_no) AS period_end_date   -- 期间首末日取日期维度表
+    FROM hive_catalog.dim.dim_opr_date_f
+    WHERE REPLACE(LEFT(month_start_date, 7), '-', '') = '${{period_code}}'
+) p
+CROSS JOIN (
+    {(chr(10) + '    UNION ALL' + chr(10) + '    ').join(f"SELECT '{x[0]}' AS table_name" for x in CLOSE_CTRL)}
+) t
+LEFT JOIN dim.dim_fin_period_close_f e
+       ON e.period_code = p.period_code AND e.table_name = t.table_name
+WHERE e.period_code IS NULL;
+
+-- ② 关账（关账检查全部通过后，按受控表逐张执行）：写控制数，状态 → CLOSED
+UPDATE dim.dim_fin_period_close_f
+SET close_status = 'CLOSED',
+    row_qty = ${{row_qty}},                 -- 关账检查节点回传
+    control_amt = ${{control_amt}},         -- 关账检查节点回传
+    close_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+    close_batch_no = '${{batch_no}}',
+    version_no = version_no + 1,
+    etl_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+WHERE period_code = '${{period_code}}'
+  AND table_name = '${{table_name}}'
+  AND close_status IN ('OPEN', 'REOPENED');
+
+-- ③ 反关账（审批后人工触发，不在调度里）：只能反关最近一个已关期间；之后允许补数，处理完重新走 ①②
+UPDATE dim.dim_fin_period_close_f
+SET close_status = 'REOPENED',
+    reopen_reason_desc = '${{reopen_reason}}',   -- 审批单号 + 原因
+    etl_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+WHERE period_code = '${{period_code}}'
+  AND close_status = 'CLOSED'
+  AND period_code = (SELECT MAX(period_code) FROM dim.dim_fin_period_close_f WHERE close_status = 'CLOSED');
+""")
+
+
+def ADJ_SEL(hive):
+    """正常资金动作的三列：原业务日期 = 发生日、行存在数 = 1；实时服务表另带调整批次号（离线是静态分区，不在 SELECT 里）"""
+    if hive:
+        return "'${bizdate}'                                                     AS orig_travel_date,\n    1                                                                AS adjust_row_qty,\n    "
+    return ("DATE_FORMAT(r.event_time, '%Y%m%d')                              AS orig_travel_date,\n    1                                                                AS adjust_row_qty,\n"
+            "    'NONE'                                                           AS adjust_batch_no,\n    ")
+
+
+ADJ_MEAS = ('event_amt', 'balance_effect_amt', 'ticket_net_qty', 'confirm_ticket_qty')
+
+
+def restate_sql(body, sel):
+    """② 重述（关账后更正）：对一个已关账日期按现行口径重算，与「定版」（原明细 + 以前批次对该日的调整）逐行相减，差额作为调整行过账到当前未关账日期。
+    同一份 CTE（同一套口径，生成器同源）；${bizdate} = 被更正的已关账日期，按日期从早到晚逐日执行（去重回查依赖前一日的结果）"""
+    names = [f[0] for f in FACT_FIELDS]
+    cols = ', '.join(names)
+    keys = [n for n in names if n not in ADJ_MEAS]
+    # 以前批次的调整行主键是 ADJ:重述单号:原主键:A/R/C，还原成原主键才能与重算逐行相抵
+    fz_cols = cols.replace('fund_event_id', "IF(adjust_batch_no = 'NONE', fund_event_id, REGEXP_EXTRACT(fund_event_id, '^ADJ:[^:]+:(.*):[ARC]$', 1)) AS fund_event_id", 1)
+    rc = sel.rstrip().rstrip(';').replace(f",\n    {NOW} AS etl_time", '')
+    out = []
+    for n in names:
+        if n == 'fund_event_id':
+            out.append(("CONCAT_WS(':', 'ADJ', '${restate_no}', u.fund_event_id, IF(SUM(u.s * u.n) > 0, 'A', IF(SUM(u.s * u.n) < 0, 'R', 'C'))) AS fund_event_id", '调整行主键：ADJ:重述单号:原主键:补记 A / 冲回 R / 改额 C'))
+        elif n in ADJ_MEAS:
+            out.append((f'SUM(u.s * u.{n}) AS {n}', '重算 − 定版（冲回为负）'))
+        else:
+            out.append((f'u.{n}', ''))
+    out += [("'${bizdate}' AS orig_travel_date", '被更正的已关账日期'), ('SUM(u.s * u.n) AS adjust_row_qty', '+1 补记 / −1 冲回 / 0 改额'), (f'{NOW} AS etl_time', '')]
+    out = [e + (',' if i < len(out) - 1 else '') + (f'   -- {c}' if c else '') for i, (e, c) in enumerate(out)]
+    nz = ' OR '.join([f'SUM(u.s * u.{m}) <> 0' for m in ADJ_MEAS] + ['SUM(u.s * u.n) <> 0'])
+    return f"""
+
+-- ② 重述（关账后更正，按需触发，不在日调度里）：已关账日期的分区只读，口径 / 规则修正后对它的影响以调整行过账到当前未关账日期
+--    参数：${{bizdate}} = 被更正的已关账日期（同一重述单按日期从早到晚逐日执行）；${{post_date}} = 过账日（当前未关账、尚未跑日调度的日期，一般 = 今天）；${{restate_no}} = 重述单号
+--    前置校验（调度 guard 节点）：${{bizdate}} 已关账、${{post_date}} 未关账且未登记就绪；结果在过账日的日调度后随快照 / 服务表生效（次日可见）
+{body.rstrip()},
+rc AS (   -- 重算：现行口径下该日应有的资金动作
+    SELECT /*+ BROADCAST(rl) */{rc}
+),
+fz AS (   -- 定版：该日原明细 + 以前批次对该日的调整（本批次本日的结果除外，可重跑）
+    SELECT {fz_cols},
+           adjust_row_qty AS n   -- 行存在数
+    FROM dwd.dwd_fin_merchant_order_fund_di
+    WHERE orig_travel_date = '${{bizdate}}'   -- 原业务日期 = 被更正日期
+      AND (travel_date = '${{bizdate}}' OR adjust_batch_no <> 'NONE')   -- 该日分区 + 各过账日的调整分区
+      AND adjust_batch_no <> '${{restate_no}}-${{bizdate}}'   -- 本批次本日的结果除外（可重跑）
+)
+INSERT OVERWRITE TABLE dwd.dwd_fin_merchant_order_fund_di PARTITION (travel_date = '${{post_date}}', adjust_batch_no = '${{restate_no}}-${{bizdate}}')   -- 写到过账日的本批次分区
+SELECT {(chr(10)+'       ').join(out)}
+FROM (
+    SELECT 1 AS s,   -- 符号：重算记正
+           1 AS n,   -- 行存在数：重算的每行 = 1
+           {cols}
+    FROM rc
+    UNION ALL
+    SELECT -1 AS s,   -- 符号：定版记负
+           n,   -- 行存在数：原明细 1、以前调整按其值
+           {cols}
+    FROM fz
+) u
+GROUP BY {', '.join('u.' + k for k in keys)}
+HAVING {nz};   -- 重算与定版完全相同的行相互抵消，不产生调整
+"""
+
+
 def fact_sql(dialect):
     """订单资金事实：离线（Spark）与实时（StarRocks 物化视图）同一套逻辑；实时用今天的实时明细 + Hive 外表里的历史支付与订单维度"""
     hive = dialect == 'hive'
@@ -409,9 +563,13 @@ def fact_sql(dialect):
     # 一笔退款 / 一次核销只记一次：完成时间落在窗口内（离线：近 400 天到今天，含任意天数的迟到；实时：今天），
     # 且资金事实历史里还没记过（按来源单号 / 票号反查）。记录之后又被更新（如回填流水号）会带着新的 binlog 时间再出现，靠这条去重；
     # 子查询先滤掉 NULL，避免 NOT IN 遇 NULL 整体失效
-    hist = ((lambda st, hk: f"SELECT {hk} FROM dwd.dwd_fin_merchant_order_fund_di WHERE {WIN} AND travel_date < '${{bizdate}}' AND source_type = '{st}' AND {hk} IS NOT NULL") if hive else
-            (lambda st, hk: f"SELECT {hk} FROM hive_catalog.dwd.dwd_fin_merchant_order_fund_di WHERE {win} AND travel_date < {RT_START} AND source_type = '{st}' AND {hk} IS NOT NULL"
-                            f" UNION ALL SELECT {hk} FROM dwd.dwd_fin_merchant_order_fund_rt WHERE travel_date >= {RT_D1} AND travel_date < {RT_START} AND source_type = '{st}' AND {hk} IS NOT NULL"))
+    # 已记账 = 按来源单号求和「行存在数」> 0：正常行 1；关账后重述的调整行 +1 补记 / −1 冲回（调整行过账在之后的日期，按原业务日期 orig_travel_date 判断先后）
+    hist = ((lambda st, hk: f"SELECT {hk} FROM dwd.dwd_fin_merchant_order_fund_di WHERE ({WIN} OR adjust_batch_no <> 'NONE') AND orig_travel_date < '${{bizdate}}'"
+                            f" AND source_type = '{st}' AND {hk} IS NOT NULL GROUP BY {hk} HAVING SUM(adjust_row_qty) > 0") if hive else
+            (lambda st, hk: f"SELECT {hk} FROM (SELECT {hk}, adjust_row_qty FROM hive_catalog.dwd.dwd_fin_merchant_order_fund_di"
+                            f" WHERE (({win} AND travel_date < {RT_D1}) OR adjust_batch_no <> 'NONE') AND orig_travel_date < {RT_START} AND source_type = '{st}'"
+                            f" UNION ALL SELECT {hk}, adjust_row_qty FROM dwd.dwd_fin_merchant_order_fund_rt WHERE travel_date >= {RT_D1} AND travel_date < {RT_START}"
+                            f" AND adjust_batch_no = 'NONE' AND source_type = '{st}') h WHERE {hk} IS NOT NULL GROUP BY {hk} HAVING SUM(adjust_row_qty) > 0"))
     late = ((lambda c, k, st, hk: f"({day(c)} BETWEEN {W0} AND '${{bizdate}}' AND {k} IS NOT NULL AND {k} NOT IN ({hist(st, hk)}))") if hive else
             (lambda c, k, st, hk: f"({on_day(c)} AND {k} IS NOT NULL AND {k} NOT IN ({hist(st, hk)}))"))
     refund_src = (f"dwd.dwd_fin_refund_payment_di WHERE {P}" if hive else f"dwd.dwd_fin_refund_payment_rt WHERE {win2}") + \
@@ -434,7 +592,7 @@ def fact_sql(dialect):
               f"                     UNION ALL SELECT {og_cols} FROM dwd.dwd_ord_order_rt WHERE {win2}) og")
     rt_src = (f"dwd.dwd_ord_refund_ticket_di WHERE {WIN}" if hive else f"hive_catalog.dwd.dwd_ord_refund_ticket_di WHERE {win}")
     rule = 'dim.dim_fin_report_rule_f' if hive else 'hive_catalog.dim.dim_fin_report_rule_f'
-    head = f"INSERT OVERWRITE TABLE dwd.dwd_fin_merchant_order_fund_di PARTITION (travel_date = '${{bizdate}}')\nSELECT /*+ BROADCAST(rl) */"
+    head = f"INSERT OVERWRITE TABLE dwd.dwd_fin_merchant_order_fund_di PARTITION (travel_date = '${{bizdate}}', adjust_batch_no = 'NONE')   -- 只覆盖正常行分区，已过账的调整行不动\nSELECT /*+ BROADCAST(rl) */"
     side_pairs = ("SELECT 'IN' AS side UNION ALL SELECT 'OUT'")
     body = f"""WITH tk0 AS (   -- 票：增量表同一张票每次变更都会在变更日分区再出现一次，先按票号取最新一版（否则分摊权重被摊薄、关联翻倍）
     SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,
@@ -578,14 +736,14 @@ rows_ AS (
     d.receive_pay_method_type,
     d.pay_pay_method_type,
     d.settle_timing_type,
-    {NOW + ' AS etl_time' if hive else "DATE_FORMAT(r.event_time, '%Y%m%d') AS travel_date,   -- 按资金动作发生日（今日）" + chr(10) + '    ' + RT_NOW + ' AS etl_time'}
+    {ADJ_SEL(hive)}{NOW + ' AS etl_time' if hive else "DATE_FORMAT(r.event_time, '%Y%m%d') AS travel_date,   -- 按资金动作发生日（今日）" + chr(10) + '    ' + RT_NOW + ' AS etl_time'}
 FROM rows_ r
 JOIN dims d ON d.merchant_tenant_id = r.merchant_tenant_id AND d.ticket_no = r.ticket_no
 JOIN (SELECT * FROM {rule} WHERE source_type IN ('PAYMENT', 'REFUND', 'VERIFY', 'PAY_SETTLE')) rl
   ON rl.source_type = r.source_type AND rl.direction_type = r.side;
 """
     if hive:
-        return body + '\n' + head + sel
+        return '-- ① 日常：资金动作落发生日（迟到的按首次出现日），写 adjust_batch_no = NONE 分区\n' + body + '\n' + head + sel + restate_sql(body, sel)
     return rt_task('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_merchant_order_fund_di', body, 'SELECT' + sel,
                    '资金动作按发生日落分区；跨零点迟到的退款 / 核销按完成时间落今日')
 
@@ -858,12 +1016,12 @@ DQ = [
      "SELECT COUNT(*) AS cnt FROM dwd.dwd_fin_balance_detail_di WHERE travel_date = '${bizdate}' AND report_code = 'UNCLASSIFIED';"),
     ('dwd_fin_merchant_order_fund_di', '一致性', '退款联动：下游预收冲减时，有上游的票本方预付也须冲减', '强', '告警', 'bad_cnt = 0', '5.2：只冲预收不冲预付会让预付挂死账',
      "SELECT COUNT(*) AS bad_cnt FROM (\n  SELECT merchant_tenant_id, ticket_no, SUM(IF(measure_code = 'REFUND', 1, 0)) AS r_in, SUM(IF(measure_code = 'RETURN', 1, 0)) AS r_out,\n"
-     "         MAX(IF(payee_type = 'SUPPLIER', 1, 0)) AS has_up\n  FROM dwd.dwd_fin_merchant_order_fund_di WHERE travel_date = '${bizdate}' AND measure_code IN ('REFUND', 'RETURN')\n"
+     "         MAX(IF(payee_type = 'SUPPLIER', 1, 0)) AS has_up\n  FROM dwd.dwd_fin_merchant_order_fund_di WHERE travel_date = '${bizdate}' AND adjust_batch_no = 'NONE' AND measure_code IN ('REFUND', 'RETURN')\n"
      "  GROUP BY merchant_tenant_id, ticket_no\n) x WHERE has_up = 1 AND r_in > 0 AND r_out = 0;"),
     ('dwd_fin_merchant_order_fund_di', '一致性', '按票分摊无损：当日支付记录金额 = 落到票上的金额合计（收侧 RECEIVE、付侧 PAY 各算一遍，尾差已记到最后一张票）', '强', '告警', '|a − b| ≤ 0.000001', '聚合单支付按票单价分摊',
      "SELECT p.payment_no, f.measure_code, p.pay_amt AS a, f.amt AS b FROM (SELECT payment_no, MAX(pay_amt) AS pay_amt FROM dwd.dwd_fin_payment_di WHERE travel_date = '${bizdate}' GROUP BY payment_no) p\n"
      "JOIN (SELECT source_no, measure_code, SUM(event_amt) AS amt FROM dwd.dwd_fin_merchant_order_fund_di\n"
-     "      WHERE travel_date = '${bizdate}' AND source_type = 'PAYMENT' AND measure_code IN ('RECEIVE', 'PAY') GROUP BY source_no, measure_code) f ON f.source_no = p.payment_no\n"
+     "      WHERE travel_date = '${bizdate}' AND adjust_batch_no = 'NONE' AND source_type = 'PAYMENT' AND measure_code IN ('RECEIVE', 'PAY') GROUP BY source_no, measure_code) f ON f.source_no = p.payment_no\n"
      "WHERE ABS(p.pay_amt - f.amt) > 0.000001;"),
     ('dwd_fin_merchant_order_fund_di', '唯一性', '主键唯一（fund_event_id）', '强', '阻断下游', 'dup_cnt = 0', '重复会让报表翻倍',
      "SELECT COUNT(*) AS dup_cnt FROM (\n  SELECT fund_event_id, COUNT(*) AS c FROM dwd.dwd_fin_merchant_order_fund_di WHERE travel_date = '${bizdate}' GROUP BY fund_event_id HAVING c > 1\n) t;"),
@@ -901,11 +1059,56 @@ DQ += [
      + "\n) c ON c.table_name = r.table_name AND c.biz_date = r.biz_date\nWHERE r.ready_status = 'READY'\n  AND r.biz_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 7 DAY), '%Y%m%d')\n"
      "  AND r.table_name IN (" + ', '.join(f"'{x[0]}'" for x in READY_TABLES) + ")\n  AND r.row_qty <> COALESCE(c.row_cnt, 0);"),
 ]
+_PR = "BETWEEN '${period_code}01' AND '${period_code}31'"   # 期间内日分区（字符串比较，分区裁剪）
+_CT = ', '.join(f"'{x[0]}'" for x in CLOSE_CTRL)
+CLOSE_DQ = [
+    ('月度关账', 'gate.dim_fin_period_close_f', 'dim_fin_period_close_f', '一致性', '关账检查 1 · 顺序关账：更早的期间都已关账', '强', '阻断', 'bad_cnt = 0',
+     '跳月关账会让「已关账至」之前出现未关期间',
+     "SELECT COUNT(*) AS bad_cnt FROM dim.dim_fin_period_close_f WHERE period_code < '${period_code}' AND close_status <> 'CLOSED';"),
+    ('月度关账', 'gate.dim_fin_period_close_f', 'dim_fin_period_close_f', '完整性', '关账检查 2 · 期间内每一天，受控表都已登记 READY（无缺日、无 STALE）', '强', '阻断', '0 行',
+     '数据未定版不能关账；天数取日期维度表',
+     "SELECT t.table_name, COUNT(r.biz_date) AS ready_days, MAX(d.day_qty) AS period_days\nFROM (\n" + "\n    UNION ALL\n".join(f"    SELECT '{x[0]}' AS table_name" for x in CLOSE_CTRL) + "\n) t\n"
+     "CROSS JOIN (SELECT COUNT(*) AS day_qty, MIN(date_no) AS d1, MAX(date_no) AS d2 FROM hive_catalog.dim.dim_opr_date_f\n"
+     "            WHERE REPLACE(LEFT(month_start_date, 7), '-', '') = '${period_code}') d\n"
+     "LEFT JOIN dim.dim_opr_data_ready_f r ON r.table_name = t.table_name AND r.ready_status = 'READY' AND r.biz_date BETWEEN d.d1 AND d.d2\n"
+     "GROUP BY t.table_name\nHAVING COUNT(r.biz_date) < MAX(d.day_qty);"),
+    ('月度关账', 'gate.dim_fin_period_close_f', 'dim_fin_period_close_f', '有效性', '关账检查 3 · 待归类流水清零（未定义费用项须在关账前补规则、重跑归类）', '强', '阻断', 'cnt = 0',
+     '5.5；挂账科目必须在关账前清零，关账后不能再重跑归类',
+     f"SELECT COUNT(*) AS cnt FROM dwd.dwd_fin_balance_detail_rt WHERE travel_date {_PR} AND report_code = 'UNCLASSIFIED';"),
+    ('月度关账', 'gate.dim_fin_period_close_f', 'dim_fin_period_close_f', '完整性', '关账检查 4 · 控制数（输出给关账节点，不判定）', '强', '阻断', '输出 4 行',
+     '期间类表取期间内合计，快照取期末日；关账后每天按这组数核对',
+     "\nUNION ALL\n".join(f"SELECT '{x[0]}' AS table_name, COUNT(*) AS row_qty, {x[1]} AS control_amt FROM {x[0]}\nWHERE travel_date "
+                         + (_PR if x[2] == '期间内各日' else "= (SELECT MAX(date_no) FROM hive_catalog.dim.dim_opr_date_f WHERE REPLACE(LEFT(month_start_date, 7), '-', '') = '${period_code}')")
+                         for x in CLOSE_CTRL) + ';'),
+    ('月度关账', 'dq.dim_fin_period_close_f', 'dim_fin_period_close_f', '完整性', '关账结果：本期受控表全部 CLOSED', '强', '阻断', 'cnt = 0', '有表没关上则不发布「已关账至」',
+     f"SELECT COUNT(*) AS cnt FROM dim.dim_fin_period_close_f WHERE period_code = '${{period_code}}' AND close_status <> 'CLOSED';"),
+    ('日调度', 'audit.dim_fin_period_close_f', 'dim_fin_period_close_f', '一致性', '已关账期间未被改动：近 3 个已关期间，受控表当前行数 / 金额 = 关账控制数', '强', '告警', '0 行',
+     '变了说明有绕过守卫的写入（手工改数、漏校验的补数）：按 close_batch_no 回查，恢复定版分区或走反关账',
+     "SELECT c.period_code, c.table_name, c.row_qty, COALESCE(a.row_qty, 0) AS now_qty, c.control_amt, COALESCE(a.amt, 0) AS now_amt\n"
+     "FROM dim.dim_fin_period_close_f c\nLEFT JOIN (\n"
+     + "\n    UNION ALL\n".join(
+         f"    SELECT '{x[0]}' AS table_name, LEFT(travel_date, 6) AS period_code, COUNT(*) AS row_qty, {x[1]} AS amt FROM {x[0]}\n"
+         + ("    WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 4 MONTH), '%Y%m01') GROUP BY LEFT(travel_date, 6)" if x[2] == '期间内各日' else
+            f"    WHERE travel_date IN (SELECT period_end_date FROM dim.dim_fin_period_close_f WHERE table_name = '{x[0]}' AND close_status = 'CLOSED') GROUP BY LEFT(travel_date, 6)")
+         for x in CLOSE_CTRL)
+     + "\n) a ON a.table_name = c.table_name AND a.period_code = c.period_code\n"
+     "WHERE c.close_status = 'CLOSED'\n  AND c.period_code >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 4 MONTH), '%Y%m')\n"
+     "  AND (COALESCE(a.row_qty, 0) <> c.row_qty OR ABS(COALESCE(a.amt, 0) - c.control_amt) > 0.000001);"),
+    ('补数 / 重述', 'guard.rerun', 'dim_fin_period_close_f', '有效性', '补数守卫：重跑起始日不得落在已关账期间（同时拒绝标 STALE、拒绝同步覆盖）', '强', '阻断', 'cnt = 0',
+     '已关账期间只能走重述；确需改历史须先反关账（审批）',
+     f"SELECT COUNT(*) AS cnt FROM dim.dim_fin_period_close_f WHERE close_status = 'CLOSED' AND period_end_date >= '${{rerun_from}}' AND table_name IN ({_CT});"),
+    ('补数 / 重述', 'guard.restate', 'dim_fin_period_close_f', '有效性', '重述守卫：被更正日期已关账；过账日未关账且尚未登记就绪（过账日的日调度会带上调整行）', '强', '阻断',
+     'closed_cnt = 4 且 post_closed = 0 且 post_ready = 0', '过账日已就绪会让调整行进不了当日快照（快照要从过账日起全部重跑）',
+     "SELECT (SELECT COUNT(*) FROM dim.dim_fin_period_close_f WHERE close_status = 'CLOSED' AND '${bizdate}' BETWEEN period_start_date AND period_end_date) AS closed_cnt,\n"
+     "       (SELECT COUNT(*) FROM dim.dim_fin_period_close_f WHERE close_status = 'CLOSED' AND period_end_date >= '${post_date}') AS post_closed,\n"
+     "       (SELECT COUNT(*) FROM dim.dim_opr_data_ready_f WHERE table_name = 'dwd.dwd_fin_merchant_order_fund_rt' AND biz_date >= '${post_date}' AND ready_status = 'READY') AS post_ready;"),
+]
+
 RT_DQ = [('dwd_fin_merchant_order_fund_rt', '及时性', '数据新鲜度 ≤ 5 分钟', '强', '告警', 'lag_s ≤ 300（营业时间 08:00–22:00）', 'StarRocks 侧每分钟巡检；按业务时间 event_time 算（etl_time 只说明作业在写，源端断流时也会停，但重放旧数据时会误报新鲜）',
           "SELECT TIMESTAMPDIFF(SECOND, MAX(event_time), NOW()) AS lag_s FROM dwd.dwd_fin_merchant_order_fund_rt WHERE travel_date = DATE_FORMAT(CURDATE(), '%Y%m%d');"),
          ('dwd_fin_merchant_order_fund_rt', '一致性', '实时 / 离线对账：昨日实时余额影响合计 = 离线定版（按商户 × 报表）', '弱', '告警', '|实时 − 离线| ≤ 0.01', 'T+1 离线同步覆盖之前执行（覆盖后两者相同）；差异来自 CDC 丢数或迟到，以离线为准',
           "SELECT COALESCE(r.merchant_tenant_id, d.merchant_tenant_id) AS merchant_tenant_id, COALESCE(r.report_code, d.report_code) AS report_code, r.v AS rt_v, d.v AS di_v\nFROM (SELECT merchant_tenant_id, report_code, SUM(balance_effect_amt) AS v FROM dwd.dwd_fin_merchant_order_fund_rt WHERE travel_date = '${bizdate}' GROUP BY 1, 2) r\n"
-          "FULL OUTER JOIN (SELECT merchant_tenant_id, report_code, SUM(balance_effect_amt) AS v FROM hive_catalog.dwd.dwd_fin_merchant_order_fund_di WHERE travel_date = '${bizdate}' GROUP BY 1, 2) d\n"
+          "FULL OUTER JOIN (SELECT merchant_tenant_id, report_code, SUM(balance_effect_amt) AS v FROM hive_catalog.dwd.dwd_fin_merchant_order_fund_di WHERE travel_date = '${bizdate}' AND adjust_batch_no = 'NONE' GROUP BY 1, 2) d\n"
           "  ON d.merchant_tenant_id = r.merchant_tenant_id AND d.report_code = r.report_code\nWHERE ABS(COALESCE(r.v, 0) - COALESCE(d.v, 0)) > 0.01;   -- 全外连接：只在一侧出现的商户 / 报表也报出来"),
          ('dwd_fin_balance_detail_rt', '一致性', '实时 / 离线对账：昨日实时流水变动合计 = 离线定版（按账本）', '弱', '告警', '|实时 − 离线| ≤ 0.01', 'T+1 离线同步覆盖之前执行；以离线为准',
           "SELECT COALESCE(r.account_no, d.account_no) AS account_no, r.v AS rt_v, d.v AS di_v\nFROM (SELECT account_no, SUM(change_amt) AS v FROM dwd.dwd_fin_balance_detail_rt WHERE travel_date = '${bizdate}' GROUP BY 1) r\n"
@@ -913,6 +1116,12 @@ RT_DQ = [('dwd_fin_merchant_order_fund_rt', '及时性', '数据新鲜度 ≤ 5 
 
 # ---------------------------------------------------------------- 待确认事项（源端缺口 / 与需求不一致处，需研发 / 产品确认）
 TODO = [
+    ('财务报表 · 关账', '关账粒度与时点：按平台统一自然月关账（每月 3 日关上月），还是允许商户自行关账 / 按商户结算周期关账',
+     '当前按平台统一自然月、每月 3 日 06:00 关上月（日期取日期维度表）；商户自关需加商户维度与审批流', '已关期间报表只读；关账后的更正以「以前期间调整」进当期'),
+    ('财务报表 · 关账', '以前期间调整在页面怎么展示：明细里单列标记，还是汇总里另起一行「以前期间调整」',
+     '当前：汇总按过账日计入当期各列；明细行「费用类型」后标「（以前期间调整 原日期）」，与正常行分开显示', '预收 / 预付 / 确认收入 / 确认成本'),
+    ('财务报表 · 关账', '反关账审批：谁能发起、谁审批、反关后商户已导出的报表如何告知',
+     '当前只允许反关最近一个已关期间，原因写 reopen_reason_desc；审批流程待产品 / 财务确定', '已关期间数据可能变化'),
     ('财务报表', '结算时点无字段：需求 5.8 要求配在支付方式上，3.0 业务库 t_merchant_payment_config 只有 collection_mode',
      '业务库补 settle_timing（+ 生效时间）；补齐前全部按「核销即结算」，支付即结算商户的预收会偏大、余额入账时点偏晚', '预收转实收时点、余额流入时点'),
     ('财务报表', '资金流水类型与需求「费用项」对不上：需求列 购买产品 / 退款 / 解冻 / 冻结 / 应用套餐购买 / 充值扣款 / 提现；业务库 flow_type 为 RECHARGE / PAYMENT / REFUND / FREEZE / UNFREEZE / WITHDRAW / FEE / RESOURCE / TRANSFER_OUT / TRANSFER_IN',
@@ -994,6 +1203,8 @@ def apply(S):
     nq = {}
     for r in DQ + RT_DQ:
         nq[r[0]] = nq.get(r[0], 0) + 1
+    for r in CLOSE_DQ:
+        nq[r[1]] = nq.get(r[1], 0) + 1
     # 调度
     plan = [('dim_fin_report_rule_f', 'DIM', 4, 'start.daily'), ('dim_fin_settle_timing_df', 'DIM', 4, 'dq.ods_fin_merchant_payment_config_df'),
             ('dwd_fin_merchant_order_fund_di', 'DWD', 18, 'dq.dwd_fin_payment_di、dq.dwd_fin_refund_payment_di、dq.dwd_ord_refund_ticket_di、dq.dwd_fin_frozen_di、dq.dwd_ord_ticket_di、dq.dwd_ord_order_group_di、dq.dim_fin_report_rule_f、dq.dim_fin_settle_timing_df'),
@@ -1012,7 +1223,7 @@ def apply(S):
         tb = sr.split('.', 1)[1]
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'sync.{tb}'), ('类型', '同步'), ('说明', f'{cn.get(tb, tb)} 同步 StarRocks'), ('分层', sr.split('.')[0].upper()),
                               ('失败处理', '阻断'), ('规则数', 0), ('等待（上游）', f'dq.{off}'),
-                              ('执行 / 说明', f"INSERT OVERWRITE {sr} PARTITION (p${{bizdate}}) SELECT * FROM {hv} WHERE travel_date = '${{bizdate}}'；回传写入行数 row_qty")))
+                              ('执行 / 说明', f"INSERT OVERWRITE {sr} PARTITION (p${{bizdate}}) SELECT * FROM {hv} WHERE travel_date = '${{bizdate}}'（含该日过账的调整行）；回传写入行数 row_qty；${{bizdate}} 落在已关账期间时拒绝执行（关账守卫）")))
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'ready.{tb}'), ('类型', '登记'), ('说明', f'{cn.get(tb, tb)} 登记就绪'), ('分层', 'DIM'),
                               ('失败处理', '告警'), ('规则数', 0), ('等待（上游）', f'sync.{tb}'),
                               ('执行 / 说明', f'sql/starrocks/dim_opr_data_ready_f.sql ①：table_name = {sr}，source_table_name = {hv.replace("hive_catalog.", "")}')))
@@ -1027,6 +1238,22 @@ def apply(S):
                           ('执行 / 说明', 'sql/starrocks/dim_opr_data_ready_f.sql ③；同一任务随后删除「已无登记且早于 63 天」的快照分区')))
     _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', 'dq.dim_opr_data_ready_f'), ('类型', '质检'), ('说明', '数据就绪登记 质检（SLA / 登记与实际一致）'), ('分层', 'DIM'),
                           ('失败处理', '告警'), ('规则数', nq.get('dim_opr_data_ready_f', 0)), ('等待（上游）', '、'.join(ready_nodes + ['dim_opr_data_ready_f']))))
+    W = lambda wf, node, typ, desc, wait, exe, fail='', layer='DIM', **kw: _rows(S, '调度工作流', tuple((k, v) for k, v in (
+        ('工作流', wf), ('步骤', 0), ('节点', node), ('类型', typ), ('说明', desc), ('分层', layer if typ not in ('开始', '结束') else ''), ('失败处理', fail),
+        ('规则数', nq.get(node, 0)), ('等待（上游）', wait), ('执行 / 说明', exe)) if v != '') + tuple(kw.items()))
+    W('月度关账', 'start.close', '开始', '每月 3 日 06:00 关上月（留 2 天处理月末迟到与补数）', '', '依赖日调度 dq.dim_opr_data_ready_f 在上月末后第 2 天通过；${period_code} = 上月 yyyyMM')
+    W('月度关账', 'open.dim_fin_period_close_f', '任务', '开期：登记待关期间的受控表', 'start.close', 'sql/starrocks/dim_fin_period_close_f.sql ①')
+    W('月度关账', 'gate.dim_fin_period_close_f', '质检', '关账检查（顺序关账 / 每天就绪 / 待归类清零 / 控制数）', 'open.dim_fin_period_close_f', '任一不过则不关账、电话告警；通过后把控制数传给下一节点', '阻断')
+    W('月度关账', 'dim_fin_period_close_f', '任务', '关账：写控制数，状态 → CLOSED', 'gate.dim_fin_period_close_f', 'sql/starrocks/dim_fin_period_close_f.sql ②（4 张受控表逐张）')
+    W('月度关账', 'dq.dim_fin_period_close_f', '质检', '关账结果核对', 'dim_fin_period_close_f', '本期受控表全部 CLOSED', '阻断')
+    W('月度关账', 'end.close', '结束', '发布「已关账至」', 'dq.dim_fin_period_close_f', '报表服务前置查询读取 close_status，下一次查询即生效')
+    W('日调度', 'audit.dim_fin_period_close_f', '质检', '关账审计：已关期间未被改动', 'dq.dim_opr_data_ready_f', '近 3 个已关期间的控制数核对', '告警')
+    W('补数 / 重述', 'start.rerun', '开始', '人工发起：补数（未关期间）或重述（已关期间）', '', '补数：${rerun_from} 起按天串行；重述：${restate_no}、${post_date}、被更正日期清单')
+    W('补数 / 重述', 'guard.rerun', '质检', '补数守卫：不进已关账期间', 'start.rerun', '通过后才标 STALE、重跑、同步（dim_opr_data_ready_f.sql ②）', '阻断')
+    W('补数 / 重述', 'guard.restate', '质检', '重述守卫：只改已关期间、过账日未关未就绪', 'start.rerun', '', '阻断')
+    W('补数 / 重述', 'restate.dwd_fin_merchant_order_fund_di', '任务', '重述：已关日期按现行口径重算，差额过账为调整行', 'guard.restate',
+      'sql/dwd/dwd_fin_merchant_order_fund_di.sql ②（被更正日期从早到晚逐日执行）；过账日的日调度照常跑，调整行随快照 / 服务表同步生效', '', 'DWD')
+    W('补数 / 重述', 'end.rerun', '结束', '完成', 'guard.rerun、restate.dwd_fin_merchant_order_fund_di', '补数：从起始日起逐日重新登记 READY；重述：次日可见')
     rt_plan = [('ods_fin_fund_flow_rt', 'ODS', 'Flink CDC 源表：pft-finance.t_fund_flow'), ('ods_ord_refund_detail_rt', 'ODS', 'Flink CDC 源表：pft-order.t_refund_detail'),
                ('ods_ord_ticket_rt', 'ODS', 'Flink CDC 源表：pft-order.t_ticket'), ('dwd_ord_ticket_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
                ('dwd_fin_refund_payment_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'), ('dwd_fin_balance_detail_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
@@ -1044,6 +1271,10 @@ def apply(S):
             _rows(S, '质量规则', (('规则编号', f'R{nid:04d}'), ('工作流', flow), ('质检节点', f'dq.{tb}'), ('表', tb), ('质量维度', dim_), ('规则', text), ('级别', lvl),
                                 ('失败处理', fail), ('期望', expect), ('说明', note), ('检测 SQL', sql)))
             nid += 1
+    for flow, node, tb, dim_, text, lvl, fail, expect, note, sql in CLOSE_DQ:
+        _rows(S, '质量规则', (('规则编号', f'R{nid:04d}'), ('工作流', flow), ('质检节点', node), ('表', tb), ('质量维度', dim_), ('规则', text), ('级别', lvl),
+                            ('失败处理', fail), ('期望', expect), ('说明', note), ('检测 SQL', sql)))
+        nid += 1
     # DWS 口径
     D_ = S['DWS口径']
     di = {c: i for i, c in enumerate(D_['cols'])}
