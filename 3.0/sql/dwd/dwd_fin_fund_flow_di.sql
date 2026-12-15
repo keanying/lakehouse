@@ -84,7 +84,7 @@ m AS (   -- 流水 + 冻结事件
 ),
 hit AS (                                                                      -- 规则匹配：取最具体的一条
     SELECT * FROM (
-        SELECT m.flow_no, r.report_code, r.fee_type_name,   -- 流水号、报表、费用类型
+        SELECT m.flow_no, r.report_code, r.measure_code, r.fee_type_name,   -- 流水号、报表、归属列编码、费用类型
                ROW_NUMBER() OVER (                                            -- 同一主键多次变更，按 binlog 时间倒序编号｜去重序号（1 = 最新）
                    PARTITION BY m.flow_no ORDER BY (r.frozen_event_type <> '') DESC,
                    (r.direction_type <> '') DESC,
@@ -127,15 +127,10 @@ bd AS (                                                                       --
         COALESCE(m.fee_item_code, '')                                    AS fee_item_code,  -- 费用项（短信费/提现手续费等）｜费用项
         m.frozen_event_type,                                                  -- 冻结事件（解冻流水）
         COALESCE(h.report_code, 'UNCLASSIFIED')                          AS report_code,  -- 归属
+        COALESCE(h.measure_code, 'UNCLASSIFIED')                         AS measure_code,  -- 归属列编码
         COALESCE(h.fee_type_name, m.flow_type)                           AS fee_type_name,  -- 费用类型
         IF(m.change_amt >= 0, '流入', '支出')                             AS direction_name,  -- 收支方向（明细筛选）
         m.change_amt,                                                         -- 变动金额
-        IF(h.report_code IN ('BALANCE', 'EXPENSE') AND m.change_amt > 0, m.change_amt, 0)   AS balance_in_amt,  -- 计入余额报表的流入（元）
-        IF(                                                                   -- 计入余额报表的流出
-            h.report_code IN ('BALANCE', 'EXPENSE') AND m.change_amt < 0,
-            -m.change_amt,
-            0
-        )  AS balance_out_amt,                                                -- 计入余额报表的流出
         m.balance_before_amt,                                                 -- 变动前余额（元）｜变动前可用余额（元）
         m.balance_after_amt,                                                  -- 变动后余额（元）｜余额
         CASE WHEN m.flow_type IN ('RECHARGE', 'WITHDRAW', 'FEE', 'RESOURCE', 'FREEZE', 'UNFREEZE') THEN 0
@@ -179,10 +174,9 @@ SELECT /*+ BROADCAST(bd) */   -- BROADCAST 提示：小表广播到各节点，�
     bd.merchant_tenant_id,                                                    -- 本方商户租户ID（账户主体）
     bd.frozen_event_type,                                                     -- 冻结事件（解冻流水）
     bd.report_code,                                                           -- 归属
+    bd.measure_code,                                                          -- 归属列编码
     bd.fee_type_name,                                                         -- 费用类型
     bd.direction_name,                                                        -- 收支方向（明细筛选）
-    bd.balance_in_amt,                                                        -- 计入余额报表的流入（元）
-    bd.balance_out_amt,                                                       -- 计入余额报表的流出
     bd.counterparty_tenant_id,                                                -- 对方商户（明细筛选）
     bd.counterparty_type,                                                     -- 对方类型
     bd.biz_order_no,                                                          -- 业务订单号

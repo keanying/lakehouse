@@ -110,7 +110,23 @@ def main():
             e['sql'] = precision.fix_sql(e.get('sql'), pcols.get(t, set()))
     for t, x in fin_report.sr_dims(data2).items():   # 维表服务副本（StarRocks 建表 + 同步）：挂在 Hive 维表的加工逻辑下一并展示
         etl[t]['sr'] = x
-    tdi = {c: i for i, c in enumerate(data2['待确认事项']['cols'])}
+    for t, (ddl, sync, cn) in fin_report.sr_serve(data2).items():   # 明细服务表物理设计（StarRocks 建表）：按最终字典生成
+        e = etl[t]
+        if e['kind'] == 'starrocks':   # 订单资金明细：建表放在实时任务（②）之前
+            i = e['sql'].index('-- ② 实时')
+            e['sql'] = e['sql'][:i] + ddl + '\n' + e['sql'][i:]
+        elif e['kind'] == 'flink':     # 资金流水：Flink 写入，建表 + T+1 同步单独一个 StarRocks 文件，挂在 Flink 加工逻辑下
+            e['sr'] = {'sql': fin_report.hdr(f'dwd.{t}（StarRocks 服务表）', cn,
+                                              ['今日由 Flink 实时写入（sql/flink/' + t + '.sql）；历史由离线 T+1 整日覆盖；两种写入同一表结构'],
+                                              ['报表服务只查本表；分区裁剪 travel_date，排序键前缀 merchant_tenant_id + report_code']) + '\n' + ddl
+                       + '\n-- ② 实时写入：Flink 作业 flink_job_fin_report（sql/flink/' + t + '.sql），StarRocks 连接器按主键写入今日分区\n\n' + sync,
+                       'path': f'sql/starrocks/{t}.sql', 'kind': 'starrocks'}
+        else:                          # 日终快照：Hive 加工，StarRocks 同名副本（建表 + T+1 同步）挂在 Hive 加工逻辑下，同维表服务副本
+            e['sr'] = {'sql': fin_report.hdr(f'{t.split("_")[0]}.{t}（StarRocks 服务副本）', cn,
+                                              ['Hive 快照是唯一加工源；本表是 T+1 同步出的只读副本，列与 Hive 同名同义，报表服务只读本表（期初起点）'],
+                                              ['报表服务按登记取一个日分区，排序键前缀走索引']) + '\n' + ddl + '\n' + sync,
+                       'path': f'sql/starrocks/{t}.sql', 'kind': 'starrocks'}
+    tdi ={c: i for i, c in enumerate(data2['待确认事项']['cols'])}
     n0 = max(int(r[tdi['序号']]) for r in data2['待确认事项']['rows'] if str(r[tdi['序号']]).isdigit())
     for k, (cat, q, how, imp) in enumerate(etl_fix.TODO, 1):
         r = [''] * len(tdi)

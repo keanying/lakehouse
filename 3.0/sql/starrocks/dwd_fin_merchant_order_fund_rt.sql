@@ -11,7 +11,59 @@
 --   · StarRocks 定时任务 1 分钟一次，只重算今日分区（动态覆盖）；实时源表只读昨日 + 今日两个分区
 --   · 历史回找读回找表（每个单号一行的主键表，本地、有统计信息），不再每分钟扫 Hive 近 400 天分区；Hive / HMS 抖动不影响实时
 -- ================================================================================================
--- ① 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
+-- ① 建表（一次性，上线前执行；StarRocks ≥ 3.3：明细模型可单独指定排序键 ORDER BY；列表达式分区写入新值时自动建分区）
+--    · 明细模型（不去重）：两个写入方都是「整分区覆盖」（实时 INSERT OVERWRITE 今日、离线 T+1 INSERT OVERWRITE 当日），不存在按行更新，明细模型扫描最快、写入最省
+--    · 分区 = (travel_date, adjust_batch_no) 两级列表分区，与 Hive 分区一一对应：日常只覆盖 (日, NONE)；重述调整行落 (过账日, 重述批次) 自己的分区，T+1 同步随过账日一起带过来，已关账日期的分区永不改写
+--    · 排序键 = 报表服务每条查询的固定过滤（本方商户 → 报表 → 列）+ 交易时间（明细页按时间排序、翻页）；列顺序不动，与离线逐列一致
+--    · 分桶 = 本方商户：每条查询都带 merchant_tenant_id = :mid，只扫一个桶；单个商户一天超过全表一成时（大商户倾斜）改 HASH(merchant_tenant_id, fund_event_id)，代价是查询扫全部桶
+--    · 布隆过滤：明细页按业务流水号 / 业务订单号 / 关联订单号 / 票号精确查找时跳过不含该值的数据块
+CREATE TABLE IF NOT EXISTS dwd.dwd_fin_merchant_order_fund_rt (
+    fund_event_id            STRING          COMMENT '资金动作ID = 来源单号:票号:本方商户:报表:列',
+    event_time               VARCHAR(64)     COMMENT '交易时间（明细「交易时间」列）：收 / 付 = 支付时间，退 / 退回 = 退款到账时间，结算 = 核销解冻时间（支付即结算为支付时间）',
+    merchant_tenant_id       BIGINT          COMMENT '本方商户租户ID（报表归属方），关联 dim_sup_tenant_zip',
+    report_code              VARCHAR(64)     COMMENT '报表：ADV_RECEIPT-预收，ADV_PAYMENT-预付，REVENUE-确认收入，COST-确认成本，EXPENSE-费用收支，BALANCE-仅余额',
+    measure_code             VARCHAR(64)     COMMENT '报表列：RECEIVE-本期收，REFUND-本期退，TO_REVENUE-转实收（转确认收入），PAY-本期付，RETURN-本期退回，TO_COST-转实付',
+    fee_type_name            STRING          COMMENT '费用类型（界面显示，原型「费用类型」列）：付款、退款、结算（核销解冻，界面不出现「解冻」二字）、充值/扣款、提现、应用套餐购买、手续费',
+    event_amt                DECIMAL(18,6)   COMMENT '金额（元，正数）：收 / 付 = 支付记录 amount 按票分摊',
+    balance_effect_amt       DECIMAL(18,6)   COMMENT '对本报表余额的影响（元，带符号）：收 / 付 +，退 / 退回 / 转实收 / 转实付 −',
+    ticket_net_qty           INT             COMMENT '票数（预收 / 预付口径）：售票记正、退款记负、核销不改变票数（需求 3.4、口径说明 7）',
+    confirm_ticket_qty       INT             COMMENT '票数（确认收入 / 确认成本口径）：本次履约确认的票数（核销数量）',
+    source_type              STRING          COMMENT '来源：PAYMENT-支付记录，REFUND-退款明细，VERIFY-核销解冻，PAY_SETTLE-支付即结算',
+    source_no                STRING          COMMENT '业务流水号（明细列，可复制）：支付流水号 / 退款明细号 / 冻结记录号',
+    payment_no               STRING          COMMENT '本方这一侧的支付记录号',
+    order_group_no           STRING          COMMENT '业务订单号（明细列，可复制）：聚合单号',
+    order_no                 STRING          COMMENT '关联订单号（明细列，可复制）：子单号。支付挂聚合单、退款挂子单，统一按票落到子单（需求第十章 3）',
+    ticket_no                STRING          COMMENT '票号',
+    spu_id                   BIGINT          COMMENT '产品(SPU)ID，关联 dim_prd_spu_zip（维度：产品）',
+    sku_id                   BIGINT          COMMENT 'SKU ID，关联 dim_prd_sku_zip（维度：票种）',
+    channel_type             STRING          COMMENT '下单渠道（维度）：MP-小程序，OFFLINE-窗口，H5，API-OTA，PC-后台代下',
+    seller_staff_id          BIGINT          COMMENT '售票员',
+    sale_point_code          STRING          COMMENT '售票站点（维度）。待确认：业务库订单上暂无站点字段，补齐前统一记 UNSET（界面显示「未区分站点」）',
+    payer_tenant_id          BIGINT          COMMENT '付款方（收侧维度：把钱付给本方的一方）：下级分销商为其租户ID，散客为 0',
+    payer_type               STRING          COMMENT '付款方类型：DISTRIBUTOR-分销商，CUSTOMER-散客（「没有分销商、自己直接买」，不是空值）',
+    payee_tenant_id          BIGINT          COMMENT '收款方（付侧维度：本方把钱付给的一方，即上级供应商）',
+    payee_type               STRING          COMMENT '收款方类型：SUPPLIER-供应商，SELF-自营（自营票没有外部收款方）',
+    sale_unit_price_amt      DECIMAL(18,6)   COMMENT '卖出单价（收侧维度，元）：本方这张票实际收到的金额',
+    buy_unit_price_amt       DECIMAL(18,6)   COMMENT '买入单价（付侧维度，元）：本方这张票付给上级的金额（采购付款支付记录 amount）',
+    receive_pay_method_type  STRING          COMMENT '收款支付方式（收侧维度：下级付给本方的方式）：BALANCE-余额，WECHAT-微信，ALIPAY-支付宝，CREDIT-授信，OFFLINE-线下，ZERO',
+    pay_pay_method_type      STRING          COMMENT '付款支付方式（付侧维度：本方付给上级的方式）',
+    settle_timing_type       STRING          COMMENT '结算时点：PAY-支付即结算，VERIFY-核销即结算',
+    orig_travel_date         STRING          COMMENT '原业务日期 YYYYMMDD：正常行 = 发生日（= travel_date）',
+    adjust_row_qty           INT             COMMENT '行存在数：正常行 = 1',
+    travel_date              VARCHAR(8)      NOT NULL COMMENT '数据日期，格式 YYYYMMDD（分区字段）',
+    adjust_batch_no          VARCHAR(64)     NOT NULL COMMENT '二级分区 · 调整批次号：''NONE'' = 正常资金动作（日常任务只覆盖这个分区）',
+    etl_time                 STRING          COMMENT 'ETL 加载时间，格式 yyyy-MM-dd HH:mm:ss'
+)
+COMMENT '商户订单资金明细（服务表：今日实时 + 历史 T+1 覆盖）'
+PARTITION BY (travel_date, adjust_batch_no)   -- 列表达式分区：与 Hive 分区一一对应，写入新值自动建分区
+DISTRIBUTED BY HASH (merchant_tenant_id)   -- 分桶数不写：按数据量自动定
+ORDER BY (merchant_tenant_id, report_code, measure_code, event_time)   -- 排序键：报表服务的固定过滤在前
+PROPERTIES (
+    "replication_num" = "3",
+    "bloom_filter_columns" = "source_no, order_group_no, order_no, ticket_no"
+);
+
+-- ② 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
 --    资金动作按发生日落分区；跨零点迟到的退款 / 核销按完成时间落今日
 SUBMIT TASK dwd_fin_merchant_order_fund_rt_task   -- StarRocks 定时任务（实时服务表重算）
 SCHEDULE EVERY (INTERVAL 1 MINUTE)   -- 每分钟执行一次
@@ -403,7 +455,7 @@ SELECT fund_event_id,                                        -- 资金动作ID =
        etl_time                                              -- ETL 加载时间｜按离线表字段顺序输出（两表结构完全一致）
 FROM res;   -- 读上一步 res（结果（列名与离线一致））
 
--- ② 离线 T+1 同步覆盖：离线 dwd.dwd_fin_merchant_order_fund_di 当日分区跑完且质检通过后执行（离线调度的下游节点）
+-- ③ 离线 T+1 同步覆盖：离线 dwd.dwd_fin_merchant_order_fund_di 当日分区跑完且质检通过后执行（离线调度的下游节点）
 --    覆盖前先做实时 / 离线对账（差异记日志告警，以离线为准），再整体替换该日分区；今日之后的实时重算从覆盖后的结果起算
 SET dynamic_overwrite = true;   -- 动态覆盖：只替换结果涉及的日分区
 INSERT OVERWRITE dwd.dwd_fin_merchant_order_fund_rt (   -- 写入目标表（列清单与离线表一致）

@@ -5,7 +5,7 @@
 --   · 与离线 dwd_fin_fund_flow_di 同一逻辑、同一表结构：全部账户的流水都写，商户 / 分销商账户行另带报表归属列（其余账户这些列为空，同离线）
 --   · 只处理新增流水（流水不可变）；归属规则、账户、冻结记录、支付记录 lookup（缓存 10 分钟）；规则命中多条时按具体程度取第一条
 -- 性能：
---   · lookup join，写 StarRocks 主键模型服务表（主键 flow_no + travel_date）：实时只写今日新增流水；T+1 离线 dwd_fin_fund_flow_di 跑完后同步覆盖该日分区：SET dynamic_overwrite = true; INSERT OVERWRITE dwd.dwd_fin_fund_flow_rt SELECT 同列 FROM hive_catalog.(SELECT * FROM dwd.dwd_fin_fund_flow_di WHERE report_code IS NOT NULL) dwd_fin_fund_flow_di WHERE travel_date = 该日
+--   · lookup join，写 StarRocks 主键模型服务表（主键 flow_no + travel_date，重放幂等）：实时只写今日新增流水；T+1 离线跑完后整日分区同步覆盖；建表与同步语句见 sql/starrocks/ 下同名文件（页面「建表 DDL」）
 -- ================================================================================================
 
 INSERT INTO sr_dwd_fin_fund_flow_rt                                               -- 写入 StarRocks 目标表｜服务表列与离线 dwd_fin_fund_flow_di 完全一致（同名、同序）
@@ -31,10 +31,9 @@ SELECT
     q.merchant_tenant_id,                                                         -- 本方商户租户ID（账户主体）
     q.frozen_event_type,                                                          -- 冻结事件（解冻流水）
     q.report_code,                                                                -- 归属
+    q.measure_code,                                                               -- 归属列编码
     q.fee_type_name,                                                              -- 费用类型
     q.direction_name,                                                             -- 收支方向（明细筛选）
-    q.balance_in_amt,                                                             -- 计入余额报表的流入（元）
-    q.balance_out_amt,                                                            -- 计入余额报表的流出
     q.counterparty_tenant_id,                                                     -- 对方商户（明细筛选）
     q.counterparty_type,                                                          -- 对方类型
     q.biz_order_no,                                                               -- 业务订单号
@@ -77,6 +76,11 @@ SELECT
         r1.report_code,                                                           -- 归属
         r0.report_code                                                            -- 归属
     ), 'UNCLASSIFIED'), NULL)         AS report_code,                             -- 归属
+    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), COALESCE(IF(                -- 归属列编码（同离线）；未命中规则 = 待归类
+        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
+        r1.measure_code,                                                          -- 归属列编码
+        r0.measure_code                                                           -- 归属列编码
+    ), 'UNCLASSIFIED'), NULL)        AS measure_code,                             -- 归属列编码
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), COALESCE(IF(                -- 费用类型；未命中规则显示流水类型
         COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
         r1.fee_type_name,                                                         -- 费用类型
@@ -87,22 +91,6 @@ SELECT
         IF(f.amount >= 0, '流入', '支出'),
         NULL
     )                AS direction_name,                                           -- 收支方向（明细筛选）
-    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR') AND IF(                      -- 计入余额报表的流入（元）｜计入余额报表的流入
-        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
-        r1.report_code,                                                           -- 归属
-        r0.report_code                                                            -- 归属
-    ) IN ('BALANCE',
-    'EXPENSE') AND f.amount > 0, CAST(f.amount AS DECIMAL(18,6)) / 100, IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-    0,
-    NULL))  AS balance_in_amt,                                                    -- 计入余额报表的流入（元）
-    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR') AND IF(                      -- 计入余额报表的流出
-        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
-        r1.report_code,                                                           -- 归属
-        r0.report_code                                                            -- 归属
-    ) IN ('BALANCE',
-    'EXPENSE') AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,6)) / 100, IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-    0,
-    NULL)) AS balance_out_amt,                                                    -- 计入余额报表的流出
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), CASE WHEN f.flow_type IN (
         'RECHARGE',
         'WITHDRAW',
@@ -144,8 +132,8 @@ LEFT JOIN dwd_fin_frozen_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS fz2     
 -- 规则视图 dim_fin_report_rule_first（建在规则表所在库，JDBC lookup 表指向它）：把离线「命中多条取最具体」预先算好，
 -- 每个（流水类型, 费用项, 方向, 冻结事件）组合只留一条，方向 / 冻结事件展开成具体值：
 --   CREATE VIEW dim_fin_report_rule_first AS
---   SELECT flow_type, fee_item_code, direction_type, frozen_event_type, report_code, fee_type_name, spec_qty FROM (
---     SELECT r.flow_type, r.fee_item_code, d.v AS direction_type, e.v AS frozen_event_type, r.report_code, r.fee_type_name,
+--   SELECT flow_type, fee_item_code, direction_type, frozen_event_type, report_code, measure_code, fee_type_name, spec_qty FROM (
+--     SELECT r.flow_type, r.fee_item_code, d.v AS direction_type, e.v AS frozen_event_type, r.report_code, r.measure_code, r.fee_type_name,
 --            IF(r.frozen_event_type <> '', 4, 0) + IF(r.direction_type <> '', 2, 0) + IF(r.fee_item_code <> '', 1, 0) AS spec_qty,   -- 具体程度，同离线排序
 --            ROW_NUMBER() OVER (PARTITION BY r.flow_type, r.fee_item_code, d.v, e.v
 --                               ORDER BY (r.frozen_event_type <> '') DESC, (r.direction_type <> '') DESC) AS rn

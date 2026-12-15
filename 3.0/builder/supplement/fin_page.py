@@ -71,9 +71,9 @@ REPORTS = [
              det=FACT),
     ]),
     ('资金报表', [
-        dict(k='balance', name='余额报表', phase='一期', dims=['account_no'], src=[FLOW, ASNAP, ADIM],
+        dict(k='balance', name='余额报表', phase='一期', cols='BALANCE', dims=['account_no'], src=[FLOW, ASNAP, ADIM],
              det=FLOW, ui=['期初余额', '资金流入', '资金流出', '期末余额']),
-        dict(k='expense', name='费用收支报表', phase='二期', dims=['fee_item_type'], src=[FLOW],
+        dict(k='expense', name='费用收支报表', phase='二期', cols='EXPENSE', dims=['fee_item_type'], src=[FLOW],
              det=FLOW, ui=['费用收入', '费用支出', '费用收支净额']),
     ]),
     ('汇总分析', [
@@ -239,10 +239,10 @@ def field_paths(data2, rep):
     fl = {}
     # 资金类报表的列 → 资金流水明细的列 + 取数条件
     FLOWM = {'期初余额': (AS, 'closing_balance_amt', '期初 = 账户余额快照（:snap_dt 日终）+ 之后到桶首日前的 change_amt 累计（时点值）'),
-             '资金流入': (FL, 'change_amt', '资金流入 = SUM(change_amt > 0)'), '资金流出': (FL, 'change_amt', '资金流出 = −SUM(change_amt < 0)'),
+             '资金流入': (FL, 'change_amt', '列定义 BALANCE.balance_in_amt：本方账本全部流水（*）只取流入 = SUM(change_amt > 0)'), '资金流出': (FL, 'change_amt', '列定义 BALANCE.balance_out_amt：全部流水只取流出 = −SUM(change_amt < 0)'),
              '期末余额': (FL, 'change_amt', '期末 = 快照 + 截至桶末日的 change_amt 累计（时点值）'),
-             '其中充值': (FL, 'change_amt', "flow_type = 'RECHARGE' 且 change_amt > 0"), '其中提现': (FL, 'change_amt', "flow_type = 'WITHDRAW' 且 change_amt < 0，取负"),
-             '费用收入': (FL, 'change_amt', "report_code = 'EXPENSE' 且 change_amt > 0"), '费用支出': (FL, 'change_amt', "report_code = 'EXPENSE' 且 change_amt < 0，取负"),
+             '其中充值': (FL, 'change_amt', "列定义（其中项）：measure_code = 'RECHARGE' 且 change_amt > 0"), '其中提现': (FL, 'change_amt', "列定义（其中项）：measure_code = 'WITHDRAW' 且 change_amt < 0，取正"),
+             '费用收入': (FL, 'change_amt', "列定义：report_code = 'EXPENSE'，measure_code = 'INCOME' 且 change_amt > 0"), '费用支出': (FL, 'change_amt', "列定义：report_code = 'EXPENSE'，measure_code = 'EXPENSE' 且 change_amt < 0，取正"),
              '交易时间': (FL, 'flow_time', ''), '流水号': (FL, 'flow_no', ''), '账本': (FL, 'account_no', ''), '流水类型': (FL, 'flow_type', ''),
              '费用项': (FL, 'flow_type' if rep['k'] == 'expense' else 'fee_item_code', ''), '变动金额': (FL, 'change_amt', "report_code = 'UNCLASSIFIED'")}
 
@@ -392,14 +392,22 @@ def meta(rep):
             di[d] = dict(n=DUI[d][1], nm=list(DUI[d][3]) if DUI[d][3] else None, zero=ZERO.get(d))
         else:
             di[d] = dict(n=DIMLAB[d], nm=None, zero=None)
-    m = dict(k=k, name=rep['name'], type=typ, code=rep.get('code', ''), dims=list(rep['dims']), detDims=list(rep.get('det_dims') or rep['dims']), dimInfo=di,
+    m = dict(k=k, name=rep['name'], type=typ, code=rep.get('code', rep.get('cols', '')), dims=list(rep['dims']), detDims=list(rep.get('det_dims') or rep['dims']), dimInfo=di,
              det=list(rep.get('det') or []))
     # 列定义行（= 报表服务查 dim.dim_fin_report_column_f 的结果）：finsql.js colsFrom() 转成列，页面与线上同一套转换
     if typ == 'order':
         m['colRows'] = report_col_rows(rep['code'])
+    elif typ in ('balance', 'expense'):   # 资金报表：列定义表里 BALANCE / EXPENSE 的列（按方向取资金流水 change_amt）
+        m['colRows'] = report_col_rows(rep['cols'])
     elif typ == 'profit':          # 毛利：确认收入 / 确认成本 = 两张报表各自期间列的合计
         m['colRows'] = report_col_rows('REVENUE') + report_col_rows('COST')
     return m
+
+
+# 分析 / BI 的对外入口：每张报表一个只读视图（ads.*_v，不落数据），只授视图权限；费用收支、待归类是余额视图里按 report_code 区分的行
+VIEWS = {'receipt': ('ads_fin_adv_receipt_detail_v', ''), 'payment': ('ads_fin_adv_payment_detail_v', ''), 'revenue': ('ads_fin_revenue_detail_v', ''),
+         'cost': ('ads_fin_cost_detail_v', ''), 'balance': ('ads_fin_balance_detail_v', ''), 'expense': ('ads_fin_balance_detail_v', "report_code = 'EXPENSE' 的行"),
+         'unclassified': ('ads_fin_balance_detail_v', "report_code = 'UNCLASSIFIED' 的行")}
 
 
 def build(data2, etl):
@@ -434,7 +442,7 @@ def build(data2, etl):
             items.append(dict(k=k, name=rep['name'], phase=rep['phase'], code=rep.get('code', ''), side=rep.get('side', ''),
                               dims=[DUI[d][1] if d in DUI else DIMLAB[d] for d in rep['dims']], ui=rep['ui'],
                               ads=[y for x in rep['src'] for y in x if y], det=[x for x in (rep.get('det') or ()) if x],
-                              off=sorted(off), rt=sorted(rt - off), fl=field_paths(data2, rep), meta=meta(rep)))
+                              off=sorted(off), rt=sorted(rt - off), fl=field_paths(data2, rep), meta=meta(rep), view=VIEWS.get(k, ('', ''))))
         out.append(dict(g=grp, items=items))
     return dict(doc=DOC, params=PARAMS, interact=INTERACT, prod=PROD, reports=out,
                 dims=[dict(c=d[0], n=d[1] + ('（仅明细）' if d[0] in NO_SUM else ''), side=d[2]) for d in DIM_UI], tables=sorted(allt))

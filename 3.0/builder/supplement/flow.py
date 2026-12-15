@@ -295,7 +295,7 @@ def lineage(data, etl, field_up=None):
         have = {r[wi['节点']] for r in W['rows']}
         cn = {sn(r[ti['表名（库.表）']]): r[ti['表中文名']] for r in T['rows']}
         for t in sorted(up, key=key):
-            if t in have or t.endswith('_rt') or base(t) == 'ODS':
+            if t in have or t.endswith('_rt') or t.endswith('_v') or base(t) == 'ODS':   # 实时作业另排；视图不落数据、不调度
                 continue
             new = [''] * len(W['cols'])
             for k, v in (('工作流', '日调度'), ('步骤', 0), ('节点', t), ('类型', '任务'), ('说明', cn.get(t, '')), ('分层', base(t)),

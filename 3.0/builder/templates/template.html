@@ -488,8 +488,10 @@ const tokens=s=>String(s||'').split(/[、,，\s;；]+/).map(x=>shortN(x.trim()))
 /* ---------- DDL ---------- */
 function ddl(t){
   if(t.b==='SRC')return `-- ${t.name}（${SRC.ddlNote||'MySQL 业务库原始 DDL，摘自 docs/source/pft-arch-02-database.md'}）\n`+SRC.ddl[t.name];
-  {const e=typeof ETL!=='undefined'&&ETL[t.short],i=e&&e.kind==='starrocks'?String(e.sql).indexOf('CREATE TABLE IF NOT EXISTS '+t.name+' ('):-1;   // StarRocks 内表：直接用加工逻辑里的建表语句（主键 / 分桶 / 属性）
-   if(i>=0)return '-- StarRocks 内表（与「加工逻辑」里的建表语句相同）\n'+String(e.sql).slice(i,String(e.sql).indexOf(';',i)+1);}
+  {const e=typeof ETL!=='undefined'&&ETL[t.short],src=!e?'':e.kind==='starrocks'?String(e.sql):e.kind==='flink'&&e.sr?String(e.sr.sql):'',i=src.indexOf('CREATE TABLE IF NOT EXISTS '+t.name+' (');   // StarRocks 内表（含 Flink 写入的服务表）：直接用加工逻辑里的建表语句（主键 / 分区 / 分桶 / 排序键 / 属性）
+   if(i>=0)return '-- StarRocks 内表（与「加工逻辑」里的建表语句相同）\n'+src.slice(i,src.indexOf(';',i)+1);
+   const v=src.indexOf('CREATE OR REPLACE VIEW '+t.name+'\n');   // 视图：不落数据，DDL 即视图定义
+   if(v>=0)return '-- StarRocks 视图（不落数据；与「加工逻辑」里的建视图语句相同）\n'+src.slice(v,src.indexOf(';',v)+1);}
   const q=s=>String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,' ');
   const parts=t.fields.filter(f=>f.k==='分区'),cols=t.fields.filter(f=>f.k!=='分区');
   // 字段清单没登记分区字段时，按「表清单·分区」列补出 travel_date（离线 Hive 表）
@@ -993,6 +995,7 @@ function vFin(v,a){
      <div class="proto"><span class="k">周期</span><div class="chips2"><span class="c m">开始 ~ 结束日期</span><span class="c m">日 / 月</span></div>
       ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(chip).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
       <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>chip(n,'m')).join('')}</div>
+      ${cur.view&&cur.view[0]?`<span class="k">分析视图</span><div class="chips2"><a class="c m mono-s" href="#/tables/${esc(cur.view[0])}" title="分析 / BI 只授本视图（不落数据，与报表服务同一份口径）">ads.${esc(cur.view[0])}</a>${cur.view[1]?`<span class="c off">${esc(cur.view[1])}</span>`:''}</div>`:''}
       <span class="k">页签</span><div class="chips2">${FINSQL.views(M).filter(x=>x!=='count').map(x=>`<span class="c m">${esc(FINSQL.VIEWN[x])}</span>`).join('')}<span class="c m">导出</span></div></div>
      <div class="fp-tip">点上面任一字段：看它是什么意思、开发怎么查、数据从哪来</div><div id="fpath">${FNS.pick?path():''}</div></section>
     <section class="card fs"><div class="tabs ftabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${FNS.tab===k?'on':''}">${l}</a>`).join('')}</div><div id="fbody">${body()}</div></section>

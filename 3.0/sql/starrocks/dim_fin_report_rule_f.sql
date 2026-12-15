@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS dim.dim_fin_report_rule_f (
     direction_type     STRING          COMMENT '方向（相对本方商户）：IN-收 / 流入，OUT-付 / 支出',
     frozen_event_type  STRING          COMMENT '冻结事件（解冻时）：VERIFY-核销触发（界面叫「结算」），REFUND-退款释放',
     report_code        STRING          COMMENT '归属报表：ADV_RECEIPT-预收，ADV_PAYMENT-预付，REVENUE-确认收入，COST-确认成本，EXPENSE-费用收支，BALANCE-仅',
-    measure_code       STRING          COMMENT '归属列：RECEIVE-本期收，REFUND-本期退，TO_REVENUE-转实收（转确认收入），PAY-本期付，RETURN-本期退回，TO_COST-转实付',
+    measure_code       STRING          COMMENT '归属列：订单：RECEIVE-本期收，REFUND-本期退，TO_REVENUE-转实收（转确认收入），PAY-本期付，RETURN-本期退回，TO_COST-',
     fee_type_name      STRING          COMMENT '费用类型（界面显示，原型「费用类型」列）：付款、退款、结算（核销解冻，界面不出现「解冻」二字）、充值/扣款、提现、应用套餐购买、手续费',
     sign_qty           INT             COMMENT '对归属报表余额的方向：1-增加，−1-减少，0-不影响',
     rule_desc          STRING          COMMENT '规则说明（对应需求条目）',

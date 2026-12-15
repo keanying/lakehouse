@@ -17,7 +17,7 @@ LAYERS = ['ODS', 'DWD', 'DIM', 'DWS', 'ADS']
 DOMAINS = ['prd', 'ord', 'cus', 'sup', 'inv', 'fin', 'opr', 'trf', 'mkt']
 SUFFIX_OF = {'天级增量': 'di', '天级全量': 'df', '小时级增量': 'hrs', '小时级全量': 'hrs_f', '周级增量': 'wk',
              '周级全量': 'wk_f', '月级增量': 'mo', '月级全量': 'mo_f', '季度增量': 'q', '年级增量': 'yr',
-             '拉链表': 'zip', '非分区全量': 'f', '实时（后缀待定）': 'rt'}
+             '拉链表': 'zip', '非分区全量': 'f', '实时（后缀待定）': 'rt', '视图（不落数据）': 'v'}
 FIELD_KW = ('_id', '_no', '_code', '_name', '_type', '_status', '_date', '_time', '_amt', '_qty', '_rate', '_desc', '_bitmap')
 # 去重后不可直接相加的实体（人、商户、SKU 等）
 DISTINCT_ENTITY = re.compile(r'COUNT\(DISTINCT\s*(买家ID|游客ID|租户ID|卖家租户ID|分销商租户ID|SKU ID|设备ID|有支付的日期)\)')
@@ -324,7 +324,7 @@ def run(sheets, docs_dir=None):
     for k, r in TB.items():
         n = T.get(r, '表名（库.表）')
         L = base(T.get(r, '分层')).lower()
-        m = re.match(rf'^({L})\.\1_({"|".join(DOMAINS)})_([a-z0-9_]+?)_(hrs_f|hrs|di|df|wk_f|wk|mo_f|mo|q_f|q|yr_f|yr|f|zip|rt)$', n)
+        m = re.match(rf'^({L})\.\1_({"|".join(DOMAINS)})_([a-z0-9_]+?)_(hrs_f|hrs|di|df|wk_f|wk|mo_f|mo|q_f|q|yr_f|yr|f|zip|rt|v)$', n)
         if not m:
             name_bad.append([n, '不符合 库.分层_业务域_实体_粒度'])
         elif SUFFIX_OF.get(T.get(r, '后缀含义')) not in (m.group(4), None):

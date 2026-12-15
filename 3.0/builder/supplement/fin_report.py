@@ -21,8 +21,11 @@ NOW = "DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss')"
 SRC_DOC = '《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）'
 
 REPORT = "ADV_RECEIPT-预收，ADV_PAYMENT-预付，REVENUE-确认收入，COST-确认成本，EXPENSE-费用收支，BALANCE-仅余额，NONE-不进表"
-MEASURE = ("RECEIVE-本期收，REFUND-本期退，TO_REVENUE-转实收（转确认收入），PAY-本期付，RETURN-本期退回，TO_COST-转实付（转确认成本），"
-           "CONFIRM-履约收入 / 成本结算，INCOME-费用收入，EXPENSE-费用支出，IN-资金流入，OUT-资金流出")
+FLOW_MEASURE = ("RECHARGE-充值，DEDUCT-扣款，WITHDRAW-提现，SETTLE-结算（核销解冻），INCOME-费用收入，EXPENSE-费用支出，"
+                "FREEZE-冻结，UNFREEZE-退款解冻，PAYMENT-下单收款，REFUND-订单退款，TRANSFER_OUT / TRANSFER_IN-采购划付 / 划入")
+ORDER_MEASURE = ("RECEIVE-本期收，REFUND-本期退，TO_REVENUE-转实收（转确认收入），PAY-本期付，RETURN-本期退回，TO_COST-转实付（转确认成本），"
+                 "CONFIRM-履约收入 / 成本结算")
+MEASURE = '订单：' + ORDER_MEASURE + '；资金流水：' + FLOW_MEASURE
 FEE_TYPE = '费用类型（界面显示，原型「费用类型」列）：付款、退款、结算（核销解冻，界面不出现「解冻」二字）、充值/扣款、提现、应用套餐购买、手续费'
 
 # ---------------------------------------------------------------- 表定义
@@ -59,7 +62,7 @@ FACT_FIELDS = [
     ('event_time', 'STRING', '时间', '交易时间（明细「交易时间」列）：收 / 付 = 支付时间，退 / 退回 = 退款到账时间，结算 = 核销解冻时间（支付即结算为支付时间）', '见加工逻辑', 'dwd.dwd_fin_payment_di.pay_time、dwd.dwd_fin_refund_payment_di.finish_time、dwd.dwd_fin_frozen_di.release_time'),
     ('merchant_tenant_id', 'BIGINT', '外键', '本方商户租户ID（报表归属方），关联 dim_sup_tenant_zip', '支付记录收款方 / 采购付款方', 'dwd.dwd_fin_payment_di.payee_tenant_id、dwd.dwd_fin_payment_di.payer_tenant_id'),
     ('report_code', 'STRING', '状态类型', f'报表：{REPORT}', 'dim_fin_report_rule_f', 'dim.dim_fin_report_rule_f.report_code'),
-    ('measure_code', 'STRING', '状态类型', f'报表列：{MEASURE}', 'dim_fin_report_rule_f', 'dim.dim_fin_report_rule_f.measure_code'),
+    ('measure_code', 'STRING', '状态类型', f'报表列：{ORDER_MEASURE}', 'dim_fin_report_rule_f', 'dim.dim_fin_report_rule_f.measure_code'),
     ('fee_type_name', 'STRING', '维度属性', FEE_TYPE + '；订单报表只出现 付款 / 退款 / 结算', 'dim_fin_report_rule_f.fee_type_name', 'dim.dim_fin_report_rule_f.fee_type_name'),
     ('event_amt', 'DECIMAL(18,6)', '度量', '金额（元，正数）：收 / 付 = 支付记录 amount 按票分摊；退 / 退回 = 退款明细按票分摊；结算 = 卖出 / 买入单价', '见加工逻辑', 'dwd.dwd_fin_payment_di.pay_amt、dwd.dwd_fin_refund_payment_di.refund_amt'),
     ('balance_effect_amt', 'DECIMAL(18,6)', '度量', '对本报表余额的影响（元，带符号）：收 / 付 +，退 / 退回 / 转实收 / 转实付 −；履约收入 / 成本结算 +', 'event_amt × dim_fin_report_rule_f.sign_qty', 'dim.dim_fin_report_rule_f.sign_qty'),
@@ -101,28 +104,40 @@ t('DIM', 'dim.dim_fin_report_rule_f', '财务报表归属规则', '1行=1条归�
       ('rule_desc', 'STRING', '维度属性', '规则说明（对应需求条目）', '人工维护', ''),
       ('confirm_status', 'STRING', '状态类型', '确认状态：CONFIRMED-已确认，PENDING-待研发 / 产品确认', '人工维护', ''),
       TD[1]])
-# ---- 报表列定义：订单报表每一列汇总哪些归属列编码（measure_code）。报表服务按本表现场拼列，代码里不写「哪列 = 哪些编码」
-# (报表, 列编码 = 返回字段名, 界面列名, 列类型, 归属列编码, 顺序, 说明)；列值 = 所含编码的 balance_effect_amt 合计，符号只由归属规则 sign_qty 决定
+# ---- 报表列定义：五张报表每一列汇总哪些归属列编码（measure_code）。报表服务按本表现场拼列，代码里不写「哪列 = 哪些编码」
+# (报表, 列编码 = 返回字段名, 界面列名, 列类型, 归属列编码, 顺序, 说明, 方向)
+#   订单报表（读订单资金明细）：列值 = 所含编码的 balance_effect_amt 合计，符号只由归属规则 sign_qty 决定，方向留空
+#   资金报表（读资金流水明细）：列值 = 所含编码的 change_amt 按方向取：IN = 只取流入（change_amt > 0），OUT = 只取流出并取正；
+#     归属列编码 * = 报表范围内的全部流水（余额报表的范围 = 本方账本的全部流水，含不进其他报表的冻结 / 下单收款等，余额才能连续）
+#   列类型：OPEN 期初 / CLOSE 期末（时点值）、PERIOD 期间值（期初 + 各期间列 = 期末）、ITEM 其中项（某期间列的组成部分，不参与勾稽）
 REPORT_COLS = [
-    ('ADV_RECEIPT', 'adv_receipt_open_amt', '期初预收', 'OPEN', '', 1, '时点值：桶首日前一天日终的在途预收'),
-    ('ADV_RECEIPT', 'adv_receipt_receive_amt', '本期收', 'PERIOD', 'RECEIVE', 2, '订单卖出收款（含授信）'),
-    ('ADV_RECEIPT', 'adv_receipt_refund_amt', '本期退', 'PERIOD', 'REFUND', 3, '履约前退给下级（界面带负号：规则 sign_qty = −1）'),
-    ('ADV_RECEIPT', 'adv_receipt_to_revenue_amt', '转实收', 'PERIOD', 'TO_REVENUE', 4, '核销 / 支付即结算转确认收入（界面带负号，原型 −240.00 标红）'),
-    ('ADV_RECEIPT', 'adv_receipt_close_amt', '期末预收', 'CLOSE', '', 5, '时点值：桶末日日终在途预收 = 期初 + 各期间列'),
-    ('ADV_PAYMENT', 'adv_payment_open_amt', '期初预付', 'OPEN', '', 1, '时点值：桶首日前一天日终的在途预付'),
-    ('ADV_PAYMENT', 'adv_payment_pay_amt', '本期付', 'PERIOD', 'PAY', 2, '采购付给上级'),
-    ('ADV_PAYMENT', 'adv_payment_return_amt', '本期退回', 'PERIOD', 'RETURN', 3, '上级退回（界面带负号）'),
-    ('ADV_PAYMENT', 'adv_payment_to_cost_amt', '转实付', 'PERIOD', 'TO_COST', 4, '核销 / 支付即结算转确认成本（界面带负号）'),
-    ('ADV_PAYMENT', 'adv_payment_close_amt', '期末预付', 'CLOSE', '', 5, '时点值：桶末日日终在途预付 = 期初 + 各期间列'),
-    ('REVENUE', 'revenue_confirm_amt', '履约收入', 'PERIOD', 'CONFIRM', 1, '总额法，按实收单价 × 核销数量'),
-    ('COST', 'cost_confirm_amt', '成本结算', 'PERIOD', 'CONFIRM', 1, '按买入单价'),
+    ('ADV_RECEIPT', 'adv_receipt_open_amt', '期初预收', 'OPEN', '', 1, '时点值：桶首日前一天日终的在途预收', ''),
+    ('ADV_RECEIPT', 'adv_receipt_receive_amt', '本期收', 'PERIOD', 'RECEIVE', 2, '订单卖出收款（含授信）', ''),
+    ('ADV_RECEIPT', 'adv_receipt_refund_amt', '本期退', 'PERIOD', 'REFUND', 3, '履约前退给下级（界面带负号：规则 sign_qty = −1）', ''),
+    ('ADV_RECEIPT', 'adv_receipt_to_revenue_amt', '转实收', 'PERIOD', 'TO_REVENUE', 4, '核销 / 支付即结算转确认收入（界面带负号，原型 −240.00 标红）', ''),
+    ('ADV_RECEIPT', 'adv_receipt_close_amt', '期末预收', 'CLOSE', '', 5, '时点值：桶末日日终在途预收 = 期初 + 各期间列', ''),
+    ('ADV_PAYMENT', 'adv_payment_open_amt', '期初预付', 'OPEN', '', 1, '时点值：桶首日前一天日终的在途预付', ''),
+    ('ADV_PAYMENT', 'adv_payment_pay_amt', '本期付', 'PERIOD', 'PAY', 2, '采购付给上级', ''),
+    ('ADV_PAYMENT', 'adv_payment_return_amt', '本期退回', 'PERIOD', 'RETURN', 3, '上级退回（界面带负号）', ''),
+    ('ADV_PAYMENT', 'adv_payment_to_cost_amt', '转实付', 'PERIOD', 'TO_COST', 4, '核销 / 支付即结算转确认成本（界面带负号）', ''),
+    ('ADV_PAYMENT', 'adv_payment_close_amt', '期末预付', 'CLOSE', '', 5, '时点值：桶末日日终在途预付 = 期初 + 各期间列', ''),
+    ('REVENUE', 'revenue_confirm_amt', '履约收入', 'PERIOD', 'CONFIRM', 1, '总额法，按实收单价 × 核销数量', ''),
+    ('COST', 'cost_confirm_amt', '成本结算', 'PERIOD', 'CONFIRM', 1, '按买入单价', ''),
+    ('BALANCE', 'balance_open_amt', '期初余额', 'OPEN', '', 1, '时点值：桶首日前一天日终的账户可用余额（账户余额快照 + 之后的流水）', ''),
+    ('BALANCE', 'balance_in_amt', '资金流入', 'PERIOD', '*', 2, '本方账本全部流水中的流入（change_amt > 0）', 'IN'),
+    ('BALANCE', 'balance_out_amt', '资金流出', 'PERIOD', '*', 3, '本方账本全部流水中的流出（取正数）', 'OUT'),
+    ('BALANCE', 'balance_close_amt', '期末余额', 'CLOSE', '', 4, '时点值：桶末日日终余额 = 期初 + 流入 − 流出', ''),
+    ('BALANCE', 'recharge_amt', '其中充值', 'ITEM', 'RECHARGE', 5, '资金流入中的充值', 'IN'),
+    ('BALANCE', 'withdraw_amt', '其中提现', 'ITEM', 'WITHDRAW', 6, '资金流出中的提现（取正数）', 'OUT'),
+    ('EXPENSE', 'expense_income_amt', '费用收入', 'PERIOD', 'INCOME', 1, '归属费用收支的流入（如手续费退回）', 'IN'),
+    ('EXPENSE', 'expense_out_amt', '费用支出', 'PERIOD', 'EXPENSE', 2, '归属费用收支的流出（手续费、应用套餐购买，取正数）', 'OUT'),
 ]
 REPORT_COL_CODES = sorted({x[0] for x in REPORT_COLS})
 
 
 def report_col_rows(code):
     """某张报表的列定义行（= 报表服务查 dim.dim_fin_report_column_f 的结果，按顺序）；页面与对数测试用同一份"""
-    return [dict(report_code=r[0], column_code=r[1], column_name=r[2], column_type=r[3], measure_code=r[4], sort_no=r[5])
+    return [dict(report_code=r[0], column_code=r[1], column_name=r[2], column_type=r[3], measure_code=r[4], sort_no=r[5], direction_type=r[7])
             for r in sorted((r for r in REPORT_COLS if r[0] == code), key=lambda r: (r[5], r[4]))]
 
 
@@ -130,12 +145,14 @@ t('DIM', 'dim.dim_fin_report_column_f', '财务报表列定义', '1行=1张报�
   f'人工维护：{SRC_DOC} 4.3 报表列、5.2 归属表', '报表有哪些列、列名、顺序、每列汇总哪些归属列编码（measure_code）',
   '', '报表服务（拼汇总 / 下钻 SQL 前先取列定义，按版本缓存）',
   '需求 7.4：归属与列配置化，不发版——新增一种资金动作 = 归属规则加一行（归到哪个 measure_code）+ 本表把该编码挂到某一列；'
-  '列值一律是所含编码的 balance_effect_amt 合计，符号由归属规则 sign_qty 唯一决定，所以「期初 + 各期间列 = 期末」由构造保证（质检校验每个编码恰好挂在一列）', [
+  '订单报表：列值 = 所含编码的 balance_effect_amt 合计，符号由归属规则 sign_qty 唯一决定；资金报表（余额 / 费用收支）：列值 = 所含编码的 change_amt 按方向取。'
+  '「期初 + 各期间列 = 期末」由构造保证（质检校验每个编码恰好挂在一个期间列；其中项不参与）', [
       ('report_code', 'STRING', '主键', f'报表：{REPORT}（与归属规则同一值域）', '人工维护', ''),
       ('column_code', 'STRING', '主键', '列编码 = 报表服务返回的字段名（小写字母 / 数字 / 下划线，会拼进 SQL，服务端按白名单格式校验）', '人工维护', ''),
-      ('measure_code', 'STRING', '主键', f'该列汇总的归属列编码：{MEASURE}；期初 / 期末（时点列）为空', '人工维护', ''),
+      ('measure_code', 'STRING', '主键', f'该列汇总的归属列编码：{MEASURE}；* = 报表范围内的全部流水（只用于资金报表）；期初 / 期末（时点列）为空', '人工维护', ''),
       ('column_name', 'STRING', '维度属性', '界面列名（同一列各行相同）', '人工维护', ''),
-      ('column_type', 'STRING', '状态类型', '列类型：OPEN-期初（时点值），PERIOD-期间值，CLOSE-期末（时点值）', '人工维护', ''),
+      ('column_type', 'STRING', '状态类型', '列类型：OPEN-期初（时点值），PERIOD-期间值（期初 + 各期间列 = 期末），CLOSE-期末（时点值），ITEM-其中项（某期间列的组成部分，不参与勾稽）', '人工维护', ''),
+      ('direction_type', 'STRING', '状态类型', '取数方向（只用于资金报表，读资金流水 change_amt）：IN-只取流入，OUT-只取流出并取正数；订单报表与时点列为空串', '人工维护', ''),
       ('sort_no', 'INT', '维度属性', '列顺序（同一列各行相同）', '人工维护', ''),
       ('column_desc', 'STRING', '维度属性', '口径说明（页面列头提示）', '人工维护', ''),
       ('column_status', 'STRING', '状态类型', '状态：ACTIVE-启用，INACTIVE-停用（停用即从报表撤下，不删行，留痕）', '人工维护', ''),
@@ -169,7 +186,7 @@ SR_DIMS = [('dim_prd_spu_zip', 'zip', ['spu_id'], 3, '报表维度「产品」ID
            ('dim_opr_date_f', 'f', ['date_no'], 0, '报表时间桶、按月下钻的月份首末日、关账期间首末日'),
            ('dim_opr_dict_f', 'f', ['dict_type_code', 'dict_code'], 0, '报表枚举编码 → 中文名称（渠道 / 支付方式 / 售票站点）'),
            ('dim_fin_report_rule_f', 'f', ['rule_code'], 0, '实时订单资金：归属规则（与离线同一张规则表）'),
-           ('dim_fin_report_column_f', 'f', ['report_code', 'column_code'], 0, '报表服务：订单报表列定义（拼汇总 / 下钻 SQL 前取一次，按版本缓存）')]
+           ('dim_fin_report_column_f', 'f', ['report_code', 'column_code'], 0, '报表服务：五张报表的列定义（拼汇总 / 下钻 SQL 前取一次，按版本缓存）')]
 SR_DIM_DROP = {'phone_no': '售票员手机号', 'contact_phone_no': '商户联系电话'}   # 个人信息不进报表服务库（报表不用，最小可用）
 READY_DIMS = [d for d, k, *_ in SR_DIMS if k != 'f']   # 分区维表：同步完成后登记，报表服务按登记取各自的分区
 t('DIM', 'dim.dim_opr_data_ready_f', '数据就绪登记', '1行=1张表 × 1个业务日期', '不分区全量（_f）', '无分区（StarRocks 主键表：table_name + biz_date；行数 = 表数 × 保留天数，几千行）',
@@ -225,7 +242,7 @@ t('DWD', 'dwd.dwd_fin_merchant_order_fund_di', '商户订单资金明细（订�
   '一笔支付在收款方、采购付款方各记一行（买卖两个方向分别记，不是重复）；只取本方商户侧，避免双式记账重复（第十章 2）；已关账日期只读，更正走「重述」过账为调整行（关账机制）', FACT_FIELDS + ADJ_FIELDS + [TD[0], ADJ_PART, TD[1]])
 t('DWD', 'dwd.dwd_fin_balance_detail_di', '商户余额明细（余额报表事实）', '1行=1个本方账户的 1 条资金流水', '天级增量', 'travel_date（YYYYMMDD，= 流水发生日）',
   'dwd_fin_fund_flow_di（← ods_fin_fund_flow_di）+ dim_fin_account_df（只取商户 / 分销商账户）+ dwd_fin_frozen_di（解冻的冻结事件）+ dwd_fin_payment_di（对方商户、业务订单号）+ dim_fin_report_rule_f',
-  '度量：change_amt、balance_in_amt、balance_out_amt、balance_after_amt（快照余额）\n归属：report_code、fee_type_name、direction_name\n维度：account_no（账本）、counterparty_tenant_id（对方商户）',
+  '度量：change_amt（带符号）、balance_after_amt（快照余额）\n归属：report_code、measure_code（报表列由列定义表决定）、fee_type_name、direction_name\n维度：account_no（账本）、counterparty_tenant_id（对方商户）',
   'dwd_fin_fund_flow_di、dim_fin_account_df、dwd_fin_frozen_di、dwd_fin_payment_di、dim_fin_report_rule_f', 'dwd_fin_balance_detail_rt',
   '余额报表、费用收支报表、待归类流水的汇总、下钻、明细页都由报表服务直接查本表的服务表（不落定制 ADS）；余额列取快照余额（每笔之后的账户余额），不由前几笔累加（5.7）；'
   '核销即结算的订单，下单时的收款、采购划付、冻结在可用余额上相抵，归 NONE 不进余额，解冻（核销）时属于本方的份额以「结算」流入', [
@@ -238,11 +255,10 @@ t('DWD', 'dwd.dwd_fin_balance_detail_di', '商户余额明细（余额报表事�
       ('fee_item_code', 'STRING', '状态类型', '费用项（维度：费用项，费用收支报表用）', 'dwd_fin_fund_flow_di.fee_item_code', 'dwd.dwd_fin_fund_flow_di.fee_item_code'),
       ('frozen_event_type', 'STRING', '状态类型', '冻结事件（解冻流水）：VERIFY-核销触发，REFUND-退款释放', 'dwd_fin_frozen_di.release_event_type', 'dwd.dwd_fin_frozen_di.release_event_type'),
       ('report_code', 'STRING', '状态类型', '归属：BALANCE-仅余额，EXPENSE-费用收支，NONE-不进余额，UNCLASSIFIED-待归类（进异常清单）', 'dim_fin_report_rule_f.report_code', 'dim.dim_fin_report_rule_f.report_code'),
+      ('measure_code', 'STRING', '状态类型', '归属列编码（余额 / 费用收支报表按列定义表取列）：' + FLOW_MEASURE + '；未命中规则 = UNCLASSIFIED', 'dim_fin_report_rule_f.measure_code', 'dim.dim_fin_report_rule_f.measure_code'),
       ('fee_type_name', 'STRING', '维度属性', FEE_TYPE, 'dim_fin_report_rule_f.fee_type_name', 'dim.dim_fin_report_rule_f.fee_type_name'),
       ('direction_name', 'STRING', '维度属性', '收支方向（明细筛选）：流入 / 支出；期初建账不计入方向', '变动金额正负', 'dwd.dwd_fin_fund_flow_di.change_amt'),
       ('change_amt', 'DECIMAL(18,6)', '度量', '变动金额（元，带符号：正=流入，负=支出；与收支方向只取一种参与计算，以本字段为准）', 'dwd_fin_fund_flow_di.change_amt', 'dwd.dwd_fin_fund_flow_di.change_amt'),
-      ('balance_in_amt', 'DECIMAL(18,6)', '度量', '计入余额报表的流入（元）：归属为 仅余额 / 费用收支 且金额 > 0', 'IF(report_code IN (BALANCE, EXPENSE) AND change_amt > 0, change_amt, 0)', 'dwd.dwd_fin_fund_flow_di.change_amt'),
-      ('balance_out_amt', 'DECIMAL(18,6)', '度量', '计入余额报表的流出（元，正数）', 'IF(report_code IN (BALANCE, EXPENSE) AND change_amt < 0, −change_amt, 0)', 'dwd.dwd_fin_fund_flow_di.change_amt'),
       ('balance_before_amt', 'DECIMAL(18,6)', '度量', '变动前可用余额（元）', 'dwd_fin_fund_flow_di.balance_before_amt', 'dwd.dwd_fin_fund_flow_di.balance_before_amt'),
       ('balance_after_amt', 'DECIMAL(18,6)', '度量', '余额（明细「余额」列，快照值）：本笔之后的账户可用余额（元）', 'dwd_fin_fund_flow_di.balance_after_amt', 'dwd.dwd_fin_fund_flow_di.balance_after_amt'),
       ('counterparty_tenant_id', 'BIGINT', '外键', '对方商户（明细筛选）：订单类为支付记录另一侧的租户（散客 0）；充值 / 提现为银行；费用为平台', '按支付批次号关联支付记录', 'dwd.dwd_fin_payment_di.payer_tenant_id、dwd.dwd_fin_payment_di.payee_tenant_id'),
@@ -351,6 +367,82 @@ for _h, _cn, _src, _k, _c, _m, _use in RT_HIST:
       f'只给实时订单资金明细每分钟回找历史用（{_use}），报表服务不查；不是离线明细的副本：只留实时用到的列、每个单号一行。'
       f'实时任务因此不再经 hive_catalog 读 Hive 外表', f'@hist:dwd.{_src}|' + ','.join(_k + _c))
 
+# ---- 报表视图（对外入口）：每张报表一个只读视图，分析 / BI 只授视图权限，不直接碰 DWD 服务表
+# 视图不落数据、不进调度；口径与报表服务同一份：订单报表固定 report_code，列名取列定义表；余额取本方账本全部流水。
+# (视图, 中文名, 报表, 侧, 票数列)；侧决定带哪些订单维度（收侧：付款方 / 卖出单价 / 收款支付方式；付侧：收款方 / 买入单价 / 付款支付方式）
+VIEW_SIDE = {'收侧': ['spu_id', 'sku_id', 'channel_type', 'seller_staff_id', 'sale_point_code', 'payer_tenant_id', 'payer_type', 'sale_unit_price_amt', 'receive_pay_method_type'],
+             '付侧': ['spu_id', 'sku_id', 'channel_type', 'seller_staff_id', 'sale_point_code', 'payee_tenant_id', 'payee_type', 'buy_unit_price_amt', 'pay_pay_method_type']}
+ORDER_VIEWS = [('ads_fin_adv_receipt_detail_v', '预收报表明细视图', 'ADV_RECEIPT', '收侧', 'ticket_net_qty'),
+               ('ads_fin_adv_payment_detail_v', '预付报表明细视图', 'ADV_PAYMENT', '付侧', 'ticket_net_qty'),
+               ('ads_fin_revenue_detail_v', '确认收入报表明细视图', 'REVENUE', '收侧', 'confirm_ticket_qty'),
+               ('ads_fin_cost_detail_v', '确认成本报表明细视图', 'COST', '付侧', 'confirm_ticket_qty')]
+VIEW_NAMES = {'spu_id': ('spu_name', '产品名称', 'dim.dim_prd_spu_zip', 'spu_id', 'spu_name'),
+              'sku_id': ('sku_name', '票种名称', 'dim.dim_prd_sku_zip', 'sku_id', 'sku_name'),
+              'seller_staff_id': ('seller_staff_name', '售票员姓名', 'dim.dim_sup_staff_zip', 'staff_id', 'staff_name'),
+              'payer_tenant_id': ('payer_tenant_name', '付款方名称（散客为空）', 'dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name'),
+              'payee_tenant_id': ('payee_tenant_name', '收款方名称（自营为空）', 'dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name'),
+              'merchant_tenant_id': ('merchant_tenant_name', '本方商户名称', 'dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name'),
+              'counterparty_tenant_id': ('counterparty_tenant_name', '对方商户名称（银行 / 平台 / 散客为空）', 'dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name')}
+_FF = {f[0]: f for f in FACT_FIELDS + DIM_FIELDS + ADJ_FIELDS + [ADJ_PART] + TD}
+
+
+def _vf(name, src, cn=None, cat=None):
+    """视图字段：取服务表同名字段的类型 / 注释，上游字段 = 服务表.字段"""
+    f = _FF[name]
+    return (name, f[1], cat or f[2], cn or f[3], f'{src}.{name}', f'{src}.{name}')
+
+
+def _vn(idcol):
+    """名称列：ID 列对应维表服务副本的名称（取最近就绪分区的当前版本）"""
+    k = VIEW_NAMES[idcol]
+    return (k[0], 'STRING', '维度属性', f'{k[1]}：{k[2]} 最近就绪分区的当前版本', f'LEFT JOIN {k[2]} 取 {k[4]}', f'{k[2]}.{k[4]}')
+
+
+for _v, _cn, _rc, _side, _q in ORDER_VIEWS:
+    _src = 'dwd.dwd_fin_merchant_order_fund_rt'
+    _fs = [_vf('travel_date', _src, cat='时间', cn='数据日期 yyyyMMdd（= 资金动作发生日；调整行 = 过账日）'), _vf('event_time', _src),
+           _vf('merchant_tenant_id', _src), _vn('merchant_tenant_id'),
+           ('report_column_name', 'STRING', '维度属性', '报表列（界面列名）：本行金额落在报表的哪一列，取自报表列定义表（期间列）',
+            'dim_fin_report_column_f.column_name（按 report_code + measure_code）', 'dim.dim_fin_report_column_f.column_name'),
+           _vf('measure_code', _src), _vf('fee_type_name', _src),
+           _vf('balance_effect_amt', _src, cn='金额（元，带符号）：本行对本报表的影响，按报表列汇总即报表数（本期退 / 转实收为负）'),
+           _vf(_q, _src), _vf('source_no', _src), _vf('order_group_no', _src), _vf('order_no', _src), _vf('ticket_no', _src)]
+    for _d in VIEW_SIDE[_side]:
+        _fs += [_vf(_d, _src)] + ([_vn(_d)] if _d in VIEW_NAMES else [])
+    _fs += [_vf('settle_timing_type', _src),
+            _vf('adjust_batch_no', _src, cat='退化维度', cn="调整批次号：'NONE' = 正常资金动作；其余 = 关账后重述过账的以前期间调整（按 travel_date 汇总已含调整）"),
+            _vf('orig_travel_date', _src)]
+    t('ADS', f'ads.{_v}', _cn, '1行=1个本方商户 × 1张票 × 1个资金动作（同订单资金明细服务表，固定 report_code = ' + _rc + '）', '视图（不落数据）', '无（视图；过滤 travel_date 走服务表分区裁剪）',
+      _src + ' + dim_fin_report_column_f（列名）+ 维表服务副本（名称）', f'报表 {_rc} 的明细；按 report_column_name 汇总 = 报表各期间列',
+      'dwd_fin_merchant_order_fund_rt、dim_fin_report_column_f、dim_opr_data_ready_f、dim_sup_tenant_zip、dim_prd_spu_zip、dim_prd_sku_zip、dim_sup_staff_zip', '分析 / BI（只授本视图）',
+      '对外入口：分析只授视图、不授 DWD 服务表；与报表服务同一份数据、同一归属规则与列定义，查询时按 travel_date 过滤即走分区裁剪。'
+      '期初 / 期末（时点值）不在明细视图里：取报表服务，或在途快照 + 本视图累计', _fs)
+_src = 'dwd.dwd_fin_balance_detail_rt'
+t('ADS', 'ads.ads_fin_balance_detail_v', '余额报表明细视图', '1行=1个本方账户的 1 条资金流水（同资金流水明细服务表，只取商户 / 分销商账本）', '视图（不落数据）', '无（视图；过滤 travel_date 走服务表分区裁剪）',
+  _src + ' + 维表服务副本（名称）', '余额报表的明细：资金流入 / 流出按列定义（全部流水按方向）；费用收支、待归类流水也在其中（report_code 区分）',
+  'dwd_fin_balance_detail_rt、dim_opr_data_ready_f、dim_sup_tenant_zip', '分析 / BI（只授本视图）',
+  '对外入口：余额报表范围 = 本方账本全部流水（含冻结 / 下单收款等不进其他报表的流水，余额才能连续）；费用收支报表 = report_code = EXPENSE 的行；待归类 = UNCLASSIFIED。期初 / 期末取报表服务或账户余额快照 + 本视图累计', [
+      ('travel_date', 'STRING', '时间', '数据日期 yyyyMMdd（= 流水发生日）', f'{_src}.travel_date', f'{_src}.travel_date'),
+      ('flow_time', 'STRING', '时间', '交易时间', f'{_src}.flow_time', f'{_src}.flow_time'),
+      ('merchant_tenant_id', 'BIGINT', '外键', '本方商户租户ID', f'{_src}.merchant_tenant_id', f'{_src}.merchant_tenant_id'),
+      ('merchant_tenant_name', 'STRING', '维度属性', '本方商户名称：dim.dim_sup_tenant_zip 最近就绪分区的当前版本', 'LEFT JOIN dim.dim_sup_tenant_zip.tenant_name', 'dim.dim_sup_tenant_zip.tenant_name'),
+      ('account_no', 'STRING', '外键', '所属账本', f'{_src}.account_no', f'{_src}.account_no'),
+      ('flow_type', 'STRING', '状态类型', '流水类型：RECHARGE / WITHDRAW / FEE / RESOURCE / FREEZE / UNFREEZE / PAYMENT / REFUND / TRANSFER_OUT / TRANSFER_IN（业务库枚举；费用收支报表的「费用项」）', f'{_src}.flow_type', f'{_src}.flow_type'),
+      ('report_code', 'STRING', '状态类型', '归属：BALANCE-仅余额，EXPENSE-费用收支，NONE-不进其他报表（只影响余额），UNCLASSIFIED-待归类', f'{_src}.report_code', f'{_src}.report_code'),
+      ('measure_code', 'STRING', '状态类型', '归属列编码：RECHARGE-充值，DEDUCT-扣款，WITHDRAW-提现，SETTLE-结算，INCOME / EXPENSE-费用收入 / 支出，其余见归属规则', f'{_src}.measure_code', f'{_src}.measure_code'),
+      ('fee_type_name', 'STRING', '维度属性', '费用类型（界面显示）', f'{_src}.fee_type_name', f'{_src}.fee_type_name'),
+      ('direction_name', 'STRING', '维度属性', '收支方向：流入 / 支出', f'{_src}.direction_name', f'{_src}.direction_name'),
+      ('change_amt', 'DECIMAL(18,6)', '度量', '变动金额（元，带符号：正 = 流入，负 = 流出）', f'{_src}.change_amt', f'{_src}.change_amt'),
+      ('balance_in_amt', 'DECIMAL(18,6)', '度量', '资金流入（元）：change_amt > 0 的部分（= 余额报表「资金流入」列定义：全部流水只取流入）', 'IF(change_amt > 0, change_amt, 0)', f'{_src}.change_amt'),
+      ('balance_out_amt', 'DECIMAL(18,6)', '度量', '资金流出（元，正数）：change_amt < 0 的部分取正（= 余额报表「资金流出」列定义）', 'IF(change_amt < 0, −change_amt, 0)', f'{_src}.change_amt'),
+      ('balance_after_amt', 'DECIMAL(18,6)', '度量', '余额（快照值）：本笔之后的账户可用余额（元）', f'{_src}.balance_after_amt', f'{_src}.balance_after_amt'),
+      ('counterparty_tenant_id', 'BIGINT', '外键', '对方商户（银行 / 平台 / 本方 / 散客为 0）', f'{_src}.counterparty_tenant_id', f'{_src}.counterparty_tenant_id'),
+      ('counterparty_type', 'STRING', '状态类型', '对方类型：DISTRIBUTOR / SUPPLIER / CUSTOMER / BANK / PLATFORM / SELF', f'{_src}.counterparty_type', f'{_src}.counterparty_type'),
+      ('counterparty_tenant_name', 'STRING', '维度属性', '对方商户名称：dim.dim_sup_tenant_zip 最近就绪分区的当前版本（银行 / 平台 / 散客为空）', 'LEFT JOIN dim.dim_sup_tenant_zip.tenant_name', 'dim.dim_sup_tenant_zip.tenant_name'),
+      ('flow_no', 'STRING', '主键', '业务流水号', f'{_src}.flow_no', f'{_src}.flow_no'),
+      ('biz_order_no', 'STRING', '退化维度', '业务订单号', f'{_src}.biz_order_no', f'{_src}.biz_order_no'),
+      ('related_no', 'STRING', '退化维度', '关联订单号', f'{_src}.related_no', f'{_src}.related_no')])
+
 # ---------------------------------------------------------------- 归属规则（5.2 归属表、5.4 费用项映射）
 # (编码, 来源, 流水类型, 费用项, 方向, 冻结事件, 报表, 列, 费用类型, 符号, 说明, 确认状态)
 RULES = [
@@ -366,20 +458,20 @@ RULES = [
     ('FR10', 'PAY_SETTLE', '', '', 'IN', '', 'REVENUE', 'CONFIRM', '结算', 1, '支付即结算：下单时确认收入（5.8）', 'PENDING'),
     ('FR11', 'PAY_SETTLE', '', '', 'OUT', '', 'ADV_PAYMENT', 'TO_COST', '结算', -1, '支付即结算：成本随收入同时确认（配比）', 'PENDING'),
     ('FR12', 'PAY_SETTLE', '', '', 'OUT', '', 'COST', 'CONFIRM', '结算', 1, '支付即结算：成本随收入同时确认（配比）', 'PENDING'),
-    ('FR31', 'FUND_FLOW', 'FREEZE', '', '', '', 'NONE', 'OUT', '冻结', 0, '冻结：不进表（5.2-11）', 'CONFIRMED'),
-    ('FR32', 'FUND_FLOW', 'UNFREEZE', '', '', 'REFUND', 'NONE', 'IN', '解冻', 0, '解冻（退款释放）：不进表（5.2-12）', 'CONFIRMED'),
-    ('FR33', 'FUND_FLOW', 'UNFREEZE', '', 'IN', 'VERIFY', 'BALANCE', 'IN', '结算', 1, '解冻（核销触发，界面叫「结算」）：本方份额转入可用余额 → 余额流入（3.6、5.8）', 'CONFIRMED'),
-    ('FR44', 'FUND_FLOW', 'UNFREEZE', '', 'OUT', 'VERIFY', 'BALANCE', 'OUT', '结算', -1, '解冻（核销触发，付侧）：付给上级的结算从可用余额流出（5.4「解冻（核销触发）· 付」；原型余额明细「结算 · 支出」，对方为供应商）', 'CONFIRMED'),
-    ('FR34', 'FUND_FLOW', 'RECHARGE', '', 'IN', '', 'BALANCE', 'IN', '充值/扣款', 1, '充值：仅余额 +（5.2-9）', 'CONFIRMED'),
-    ('FR35', 'FUND_FLOW', 'RECHARGE', '', 'OUT', '', 'BALANCE', 'OUT', '充值/扣款', -1, '扣款：仅余额 −（5.4）', 'CONFIRMED'),
-    ('FR36', 'FUND_FLOW', 'WITHDRAW', '', 'OUT', '', 'BALANCE', 'OUT', '提现', -1, '提现：仅余额 −（5.2-10）', 'CONFIRMED'),
+    ('FR31', 'FUND_FLOW', 'FREEZE', '', '', '', 'NONE', 'FREEZE', '冻结', 0, '冻结：不进表（5.2-11）', 'CONFIRMED'),
+    ('FR32', 'FUND_FLOW', 'UNFREEZE', '', '', 'REFUND', 'NONE', 'UNFREEZE', '解冻', 0, '解冻（退款释放）：不进表（5.2-12）', 'CONFIRMED'),
+    ('FR33', 'FUND_FLOW', 'UNFREEZE', '', 'IN', 'VERIFY', 'BALANCE', 'SETTLE', '结算', 1, '解冻（核销触发，界面叫「结算」）：本方份额转入可用余额 → 余额流入（3.6、5.8）', 'CONFIRMED'),
+    ('FR44', 'FUND_FLOW', 'UNFREEZE', '', 'OUT', 'VERIFY', 'BALANCE', 'SETTLE', '结算', -1, '解冻（核销触发，付侧）：付给上级的结算从可用余额流出（5.4「解冻（核销触发）· 付」；原型余额明细「结算 · 支出」，对方为供应商）', 'CONFIRMED'),
+    ('FR34', 'FUND_FLOW', 'RECHARGE', '', 'IN', '', 'BALANCE', 'RECHARGE', '充值/扣款', 1, '充值：仅余额 +（5.2-9）', 'CONFIRMED'),
+    ('FR35', 'FUND_FLOW', 'RECHARGE', '', 'OUT', '', 'BALANCE', 'DEDUCT', '充值/扣款', -1, '扣款：仅余额 −（5.4）', 'CONFIRMED'),
+    ('FR36', 'FUND_FLOW', 'WITHDRAW', '', 'OUT', '', 'BALANCE', 'WITHDRAW', '提现', -1, '提现：仅余额 −（5.2-10）', 'CONFIRMED'),
     ('FR37', 'FUND_FLOW', 'FEE', '', 'OUT', '', 'EXPENSE', 'EXPENSE', '手续费', -1, '平台服务费 / 手续费：费用收支 · 支出（5.2-8）', 'CONFIRMED'),
     ('FR38', 'FUND_FLOW', 'FEE', '', 'IN', '', 'EXPENSE', 'INCOME', '手续费', 1, '手续费退回：费用收支 · 收入', 'PENDING'),
     ('FR39', 'FUND_FLOW', 'RESOURCE', '', 'OUT', '', 'EXPENSE', 'EXPENSE', '应用套餐购买', -1, '应用套餐购买：费用收支 · 支出，同时计入余额流出（5.2-7、5.4）', 'CONFIRMED'),
-    ('FR40', 'FUND_FLOW', 'PAYMENT', '', '', '', 'NONE', '', '付款', 0, '下单收款：订单报表取支付记录；核销即结算订单的收款与冻结 / 采购划付在可用余额上相抵，不进余额（支付即结算订单待结算时点字段补齐后改 BALANCE）', 'PENDING'),
-    ('FR41', 'FUND_FLOW', 'REFUND', '', '', '', 'NONE', '', '退款', 0, '订单退款：与退款释放、上级退回在可用余额上相抵，不进余额', 'PENDING'),
-    ('FR42', 'FUND_FLOW', 'TRANSFER_OUT', '', '', '', 'NONE', '', '付款', 0, '采购划付（下单时从本单收款中划出）：与收款相抵，不进余额；需求未定义此流水类型', 'PENDING'),
-    ('FR43', 'FUND_FLOW', 'TRANSFER_IN', '', '', '', 'NONE', '', '付款', 0, '采购划入：同上；业务库注释未列此值，以实际数据为准', 'PENDING'),
+    ('FR40', 'FUND_FLOW', 'PAYMENT', '', '', '', 'NONE', 'PAYMENT', '付款', 0, '下单收款：订单报表取支付记录；核销即结算订单的收款与冻结 / 采购划付在可用余额上相抵，不进余额（支付即结算订单待结算时点字段补齐后改 BALANCE）', 'PENDING'),
+    ('FR41', 'FUND_FLOW', 'REFUND', '', '', '', 'NONE', 'REFUND', '退款', 0, '订单退款：与退款释放、上级退回在可用余额上相抵，不进余额', 'PENDING'),
+    ('FR42', 'FUND_FLOW', 'TRANSFER_OUT', '', '', '', 'NONE', 'TRANSFER_OUT', '付款', 0, '采购划付（下单时从本单收款中划出）：与收款相抵，不进余额；需求未定义此流水类型', 'PENDING'),
+    ('FR43', 'FUND_FLOW', 'TRANSFER_IN', '', '', '', 'NONE', 'TRANSFER_IN', '付款', 0, '采购划入：同上；业务库注释未列此值，以实际数据为准', 'PENDING'),
 ]
 
 
@@ -406,14 +498,14 @@ def cols_of(name):
 
 
 def rt_task(rt, di, body, last_select, why):
-    """实时服务表：① StarRocks 定时任务每分钟重算处理窗口、动态覆盖对应日分区；② 离线 T+1 跑完后同步覆盖该日分区。
+    """实时服务表：（① 建表由 sr_serve 按最终字典补在最前）② StarRocks 定时任务每分钟重算处理窗口、动态覆盖对应日分区；③ 离线 T+1 跑完后同步覆盖该日分区。
     body = WITH 子句（可空），last_select = 产出各列的最后一个 SELECT（列名与离线一致，顺序不限，外层按离线顺序取）"""
     cols = cols_of(di)
     sel = ',\n       '.join(cols)
     cte = (body.rstrip() + ',\n') if body.strip() else 'WITH '
     ind = '\n'.join('    ' + l if l else l for l in last_select.strip().rstrip(';').split('\n'))
     t1 = rt.split('.', 1)[1]
-    return f"""-- ① 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
+    return f"""-- ② 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
 --    {why}
 SUBMIT TASK {t1}_task
 SCHEDULE EVERY (INTERVAL 1 MINUTE)
@@ -428,7 +520,7 @@ INSERT OVERWRITE {rt} (
 SELECT {sel}   -- 按离线表字段顺序输出（两表结构完全一致）
 FROM res;
 
--- ② 离线 T+1 同步覆盖：离线 {di} 当日分区跑完且质检通过后执行（离线调度的下游节点）
+-- ③ 离线 T+1 同步覆盖：离线 {di} 当日分区跑完且质检通过后执行（离线调度的下游节点）
 --    覆盖前先做实时 / 离线对账（差异记日志告警，以离线为准），再整体替换该日分区；今日之后的实时重算从覆盖后的结果起算
 SET dynamic_overwrite = true;
 INSERT OVERWRITE {rt} (
@@ -460,19 +552,20 @@ FROM VALUES
         {rule_rows()}
     AS v(rule_code, source_type, flow_type, fee_item_code, direction_type, frozen_event_type, report_code, measure_code, fee_type_name, sign_qty, rule_desc, confirm_status);
 """)
-_COLV = ',\n        '.join(f"('{r[0]}', '{r[1]}', '{r[4]}', '{r[2]}', '{r[3]}', {r[5]}, '{r[6]}')" for r in REPORT_COLS)
+_COLV = ',\n        '.join(f"('{r[0]}', '{r[1]}', '{r[4]}', '{r[2]}', '{r[3]}', '{r[7]}', {r[5]}, '{r[6]}')" for r in REPORT_COLS)
 ETL['dim_fin_report_column_f'] = ('hive', hdr('dim.dim_fin_report_column_f', '财务报表列定义',
     ['人工维护，改列名 / 列顺序 / 某个归属列编码归哪一列只改这里，不发版（7.4）',
-     '列值 = 所含 measure_code 的 balance_effect_amt 合计：符号由归属规则 sign_qty 决定，本表不另设正负号（避免两处口径打架）',
+     '订单报表：列值 = 所含 measure_code 的 balance_effect_amt 合计，符号由归属规则 sign_qty 决定，本表不另设正负号（避免两处口径打架）',
+     '资金报表：列值 = 所含 measure_code 的资金流水 change_amt，按 direction_type 只取流入 / 只取流出（取正）；* = 报表范围内全部流水',
      '每个订单报表的每个归属列编码必须恰好挂在一个启用的期间列上（质检阻断）：漏挂则「期初 + 各列 ≠ 期末」，重复挂则重复计数'],
     ['码表，几十行；报表服务按报表取一次、按版本缓存']) + f"""
 INSERT OVERWRITE TABLE dim.dim_fin_report_column_f
-SELECT report_code, column_code, measure_code, column_name, column_type, sort_no, column_desc,
+SELECT report_code, column_code, measure_code, column_name, column_type, direction_type, sort_no, column_desc,
        'ACTIVE' AS column_status,
        {NOW} AS etl_time
 FROM VALUES
         {_COLV}
-    AS v(report_code, column_code, measure_code, column_name, column_type, sort_no, column_desc);
+    AS v(report_code, column_code, measure_code, column_name, column_type, direction_type, sort_no, column_desc);
 """)
 ETL['dim_fin_settle_timing_df'] = ('hive', hdr('dim.dim_fin_settle_timing_df', '结算时点配置',
     ['结算时点配在支付方式上，由商户配置决定，不预设映射（5.8）', '业务库暂无该字段：补齐前全部取 VERIFY（核销即结算）'], ['全量小表']) + f"""
@@ -939,7 +1032,7 @@ m AS (
 ),
 hit AS (   -- 规则匹配：取最具体的一条
     SELECT * FROM (
-        SELECT m.flow_no, r.report_code, r.fee_type_name,
+        SELECT m.flow_no, r.report_code, r.measure_code, r.fee_type_name,
                ROW_NUMBER() OVER (PARTITION BY m.flow_no ORDER BY (r.frozen_event_type <> '') DESC, (r.direction_type <> '') DESC, (r.fee_item_code <> '') DESC) AS rn
         FROM m
         JOIN (SELECT * FROM dim.dim_fin_report_rule_f WHERE source_type = 'FUND_FLOW') r
@@ -966,11 +1059,10 @@ SELECT /*+ BROADCAST(h) */
     COALESCE(m.fee_item_code, '')                                    AS fee_item_code,
     m.frozen_event_type,
     COALESCE(h.report_code, 'UNCLASSIFIED')                          AS report_code,
+    COALESCE(h.measure_code, 'UNCLASSIFIED')                         AS measure_code,
     COALESCE(h.fee_type_name, m.flow_type)                           AS fee_type_name,
     IF(m.change_amt >= 0, '流入', '支出')                             AS direction_name,
     m.change_amt,
-    IF(h.report_code IN ('BALANCE', 'EXPENSE') AND m.change_amt > 0, m.change_amt, 0)   AS balance_in_amt,
-    IF(h.report_code IN ('BALANCE', 'EXPENSE') AND m.change_amt < 0, -m.change_amt, 0)  AS balance_out_amt,
     m.balance_before_amt,
     m.balance_after_amt,
     CASE WHEN m.flow_type IN ('RECHARGE', 'WITHDRAW', 'FEE', 'RESOURCE', 'FREEZE', 'UNFREEZE') THEN 0
@@ -992,8 +1084,8 @@ LEFT JOIN pout po ON m.direction_type = 'OUT' AND po.batch_no = m.payment_batch_
 ETL['dwd_fin_balance_detail_rt'] = ('flink', hdr('dwd.dwd_fin_balance_detail_rt', '资金流水明细（服务表：今日实时 + 历史 T+1 覆盖）',
     ['与离线 dwd_fin_balance_detail_di 同一逻辑、同一表结构：全部账户的流水都写，商户 / 分销商账户行另带报表归属列（其余账户这些列为空，同离线）',
      '只处理新增流水（流水不可变）；归属规则、账户、冻结记录、支付记录 lookup（缓存 10 分钟）；规则命中多条时按具体程度取第一条'],
-    ['lookup join，写 StarRocks 主键模型服务表（主键 flow_no + travel_date）：实时只写今日新增流水；'
-     'T+1 离线 dwd_fin_balance_detail_di 跑完后同步覆盖该日分区：SET dynamic_overwrite = true; INSERT OVERWRITE dwd.dwd_fin_balance_detail_rt SELECT 同列 FROM hive_catalog.dwd.dwd_fin_balance_detail_di WHERE travel_date = 该日']) + """
+    ['lookup join，写 StarRocks 主键模型服务表（主键 flow_no + travel_date，重放幂等）：实时只写今日新增流水；'
+     'T+1 离线跑完后整日分区同步覆盖；建表与同步语句见 sql/starrocks/ 下同名文件（页面「建表 DDL」）']) + """
 INSERT INTO sr_dwd_fin_balance_detail_rt   -- 服务表列与离线 dwd_fin_balance_detail_di 完全一致（同名、同序）
 SELECT
 @@COLS:dwd_fin_balance_detail_di@@
@@ -1022,10 +1114,9 @@ SELECT
     IF(@@M@@, a.subject_id, NULL)                                    AS merchant_tenant_id,   -- 本方商户租户ID
     IF(@@M@@, COALESCE(fz.release_event_type, fz2.release_event_type), NULL) AS frozen_event_type,   -- 冻结事件（解冻流水：核销 / 退款）
     IF(@@M@@, COALESCE(IF(COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1), r1.report_code, r0.report_code), 'UNCLASSIFIED'), NULL)         AS report_code,   -- 归属报表；未命中规则 = 待归类
+    IF(@@M@@, COALESCE(IF(COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1), r1.measure_code, r0.measure_code), 'UNCLASSIFIED'), NULL)        AS measure_code,   -- 归属列编码（同离线）；未命中规则 = 待归类
     IF(@@M@@, COALESCE(IF(COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1), r1.fee_type_name, r0.fee_type_name), f.flow_type), NULL)          AS fee_type_name,   -- 费用类型；未命中规则显示流水类型
     IF(@@M@@, IF(f.amount >= 0, '流入', '支出'), NULL)                AS direction_name,   -- 收支方向（明细筛选）
-    IF(@@M@@ AND @@R@@ IN ('BALANCE', 'EXPENSE') AND f.amount > 0, CAST(f.amount AS DECIMAL(18,6)) / 100, IF(@@M@@, 0, NULL))  AS balance_in_amt,   -- 计入余额报表的流入
-    IF(@@M@@ AND @@R@@ IN ('BALANCE', 'EXPENSE') AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,6)) / 100, IF(@@M@@, 0, NULL)) AS balance_out_amt,   -- 计入余额报表的流出
     IF(@@M@@, CASE WHEN f.flow_type IN ('RECHARGE', 'WITHDRAW', 'FEE', 'RESOURCE', 'FREEZE', 'UNFREEZE') THEN 0
          WHEN f.amount >= 0 THEN COALESCE(pi.payer_tenant_id, 0) ELSE COALESCE(po.payee_tenant_id, 0) END, NULL) AS counterparty_tenant_id,   -- 对方商户；银行 / 平台 / 本方 / 散客为 0
     IF(@@M@@, CASE WHEN f.flow_type IN ('RECHARGE', 'WITHDRAW') THEN 'BANK' WHEN f.flow_type IN ('FEE', 'RESOURCE') THEN 'PLATFORM'
@@ -1043,8 +1134,8 @@ LEFT JOIN dwd_fin_frozen_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS fz2   --
 -- 规则视图 dim_fin_report_rule_first（建在规则表所在库，JDBC lookup 表指向它）：把离线「命中多条取最具体」预先算好，
 -- 每个（流水类型, 费用项, 方向, 冻结事件）组合只留一条，方向 / 冻结事件展开成具体值：
 --   CREATE VIEW dim_fin_report_rule_first AS
---   SELECT flow_type, fee_item_code, direction_type, frozen_event_type, report_code, fee_type_name, spec_qty FROM (
---     SELECT r.flow_type, r.fee_item_code, d.v AS direction_type, e.v AS frozen_event_type, r.report_code, r.fee_type_name,
+--   SELECT flow_type, fee_item_code, direction_type, frozen_event_type, report_code, measure_code, fee_type_name, spec_qty FROM (
+--     SELECT r.flow_type, r.fee_item_code, d.v AS direction_type, e.v AS frozen_event_type, r.report_code, r.measure_code, r.fee_type_name,
 --            IF(r.frozen_event_type <> '', 4, 0) + IF(r.direction_type <> '', 2, 0) + IF(r.fee_item_code <> '', 1, 0) AS spec_qty,   -- 具体程度，同离线排序
 --            ROW_NUMBER() OVER (PARTITION BY r.flow_type, r.fee_item_code, d.v, e.v
 --                               ORDER BY (r.frozen_event_type <> '') DESC, (r.direction_type <> '') DESC) AS rn
@@ -1066,7 +1157,7 @@ LEFT JOIN dwd_fin_payment_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS po   --
   ON f.amount < 0 AND po.batch_no = f.payment_batch_no AND po.payer_account_no = f.account_no
 WHERE f.op_type = 'I'   -- 流水只增不改，只取新增
 ) q;
-""".replace('@@R@@', "IF(COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1), r1.report_code, r0.report_code)").replace('@@M@@', "a.account_type IN ('MERCHANT', 'DISTRIBUTOR')"))
+""".replace('@@M@@', "a.account_type IN ('MERCHANT', 'DISTRIBUTOR')"))
 ETL['dwd_ord_ticket_rt'] = ('flink', hdr('dwd.dwd_ord_ticket_rt', '实时票明细（今日出票 / 变更）',
     ['今天新出的票离线 T+1 才有：实时订单资金明细的按票分摊、产品 / 票种维度从这里取今天的票', '子单属性查业务库只读从库（JDBC 维表），刚下的单主从延迟查不到时重试；SPU 查 SKU 维表',
      'travel_date = 变更日（update_time）：当天有变更的票都在当天分区，取数方按票号取最新一版'],
@@ -1172,6 +1263,50 @@ FULL OUTER JOIN prev p ON p.merchant_tenant_id = n.merchant_tenant_id AND p.repo
 WHERE ROUND(COALESCE(p.unsettled_amt, 0) + COALESCE(n.chg_amt, 0), 6) <> 0;
 """)
 
+# ---- 报表视图：建视图 + 授权（视图不落数据、不进调度）
+VIEW_ROLE = 'fin_report_reader'
+_VA = {'merchant_tenant_id': 'mt', 'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'st', 'payer_tenant_id': 'pr', 'payee_tenant_id': 'pe', 'counterparty_tenant_id': 'cp'}
+
+
+def view_sql(name, cn, src, fields, where, why, colname=False):
+    nm = {VIEW_NAMES[k][0]: k for k in VIEW_NAMES}
+    ids = [nm[f[0]] for f in fields if f[0] in nm]
+    dims = list(dict.fromkeys(VIEW_NAMES[k][2] for k in ids))
+    ex = {'report_column_name': 'c.column_name', 'balance_in_amt': 'IF(f.change_amt > 0, f.change_amt, 0)', 'balance_out_amt': 'IF(f.change_amt < 0, -f.change_amt, 0)'}
+    def expr(f):
+        if f[0] in nm:
+            k = nm[f[0]]
+            return f'{_VA[k]}.{VIEW_NAMES[k][4]}'
+        return ex.get(f[0], f'f.{f[0]}')
+    def short(x):   # 字段注释取第一句（冒号前）；截断处留下未闭合的括号时截到括号前
+        x = x.split('；')[0].split('：')[0]
+        return x[:x.rindex('（')].rstrip('，, ') if x.count('（') > x.count('）') else x
+    sel = [expr(f) + ('' if expr(f).endswith('.' + f[0]) else f' AS {f[0]}') + (',' if i < len(fields) - 1 else '') + f'   -- {short(f[3])}' for i, f in enumerate(fields)]
+    rd = ('WITH rd AS (   -- 各维表服务副本最近一个就绪分区（数据就绪登记表；维表副本只同步当前版本）\n    SELECT ' +
+          ',\n           '.join(f"MAX(IF(table_name = '{d}', biz_date, NULL)) AS dt_{d.split('.')[1]}" for d in dims) +
+          f"\n    FROM dim.dim_opr_data_ready_f\n    WHERE ready_status = 'READY' AND table_name IN ({', '.join(repr(d) for d in dims)})\n)\n")
+    joins = (['CROSS JOIN rd'] + (["LEFT JOIN dim.dim_fin_report_column_f c   -- 报表列名：每个（报表, 归属列编码）恰好落在一个启用的期间列（质检保证，不会放大行数）\n"
+                                    "       ON c.report_code = f.report_code AND c.measure_code = f.measure_code AND c.column_type = 'PERIOD' AND c.column_status = 'ACTIVE'"] if colname else [])
+             + [f"LEFT JOIN {VIEW_NAMES[k][2]} {_VA[k]}   -- {VIEW_NAMES[k][1]}\n       ON {_VA[k]}.{VIEW_NAMES[k][3]} = f.{k} AND {_VA[k]}.travel_date = rd.dt_{VIEW_NAMES[k][2].split('.')[1]} AND {_VA[k]}.end_date = '9999-12-31'" for k in ids])
+    return (hdr(f'ads.{name}', cn, why, ['不落数据：查询时按视图定义读服务表，按 travel_date / merchant_tenant_id 过滤会下推到服务表（分区裁剪 + 排序键前缀）',
+                                          '维表服务副本只有几千到几十万行，关联走广播；就绪分区一行 CROSS JOIN，不逐行子查询'])
+            + f"\n-- ① 建视图（上线前执行；可重复执行）。改口径改服务表加工 / 归属规则 / 列定义，视图不用动\nCREATE OR REPLACE VIEW ads.{name}\nCOMMENT '{cn}'\nAS\n{rd}SELECT "
+            + '\n       '.join(sel) + f"\nFROM {src} f   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n" + '\n'.join(joins) + f"\nWHERE {where[0]};   -- {where[1]}\n\n"
+            f"-- ② 授权：分析 / BI 角色只授视图，不授 dwd / dim 底表（StarRocks 查视图只校验视图本身的 SELECT 权限）\n"
+            f"--    视图含全部商户：只开给平台内部财务 / 分析；商户侧（租户）只能经报表服务查（服务端按 :mid 隔离），不直接开放视图\n"
+            f"CREATE ROLE IF NOT EXISTS {VIEW_ROLE};\nGRANT SELECT ON VIEW ads.{name} TO ROLE {VIEW_ROLE};\n")
+
+
+_VWHY = ['对外入口：分析 / BI 只授本视图；口径与报表服务同一份（同一服务表、同一归属规则与列定义），不另写一套',
+         '今日数据实时、历史由离线 T+1 覆盖（以离线为准）；关账后的更正以调整行出现（adjust_batch_no ≠ NONE），按 travel_date 汇总即当期口径']
+for _v, _cn, _rc, _side, _q in ORDER_VIEWS:
+    _fs = next(x['fields'] for x in T if x['name'] == f'ads.{_v}')
+    ETL[_v] = ('starrocks', view_sql(_v, _cn, 'dwd.dwd_fin_merchant_order_fund_rt', _fs, (f"f.report_code = '{_rc}'", '固定报表'), _VWHY + [f'按 report_column_name 分组求和 balance_effect_amt = 报表各期间列（{_rc}）；期初 / 期末是时点值，不在明细视图里'], colname=True))
+ETL['ads_fin_balance_detail_v'] = ('starrocks', view_sql('ads_fin_balance_detail_v', '余额报表明细视图', 'dwd.dwd_fin_balance_detail_rt',
+    next(x['fields'] for x in T if x['name'] == 'ads.ads_fin_balance_detail_v'), ('f.report_code IS NOT NULL', '本方账本（商户 / 分销商账户）的全部流水'),
+    _VWHY[:1] + ['余额报表范围 = 本方账本全部流水：SUM(balance_in_amt) / SUM(balance_out_amt) = 资金流入 / 流出；费用收支报表 = report_code = EXPENSE 的行；待归类 = UNCLASSIFIED']))
+
+
 # ---------------------------------------------------------------- 质量规则（第八章勾稽 + 通用）
 # 报表服务直接查明细服务表 + 日终快照（不落定制 ADS），勾稽在明细 / 快照上做
 _Y = "DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')"
@@ -1224,26 +1359,30 @@ DQ = [
 ]
 _COLRPT = "report_code IN (SELECT report_code FROM dim.dim_fin_report_column_f WHERE column_status = 'ACTIVE')"   # 有列定义的报表
 DQ += [
-    ('dim_fin_report_column_f', '完整性', '列定义覆盖归属规则：订单报表在归属规则里出现的每个归属列编码，都恰好挂在一个启用的期间列上', '强', '阻断下游', '0 行',
-     '漏挂：该动作的金额进了期初 / 期末却不在任何列里（期初 + 各列 ≠ 期末）；重复挂：一笔钱算进两列。新增归属规则时须同步挂列',
-     "SELECT r.report_code, r.measure_code, COUNT(DISTINCT c.column_code) AS column_cnt\n"
-     "FROM (SELECT DISTINCT report_code, measure_code FROM dim.dim_fin_report_rule_f WHERE " + _COLRPT + ") r\n"
+    ('dim_fin_report_column_f', '完整性', '列定义覆盖归属规则：有列定义的报表，归属规则里出现的每个（归属列编码, 方向）都恰好落在一个启用的期间列上（* 列按方向覆盖全部编码）', '强', '阻断下游', '0 行',
+     '漏挂：该动作的金额进了期初 / 期末却不在任何列里（期初 + 各列 ≠ 期末）；重复挂：一笔钱算进两列。新增归属规则时须同步挂列；其中项（ITEM）不参与',
+     "SELECT r.report_code, r.measure_code, r.direction_type, COUNT(DISTINCT c.column_code) AS column_cnt\n"
+     "FROM (SELECT DISTINCT report_code, measure_code, direction_type FROM dim.dim_fin_report_rule_f WHERE " + _COLRPT + ") r\n"
      "LEFT JOIN dim.dim_fin_report_column_f c\n"
-     "       ON c.report_code = r.report_code AND c.measure_code = r.measure_code AND c.column_type = 'PERIOD' AND c.column_status = 'ACTIVE'\n"
-     "GROUP BY r.report_code, r.measure_code\nHAVING COUNT(DISTINCT c.column_code) <> 1;"),
-    ('dim_fin_report_column_f', '有效性', '列定义里的归属列编码都在归属规则里存在（期间列）；时点列不带编码', '强', '阻断下游', '0 行',
-     '期间列挂了规则里没有的编码，多半是拼写错，该列会恒为 0',
-     "SELECT c.report_code, c.column_code, c.column_type, c.measure_code\nFROM dim.dim_fin_report_column_f c\n"
-     "LEFT JOIN (SELECT DISTINCT report_code, measure_code FROM dim.dim_fin_report_rule_f) r\n"
-     "       ON r.report_code = c.report_code AND r.measure_code = c.measure_code\n"
+     "       ON c.report_code = r.report_code AND c.column_type = 'PERIOD' AND c.column_status = 'ACTIVE'\n"
+     "      AND (c.measure_code = r.measure_code OR c.measure_code = '*')   -- * = 报表范围内的全部流水\n"
+     "      AND (c.direction_type = '' OR r.direction_type = '' OR c.direction_type = r.direction_type)   -- 方向列只收同方向的动作\n"
+     "GROUP BY r.report_code, r.measure_code, r.direction_type\nHAVING COUNT(DISTINCT c.column_code) <> 1;"),
+    ('dim_fin_report_column_f', '有效性', '列定义里的归属列编码（期间列 / 其中项）在归属规则里存在且方向相符；时点列不带编码、不带方向', '强', '阻断下游', '0 行',
+     '期间列挂了规则里没有的编码，或方向与规则相反，多半是录入错，该列会恒为 0；* 不对照规则（报表范围内全部流水）',
+     "SELECT c.report_code, c.column_code, c.column_type, c.measure_code, c.direction_type\nFROM dim.dim_fin_report_column_f c\n"
+     "LEFT JOIN (SELECT DISTINCT report_code, measure_code, direction_type FROM dim.dim_fin_report_rule_f) r\n"
+     "       ON r.report_code = c.report_code AND r.measure_code = c.measure_code AND (c.direction_type = '' OR r.direction_type = '' OR r.direction_type = c.direction_type)\n"
      "WHERE c.column_status = 'ACTIVE'\n"
-     "  AND ((c.column_type = 'PERIOD' AND r.report_code IS NULL) OR (c.column_type IN ('OPEN', 'CLOSE') AND c.measure_code <> ''));"),
-    ('dim_fin_report_column_f', '有效性', '列定义格式：列编码只含小写字母 / 数字 / 下划线；列类型、状态在枚举内；同一列的列名 / 类型 / 顺序一致', '强', '阻断下游', '0 行',
+     "  AND ((c.column_type IN ('PERIOD', 'ITEM') AND c.measure_code <> '*' AND r.report_code IS NULL)\n"
+     "       OR (c.column_type IN ('PERIOD', 'ITEM') AND c.measure_code = '')\n"
+     "       OR (c.column_type IN ('OPEN', 'CLOSE') AND (c.measure_code <> '' OR c.direction_type <> '')));"),
+    ('dim_fin_report_column_f', '有效性', '列定义格式：列编码只含小写字母 / 数字 / 下划线；列类型、方向、状态在枚举内；同一列的列名 / 类型 / 方向 / 顺序一致', '强', '阻断下游', '0 行',
      '列编码会作为字段名拼进报表 SQL，格式不对报表服务直接拒绝（白名单校验）；同一列多行定义不一致时界面无法确定列头',
      "SELECT report_code, column_code\nFROM dim.dim_fin_report_column_f\nGROUP BY report_code, column_code\n"
      "HAVING SUM(IF(column_code RLIKE '^[a-z][a-z0-9_]{0,62}$', 0, 1)) > 0\n"
-     "    OR SUM(IF(column_type IN ('OPEN', 'PERIOD', 'CLOSE') AND column_status IN ('ACTIVE', 'INACTIVE'), 0, 1)) > 0\n"
-     "    OR COUNT(DISTINCT column_name) > 1 OR COUNT(DISTINCT column_type) > 1 OR COUNT(DISTINCT sort_no) > 1;"),
+     "    OR SUM(IF(column_type IN ('OPEN', 'PERIOD', 'CLOSE', 'ITEM') AND direction_type IN ('', 'IN', 'OUT') AND column_status IN ('ACTIVE', 'INACTIVE'), 0, 1)) > 0\n"
+     "    OR COUNT(DISTINCT column_name) > 1 OR COUNT(DISTINCT column_type) > 1 OR COUNT(DISTINCT direction_type) > 1 OR COUNT(DISTINCT sort_no) > 1;"),
 ]
 _RL = ', '.join(f"'{x[0]}'" for x in READY_TABLES) + ', ' + ', '.join(f"'dim.{d}'" for d in READY_DIMS)
 _RC = [x[0] for x in READY_TABLES] + [f'dim.{d}' for d in READY_DIMS]   # 登记的 StarRocks 分区表
@@ -1528,7 +1667,7 @@ def apply(S):
         tb = sr.split('.', 1)[1]
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'sync.{tb}'), ('类型', '同步'), ('说明', f'{cn.get(tb, tb)} 同步 StarRocks'), ('分层', sr.split('.')[0].upper()),
                               ('失败处理', '阻断'), ('规则数', 0), ('等待（上游）', f'dq.{off}'),
-                              ('执行 / 说明', f"INSERT OVERWRITE {sr} PARTITION (p${{bizdate}}) SELECT * FROM {hv} WHERE travel_date = '${{bizdate}}'（含该日过账的调整行）；回传写入行数 row_qty；${{bizdate}} 落在已关账期间时拒绝执行（关账守卫）")))
+                              ('执行 / 说明', f"sql/starrocks/{tb}.sql ③ 离线 T+1 同步覆盖：动态覆盖 travel_date = ${{bizdate}} 的全部分区（含该日过账的调整行）；回传写入行数 row_qty；${{bizdate}} 落在已关账期间时拒绝执行（关账守卫）")))
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'ready.{tb}'), ('类型', '登记'), ('说明', f'{cn.get(tb, tb)} 登记就绪'), ('分层', 'DIM'),
                               ('失败处理', '告警'), ('规则数', 0), ('等待（上游）', f'sync.{tb}'),
                               ('执行 / 说明', f'sql/starrocks/dim_opr_data_ready_f.sql ①：table_name = {sr}，source_table_name = {hv.replace("hive_catalog.", "")}')))
@@ -1755,4 +1894,97 @@ def sr_dims(S):
                     "WHERE travel_date = '${bizdate}'"
                     + ("\n  AND end_date = '9999-12-31';   -- 只要当前版本：报表名称按当前版本显示，历史版本留在 Hive\n" if kind == 'zip' else ';\n'))
         out[d] = {'sql': hdr(full + '（StarRocks 服务副本）', cn, why, perf) + '\n' + ddl + '\n' + sync, 'path': f'sql/starrocks/{d}.sql', 'kind': 'starrocks'}
+    return out
+
+
+# ---------------------------------------------------------------- 明细服务表（StarRocks）物理设计：建表语句按最终字典生成（改名 / 精度统一之后）
+# 两类写入共用一张表：实时只写今日（订单资金 = 定时任务覆盖今日分区；资金流水 = Flink 追加今日新流水），离线 T+1 整日分区覆盖（以离线为准）。
+# (表, 模型, 主键, 排序键, 分区列, 分桶列, 布隆过滤列, 设计说明)
+SR_SERVE = [
+    ('dwd_fin_merchant_order_fund_rt', 'DUPLICATE', [], ['merchant_tenant_id', 'report_code', 'measure_code', 'event_time'], ['travel_date', 'adjust_batch_no'],
+     ['merchant_tenant_id'], ['source_no', 'order_group_no', 'order_no', 'ticket_no'],
+     ['明细模型（不去重）：两个写入方都是「整分区覆盖」（实时 INSERT OVERWRITE 今日、离线 T+1 INSERT OVERWRITE 当日），不存在按行更新，明细模型扫描最快、写入最省',
+      '分区 = (travel_date, adjust_batch_no) 两级列表分区，与 Hive 分区一一对应：日常只覆盖 (日, NONE)；重述调整行落 (过账日, 重述批次) 自己的分区，T+1 同步随过账日一起带过来，已关账日期的分区永不改写',
+      '排序键 = 报表服务每条查询的固定过滤（本方商户 → 报表 → 列）+ 交易时间（明细页按时间排序、翻页）；列顺序不动，与离线逐列一致',
+      '分桶 = 本方商户：每条查询都带 merchant_tenant_id = :mid，只扫一个桶；单个商户一天超过全表一成时（大商户倾斜）改 HASH(merchant_tenant_id, fund_event_id)，代价是查询扫全部桶',
+      '布隆过滤：明细页按业务流水号 / 业务订单号 / 关联订单号 / 票号精确查找时跳过不含该值的数据块']),
+    ('dwd_fin_fund_flow_rt', 'PRIMARY', ['flow_no', 'travel_date'], ['merchant_tenant_id', 'report_code', 'account_no', 'flow_time'], ['travel_date'],
+     ['flow_no'], ['related_no', 'biz_order_no'],
+     ['主键模型（flow_no + travel_date）：实时由 Flink 逐条追加，作业从检查点恢复、重放 binlog 时同一流水再写一次只会覆盖同一行，不会重复记账；分区列必须在主键里',
+      '主键模型要求主键列排在最前：flow_no、travel_date 提到前面，其余列与离线同序；同步 / 写入一律按列名写，不依赖列序',
+      '分区 = travel_date 日分区，与 Hive 一一对应：实时只写今日分区；离线 T+1 整日覆盖（离线是全部账户的流水，与实时口径相同）',
+      '排序键（ORDER BY，与主键分开）= 本方商户 → 报表归属 → 账本 → 流水时间：余额 / 费用收支 / 待归类都按 merchant_tenant_id + report_code 过滤，账本维度再按 account_no，明细按时间排序',
+      '分桶 = 流水号（主键模型的分桶列必须取自主键）：查询按排序键前缀在每个桶内跳块；数据按流水号均匀分布，不会因大商户倾斜',
+      '布隆过滤：明细页按关联业务号 / 业务订单号精确查找']),
+    ('dws_fin_merchant_unsettled_df', 'SNAP', [], ['merchant_tenant_id', 'report_code', 'ticket_no'], ['travel_date'],
+     ['merchant_tenant_id'], [],
+     ['日终快照的服务副本：Hive 是唯一加工源，本表只由 T+1 同步写（无实时写入）；报表服务只读登记为 READY 的一个日分区（:snap_dt）作期初起点',
+      '明细模型：整日分区覆盖，不按行更新',
+      '分区 = travel_date 日分区；保留近 62 天日快照 + 每月末，到期先摘登记、次日删分区（dim_opr_data_ready_f.sql ④ ⑤）',
+      '排序键 / 分桶 = 本方商户 → 报表：期初查询固定条件 travel_date = :snap_dt AND merchant_tenant_id = :mid AND report_code = …，只扫一个分区的一个桶']),
+    ('dws_fin_account_balance_df', 'SNAP', [], ['account_no'], ['travel_date'],
+     ['account_no'], [],
+     ['日终快照的服务副本：Hive 是唯一加工源，本表只由 T+1 同步写（无实时写入）；报表服务只读登记为 READY 的一个日分区（:snap_dt）作期初起点',
+      '明细模型：整日分区覆盖，不按行更新',
+      '分区 = travel_date 日分区；保留近 62 天日快照 + 每月末，到期先摘登记、次日删分区（dim_opr_data_ready_f.sql ④ ⑤）',
+      '排序键 / 分桶 = 账户编号：期初查询按本方商户的账本清单（account_no IN …）取，按键走前缀索引']),
+]
+
+
+def sr_serve(S):
+    """明细服务表建表语句（StarRocks）。返回 {表: (建表 SQL, T+1 同步 SQL 或 None)}；订单资金明细的同步已在其加工逻辑里，只回建表"""
+    F_ = S['字段清单']
+    fc = {c: i for i, c in enumerate(F_['cols'])}
+    tc = {c: i for i, c in enumerate(S['表清单']['cols'])}
+    cn_all = {str(r[tc['表名（库.表）']]): r[tc['表中文名']] for r in S['表清单']['rows']}
+    out = {}
+    for tb, model, key, order, part, bkt, bf, why in SR_SERVE:
+        full = f"{tb.split('_')[0]}.{tb}"
+        di = full if model == 'SNAP' else full[:-3] + '_di'   # 离线源表：快照同名，服务表 _rt ← _di
+        fs = [(r[fc['字段名']], str(r[fc['类型']]).upper(), str(r[fc['字段注释']] or '')) for r in F_['rows'] if r[fc['表名（库.表）']] == full]
+        fd = [r[fc['字段名']] for r in F_['rows'] if r[fc['表名（库.表）']] == di]
+        names = [f[0] for f in fs]
+        assert names == fd, (tb, '实时服务表与离线表列不一致')
+        assert all(k in names for k in key + order + part + bkt + bf), tb
+        assert model != 'PRIMARY' or (set(part) <= set(key) and set(bkt) <= set(key)), tb   # 主键模型：分区列、分桶列都须在主键里
+        if model == 'PRIMARY':
+            fs = sorted(fs, key=lambda f: key.index(f[0]) if f[0] in key else len(key))
+        idx = set(key + order + part)
+        def typ(f):
+            if f[0] == 'travel_date':
+                return 'VARCHAR(8)'
+            if f[1] == 'STRING' and f[0] in idx:
+                return 'VARCHAR(64)'      # 排序 / 分区 / 主键列用有上限的 VARCHAR
+            return f[1]
+        nn = set(part) | (set(key) if model == 'PRIMARY' else set())
+        def cmt(x):   # 字段注释取第一句；截断处若留下未闭合的括号，截到括号前
+            x = x.replace("'", "''").split('；')[0][:80]
+            return x[:x.rindex('（')].rstrip('，, ') if x.count('（') > x.count('）') else x
+        w = max(len(f[0]) for f in fs) + 2
+        cols_ddl = ',\n'.join(f"    {f[0]:<{w}}{typ(f):<16}{'NOT NULL ' if f[0] in nn else ''}COMMENT '{cmt(f[2])}'" for f in fs)
+        cn = cn_all.get(full, tb)
+        head = (f"-- ① 建表（一次性，上线前执行；StarRocks ≥ 3.3：{'主键模型' if model == 'PRIMARY' else '明细模型'}可单独指定排序键 ORDER BY；列表达式分区写入新值时自动建分区）\n"
+                + ''.join(f'--    · {x}\n' for x in why))
+        ddl = (head + f"CREATE TABLE IF NOT EXISTS {full} (\n{cols_ddl}\n)\n"
+               + (f"PRIMARY KEY ({', '.join(key)})   -- 主键：同一流水重复写入只保留一行（幂等）\n" if model == 'PRIMARY' else '')
+               + f"COMMENT '{cn}'\n"
+               + f"PARTITION BY ({', '.join(part)})   -- 列表达式分区：与 Hive 分区一一对应，写入新值自动建分区\n"
+               + f"DISTRIBUTED BY HASH ({', '.join(bkt)})   -- 分桶数不写：按数据量自动定\n"
+               + f"ORDER BY ({', '.join(order)})   -- 排序键：报表服务的固定过滤在前\n"
+               + 'PROPERTIES (\n    "replication_num" = "3"'
+               + (f',\n    "bloom_filter_columns" = "{", ".join(bf)}"' if bf else '')
+               + (',\n    "enable_persistent_index" = "true"   -- 主键索引落盘，内存只放热数据' if model == 'PRIMARY' else '')
+               + '\n);\n')
+        sync = None
+        if model != 'DUPLICATE':
+            cl = ',\n       '.join(names)
+            sync = (f"-- {'③' if model == 'PRIMARY' else '②'} 离线 T+1 同步覆盖（节点 sync.{tb}，等离线 {di.split('.')[1]} 质检通过；同步后 ready.{tb} 登记就绪）：整日分区替换，以离线为准；"
+                    "${bizdate} 落在已关账期间时拒绝执行（关账守卫）\n"
+                    + ("--    覆盖前先跑实时 / 离线对账质检（差异告警，不阻断）；INSERT OVERWRITE 先写临时分区再原子交换，同步中报表查询看到的要么全旧要么全新\n"
+                       "--    昨日分区此时已无实时写入（Flink 只写流水发生日 = 今日）；零点前后的迟到流水落在发生日分区，T+1 覆盖时以离线为准\n" if model == 'PRIMARY' else
+                       "--    INSERT OVERWRITE 先写临时分区再原子交换：同步中、同步失败都不影响正在跑的查询（它们读的是已登记的旧分区）\n")
+                    + "SET dynamic_overwrite = true;   -- 动态覆盖：只替换结果涉及的日分区（StarRocks ≥ 3.4）\n"
+                    f"INSERT OVERWRITE {full} (\n       {cl}\n)\nSELECT {cl}\nFROM hive_catalog.{di}{'   -- 全部账户的流水（与实时口径相同）' if model == 'PRIMARY' else ''}\n"
+                    "WHERE travel_date = '${bizdate}';\n")
+        out[tb] = (ddl, sync, cn)
     return out

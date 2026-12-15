@@ -115,35 +115,49 @@
   const lastReady = (tbl, as, cond) => `SELECT COALESCE(MAX(biz_date), '00000000') AS ${as}   -- 没有登记：从明细第一天累计\nFROM ${RDY}\nWHERE table_name = '${tbl}' AND ready_status = 'READY'${cond ? ' AND ' + cond : ''}`;
   /* ---------- 报表列：取自报表列定义表（代码里不写「哪一列 = 哪些归属列编码」） ----------
    * 报表服务拼 SQL 之前按报表取一次列定义（colQuery），按表的 etl_time 版本缓存；页面里嵌的 meta.colRows 是同一份行，转换都走 colsFrom。
-   * 一列 = 若干归属列编码（measure_code）；列值 = 这些编码的 balance_effect_amt 合计，正负号只由归属规则 sign_qty 决定
-   * （本期退 / 转实收为负），所以「期初 + 各期间列 = 期末」由构造保证；质检保证每个编码恰好挂在一列上。 */
+   * 一列 = 若干归属列编码（measure_code）。订单报表：列值 = 这些编码的 balance_effect_amt 合计，正负号只由归属规则 sign_qty 决定
+   * （本期退 / 转实收为负）；资金报表（余额 / 费用收支）：列值 = 这些编码的资金流水 change_amt，按方向只取流入 / 只取流出（取正），* = 报表范围内全部流水。
+   * 「期初 + 各期间列 = 期末」由构造保证（其中项 ITEM 是某期间列的拆分，不参与）；质检保证每个编码恰好挂在一个期间列上。 */
   const COLDEF = 'dim.dim_fin_report_column_f';
   const RESERVED = new Set(['bkt', 'open_amt', 'close_amt', 'chg_amt', 'amt', 'stat_date', 'first_bkt', 'last_bkt', 'row_type', 'est_rows']);   // 拼装用的内部列名
   function colQuery(codes) {
     if (!Array.isArray(codes) || !codes.length || codes.some(c => !/^[A-Z][A-Z_]{0,31}$/.test(c))) throw new Error('报表编码不合法');
-    return `SELECT report_code, column_code, column_name, column_type, measure_code, sort_no   -- 报表列定义：启用的列，按列顺序\nFROM ${COLDEF}\n` +
+    return `SELECT report_code, column_code, column_name, column_type, measure_code, direction_type, sort_no   -- 报表列定义：启用的列，按列顺序\nFROM ${COLDEF}\n` +
       `WHERE report_code IN (${J(codes.map(c => `'${c}'`))}) AND column_status = 'ACTIVE'\nORDER BY report_code, sort_no, column_code, measure_code`;
   }
-  // 列定义行 → 列：[{rc 报表, n 返回字段名, label, kind open / sum / close, mc 归属列编码}]。字段名会拼进 SQL：按白名单格式校验，不合法整张报表拒绝出数
+  // 列定义行 → 列：[{rc 报表, n 返回字段名, label, kind open / sum / close / item, dir 方向 IN / OUT / 空, mc 归属列编码}]。
+  // 字段名、编码会拼进 SQL：按白名单格式校验，不合法整张报表拒绝出数
   function colsFrom(rows) {
     if (!Array.isArray(rows) || !rows.length) throw new Error('报表未配置列（报表列定义表无启用的列）');
-    const K = {OPEN: 'open', PERIOD: 'sum', CLOSE: 'close'}, by = new Map(), seen = new Map();
+    const K = {OPEN: 'open', PERIOD: 'sum', CLOSE: 'close', ITEM: 'item'}, by = new Map();
     [...rows].sort((a, b) => a.report_code < b.report_code ? -1 : a.report_code > b.report_code ? 1 : (+a.sort_no) - (+b.sort_no)).forEach(r => {
-      const rc = String(r.report_code), n = String(r.column_code), m = r.measure_code ? String(r.measure_code) : '';
-      if (!/^[A-Z][A-Z_]{0,31}$/.test(rc) || !/^[a-z][a-z0-9_]{0,62}$/.test(n) || RESERVED.has(n) || !K[r.column_type] || (m && !/^[A-Z][A-Z0-9_]{0,31}$/.test(m)))
+      const rc = String(r.report_code), n = String(r.column_code), m = r.measure_code ? String(r.measure_code) : '', d = r.direction_type ? String(r.direction_type) : '';
+      if (!/^[A-Z][A-Z_]{0,31}$/.test(rc) || !/^[a-z][a-z0-9_]{0,62}$/.test(n) || RESERVED.has(n) || !K[r.column_type] ||
+          (m && !/^(\*|[A-Z][A-Z0-9_]{0,31})$/.test(m)) || !/^(IN|OUT)?$/.test(d))
         throw new Error(`报表列定义不合法：${rc}.${n}`);
       const key = rc + '.' + n;
       let c = by.get(key);
-      if (!c) by.set(key, c = {rc, n, label: String(r.column_name), kind: K[r.column_type], mc: []});
-      else if (c.kind !== K[r.column_type] || c.label !== String(r.column_name)) throw new Error(`报表列定义不一致：${key}`);
-      if (c.kind === 'sum' ? !m : m) throw new Error(`报表列定义不合法：${key}（期间列须有归属列编码，期初 / 期末不带）`);
+      if (!c) by.set(key, c = {rc, n, label: String(r.column_name), kind: K[r.column_type], dir: d, mc: []});
+      else if (c.kind !== K[r.column_type] || c.label !== String(r.column_name) || c.dir !== d) throw new Error(`报表列定义不一致：${key}`);
+      if (c.kind === 'sum' || c.kind === 'item' ? !m : (m || d)) throw new Error(`报表列定义不合法：${key}（期间列 / 其中项须有归属列编码，期初 / 期末不带编码和方向）`);
       if (m) {
-        if (seen.has(rc + '.' + m)) throw new Error(`归属列编码 ${m} 同时挂在 ${seen.get(rc + '.' + m)} 和 ${n} 上（会重复计数）`);
-        seen.set(rc + '.' + m, n); c.mc.push(m);
+        if (c.mc.includes(m) || (c.mc.length && (m === '*' || c.mc.includes('*')))) throw new Error(`报表列定义不合法：${key}（编码重复，或 * 与具体编码混用）`);
+        c.mc.push(m);
       }
     });
-    return [...by.values()];
+    const out = [...by.values()], per = out.filter(c => c.kind === 'sum');
+    // 同一报表的期间列不能重复计数：同一编码只能落在一个期间列；* = 全部流水，与同方向（或不分方向）的其它期间列互斥。其中项是拆分，不在此列
+    per.forEach((a, i) => per.slice(i + 1).forEach(b => {
+      if (a.rc !== b.rc || (a.dir && b.dir && a.dir !== b.dir)) return;
+      const hit = a.mc.includes('*') || b.mc.includes('*') ? '*' : a.mc.find(x => b.mc.includes(x));
+      if (hit) throw new Error(`归属列编码 ${hit} 同时挂在 ${a.n} 和 ${b.n} 上（会重复计数）`);
+    }));
+    return out;
   }
+  // 资金报表的列：按列定义从资金流水 change_amt 取数（条件 = 编码 + 方向；OUT 取正数）
+  const fcond = (c, a) => J([c.mc.includes('*') ? '' : `${a || ''}measure_code IN (${inList(c.mc)})`, c.dir === 'IN' ? `${a || ''}change_amt > 0` : c.dir === 'OUT' ? `${a || ''}change_amt < 0` : ''].filter(Boolean), ' AND ') || 'TRUE';
+  const fexpr = c => { const w = fcond(c); return w === 'TRUE' ? (c.dir === 'OUT' ? '-change_amt' : 'change_amt') : `IF(${w}, ${c.dir === 'OUT' ? '-change_amt' : 'change_amt'}, 0)`; };
+  const fdesc = c => `${c.label}（列定义：${c.mc.includes('*') ? '全部流水' : J(c.mc, ' + ')}${c.dir === 'IN' ? '，只取流入' : c.dir === 'OUT' ? '，只取流出并取正' : ''}）`;
   const CC = new WeakMap();
   const ocols = meta => { if (!CC.has(meta)) CC.set(meta, colsFrom(meta.colRows)); return CC.get(meta); };
   const inList = a => J(a.map(x => `'${x}'`));
@@ -207,6 +221,7 @@
     const {U, B, dims, keys} = plan(meta, st);
     const cols = ocols(meta).filter(c => c.rc === meta.code);
     if (!cols.length) throw new Error(`${meta.name} 未配置列`);
+    if (cols.some(c => c.dir || c.kind === 'item' || c.mc.includes('*'))) throw new Error(`${meta.name}：订单报表的列不带方向 / 其中项 / *（符号由归属规则决定）`);
     const snap = cols.some(c => c.kind !== 'sum');
     // 期间列：所含归属列编码的余额影响合计（带符号，与期初 / 期末同一口径）
     const sums = cols.filter(c => c.kind === 'sum').map(c => [c.n, `IF(measure_code IN (${inList(c.mc)}), balance_effect_amt, 0)`, `${c.label}（列定义：${J(c.mc, ' + ')}）`]);
@@ -291,41 +306,49 @@
   }
 
   /* ---------- 资金报表（余额 / 费用收支） ---------- */
+  function fundCols(meta) {   // 资金报表的列：列定义表里该报表的列（meta.code = BALANCE / EXPENSE）
+    const cols = ocols(meta).filter(c => c.rc === meta.code);
+    if (!cols.some(c => c.kind === 'sum')) throw new Error(`${meta.name} 未配置期间列`);
+    if (meta.type === 'expense' && cols.some(c => c.kind === 'open' || c.kind === 'close')) throw new Error('费用收支报表没有期初 / 期末');
+    return cols;
+  }
+  // 费用收支净额 = 各期间列按方向相加（流入 +、流出 −；不分方向的列按带符号值）
+  const netOf = (cols, a) => J(cols.filter(c => c.kind === 'sum').map((c, i) => (c.dir === 'OUT' ? ' - ' : i ? ' + ' : '') + a + c.n), '').replace(/^ \+ /, '');
   function fundSum(meta, st, count) {
     const {U, B, dims, keys} = plan(meta, st);
+    const cols = fundCols(meta), pc = cols.filter(c => c.kind === 'sum' || c.kind === 'item');
     if (meta.type === 'expense') {
       const fee = dims.includes('fee_item_type');
-      const x = `WITH ${calCte(st)}f AS (   -- ① 资金流水明细：本方商户、归属「费用收支」的流水 × 统计周期\n    SELECT travel_date, flow_type, fee_type_name, change_amt\n    FROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
+      const x = `WITH ${calCte(st)}f AS (   -- ① 资金流水明细：本方商户、归属「费用收支」的流水 × 统计周期\n    SELECT travel_date, flow_type, fee_type_name, measure_code, change_amt\n    FROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
         `    WHERE merchant_tenant_id = :mid AND report_code = 'EXPENSE' AND travel_date BETWEEN :d1 AND :d2\n),\n` +
-        `x AS (   -- ② 按时间桶 × 所选维度（费用项）汇总 = 汇总明细\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt,\n${fee ? '           flow_type AS fee_item_type,   -- 费用项\n           MAX(fee_type_name) AS fee_item_name,   -- 费用项名称\n' : ''}` +
-        `           SUM(IF(change_amt > 0, change_amt, 0)) AS expense_income_amt,   -- 费用收入\n           SUM(IF(change_amt < 0, -change_amt, 0)) AS expense_out_amt   -- 费用支出\n    FROM f${calJoin(st, 'f')}` +
+        `x AS (   -- ② 按时间桶 × 所选维度（费用项）汇总 = 汇总明细；各列取法来自列定义表\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt,\n${fee ? '           flow_type AS fee_item_type,   -- 费用项\n           MAX(fee_type_name) AS fee_item_name,   -- 费用项名称\n' : ''}` +
+        `${JC(pc.map(c => `SUM(${fexpr(c)}) AS ${c.n}   -- ${fdesc(c)}`), '           ').replace(/^/, '           ')}\n    FROM f${calJoin(st, 'f')}` +
         `${U || fee ? `\n    GROUP BY ${J((U ? [B('travel_date')] : []).concat(fee ? ['flow_type'] : []))}` : ''}\n)`;
       if (count) return {sql: `${head(meta, st, '行数预估')}\n${x}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
       return {sql: `${head(meta, st, '汇总明细（小计 / 合计由前端汇总）')}\n${x}\nSELECT ${JC(outKeys(meta, st, dims, 'x').concat(fee ? ['COALESCE(x.fee_item_name, x.fee_item_type) AS fee_item_name   -- 费用项名称；无名称时显示编码'] : [],
-        ['x.expense_income_amt   -- 费用收入', 'x.expense_out_amt   -- 费用支出', 'x.expense_income_amt - x.expense_out_amt AS expense_net_amt   -- 费用收支净额 = 收 − 支（本行派生）']), '       ')}\nFROM x` + (keys.length ? LIM : ';'), params: params(st)};
+        pc.map(c => `x.${c.n}   -- ${c.label}`), [`${netOf(cols, 'x.')} AS expense_net_amt   -- 费用收支净额 = 收 − 支（本行派生）`]), '       ')}\nFROM x` + (keys.length ? LIM : ';'), params: params(st)};
     }
-    const sums = [['balance_in_amt', 'IF(change_amt > 0, change_amt, 0)', '资金流入'], ['balance_out_amt', 'IF(change_amt < 0, -change_amt, 0)', '资金流出'],
-      ['recharge_amt', "IF(flow_type = 'RECHARGE' AND change_amt > 0, change_amt, 0)", '其中充值'], ['withdraw_amt', "IF(flow_type = 'WITHDRAW' AND change_amt < 0, -change_amt, 0)", '其中提现']];
+    // 余额：期间列 / 其中项按列定义取；期初 / 期末 = 快照 + 本方账本全部流水累计（ledger）
+    const sums = pc.map(c => [c.n, fexpr(c), fdesc(c)]);
     const ak = dims.includes('account_no') ? ['account_no'] : [];
     const myAcc = `account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :${dtp(ADIM)} AND subject_id = :mid)   -- 本方商户的账本`;
     const w = ledger(st, ak, sums, 'change_amt',
-      `    SELECT travel_date, ${ak.length ? 'account_no, ' : ''}flow_type, change_amt\n    FROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
-      `    WHERE merchant_tenant_id = :mid AND report_code IS NOT NULL AND travel_date > :snap_dt AND travel_date <= :d2   -- report_code 非空 = 商户 / 分销商账户的流水`,
+      `    SELECT travel_date, ${ak.length ? 'account_no, ' : ''}measure_code, change_amt\n    FROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
+      `    WHERE merchant_tenant_id = :mid AND report_code IS NOT NULL AND travel_date > :snap_dt AND travel_date <= :d2   -- report_code 非空 = 商户 / 分销商账户的流水（余额报表范围 = 本方账本全部流水）`,
       `    SELECT ${ak.length ? 'account_no, ' : ''}SUM(closing_balance_amt) AS amt\n    FROM ${ASNAP}\n    WHERE travel_date = :snap_dt\n` +
       `      AND ${myAcc}${ak.length ? '\n    GROUP BY account_no' : ''}`,
       '资金流水明细：本方商户账本的流水，从快照次日取到周期末日',
       '账户余额日快照 :snap_dt 日终（期末余额）');
     if (count) return {sql: `${head(meta, st, '行数预估')}\n${w}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
-    return {sql: `${head(meta, st, '汇总明细（小计 / 合计由前端汇总）')}\n${w}\nSELECT ${JC(outKeys(meta, st, ak, 'x').concat(
-      ['x.open_amt AS balance_open_amt   -- 期初余额（时点值）', 'x.balance_in_amt   -- 资金流入', 'x.balance_out_amt   -- 资金流出', 'x.close_amt AS balance_close_amt   -- 期末余额（时点值）',
-       'x.recharge_amt   -- 其中充值', 'x.withdraw_amt   -- 其中提现'], bktCols(st)), '       ')}\nFROM x` + (keys.length ? LIM : ';') +
-      `\n-- 勾稽：每行 期初 + 流入 − 流出 = 期末（质量规则「勾稽 3」）`, params: params(st)};
+    const met = cols.map(c => c.kind === 'open' ? `x.open_amt AS ${c.n}   -- ${c.label}（时点值）` : c.kind === 'close' ? `x.close_amt AS ${c.n}   -- ${c.label}（时点值）` : `x.${c.n}   -- ${c.label}`);
+    return {sql: `${head(meta, st, '汇总明细（小计 / 合计由前端汇总）')}\n${w}\nSELECT ${JC(outKeys(meta, st, ak, 'x').concat(met, bktCols(st)), '       ')}\nFROM x` + (keys.length ? LIM : ';') +
+      `\n-- 勾稽：每行 期初 + 各期间列（流入为正、流出为负）= 期末（质量规则「勾稽 3」）；其中项是拆分，不参与`, params: params(st)};
   }
 
 
   function fundFlows(meta, st, mode) {
     const exp = meta.type === 'expense', p = Object.assign(params(st), {offset: ((st.page || 1) - 1) * (st.size || 20), page_size: st.size || 20});
-    const cols = 'flow_time, account_no, flow_type, fee_type_name, report_code, counterparty_tenant_id, counterparty_type, related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date';
+    const cols = 'flow_time, account_no, flow_type, fee_type_name, report_code, measure_code, counterparty_tenant_id, counterparty_type, related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date';
     const wh = [exp ? "f.report_code = 'EXPENSE'" : 'f.report_code IS NOT NULL   -- 与汇总同口径：本方账本的全部流水（含待归类，余额要连续）'];
     const prep = [];
     let range = 'travel_date BETWEEN :d1 AND :d2', note = '', carry = false;
@@ -346,23 +369,25 @@
       prep.push(...sp.prep);
       if (row.account_no !== undefined) { wh.push('f.account_no = :r_account_no'); p.r_account_no = row.account_no; }
       if (row.fee_item_type !== undefined) { wh.push('f.flow_type = :r_fee_item_type'); p.r_fee_item_type = row.fee_item_type; }
+      const col = fundCols(meta).find(c => c.n === D.col);
+      if (!col && D.col !== 'expense_net_amt') throw new Error('未知列 ' + D.col);
       if (mode === 'snap') {
-        const open = D.col === 'balance_open_amt';
+        if (!col || (col.kind !== 'open' && col.kind !== 'close')) throw new Error('期初 / 期末下钻只支持时点列');
+        const open = col.kind === 'open';
         const cut = c => open ? sp.before(c) : sp.upTo(c);   // 期初 = 桶首日前一天日终；期末 = 桶末日日终
         prep.push(PREP(['ds_dt'], lastReady(ASNAP, 'ds_dt', `biz_date ${open ? '< :b1' : '<= :b2'}`), `起点快照日：账户余额快照${open ? '早于桶首日' : '不晚于桶末日'}的最近一个就绪分区`));
         range = `travel_date > :ds_dt AND ${cut('travel_date')}`;
         carry = true;
         note = `-- 下钻：该账本${open ? '桶首日前一天' : '桶末日'}日终余额 = 起点账户快照结转一行 + 快照之后到截止日的流水；不扫全部历史；合计 = 被点的数`;
       } else {
-        const M = {balance_in_amt: 'f.change_amt > 0', balance_out_amt: 'f.change_amt < 0', expense_income_amt: 'f.change_amt > 0', expense_out_amt: 'f.change_amt < 0',
-          recharge_amt: "f.flow_type = 'RECHARGE' AND f.change_amt > 0", withdraw_amt: "f.flow_type = 'WITHDRAW' AND f.change_amt < 0", expense_net_amt: 'TRUE'}[D.col];   // 与汇总列的取法逐一对应
-        if (!M) throw new Error('未知列 ' + D.col);
-        wh.push(M + '   -- 被点的列：' + D.col);
+        if (col && col.kind !== 'sum' && col.kind !== 'item') throw new Error('金额下钻只支持期间列 / 其中项');
+        // 与汇总列的取法同一份列定义：编码 + 方向；费用收支净额 = 全部费用收支流水
+        wh.push((col ? fcond(col, 'f.') : 'TRUE') + '   -- 被点的列：' + (col ? fdesc(col) : '费用收支净额（全部费用收支流水）'));
         range = sp.cond('travel_date');
         note = `-- 下钻：${D.col}｜${D.row ? '该行维度' : '合计行'}｜${sp.txt}；抽屉合计 = 被点的数`;
       }
     }
-    const cf = carry ? `\n        UNION ALL   -- 上期结转：起点账户快照（:ds_dt 日终）的余额记一行\n        SELECT CONCAT(b.travel_date, ' 23:59:59'), b.account_no, 'CARRY_FORWARD', '上期结转', 'BALANCE', NULL, 'SELF', NULL, NULL, NULL, b.closing_balance_amt, b.closing_balance_amt, b.travel_date\n` +
+    const cf = carry ? `\n        UNION ALL   -- 上期结转：起点账户快照（:ds_dt 日终）的余额记一行\n        SELECT CONCAT(b.travel_date, ' 23:59:59'), b.account_no, 'CARRY_FORWARD', '上期结转', 'BALANCE', 'CARRY_FORWARD', NULL, 'SELF', NULL, NULL, NULL, b.closing_balance_amt, b.closing_balance_amt, b.travel_date\n` +
       `        FROM ${ASNAP} b\n        WHERE b.travel_date = :ds_dt\n          AND b.account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :${dtp(ADIM)} AND subject_id = :mid)` : '';
     const f = `    SELECT *\n    FROM (\n${IND(seg('dwd.' + meta.det[0], 'dwd.' + meta.det[1], cols, `merchant_tenant_id = :mid AND ${range}`), 4)}${cf}\n    ) f\n    WHERE ${J(wh, '\n      AND ')}`;
     const sql = `${head(meta, st, {detail: '明细页', drill: '点金额下钻', snap: '点期初 / 期末下钻'}[mode])}\n${note}${note ? '\n' : ''}WITH g AS (\n${f}\n)\n` +
@@ -630,9 +655,9 @@
   /* 界面用：可点的列、可切的视图、默认维度 */
   function columns(meta) {
     if (meta.type === 'order') return ocols(meta).filter(c => c.rc === meta.code).map(c => ({n: c.n, label: c.label, kind: c.kind}));
-    if (meta.type === 'balance') return [['balance_open_amt', '期初余额', 'open'], ['balance_in_amt', '资金流入', 'sum'], ['balance_out_amt', '资金流出', 'sum'],
-      ['balance_close_amt', '期末余额', 'close'], ['recharge_amt', '其中充值', 'sum'], ['withdraw_amt', '其中提现', 'sum']].map(([n, label, kind]) => ({n, label, kind}));
-    if (meta.type === 'expense') return [['expense_income_amt', '费用收入'], ['expense_out_amt', '费用支出'], ['expense_net_amt', '费用收支净额']].map(([n, label]) => ({n, label, kind: 'sum'}));
+    if (meta.type === 'balance' || meta.type === 'expense')   // 列定义表的列；其中项按期间值汇总；费用收支净额是本行派生
+      return fundCols(meta).map(c => ({n: c.n, label: c.label, kind: c.kind === 'item' ? 'sum' : c.kind}))
+        .concat(meta.type === 'expense' ? [{n: 'expense_net_amt', label: '费用收支净额', kind: 'sum'}] : []);
     return [];
   }
   const VIEWN = {sum: '汇总页', count: '行数预估', detail: '明细页', drill: '点金额下钻', snap: '点期初 / 期末下钻', list: '清单'};
