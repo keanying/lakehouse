@@ -4,7 +4,11 @@
 
 ```
 python3 verify.py      # 需要 duckdb、pandas、node；中间文件写到 $FINSQL_OUT（默认 /tmp/finsql_verify）
+python3 restate_test.py   # 关账后重述：重算 − 定版 = 调整行，再重述一次不再产生调整
+node cols_test.js         # 报表列定义 → 列的校验（字段名 / 编码注入、一个编码挂两列、类型不合法）
 ```
+
+订单报表的列不写在代码里：verify.py 把报表列定义表 dim.dim_fin_report_column_f 建进 DuckDB，按 finsql.colQuery 查出来再交给拼装器（与报表服务同一路径）。
 
 做了什么：用原型包里的原始数据建报表服务要查的 OLAP 表（DuckDB）：两张明细服务表（订单资金、资金流水）+ 两张日终快照（在途、账户余额），不建定制 ADS，
 把原型 509 组交互（5 张报表 × 维度组合 / 顺序 × 3 个周期 × 按日 / 按月 × 每个格子下钻，明细页 119 种筛选）

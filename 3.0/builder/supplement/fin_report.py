@@ -101,6 +101,45 @@ t('DIM', 'dim.dim_fin_report_rule_f', '财务报表归属规则', '1行=1条归�
       ('rule_desc', 'STRING', '维度属性', '规则说明（对应需求条目）', '人工维护', ''),
       ('confirm_status', 'STRING', '状态类型', '确认状态：CONFIRMED-已确认，PENDING-待研发 / 产品确认', '人工维护', ''),
       TD[1]])
+# ---- 报表列定义：订单报表每一列汇总哪些归属列编码（measure_code）。报表服务按本表现场拼列，代码里不写「哪列 = 哪些编码」
+# (报表, 列编码 = 返回字段名, 界面列名, 列类型, 归属列编码, 顺序, 说明)；列值 = 所含编码的 balance_effect_amt 合计，符号只由归属规则 sign_qty 决定
+REPORT_COLS = [
+    ('ADV_RECEIPT', 'adv_receipt_open_amt', '期初预收', 'OPEN', '', 1, '时点值：桶首日前一天日终的在途预收'),
+    ('ADV_RECEIPT', 'adv_receipt_receive_amt', '本期收', 'PERIOD', 'RECEIVE', 2, '订单卖出收款（含授信）'),
+    ('ADV_RECEIPT', 'adv_receipt_refund_amt', '本期退', 'PERIOD', 'REFUND', 3, '履约前退给下级（界面带负号：规则 sign_qty = −1）'),
+    ('ADV_RECEIPT', 'adv_receipt_to_revenue_amt', '转实收', 'PERIOD', 'TO_REVENUE', 4, '核销 / 支付即结算转确认收入（界面带负号，原型 −240.00 标红）'),
+    ('ADV_RECEIPT', 'adv_receipt_close_amt', '期末预收', 'CLOSE', '', 5, '时点值：桶末日日终在途预收 = 期初 + 各期间列'),
+    ('ADV_PAYMENT', 'adv_payment_open_amt', '期初预付', 'OPEN', '', 1, '时点值：桶首日前一天日终的在途预付'),
+    ('ADV_PAYMENT', 'adv_payment_pay_amt', '本期付', 'PERIOD', 'PAY', 2, '采购付给上级'),
+    ('ADV_PAYMENT', 'adv_payment_return_amt', '本期退回', 'PERIOD', 'RETURN', 3, '上级退回（界面带负号）'),
+    ('ADV_PAYMENT', 'adv_payment_to_cost_amt', '转实付', 'PERIOD', 'TO_COST', 4, '核销 / 支付即结算转确认成本（界面带负号）'),
+    ('ADV_PAYMENT', 'adv_payment_close_amt', '期末预付', 'CLOSE', '', 5, '时点值：桶末日日终在途预付 = 期初 + 各期间列'),
+    ('REVENUE', 'revenue_confirm_amt', '履约收入', 'PERIOD', 'CONFIRM', 1, '总额法，按实收单价 × 核销数量'),
+    ('COST', 'cost_confirm_amt', '成本结算', 'PERIOD', 'CONFIRM', 1, '按买入单价'),
+]
+REPORT_COL_CODES = sorted({x[0] for x in REPORT_COLS})
+
+
+def report_col_rows(code):
+    """某张报表的列定义行（= 报表服务查 dim.dim_fin_report_column_f 的结果，按顺序）；页面与对数测试用同一份"""
+    return [dict(report_code=r[0], column_code=r[1], column_name=r[2], column_type=r[3], measure_code=r[4], sort_no=r[5])
+            for r in sorted((r for r in REPORT_COLS if r[0] == code), key=lambda r: (r[5], r[4]))]
+
+
+t('DIM', 'dim.dim_fin_report_column_f', '财务报表列定义', '1行=1张报表 × 1个报表列 × 1个归属列编码（时点列编码为空）', '码表', '无分区（人工维护，变更即生效）',
+  f'人工维护：{SRC_DOC} 4.3 报表列、5.2 归属表', '报表有哪些列、列名、顺序、每列汇总哪些归属列编码（measure_code）',
+  '', '报表服务（拼汇总 / 下钻 SQL 前先取列定义，按版本缓存）',
+  '需求 7.4：归属与列配置化，不发版——新增一种资金动作 = 归属规则加一行（归到哪个 measure_code）+ 本表把该编码挂到某一列；'
+  '列值一律是所含编码的 balance_effect_amt 合计，符号由归属规则 sign_qty 唯一决定，所以「期初 + 各期间列 = 期末」由构造保证（质检校验每个编码恰好挂在一列）', [
+      ('report_code', 'STRING', '主键', f'报表：{REPORT}（与归属规则同一值域）', '人工维护', ''),
+      ('column_code', 'STRING', '主键', '列编码 = 报表服务返回的字段名（小写字母 / 数字 / 下划线，会拼进 SQL，服务端按白名单格式校验）', '人工维护', ''),
+      ('measure_code', 'STRING', '主键', f'该列汇总的归属列编码：{MEASURE}；期初 / 期末（时点列）为空', '人工维护', ''),
+      ('column_name', 'STRING', '维度属性', '界面列名（同一列各行相同）', '人工维护', ''),
+      ('column_type', 'STRING', '状态类型', '列类型：OPEN-期初（时点值），PERIOD-期间值，CLOSE-期末（时点值）', '人工维护', ''),
+      ('sort_no', 'INT', '维度属性', '列顺序（同一列各行相同）', '人工维护', ''),
+      ('column_desc', 'STRING', '维度属性', '口径说明（页面列头提示）', '人工维护', ''),
+      ('column_status', 'STRING', '状态类型', '状态：ACTIVE-启用，INACTIVE-停用（停用即从报表撤下，不删行，留痕）', '人工维护', ''),
+      TD[1]])
 t('DIM', 'dim.dim_fin_settle_timing_df', '结算时点配置', '1行=1个商户 × 1种支付方式', '天级全量', 'travel_date（YYYYMMDD）',
   '待业务库补字段：结算时点配在支付方式上（需求 5.8），3.0 业务库暂无该字段', '商户 × 支付方式 → 支付即结算 / 核销即结算',
   'ods_fin_merchant_payment_config_df', 'dwd_fin_merchant_order_fund_di、dwd_fin_merchant_order_fund_rt',
@@ -129,7 +168,8 @@ SR_DIMS = [('dim_prd_spu_zip', 'zip', ['spu_id'], 3, '报表维度「产品」ID
            ('dim_fin_settle_timing_df', 'df', ['tenant_id', 'pay_method_type'], 401, '实时订单资金：按收款当天的结算时点配置（历史支付回看近 400 天，保留 401 个分区）'),
            ('dim_opr_date_f', 'f', ['date_no'], 0, '报表时间桶、按月下钻的月份首末日、关账期间首末日'),
            ('dim_opr_dict_f', 'f', ['dict_type_code', 'dict_code'], 0, '报表枚举编码 → 中文名称（渠道 / 支付方式 / 售票站点）'),
-           ('dim_fin_report_rule_f', 'f', ['rule_code'], 0, '实时订单资金：归属规则（与离线同一张规则表）')]
+           ('dim_fin_report_rule_f', 'f', ['rule_code'], 0, '实时订单资金：归属规则（与离线同一张规则表）'),
+           ('dim_fin_report_column_f', 'f', ['report_code', 'column_code'], 0, '报表服务：订单报表列定义（拼汇总 / 下钻 SQL 前取一次，按版本缓存）')]
 SR_DIM_DROP = {'phone_no': '售票员手机号', 'contact_phone_no': '商户联系电话'}   # 个人信息不进报表服务库（报表不用，最小可用）
 READY_DIMS = [d for d, k, *_ in SR_DIMS if k != 'f']   # 分区维表：同步完成后登记，报表服务按登记取各自的分区
 t('DIM', 'dim.dim_opr_data_ready_f', '数据就绪登记', '1行=1张表 × 1个业务日期', '不分区全量（_f）', '无分区（StarRocks 主键表：table_name + biz_date；行数 = 表数 × 保留天数，几千行）',
@@ -380,6 +420,20 @@ SELECT rule_code, source_type, flow_type, fee_item_code, direction_type, frozen_
 FROM VALUES
         {rule_rows()}
     AS v(rule_code, source_type, flow_type, fee_item_code, direction_type, frozen_event_type, report_code, measure_code, fee_type_name, sign_qty, rule_desc, confirm_status);
+""")
+_COLV = ',\n        '.join(f"('{r[0]}', '{r[1]}', '{r[4]}', '{r[2]}', '{r[3]}', {r[5]}, '{r[6]}')" for r in REPORT_COLS)
+ETL['dim_fin_report_column_f'] = ('hive', hdr('dim.dim_fin_report_column_f', '财务报表列定义',
+    ['人工维护，改列名 / 列顺序 / 某个归属列编码归哪一列只改这里，不发版（7.4）',
+     '列值 = 所含 measure_code 的 balance_effect_amt 合计：符号由归属规则 sign_qty 决定，本表不另设正负号（避免两处口径打架）',
+     '每个订单报表的每个归属列编码必须恰好挂在一个启用的期间列上（质检阻断）：漏挂则「期初 + 各列 ≠ 期末」，重复挂则重复计数'],
+    ['码表，几十行；报表服务按报表取一次、按版本缓存']) + f"""
+INSERT OVERWRITE TABLE dim.dim_fin_report_column_f
+SELECT report_code, column_code, measure_code, column_name, column_type, sort_no, column_desc,
+       'ACTIVE' AS column_status,
+       {NOW} AS etl_time
+FROM VALUES
+        {_COLV}
+    AS v(report_code, column_code, measure_code, column_name, column_type, sort_no, column_desc);
 """)
 ETL['dim_fin_settle_timing_df'] = ('hive', hdr('dim.dim_fin_settle_timing_df', '结算时点配置',
     ['结算时点配在支付方式上，由商户配置决定，不预设映射（5.8）', '业务库暂无该字段：补齐前全部取 VERIFY（核销即结算）'], ['全量小表']) + f"""
@@ -1100,6 +1154,29 @@ DQ = [
     ('dws_fin_merchant_unsettled_df', '唯一性', '粒度唯一（merchant_tenant_id + report_code + ticket_no）', '强', '阻断下游', 'dup_cnt = 0', '',
      "SELECT COUNT(*) AS dup_cnt FROM (\n  SELECT merchant_tenant_id, report_code, ticket_no, COUNT(*) AS c FROM dws.dws_fin_merchant_unsettled_df WHERE travel_date = '${bizdate}' GROUP BY 1, 2, 3 HAVING c > 1\n) t;"),
 ]
+_COLRPT = "report_code IN (SELECT report_code FROM dim.dim_fin_report_column_f WHERE column_status = 'ACTIVE')"   # 有列定义的报表
+DQ += [
+    ('dim_fin_report_column_f', '完整性', '列定义覆盖归属规则：订单报表在归属规则里出现的每个归属列编码，都恰好挂在一个启用的期间列上', '强', '阻断下游', '0 行',
+     '漏挂：该动作的金额进了期初 / 期末却不在任何列里（期初 + 各列 ≠ 期末）；重复挂：一笔钱算进两列。新增归属规则时须同步挂列',
+     "SELECT r.report_code, r.measure_code, COUNT(DISTINCT c.column_code) AS column_cnt\n"
+     "FROM (SELECT DISTINCT report_code, measure_code FROM dim.dim_fin_report_rule_f WHERE " + _COLRPT + ") r\n"
+     "LEFT JOIN dim.dim_fin_report_column_f c\n"
+     "       ON c.report_code = r.report_code AND c.measure_code = r.measure_code AND c.column_type = 'PERIOD' AND c.column_status = 'ACTIVE'\n"
+     "GROUP BY r.report_code, r.measure_code\nHAVING COUNT(DISTINCT c.column_code) <> 1;"),
+    ('dim_fin_report_column_f', '有效性', '列定义里的归属列编码都在归属规则里存在（期间列）；时点列不带编码', '强', '阻断下游', '0 行',
+     '期间列挂了规则里没有的编码，多半是拼写错，该列会恒为 0',
+     "SELECT c.report_code, c.column_code, c.column_type, c.measure_code\nFROM dim.dim_fin_report_column_f c\n"
+     "LEFT JOIN (SELECT DISTINCT report_code, measure_code FROM dim.dim_fin_report_rule_f) r\n"
+     "       ON r.report_code = c.report_code AND r.measure_code = c.measure_code\n"
+     "WHERE c.column_status = 'ACTIVE'\n"
+     "  AND ((c.column_type = 'PERIOD' AND r.report_code IS NULL) OR (c.column_type IN ('OPEN', 'CLOSE') AND c.measure_code <> ''));"),
+    ('dim_fin_report_column_f', '有效性', '列定义格式：列编码只含小写字母 / 数字 / 下划线；列类型、状态在枚举内；同一列的列名 / 类型 / 顺序一致', '强', '阻断下游', '0 行',
+     '列编码会作为字段名拼进报表 SQL，格式不对报表服务直接拒绝（白名单校验）；同一列多行定义不一致时界面无法确定列头',
+     "SELECT report_code, column_code\nFROM dim.dim_fin_report_column_f\nGROUP BY report_code, column_code\n"
+     "HAVING SUM(IF(column_code RLIKE '^[a-z][a-z0-9_]{0,62}$', 0, 1)) > 0\n"
+     "    OR SUM(IF(column_type IN ('OPEN', 'PERIOD', 'CLOSE') AND column_status IN ('ACTIVE', 'INACTIVE'), 0, 1)) > 0\n"
+     "    OR COUNT(DISTINCT column_name) > 1 OR COUNT(DISTINCT column_type) > 1 OR COUNT(DISTINCT sort_no) > 1;"),
+]
 _RL = ', '.join(f"'{x[0]}'" for x in READY_TABLES) + ', ' + ', '.join(f"'dim.{d}'" for d in READY_DIMS)
 _RC = [x[0] for x in READY_TABLES] + [f'dim.{d}' for d in READY_DIMS]   # 登记的 StarRocks 分区表
 _RF = [d for d, k, *_ in SR_DIMS if k == 'f']                               # 不登记的全量维表副本
@@ -1274,7 +1351,7 @@ def apply(S):
     for r in CLOSE_DQ:
         nq[r[1]] = nq.get(r[1], 0) + 1
     # 调度
-    plan = [('dim_fin_report_rule_f', 'DIM', 4, 'start.daily'), ('dim_fin_settle_timing_df', 'DIM', 4, 'dq.ods_fin_merchant_payment_config_df'),
+    plan = [('dim_fin_report_rule_f', 'DIM', 4, 'start.daily'), ('dim_fin_report_column_f', 'DIM', 4, 'dq.dim_fin_report_rule_f'), ('dim_fin_settle_timing_df', 'DIM', 4, 'dq.ods_fin_merchant_payment_config_df'),
             ('dwd_fin_merchant_order_fund_di', 'DWD', 18, 'dq.dwd_fin_payment_di、dq.dwd_fin_refund_payment_di、dq.dwd_ord_refund_ticket_di、dq.dwd_fin_frozen_di、dq.dwd_ord_ticket_di、dq.dwd_ord_order_group_di、dq.dim_fin_report_rule_f、dq.dim_fin_settle_timing_df'),
             ('dwd_fin_balance_detail_di', 'DWD', 18, 'dq.dwd_fin_fund_flow_di、dq.dim_fin_account_df、dq.dwd_fin_frozen_di、dq.dwd_fin_payment_di、dq.dim_fin_report_rule_f'),
             ('dws_fin_merchant_unsettled_df', 'DWS', 20, 'dq.dwd_fin_merchant_order_fund_di、dws_fin_merchant_unsettled_df（T-1，自依赖）'),
