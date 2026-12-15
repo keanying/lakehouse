@@ -266,6 +266,7 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .fchain .ar{color:#9aa58a;padding:0 2px}
 .lane .tn.hit{background:#111;color:#c6ef4e}.lane .tn.dim{opacity:.38}
 .fnote{font-size:12px;color:var(--muted);margin-top:8px}
+.qprep{margin:8px 0;border:1px dashed var(--line,#e5e7eb);border-radius:6px;padding:6px 10px}.qprep summary{cursor:pointer;font-size:12px;color:var(--muted)}
 .sqt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .qp{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg2,#fafafa)}
 .qtop,.qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.qk{color:var(--muted);font-size:12px;min-width:52px}
@@ -930,8 +931,8 @@ function vFin(v,a){
   const DN=d=>FINSQL.dimName(M,d);
   const ymd=x=>x.replace(/-/g,'');
   const QF=FINSQL.detailFilters(M);
-  const base=()=>({grain:Q.grain,d1:ymd(Q.d1),d2:ymd(Q.d2),mid:10001,dimDt:FINSQL.addDays(ymd(Q.d2),-1),page:1,size:20});
-  const qOut=st=>{try{const o=FINSQL.build(M,st);return Q.bind?{sql:FINSQL.bind(o.sql,o.params),total:o.total&&FINSQL.bind(o.total,o.params)}:o}catch(e){return{err:e.message}}};
+  const base=()=>({grain:Q.grain,d1:ymd(Q.d1),d2:ymd(Q.d2),mid:10001,page:1,size:20});
+  const qOut=st=>{try{const o=FINSQL.build(M,st);return Q.bind?{sql:FINSQL.bind(o.sql,o.params),total:o.total&&FINSQL.bind(o.total,o.params),prep:o.prep.map(x=>Object.assign({},x,{sql:FINSQL.bind(x.sql,o.params)}))}:o}catch(e){return{err:e.message}}};
   const qMain=()=>{
     if(Q.tab==='detail'){const F={};Q.filt.forEach(k=>{const f=QF.find(x=>x.k===k);if(!f)return;if(k==='cp'){F.cp_type='DISTRIBUTOR';F.cp_id=f.v}else F[k]=f.v});
       return qOut(Object.assign(base(),{view:'detail',dims:[],filters:F}))}
@@ -941,6 +942,8 @@ function vFin(v,a){
     return Object.assign({label:c.label},qOut(Object.assign(base(),{view:c.kind==='sum'?'drill':'snap',dims:Q.dims,drill:{col:c.n,row}})))};
   const qCount=()=>qOut(Object.assign(base(),{view:'count',dims:Q.dims}));
   const pre=(t,id)=>`<pre class="code"${id?` id="${id}"`:''}>${sqlHtml(t)}</pre>`;
+  /* 前置查询：报表服务先按顺序执行，结果（维表分区 / 快照日 / 下钻桶首末日 / 离线定版至）并入参数，再执行主 SQL */
+  const preps=o=>o.prep&&o.prep.length?`<details class="qprep"><summary>前置查询 ${o.prep.length} 条（先执行，结果并入参数：${esc(o.prep.flatMap(x=>x.out).map(k=>':'+k).join(' '))}）</summary>${o.prep.map((x,i)=>`<div class="fnote">${i+1}. ${esc(x.why)} → ${esc(x.out.map(k=>':'+k).join(' '))}${x.need?'（取不到即报错，不执行主 SQL）':''}</div>${pre(x.sql)}`).join('')}</details>`:'';
   const qBody=()=>{const o=qMain(),dr=Q.tab==='sum'&&!LIST?qDrill():null,all=['date'].concat(M.dims);
     const mcols=(cur.ui||[]).map((u,i)=>({u,c:QC[i]}));
     const head=Q.tab==='sum'?`<tr>${Q.dims.map(d=>`<th class="qd">${esc(DN(d))}</th>`).join('')}${mcols.map(x=>x.c?`<th class="qm${Q.drill===x.c.n?' on':''}" data-c="${x.c.n}" title="点这一列看下钻 SQL">${esc(x.u)}</th>`:`<th class="qm x">${esc(x.u)}</th>`).join('')}</tr>`
@@ -955,9 +958,9 @@ function vFin(v,a){
       <div class="qrow qtools"><span class="qsub">${Q.tab==='sum'&&!LIST?(mcols.some(x=>x.c)?'输出 = 所选维度 + 固定汇总列；点汇总列看下钻 SQL':'输出 = 所选维度 + 固定汇总列'):LIST?'异常清单，只有 T+1':'一行 = 一笔业务流水 × 子单；合计另跑、不随翻页'}</span><span style="flex:1"></span>
         <label class="qsub"><input type="checkbox" id="qbind" ${Q.bind?'checked':''}> 代入示例参数</label><button class="btn" id="fpm">参数</button><button class="btn pri" id="fcp">复制 SQL</button></div></div>
      <div class="prm" hidden>${FIN.params.map(p=>`<code>${esc(p[0])}</code><span>${esc(p[1])}</span>`).join('')}</div>
-     ${o.err?`<div class="empty" style="color:#dc2626">${esc(o.err)}</div>`:pre(o.sql,'fsq')+(o.total?`<div class="fnote">合计（全量，不随翻页）</div>${pre(o.total)}`:'')}
+     ${o.err?`<div class="empty" style="color:#dc2626">${esc(o.err)}</div>`:preps(o)+pre(o.sql,'fsq')+(o.total?`<div class="fnote">合计（全量，不随翻页）</div>${pre(o.total)}`:'')}
      ${dr?`<div class="qdr"><div class="qdh"><b>下钻：点「${esc(dr.label)}」</b><div class="seg" id="qdrow"><button class="${Q.drow==='total'?'on':''}" data-r="total">合计行</button><button class="${Q.drow==='row'?'on':''}" data-r="row">某一行</button></div><span style="flex:1"></span><button class="btn" id="qdx">收起</button></div>
-       ${dr.err?`<div class="empty">${esc(dr.err)}</div>`:pre(dr.sql)+(dr.total?`<div class="fnote">抽屉合计 = 被点的数</div>${pre(dr.total)}`:'')}</div>`:''}
+       ${dr.err?`<div class="empty">${esc(dr.err)}</div>`:preps(dr)+pre(dr.sql)+(dr.total?`<div class="fnote">抽屉合计 = 被点的数</div>${pre(dr.total)}`:'')}</div>`:''}
      ${Q.tab==='sum'&&!LIST?`<details class="qcnt"><summary>行数预估 SQL（选维度时先跑，> 1000 行提示减少维度）</summary>${(c=>c.err?'':pre(c.sql))(qCount())}</details>`:''}`};
   const qWire=fb=>{const re=()=>{fb.innerHTML=body();wire()};const sb=fb.querySelector('.qp');if(!sb)return;
     const on=(sel,fn)=>{const x=sb.querySelector(sel);if(x)x.onclick=fn};
@@ -969,7 +972,7 @@ function vFin(v,a){
     on('.qcols thead',e=>{const t=e.target.closest('th[data-c]');if(t){Q.drill=Q.drill===t.dataset.c?null:t.dataset.c;re()}});
     [['#qd1','d1'],['#qd2','d2']].forEach(([id,k])=>{const x=sb.querySelector(id);if(x)x.onchange=()=>{if(x.value){Q[k]=x.value;if(Q.d1>Q.d2)Q[k==='d1'?'d2':'d1']=x.value;re()}}});
     sb.querySelector('#qbind').onchange=e=>{Q.bind=e.target.checked?1:0;re()};
-    on('#fcp',e=>{const o=qMain();copy(o.err||o.sql+(o.total?'\n\n'+o.total:''),e.target)});
+    on('#fcp',e=>{const o=qMain();copy(o.err||(o.prep||[]).map((x,i)=>`-- 前置查询 ${i+1}：${x.why}\n${x.sql};`).concat([o.sql],o.total?[o.total]:[]).join('\n\n'),e.target)});
     on('#fpm',()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;sb.querySelector('#fpm').classList.toggle('on',!p.hidden)});
     const dx=fb.querySelector('#qdx');if(dx)dx.onclick=()=>{Q.drill=null;re()};
     const qr=fb.querySelector('#qdrow');if(qr)qr.onclick=e=>{const b=e.target.closest('button[data-r]');if(b){Q.drow=b.dataset.r;re()}}};

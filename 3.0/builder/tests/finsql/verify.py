@@ -116,6 +116,7 @@ con.execute("ATTACH ':memory:' AS hive_catalog")
 for s in ('dwd', 'dws'):
     con.execute(f'CREATE SCHEMA {s}')
 con.execute('CREATE SCHEMA hive_catalog.dim')
+con.execute('CREATE SCHEMA dim')   # StarRocks 内表 dim 库：数据就绪登记表
 import pandas as pd
 def load(name, rows, both=True):
     df = pd.DataFrame(rows)
@@ -142,6 +143,14 @@ for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_pr
                       ('dim_sup_staff_zip', 'staff_id', 'staff_name', 'staff'), ('dim_sup_tenant_zip', 'tenant_id', 'tenant_name', 'tenant')):
     rows = [dict(**{k: i, n: nmv}, travel_date=FIXED, end_date='9999-12-31') for nmv, i in ids[kind].items()]
     load('hive_catalog.dim.' + t, rows)
+# 数据就绪登记表：模拟调度登记 —— 服务表 / 快照离线定版到 FIXED，维表就绪到 FIXED；
+# 快照 11-21 标 STALE（重跑中）：前置查询必须跳过它、改用更早的就绪分区 + 回放明细，结果不变
+ready = [dict(table_name=t, biz_date=dd, ready_status='STALE' if t.startswith('dws.') and dd == '20261121' else 'READY')
+         for t in ('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_fund_flow_rt', 'dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')
+         for dd in DAYS if dd <= FIXED]
+ready += [dict(table_name='dim.' + t, biz_date=FIXED, ready_status='READY')
+          for t in ('dim_fin_account_df', 'dim_prd_spu_zip', 'dim_prd_sku_zip', 'dim_sup_staff_zip', 'dim_sup_tenant_zip')]
+load('dim.dim_opr_data_ready_f', ready)
 print('样例表：DWD 订单资金', len(dwd), '· 在途快照', len(uns), '· 资金流水', len(flow), '· 账户余额快照', len(asnap), file=sys.stderr)
 
 # ---------- 原型交互 → 界面状态 ----------
@@ -150,7 +159,7 @@ def st_of(c, rk):
     dims = []
     for l in c['dims']:
         dims.append('date' if l == '日期' else LAB[l][0])
-    return dict(mid=MID, dimDt=FIXED, d1=ymd(c['d1']), d2=ymd(c['d2']), grain=c['g'], dims=dims)
+    return dict(mid=MID, d1=ymd(c['d1']), d2=ymd(c['d2']), grain=c['g'], dims=dims)
 
 def row_vals(c, prow):
     """原型行 → 下钻条件（维度 ID）"""
@@ -196,7 +205,7 @@ for ci, c in enumerate(P['cases']):
                         col = 'pay_pay_method_type'      # 原型 yufu / shifu 的「付款方式」筛的是收款方式字段（原型 bug），我们按付款方式
                     kind = {'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'staff', 'payer_tenant_id': 'tenant', 'payee_tenant_id': 'tenant'}.get(col)
                     F[col] = gid(kind, fv) if kind else fv
-            add(meta, dict(mid=MID, dimDt=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[]), ('detail', ci, di))
+            add(meta, dict(mid=MID, d1='20261120', d2='20261124', view='detail', filters=F, dims=[]), ('detail', ci, di))
         continue
     if any(l in ('卖出单价', '买入单价') for l in c['dims']):
         SKIP_PRICE.append(ci)          # 单价已移出汇总维度（只在明细展示，防 ROLLUP 分组爆炸），原型这类交互不再对数
@@ -211,14 +220,49 @@ for ci, c in enumerate(P['cases']):
         view = 'snap' if d['k'] in ('open', 'close') else 'drill'
         add(meta, dict(st, view=view, drill=dict(col=col, row=row)), ('drill', ci, di))
 
-json.dump(reqs, open(os.path.join(OUT, 'requests.json'), 'w'), ensure_ascii=False)
-subprocess.run(['node', os.path.join(H, 'gen.js'), os.path.join(OUT, 'requests.json'), os.path.join(OUT, 'sqls.json')], check=True)
-SQ = {x['id']: x for x in json.load(open(os.path.join(OUT, 'sqls.json')))}
-
 def run(sql):
     cur = con.execute(sql)
     cols = [d[0] for d in cur.description]
     return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+PREP_N = collections.Counter()
+def node(mode, items, tag):
+    fi, fo = os.path.join(OUT, f'{tag}.in.json'), os.path.join(OUT, f'{tag}.out.json')
+    json.dump(items, open(fi, 'w'), ensure_ascii=False, default=str)
+    subprocess.run(['node', os.path.join(H, 'gen.js'), mode, fi, fo], check=True)
+    return json.load(open(fo))
+def resolve(reqs, tag):
+    """报表服务流程：拼装 → 按顺序执行前置查询（结果并入参数）→ 代入主 SQL；返回 [{id, sql, total} | {id, err}]"""
+    done, pend, last, step = {}, {}, {}, 0
+    for o in node('build', reqs, f'{tag}.build'):
+        (done if o.get('err') else pend)[o['id']] = o
+    while pend:
+        items = []
+        for i, o in pend.items():
+            it = dict(id=i, params=o['params'], apply=last.get(i))
+            if step < len(o['prep']):
+                it['sql'] = o['prep'][step]['sql']
+            else:
+                it.update(sql=o['sql'], total=o['total'], final=True)
+            items.append(it)
+        fin = {it['id'] for it in items if it.get('final')}
+        last = {}
+        for r in node('bind', items, f'{tag}.s{step}'):
+            i = r['id']
+            if r.get('err'):
+                done[i] = r; pend.pop(i); continue
+            if i in fin:
+                done[i] = dict(id=i, sql=r['sql'], total=r['total']); pend.pop(i); continue
+            x = pend[i]['prep'][step]
+            rows = run(r['sql'])
+            PREP_N[','.join(x['out'])] += 1
+            pend[i]['params'] = r['params']
+            last[i] = dict(x=x, row=rows[0] if rows else None)
+        step += 1
+    json.dump(list(done.values()), open(os.path.join(OUT, f'{tag}.json'), 'w'), ensure_ascii=False)
+    return list(done.values())
+
+SQ = {x['id']: x for x in resolve(reqs, 'sqls')}
 num = lambda v: round(float(v or 0), 2)
 def nm(v):
     try:
@@ -408,16 +452,15 @@ for rk, dims in X:
     for d1, d2, g in (('20261120', '20261124', 'day'), ('20261120', '20261124', 'month'), ('20261122', '20261122', 'day')):
         for view in ('sum', 'count'):
             i2 = len(reqs2)
-            reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, dimDt=FIXED, d1=d1, d2=d2, grain=g, dims=dims, view=view)))
+            reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, d1=d1, d2=d2, grain=g, dims=dims, view=view)))
             ctx2[i2] = ('X', rk, dims, (d1, d2, g), view)
 for rk, F in (('expense', {}), ('expense', {'fee_item_type': 'APP_PACKAGE'}), ('balance', {'cp_type': 'CUSTOMER', 'cp_id': 0}), ('receipt', {'kw': 'OG26112'})):
     i2 = len(reqs2)
-    reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, dimDt=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[], page=2, size=5)))
+    reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, d1='20261120', d2='20261124', view='detail', filters=F, dims=[], page=2, size=5)))
     ctx2[i2] = ('D', rk, F)
 json.dump(reqs2, open(os.path.join(OUT, 'requests2.json'), 'w'), ensure_ascii=False)
-subprocess.run(['node', os.path.join(H, 'gen.js'), os.path.join(OUT, 'requests2.json'), os.path.join(OUT, 'sqls2.json')], check=True)
 X_OUT, X_ID = {}, {}
-for r in json.load(open(os.path.join(OUT, 'sqls2.json'))):
+for r in resolve(reqs2, 'sqls2'):
     cx = ctx2[r['id']]
     if r.get('err'):
         res['拼装报错'].append(f'{cx}: {r["err"]}'); continue
@@ -477,6 +520,8 @@ for (rk, dims, rg, view), out in X_OUT.items():
         res['行数预估 ≠ 实际行数'].append(f'{rk} {dims} {rg}: {cn[0]["est_rows"]} / {n0}')
 stat['x_reports'] = len(X_OUT)
 stat['skip_price_dim_cases'] = len(SKIP_PRICE)
+for k, v in sorted(PREP_N.items()):
+    stat['prep_' + k.replace(',', '_')] = v   # 前置查询实际执行次数
 json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), ensure_ascii=False, indent=1)
 print(dict(stat))
 for k, v in res.items():

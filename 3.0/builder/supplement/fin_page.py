@@ -41,7 +41,11 @@ BDET_OFF, BDET_RT = 'dwd.dwd_fin_fund_flow_di', 'dwd.dwd_fin_fund_flow_rt'   # �
 PARAMS = [(':mid', '本方商户租户ID（登录商户，服务端注入，不接受前端传）'),
           (':d1 / :d2', '统计周期首日 / 末日，yyyyMMdd'),
           (':grain', "时间粒度：'day' 按日 / 'month' 按月（需求 7.6：只有这两档，切换不改变查询区间）"),
-          (':dim_dt', '维表分区：调度系统里该维表任务最近一次成功的业务日期（服务端从调度元数据取，不在代码里推算），名称翻译与本方账本用'),
+          (':dim_dt', '维表分区（前置查询）：本次用到的维表在数据就绪登记表 dim.dim_opr_data_ready_f 里共同的最近 READY 日期；任一维表从未登记则报错'),
+          (':snap_dt', '期初起点快照日（前置查询）：快照表在登记表里早于 :d1 的最近 READY 日期；重跑中（STALE）/ 已过保留期的日期不在登记里，自动退回更早的并回放明细'),
+          (':b1 / :b2', '下钻桶首日 / 末日：按日 = 该日；不按日期 / 合计行 = :d1 / :d2；按月 = 前置查询从日期维度表取 :r_date 所在自然月在周期内的首末日（取不到即报错）'),
+          (':ds_dt', '下钻起点快照日（前置查询）：期初 = 早于 :b1、期末 = 不晚于 :b2 的最近 READY 快照日'),
+          (':final_dt', '离线定版至（前置查询，只展示）：服务表最近 READY 日期，页面「数据截至」；之后的日期为今日实时'),
           (':page_size / :offset', '明细分页（原型 20 条 / 页）')]
 
 
@@ -97,11 +101,11 @@ REPORTS = [
 # 交互 → 取数（订单报表通用；余额等在各自说明里补差异）
 INTERACT = [
     ('统计周期', '日期区间（原型 2026-11-20 ~ 2026-11-24）',
-     '只查服务表（*_rt）：今日分区实时每分钟重算，昨日及以前由离线 T+1 同步覆盖（两表结构一致），一张表查到底；期初 / 期末从快照表里早于首日的最近一个分区起算（查快照表本身，不在代码里推算保留策略），明细从快照次日取到末日',
-     'sd.snap_dt = MAX(快照 travel_date) WHERE travel_date < :d1；明细 travel_date > sd.snap_dt AND <= :d2'),
+     '只查服务表（*_rt）：今日分区实时每分钟重算，昨日及以前由离线 T+1 同步覆盖（两表结构一致），一张表查到底；期初 / 期末从「数据就绪登记表」里早于首日的最近一个 READY 快照日起算（保留策略、重跑都体现在登记里，代码不推算），明细从快照次日取到末日',
+     '前置查询 :snap_dt = 登记表里该快照早于 :d1 的最近 READY 日期；主 SQL 明细 travel_date > :snap_dt AND <= :d2（常量，分区裁剪静态生效）'),
     ('时间粒度', '按日 / 按月',
      '把每天落到时间桶（与周期取交集）：期间值桶内相加；期初 = 桶首日前一天日终，期末 = 桶末日日终——时点值不跨天相加（5.7）',
-     "bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)"),
+     "日期维度表 cal：bkt = 按日 date_no / 按月 GREATEST(month_start_date, :d1)"),
     ('统计维度', '芯片增删、拖动排序、「+ 添加维度」',
      '所选维度 = 汇总明细的分组键，顺序 = 前端出小计的层次；预收 / 确认收入只开放收侧维度（付款方、收款支付方式），预付 / 确认成本只开放付侧（收款方、付款支付方式）（4.3、4.4）；卖出 / 买入单价近乎连续值，不做汇总维度（防分组爆炸），只在明细页展示。列名按白名单拼，不接受前端传任意列名',
      'GROUP BY 时间桶, 维度1, 维度2, …（不做 ROLLUP，日期也是一个维度、位置随界面）'),
@@ -117,14 +121,14 @@ INTERACT = [
     ('点列头排序', '金额 / 维度列可排序', '汇总明细全量回传（≤ 5000 行），排序、分页都在前端做：同一层级内排序，小计行跟在组后（原型 20 条 / 页）', 'ORDER BY g_维度1, 维度1, g_维度2, 维度2 …'),
     ('明细一行', '明细页 / 下钻抽屉', 'DWD 是「票 × 资金动作」粒度，查询时按业务流水 × 子单汇成一行（票数、金额相加），与原型一行一笔一致', 'GROUP BY source_no, measure_code, order_no, 维度…'),
     ('汇总 / 明细', '页签切换', '都查同一张资金明细服务表（StarRocks）：汇总明细 = 明细现场 GROUP BY 所选维度（小计 / 合计前端算），明细 = 同表按条件取行，天然「明细加总 = 汇总」（7.3）；不为报表另建汇总表', '见下方两段 SQL'),
-    ('期初 / 期末', '时点值列', '日终快照（sd.snap_dt：快照表里早于周期首日的最近一个分区）+ 快照次日起到各桶末日的明细变动累加；时间桶清单与日期归属取日期维度表 dim_opr_date_f：期末 = 快照 + 累计变动，期初 = 期末 − 本桶变动；快照只是通用的「某天日终在途 / 余额」表，不随报表维度定制',
+    ('期初 / 期末', '时点值列', '日终快照（:snap_dt：登记表里早于周期首日的最近 READY 快照日）+ 快照次日起到各桶末日的明细变动累加；时间桶清单与日期归属取日期维度表 dim_opr_date_f：期末 = 快照 + 累计变动，期初 = 期末 − 本桶变动；快照只是通用的「某天日终在途 / 余额」表，不随报表维度定制',
      'SUM(chg) OVER (PARTITION BY 维度 ORDER BY bkt)'),
     ('点金额下钻', '点任一金额格子打开明细',
-     '带上该行全部维度值（小计行只带上层）+ 该列对应的报表列 measure_code + 该时间桶起止日；点期初 / 期末格子 → 在途清单（某天日终还挂着的票）',
+     '带上该行全部维度值（小计行只带上层）+ 该列对应的报表列 measure_code + 该时间桶起止日（:b1 / :b2，按月由日期维度表取）；点期初 / 期末格子 → 在途清单（某天日终还挂着的票，起点快照日 :ds_dt 取登记表）',
      'measure_code IN (:measures) AND 维度 <=> 值'),
     ('今天实时 · 历史 T+1', '右上角标注；底部「数据截至 HH:MM，当日仍在变动」（6.2）',
-     '截至时间 = 服务表今日分区 MAX(etl_time)；凌晨离线未覆盖前，昨日分区仍是实时算的值（零点后 10 分钟内已收尾），页面照常显示',
-     "SELECT MAX(etl_time) FROM dwd.dwd_fin_merchant_order_fund_rt WHERE travel_date = 今日"),
+     '离线定版至 = 前置查询 :final_dt（服务表在登记表里最近 READY 日期），之后为实时；实时截至时间 = 服务表今日分区 MAX(etl_time)。离线未同步 / 重跑中的日期不在登记里，页面显示「定版至 X，之后为实时」',
+     "SELECT MAX(biz_date) FROM dim.dim_opr_data_ready_f WHERE table_name = 服务表 AND ready_status = 'READY'"),
     ('导出', '右上角「导出」', '与当前查询同一条 SQL、不分页；异步生成文件，单次上限按产品约定', '去掉 LIMIT'),
 ]
 
@@ -231,7 +235,7 @@ def field_paths(data2, rep):
     FD, SN, FL, AS = FACT[0], SNAP[0], FLOW[0], ASNAP[0]
     fl = {}
     # 资金类报表的列 → 资金流水明细的列 + 取数条件
-    FLOWM = {'期初余额': (AS, 'closing_balance_amt', '期初 = 账户余额快照（sd.snap_dt 日终）+ 之后到桶首日前的 change_amt 累计（时点值）'),
+    FLOWM = {'期初余额': (AS, 'closing_balance_amt', '期初 = 账户余额快照（:snap_dt 日终）+ 之后到桶首日前的 change_amt 累计（时点值）'),
              '资金流入': (FL, 'change_amt', '资金流入 = SUM(change_amt > 0)'), '资金流出': (FL, 'change_amt', '资金流出 = −SUM(change_amt < 0)'),
              '期末余额': (FL, 'change_amt', '期末 = 快照 + 截至桶末日的 change_amt 累计（时点值）'),
              '其中充值': (FL, 'change_amt', "flow_type = 'RECHARGE' 且 change_amt > 0"), '其中提现': (FL, 'change_amt', "flow_type = 'WITHDRAW' 且 change_amt < 0，取负"),
@@ -254,7 +258,7 @@ def field_paths(data2, rep):
             n, kind, ads_col, _ = cols[lab]
             w = f"report_code = '{rep['code']}'"
             if kind in ('open', 'close'):
-                note = w + '；' + ('期初 = 在途快照（sd.snap_dt 日终）+ 之后到桶首日前的 balance_effect_amt 累计' if kind == 'open' else '期末 = 在途快照 + 截至桶末日的 balance_effect_amt 累计') + '（时点值，不跨天相加）'
+                note = w + '；' + ('期初 = 在途快照（:snap_dt 日终）+ 之后到桶首日前的 balance_effect_amt 累计' if kind == 'open' else '期末 = 在途快照 + 截至桶末日的 balance_effect_amt 累计') + '（时点值，不跨天相加）'
                 hops = trace([(SN, 'unsettled_amt')], notes={SN: note})
             else:
                 mc = MC[ads_col.lstrip('-')][0 if rep.get('side') == '收侧' else 1]

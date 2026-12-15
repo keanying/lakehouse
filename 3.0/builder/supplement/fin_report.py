@@ -105,6 +105,30 @@ t('DIM', 'dim.dim_fin_settle_timing_df', '结算时点配置', '1行=1个商户 
       ('valid_start_time', 'STRING', '时间', '配置生效时间：只影响生效之后的订单，历史订单按原时点（需求 5.8）。待确认：业务库无该字段，暂取收款配置最早创建时间', 'ods_fin_merchant_payment_config_df.create_time（MIN）', 'ods.ods_fin_merchant_payment_config_df.create_time'),
       TD[0], TD[1]])
 
+# ---- 数据就绪登记（报表服务读数据之前先查它：哪张表的哪一天已经可用）
+# 登记对象：报表服务查的 StarRocks 内表（服务表 / 日终快照）+ 经 hive_catalog 读的分区维表；不分区全量表（日期维度、码表）不登记
+READY_TABLES = [('dwd.dwd_fin_merchant_order_fund_rt', 'hive_catalog.dwd.dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_di'),
+                ('dwd.dwd_fin_balance_detail_rt', 'hive_catalog.dwd.dwd_fin_balance_detail_di', 'dwd_fin_balance_detail_di'),
+                ('dws.dws_fin_merchant_unsettled_df', 'hive_catalog.dws.dws_fin_merchant_unsettled_df', 'dws_fin_merchant_unsettled_df'),
+                ('dws.dws_fin_account_balance_df', 'hive_catalog.dws.dws_fin_account_balance_df', 'dws_fin_account_balance_df')]
+READY_DIMS = ['dim_fin_account_df', 'dim_prd_spu_zip', 'dim_prd_sku_zip', 'dim_sup_staff_zip', 'dim_sup_tenant_zip']
+t('DIM', 'dim.dim_opr_data_ready_f', '数据就绪登记', '1行=1张表 × 1个业务日期', '不分区全量（_f）', '无分区（StarRocks 主键表：table_name + biz_date；行数 = 表数 × 保留天数，几千行）',
+  '调度系统：每张报表依赖表「质检通过 → 同步完成」后登记；重跑前标 STALE；快照到期清理时先删登记',
+  'ready_status = READY 的（表, 日期）才可被报表服务使用；报表服务的前置查询从这里取 维表分区 / 期初快照日 / 下钻快照日 / 离线定版至',
+  '', '报表服务（前置查询，不被加工任务读取）',
+  '解决三件事：① 报表 SQL 不再用子查询现找快照日 / 维表分区，前置查询取到常量后主 SQL 分区裁剪静态生效；② 重跑、补数、保留策略都只改登记，'
+  '报表服务自动退回最近一个可用日期（快照 + 回放明细），不读半成品分区；③ 页面「数据截至」= 服务表最近 READY 日期（离线定版至），之后为今日实时', [
+      ('table_name', 'STRING', '主键', '登记的表（库.表）：StarRocks 内表写库.表；经 hive_catalog 读的外表去掉 catalog 前缀', '调度传入 ${table_name}', ''),
+      ('biz_date', 'STRING', '主键', '业务日期，格式 YYYYMMDD（= 该表的 travel_date 分区）', '调度传入 ${bizdate}', ''),
+      ('ready_status', 'STRING', '状态类型', '就绪状态：READY-可用；STALE-重跑中 / 待重算（报表服务跳过，退回更早的 READY 日期）', '登记写 READY；重跑前批量改 STALE', ''),
+      ('row_qty', 'BIGINT', '度量', '该分区同步后的行数（同步任务回传；质量规则每日与实际分区行数核对）', '调度传入 ${row_qty}', ''),
+      ('dq_rule_qty', 'INT', '度量', '本次通过的阻断级质检规则数', '调度传入 ${dq_rule_qty}', ''),
+      ('version_no', 'INT', '维度属性', '登记版本：同一（表, 日期）每登记一次 +1；> 1 说明重跑过', '已有版本 + 1', ''),
+      ('batch_no', 'STRING', '退化维度', '调度批次号（调度实例 ID），回查是哪次运行发布的', '调度传入 ${batch_no}', ''),
+      ('source_table_name', 'STRING', '维度属性', '来源离线表（库.表）：同步类为 Hive 离线表；维表为自身', '调度传入 ${source_table_name}', ''),
+      ('publish_time', 'STRING', '时间', '最近一次登记（发布）或标记时间，格式 yyyy-MM-dd HH:mm:ss', '登记 / 标记时写入', ''),
+      TD[1]])
+
 # ---- DWD
 t('DWD', 'dwd.dwd_fin_merchant_order_fund_di', '商户订单资金明细（订单报表事实）', '1行=1个本方商户 × 1张票 × 1个资金动作（收 / 退 / 付 / 退回 / 结算）', '天级增量', 'travel_date（YYYYMMDD，= 动作发生日）',
   'dwd_fin_payment_di（收 / 付，← ods_fin_payment_record_di）+ dwd_fin_refund_payment_di / dwd_ord_refund_ticket_di（退 / 退回，← ods_ord_refund_detail_di、ods_ord_refund_order_di）'
@@ -323,6 +347,48 @@ SELECT
     {NOW} AS etl_time
 FROM (SELECT tenant_id, MIN(create_time) AS create_time FROM ods.ods_fin_merchant_payment_config_df WHERE {P} GROUP BY tenant_id) c
 CROSS JOIN (SELECT pay_method_type FROM VALUES ('BALANCE'), ('WECHAT'), ('ALIPAY'), ('CREDIT'), ('OFFLINE'), ('ZERO_FEE') AS v(pay_method_type)) m;
+""")
+
+_RT = ', '.join(f"'{x[0]}'" for x in READY_TABLES)
+ETL['dim_opr_data_ready_f'] = ('starrocks', hdr('dim.dim_opr_data_ready_f', '数据就绪登记',
+    ['一张表的一天只有「质检通过 + 同步完成」才登记 READY；报表服务只用 READY 的日期，不读半成品分区',
+     '重跑 / 补数：先把该表（及自依赖的下游快照）从重跑起始日起标 STALE，重跑完逐日重新登记 READY；期间报表自动退回更早的 READY 快照并回放明细，结果不缺不错',
+     '快照保留（近 62 天日快照 + 每月末）：先删登记，次日再删分区——删分区时已没有查询会选到它',
+     '登记不读业务表：行数、质检规则数、批次号都由调度从上游节点回传'],
+    ['主键表，按（表, 日期）点查 / 取 MAX，几千行；报表服务每次查询 1～4 条前置查询，均走主键前缀']) + f"""
+-- ① 登记：每张表每天一次（节点 ready.<表>），上游 = 该表的同步节点（维表 = 质检节点）；主键表，同主键再登记即覆盖
+INSERT INTO dim.dim_opr_data_ready_f (table_name, biz_date, ready_status, row_qty, dq_rule_qty, version_no, batch_no, source_table_name, publish_time, etl_time)
+SELECT '${{table_name}}'                    AS table_name,
+       '${{bizdate}}'                       AS biz_date,
+       'READY'                            AS ready_status,
+       ${{row_qty}}                         AS row_qty,             -- 同步任务回传的写入行数
+       ${{dq_rule_qty}}                     AS dq_rule_qty,         -- 质检节点回传的通过规则数
+       COALESCE(MAX(r.version_no), 0) + 1 AS version_no,          -- 重跑过则 > 1
+       '${{batch_no}}'                      AS batch_no,
+       '${{source_table_name}}'             AS source_table_name,
+       DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS publish_time,
+       DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS etl_time
+FROM (SELECT 1 AS one) d
+LEFT JOIN dim.dim_opr_data_ready_f r
+       ON r.table_name = '${{table_name}}' AND r.biz_date = '${{bizdate}}';
+
+-- ② 重跑 / 补数前：该表及其自依赖下游（在途快照、账户余额快照按 T-1 递推）从重跑起始日起全部标 STALE；重跑完成后由 ① 逐日改回 READY
+UPDATE dim.dim_opr_data_ready_f
+SET ready_status = 'STALE',
+    publish_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+    etl_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+WHERE table_name IN (${{rerun_tables}})   -- 调度传入：重跑的表 + 下游快照，如 'dwd.dwd_fin_merchant_order_fund_rt', 'dws.dws_fin_merchant_unsettled_df'
+  AND biz_date >= '${{rerun_from}}';
+
+-- ③ 快照保留：近 62 天日快照 + 每月末日快照（月末取日期维度表），其余先删登记；分区由次日的清理任务删除（只删「已无登记且早于 63 天」的分区）
+DELETE FROM dim.dim_opr_data_ready_f
+WHERE table_name IN ('dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')
+  AND biz_date < DATE_FORMAT(DATE_SUB(STR_TO_DATE('${{bizdate}}', '%Y%m%d'), INTERVAL 62 DAY), '%Y%m%d')
+  AND biz_date NOT IN (
+      SELECT MAX(date_no)                  -- 每月最后一天
+      FROM hive_catalog.dim.dim_opr_date_f
+      GROUP BY month_start_date
+  );
 """)
 
 
@@ -821,6 +887,20 @@ DQ = [
     ('dws_fin_merchant_unsettled_df', '唯一性', '粒度唯一（merchant_tenant_id + report_code + ticket_no）', '强', '阻断下游', 'dup_cnt = 0', '',
      "SELECT COUNT(*) AS dup_cnt FROM (\n  SELECT merchant_tenant_id, report_code, ticket_no, COUNT(*) AS c FROM dws.dws_fin_merchant_unsettled_df WHERE travel_date = '${bizdate}' GROUP BY 1, 2, 3 HAVING c > 1\n) t;"),
 ]
+_RL = ', '.join(f"'{x[0]}'" for x in READY_TABLES) + ', ' + ', '.join(f"'dim.{d}'" for d in READY_DIMS)
+DQ += [
+    ('dim_opr_data_ready_f', '及时性', '数据就绪 SLA：报表依赖的每张表，最近 READY 日期 = 昨日（日调度结束时检查）', '强', '告警', '0 行',
+     '某张表没登记到昨日：报表仍可查（退回更早日期 + 回放明细 / 维表用旧分区），但页面「数据截至」会停在更早，需人工跟进',
+     "SELECT t.table_name, MAX(r.biz_date) AS last_ready_date\nFROM (\n" + "\n    UNION ALL\n".join(f"    SELECT {x} AS table_name" for x in _RL.split(', ')) + "\n) t\n"
+     "LEFT JOIN dim.dim_opr_data_ready_f r ON r.table_name = t.table_name AND r.ready_status = 'READY'\n"
+     "GROUP BY t.table_name\nHAVING COALESCE(MAX(r.biz_date), '00000000') < '${bizdate}';"),
+    ('dim_opr_data_ready_f', '一致性', '登记与实际一致：近 7 天登记为 READY 的分区，登记行数 = 实际行数（服务表 / 快照）', '强', '告警', '0 行',
+     '不一致说明同步后分区又被改写（如漏标 STALE 的重跑）：查 batch_no 对应的调度实例',
+     "SELECT r.table_name, r.biz_date, r.row_qty, COALESCE(c.row_cnt, 0) AS actual_qty\nFROM dim.dim_opr_data_ready_f r\nLEFT JOIN (\n"
+     + "\n    UNION ALL\n".join(f"    SELECT '{x[0]}' AS table_name, travel_date AS biz_date, COUNT(*) AS row_cnt FROM {x[0]}\n    WHERE travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 7 DAY), '%Y%m%d') GROUP BY travel_date" for x in READY_TABLES)
+     + "\n) c ON c.table_name = r.table_name AND c.biz_date = r.biz_date\nWHERE r.ready_status = 'READY'\n  AND r.biz_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 7 DAY), '%Y%m%d')\n"
+     "  AND r.table_name IN (" + ', '.join(f"'{x[0]}'" for x in READY_TABLES) + ")\n  AND r.row_qty <> COALESCE(c.row_cnt, 0);"),
+]
 RT_DQ = [('dwd_fin_merchant_order_fund_rt', '及时性', '数据新鲜度 ≤ 5 分钟', '强', '告警', 'lag_s ≤ 300（营业时间 08:00–22:00）', 'StarRocks 侧每分钟巡检；按业务时间 event_time 算（etl_time 只说明作业在写，源端断流时也会停，但重放旧数据时会误报新鲜）',
           "SELECT TIMESTAMPDIFF(SECOND, MAX(event_time), NOW()) AS lag_s FROM dwd.dwd_fin_merchant_order_fund_rt WHERE travel_date = DATE_FORMAT(CURDATE(), '%Y%m%d');"),
          ('dwd_fin_merchant_order_fund_rt', '一致性', '实时 / 离线对账：昨日实时余额影响合计 = 离线定版（按商户 × 报表）', '弱', '告警', '|实时 − 离线| ≤ 0.01', 'T+1 离线同步覆盖之前执行（覆盖后两者相同）；差异来自 CDC 丢数或迟到，以离线为准',
@@ -922,10 +1002,31 @@ def apply(S):
 ]
     for tb, layer, step, wait in plan:
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', step), ('节点', tb), ('类型', '任务'), ('说明', cn[tb]), ('分层', layer), ('规则数', 0),
-                              ('等待（上游）', wait), ('执行 / 说明', f'sql/{layer.lower()}/{tb}.sql' + ('；完成后同步 StarRocks 同名服务表（动态覆盖该日分区；报表汇总 / 明细 / 下钻都查它）' if tb in ('dwd_fin_merchant_order_fund_di', 'dwd_fin_balance_detail_di')
-                                                         else '；自依赖 T-1 分区：补数 / 重跑须从出错日起按天串行；完成后同步 StarRocks 同名表（期初起点；保留近 62 天日快照 + 每月末）' if tb == 'dws_fin_merchant_unsettled_df' else ''))))
+                              ('等待（上游）', wait), ('执行 / 说明', f'sql/{layer.lower()}/{tb}.sql' + ('；质检通过后由 sync / ready 节点同步 StarRocks 同名服务表并登记就绪（报表汇总 / 明细 / 下钻都查它）' if tb in ('dwd_fin_merchant_order_fund_di', 'dwd_fin_balance_detail_di')
+                                                         else '；自依赖 T-1 分区：补数 / 重跑须从出错日起按天串行，重跑前先把登记标 STALE；质检通过后由 sync / ready 节点同步并登记（期初起点；保留近 62 天日快照 + 每月末，见 dim_opr_data_ready_f 节点）' if tb == 'dws_fin_merchant_unsettled_df' else ''))))
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', step + 1), ('节点', f'dq.{tb}'), ('类型', '质检'), ('说明', cn[tb] + ' 质检'), ('分层', layer),
                               ('失败处理', '阻断'), ('规则数', nq.get(tb, 2)), ('等待（上游）', tb)))
+    # 同步 + 登记：离线质检通过 → 同步到 StarRocks（回传行数）→ 登记 READY；维表经 hive_catalog 直读，质检通过即登记
+    ready_nodes = []
+    for sr, hv, off in READY_TABLES:
+        tb = sr.split('.', 1)[1]
+        _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'sync.{tb}'), ('类型', '同步'), ('说明', f'{cn.get(tb, tb)} 同步 StarRocks'), ('分层', sr.split('.')[0].upper()),
+                              ('失败处理', '阻断'), ('规则数', 0), ('等待（上游）', f'dq.{off}'),
+                              ('执行 / 说明', f"INSERT OVERWRITE {sr} PARTITION (p${{bizdate}}) SELECT * FROM {hv} WHERE travel_date = '${{bizdate}}'；回传写入行数 row_qty")))
+        _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'ready.{tb}'), ('类型', '登记'), ('说明', f'{cn.get(tb, tb)} 登记就绪'), ('分层', 'DIM'),
+                              ('失败处理', '告警'), ('规则数', 0), ('等待（上游）', f'sync.{tb}'),
+                              ('执行 / 说明', f'sql/starrocks/dim_opr_data_ready_f.sql ①：table_name = {sr}，source_table_name = {hv.replace("hive_catalog.", "")}')))
+        ready_nodes.append(f'ready.{tb}')
+    for d in READY_DIMS:
+        _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'ready.{d}'), ('类型', '登记'), ('说明', f'{d} 登记就绪（报表服务按登记取维表分区）'), ('分层', 'DIM'),
+                              ('失败处理', '告警'), ('规则数', 0), ('等待（上游）', f'dq.{d}'),
+                              ('执行 / 说明', f'sql/starrocks/dim_opr_data_ready_f.sql ①：table_name = dim.{d}，row_qty = 质检节点回传的分区行数')))
+        ready_nodes.append(f'ready.{d}')
+    _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', 'dim_opr_data_ready_f'), ('类型', '任务'), ('说明', '数据就绪登记 · 快照保留：到期快照先删登记（次日删分区）'), ('分层', 'DIM'),
+                          ('失败处理', '告警'), ('规则数', 0), ('等待（上游）', 'ready.dws_fin_merchant_unsettled_df、ready.dws_fin_account_balance_df'),
+                          ('执行 / 说明', 'sql/starrocks/dim_opr_data_ready_f.sql ③；同一任务随后删除「已无登记且早于 63 天」的快照分区')))
+    _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', 'dq.dim_opr_data_ready_f'), ('类型', '质检'), ('说明', '数据就绪登记 质检（SLA / 登记与实际一致）'), ('分层', 'DIM'),
+                          ('失败处理', '告警'), ('规则数', nq.get('dim_opr_data_ready_f', 0)), ('等待（上游）', '、'.join(ready_nodes + ['dim_opr_data_ready_f']))))
     rt_plan = [('ods_fin_fund_flow_rt', 'ODS', 'Flink CDC 源表：pft-finance.t_fund_flow'), ('ods_ord_refund_detail_rt', 'ODS', 'Flink CDC 源表：pft-order.t_refund_detail'),
                ('ods_ord_ticket_rt', 'ODS', 'Flink CDC 源表：pft-order.t_ticket'), ('dwd_ord_ticket_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
                ('dwd_fin_refund_payment_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'), ('dwd_fin_balance_detail_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
