@@ -24,8 +24,8 @@ FROM (
         member_id,                                                                -- 商户ID
         BITMAP_UNION(login_member_qty)                               AS login_member_bitmap,  -- 登录商户数去重位图（日）
         SUM(module_open_qty)                                         AS module_open_qty,  -- 模块开通数（日）
-        CAST(0 AS DECIMAL(18,2))                                     AS order_sale_amt,  -- 预订金额（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_amt  -- 支付金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_sale_amt,  -- 预订金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_amt  -- 支付金额（日）：此来源不产出，补0
     FROM dws.dws_sup_member_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
     GROUP BY member_id                                                            -- 按粒度键汇总

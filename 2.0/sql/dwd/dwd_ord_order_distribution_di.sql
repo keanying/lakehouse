@@ -52,7 +52,7 @@ SELECT
     CAST(r.sale_money AS DECIMAL(18,6)) / 100                        AS price_amt,  -- 本级结算单价（元）
     CAST(r.cost_money AS DECIMAL(18,6)) / 100                        AS cost_price_amt,  -- 本级成本单价（元）
     o.ticket_qty,                                                                 -- 票数
-    CAST(r.sale_money * o.ticket_qty AS DECIMAL(18,2)) / 100         AS settle_amt,  -- 本级结算金额（元）
+    CAST(r.sale_money * o.ticket_qty AS DECIMAL(18,6)) / 100         AS settle_amt,  -- 本级结算金额（元）
     CAST(r.pmode AS INT)                                             AS pay_mode,  -- 本级支付方式
     o.scenic_id,                                                                  -- 景区ID
     o.ticket_id,                                                                  -- 票ID

@@ -26,12 +26,12 @@ SELECT
     life_status,                                                                  -- 生命状态
     receipt_status,                                                               -- 开票完成状态
     logistics_status,                                                             -- 发货状态
-    CAST(order_amount AS DECIMAL(18,2))                          AS order_amt,    -- 销售金额（元）
-    CAST(product_amount AS DECIMAL(18,2))                        AS product_amt,  -- 产品合计（元）
-    CAST(payment_amount AS DECIMAL(18,2))                        AS payment_amt,  -- 已回款金额（元）
-    CAST(receipt_amount AS DECIMAL(18,2))                        AS receipt_amt,  -- 已开票金额（元）
-    CAST(no_receipt_amount AS DECIMAL(18,2))                     AS no_receipt_amt,  -- 待开票金额（元）
-    CAST(refund_amount AS DECIMAL(18,2))                         AS refund_amt,   -- 已退款金额（元）
+    CAST(order_amount AS DECIMAL(18,6))                          AS order_amt,    -- 销售金额（元）
+    CAST(product_amount AS DECIMAL(18,6))                        AS product_amt,  -- 产品合计（元）
+    CAST(payment_amount AS DECIMAL(18,6))                        AS payment_amt,  -- 已回款金额（元）
+    CAST(receipt_amount AS DECIMAL(18,6))                        AS receipt_amt,  -- 已开票金额（元）
+    CAST(no_receipt_amount AS DECIMAL(18,6))                     AS no_receipt_amt,  -- 待开票金额（元）
+    CAST(refund_amount AS DECIMAL(18,6))                         AS refund_amt,   -- 已退款金额（元）
     order_time,                                                                   -- 订单时间
     create_time,                                                                  -- 创建时间
     last_modified_time,                                                           -- 最后修改时间

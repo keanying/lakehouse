@@ -34,7 +34,7 @@ it AS (                                                                         
            r.create_time,   -- 创建时间
            i.orderNo AS order_no,                                                 -- 子单号
            tk AS ticket_no,                                                       -- 票号
-           CAST(i.amount AS DECIMAL(18,2)) / NULLIF(SIZE(i.ticketNos), 0) / 100 AS refund_amt  -- 本票分摊退款金额（元）
+           CAST(i.amount AS DECIMAL(18,6)) / NULLIF(SIZE(i.ticketNos), 0) / 100 AS refund_amt  -- 本票分摊退款金额（元）
     FROM r   -- 读上一步 r（汇总结果）
     LATERAL VIEW EXPLODE(FROM_JSON(r.refund_items, 'array<struct<orderNo:string,ticketNos:array<string>,amount:bigint>>')) e AS i  -- 数组下标
     LATERAL VIEW EXPLODE(i.ticketNos) t AS tk   -- tk
@@ -83,7 +83,7 @@ SELECT   -- SELECT
     it.refund_type, it.refund_status, it.initiator_type, it.refund_reason AS refund_reason_desc,  -- 退款原因
     COALESCE(st.before_status, 'AVAILABLE')                       AS before_ticket_status,  -- 退票时票状态
     1                                                             AS refund_ticket_qty,  -- 退款票数
-    ROUND(it.refund_amt, 2)                                       AS refund_amt,  -- 本票分摊退款金额（元）
+    ROUND(it.refund_amt, 6)                                       AS refund_amt,  -- 本票分摊退款金额（元）
     it.create_time                                                AS apply_time,  -- 退款申请时间
     fin.finish_time,                                                              -- 退款完成时间
     it.tenant_id,                                                                 -- 租户ID（分库维度）

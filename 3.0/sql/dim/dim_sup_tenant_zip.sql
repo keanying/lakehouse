@@ -4,53 +4,53 @@
 -- 生成方式：Spark SQL / Hive（拉链表）；字段 22 个：直接翻译 19 · 规则翻译 3 · 待确认 0
 -- 拉链：比对今日源数据与昨日拉链的行哈希，变化的旧版本闭链、新版本开链；源为全量快照，消失的主键闭链
 
-WITH   -- WITH
+WITH
 tenant_src AS (                                               -- 主表「租户」，只取用到的列
-  SELECT auth_status, business_types, contact_phone, country_code, create_time, id, region_id,   -- 认证状态、业态列表(多选)、联系人手机（脱敏）、国家码 ISO 3166-1、创建时间、主键ID、最末级地区ID
-         region_path, register_source, tenant_name, tenant_no, tenant_status, tenant_type, update_time   -- 行政区划完整路径、注册来源渠道编码、租户名称、租户编号、状态、租户类型、更新时间
-  FROM ods.ods_sup_tenant_df   -- 读「租户」
+  SELECT auth_status, business_types, contact_phone, country_code, create_time, id, region_id,
+         region_path, register_source, tenant_name, tenant_no, tenant_status, tenant_type, update_time
+  FROM ods.ods_sup_tenant_df
   WHERE travel_date = '${bizdate}'                            -- 只取当日分区
 ),
 region_dim AS (                                               -- 「地区维度」当日数据，只取用到的列
-  SELECT country_code, country_name   -- 国家码 ISO 3166-1、国家名称
-  FROM dim.dim_opr_region_f   -- 读「地区维度」
+  SELECT country_code, country_name
+  FROM dim.dim_opr_region_f
 ),
 region_dim_2 AS (                                             -- 「地区维度」当日数据，只取用到的列
-  SELECT city_name, province_name, region_id   -- 城市名称、省份名称、最末级地区ID
-  FROM dim.dim_opr_region_f   -- 读「地区维度」
+  SELECT city_name, province_name, region_id
+  FROM dim.dim_opr_region_f
 ),
 tenant_config_max AS (                                        -- 「租户配置KV」按 tenant_id 预聚合
   SELECT tenant_id, MAX(config_value) AS v                    -- 拆分 / 展开后的单个值
-  FROM ods.ods_sup_tenant_config_df   -- 读「租户配置KV」
+  FROM ods.ods_sup_tenant_config_df
   WHERE travel_date = '${bizdate}' AND config_key = 'CURRENCY'  -- 只取当日分区，并按条件过滤
   GROUP BY tenant_id                                          -- 按粒度键汇总
 ),
 tenant_config_max_2 AS (                                      -- 「租户配置KV」按 tenant_id 预聚合
   SELECT tenant_id, MAX(config_value) AS v                    -- 拆分 / 展开后的单个值
-  FROM ods.ods_sup_tenant_config_df   -- 读「租户配置KV」
+  FROM ods.ods_sup_tenant_config_df
   WHERE travel_date = '${bizdate}' AND config_key = 'LOCALE'  -- 只取当日分区，并按条件过滤
   GROUP BY tenant_id                                          -- 按粒度键汇总
 ),
 package_subscription_rn AS (                                  -- 「套餐订购」当日增量，同一主键按 binlog 时间倒序编号
-  SELECT expire_at, start_at, subscription_status, id, package_id, tenant_id, binlog_op_type,   -- 过期时间、生效时间、状态、主键ID、套餐ID、租户ID、变更类型
+  SELECT expire_at, start_at, subscription_status, id, package_id, tenant_id, binlog_op_type,
          ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
-  FROM ods.ods_opr_package_subscription_di   -- 读「套餐订购」
+  FROM ods.ods_opr_package_subscription_di
   WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')  -- 订购可能早于今天，取近 400 天  -- 只取当日分区
 ),
 package_subscription_latest AS (                              -- 「套餐订购」每个主键只保留最新一条，剔除已删除记录
   SELECT tenant_id,                                           -- 租户ID（源表主键 id）
          MAX_BY(package_id, start_at) AS package_id,          -- 当前生效套餐ID
          MAX_BY(expire_at, start_at) AS expire_at             -- 过期时间
-  FROM package_subscription_rn   -- 读上一步 package_subscription_rn
-  WHERE rn = 1   -- 每个键只留最新一版
+  FROM package_subscription_rn
+  WHERE rn = 1
     AND binlog_op_type <> 'DELETE'                            -- 剔除源库已删除的记录
-        AND subscription_status = 'ACTIVE'   -- 按状态过滤
-          AND TO_DATE(start_at) <= '${bizdate_dash}'   -- 过滤条件
-          AND TO_DATE(expire_at) >= '${bizdate_dash}'   -- 过滤条件
+        AND subscription_status = 'ACTIVE'
+          AND TO_DATE(start_at) <= '${bizdate_dash}'
+          AND TO_DATE(expire_at) >= '${bizdate_dash}'
       GROUP BY tenant_id                                      -- 按粒度键汇总
 ),
 src AS (                                                      -- 今日最新状态（与拉链字段一一对应）
-  SELECT /*+ BROADCAST(region_dim, region_dim_2) */   -- BROADCAST 提示：小表广播到各节点，避免大表 shuffle
+  SELECT /*+ BROADCAST(region_dim, region_dim_2) */ 
     tenant_src.id                          AS tenant_id,      -- 租户ID（源表主键 id）
     tenant_src.tenant_no                   AS tenant_no,      -- 租户编号
     tenant_src.tenant_name                 AS tenant_name,    -- 租户名称
@@ -72,7 +72,7 @@ src AS (                                                      -- 今日最新状
     tenant_config_max_2.v                  AS locale_code,    -- 默认语言
     package_subscription_latest.package_id AS package_id,     -- 当前生效套餐ID｜口径：快照日处于生效期的订购中，生效时间最晚的一笔
     package_subscription_latest.expire_at  AS package_expire_time  -- 当前套餐到期时间
-  FROM tenant_src   -- 读上一步 tenant_src
+  FROM tenant_src
   LEFT JOIN region_dim                                        -- 关联「地区维度」，取 国家名称
     ON region_dim.country_code = tenant_src.country_code      -- 按 country_code 关联
   LEFT JOIN region_dim_2                                      -- 关联「地区维度」，取 省份名称、城市名称
@@ -85,7 +85,7 @@ src AS (                                                      -- 今日最新状
     ON package_subscription_latest.tenant_id = tenant_src.id  -- 按 id→tenant_id 关联
 ),
 src_hash AS (                                                 -- 今日状态的行哈希（比较是否变化）
-  SELECT s.*,   -- 全部列
+  SELECT s.*,
          MD5(CONCAT_WS(                                       -- 行哈希：除拉链键外全部属性拼接后 MD5，判断是否变化
              '|',
              CAST(tenant_no AS STRING),
@@ -109,10 +109,10 @@ src_hash AS (                                                 -- 今日状态的
              CAST(package_id AS STRING),
              CAST(package_expire_time AS STRING)
          )) AS row_hash                                       -- 行哈希：除拉链键外全部属性拼接后 MD5，判断是否变化
-  FROM src s   -- 读上一步 src
+  FROM src s
 ),
 his AS (                                                      -- 昨日拉链及其行哈希
-  SELECT h.*,   -- 全部列
+  SELECT h.*,
          MD5(CONCAT_WS(                                       -- 行哈希：除拉链键外全部属性拼接后 MD5，判断是否变化
              '|',
              CAST(h.tenant_no AS STRING),
@@ -136,32 +136,32 @@ his AS (                                                      -- 昨日拉链及
              CAST(h.package_id AS STRING),
              CAST(h.package_expire_time AS STRING)
          )) AS row_hash                                       -- 行哈希：除拉链键外全部属性拼接后 MD5，判断是否变化
-  FROM dim.dim_sup_tenant_zip h   -- 读「租户（商户/供应商/分销商）维度」
-  WHERE h.travel_date = '${bizdate_prev}'   -- 过滤条件
+  FROM dim.dim_sup_tenant_zip h
+  WHERE h.travel_date = '${bizdate_prev}'
 )
 INSERT OVERWRITE TABLE dim.dim_sup_tenant_zip PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 -- ① 历史记录：当前有效版本若有变化或已删除则闭链（结束日 = 昨天）
-SELECT h.tenant_id, h.tenant_no, h.tenant_name, h.tenant_type, h.contact_phone_no, h.country_code,   -- 租户ID、租户编号、租户名称、租户类型、联系人手机号（脱敏）、国家码 ISO 3166-1
-       h.region_id, h.region_path_desc, h.business_type_list_desc, h.auth_status,   -- 最末级地区ID、行政区划完整路径、业态列表(多选)、认证状态
-       h.register_source_code, h.tenant_status, h.create_time, h.update_time, h.country_name,   -- 注册来源渠道编码、状态、创建时间、更新时间、国家名称
-       h.province_name, h.city_name, h.currency_code, h.locale_code, h.package_id,   -- 省份名称、城市名称、币种代码、语言代码、套餐ID
+SELECT h.tenant_id, h.tenant_no, h.tenant_name, h.tenant_type, h.contact_phone_no, h.country_code,
+       h.region_id, h.region_path_desc, h.business_type_list_desc, h.auth_status,
+       h.register_source_code, h.tenant_status, h.create_time, h.update_time, h.country_name,
+       h.province_name, h.city_name, h.currency_code, h.locale_code, h.package_id,
        h.package_expire_time,                                 -- 当前套餐到期时间
   h.start_date,                                               -- 拉链开始日期
   CASE WHEN h.end_date = '9999-12-31' AND (s.row_hash IS NULL OR s.row_hash <> h.row_hash)
        THEN '${bizdate_prev_dash}' ELSE h.end_date END AS end_date,  -- 拉链结束日期
   CURRENT_TIMESTAMP() AS etl_time                             -- ETL 加载时间
-FROM his h   -- 读上一步 his
-LEFT JOIN src_hash s ON s.tenant_id = h.tenant_id   -- 关联上一步 src_hash（左关联：没匹配上也保留）
-UNION ALL   -- 上下两段按列对齐合并
+FROM his h
+LEFT JOIN src_hash s ON s.tenant_id = h.tenant_id
+UNION ALL
 -- ② 新增或变化的记录开新链（开始日 = 今天，结束日 = 9999-12-31）
-SELECT s.tenant_id, s.tenant_no, s.tenant_name, s.tenant_type, s.contact_phone_no, s.country_code,   -- 租户ID、租户编号、租户名称、租户类型、联系人手机号（脱敏）、国家码 ISO 3166-1
-       s.region_id, s.region_path_desc, s.business_type_list_desc, s.auth_status,   -- 最末级地区ID、行政区划完整路径、业态列表(多选)、认证状态
-       s.register_source_code, s.tenant_status, s.create_time, s.update_time, s.country_name,   -- 注册来源渠道编码、状态、创建时间、更新时间、国家名称
-       s.province_name, s.city_name, s.currency_code, s.locale_code, s.package_id,   -- 省份名称、城市名称、币种代码、语言代码、套餐ID
+SELECT s.tenant_id, s.tenant_no, s.tenant_name, s.tenant_type, s.contact_phone_no, s.country_code,
+       s.region_id, s.region_path_desc, s.business_type_list_desc, s.auth_status,
+       s.register_source_code, s.tenant_status, s.create_time, s.update_time, s.country_name,
+       s.province_name, s.city_name, s.currency_code, s.locale_code, s.package_id,
        s.package_expire_time,                                 -- 当前套餐到期时间
   '${bizdate_dash}' AS start_date,                            -- 拉链开始日期
   '9999-12-31' AS end_date,                                   -- 拉链结束日期
   CURRENT_TIMESTAMP() AS etl_time                             -- ETL 加载时间
-FROM src_hash s   -- 读上一步 src_hash
-LEFT JOIN his h ON h.tenant_id = s.tenant_id AND h.end_date = '9999-12-31'   -- 关联上一步 his（左关联：没匹配上也保留）
-WHERE h.tenant_id IS NULL OR h.row_hash <> s.row_hash;   -- 只取该列为空的行（前面的关联没匹配上 / 尚无值）
+FROM src_hash s
+LEFT JOIN his h ON h.tenant_id = s.tenant_id AND h.end_date = '9999-12-31'
+WHERE h.tenant_id IS NULL OR h.row_hash <> s.row_hash;

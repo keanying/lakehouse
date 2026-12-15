@@ -34,32 +34,32 @@ SELECT
     CAST(cost_unit_price AS DECIMAL(18,6)) / 100                 AS cost_unit_price,  -- 采购单价（元）
     CAST(sale_unit_price AS DECIMAL(18,6)) / 100                 AS sale_unit_price,  -- 销售单价（元）
     CAST(pay_count AS BIGINT)                                    AS pay_qty,      -- 预订数量
-    CAST(pay_cost_price AS DECIMAL(18,2)) / 100                  AS pay_cost_amt,  -- 预订采购金额
-    CAST(pay_cost_discount_price AS DECIMAL(18,2)) / 100         AS pay_cost_discount_amt,  -- 预订采购优惠（元）
-    CAST(pay_sale_price AS DECIMAL(18,2)) / 100                  AS pay_sale_amt,  -- 预订销售金额
-    CAST(pay_sale_discount_price AS DECIMAL(18,2)) / 100         AS pay_sale_discount_amt,  -- 预订销售优惠（元）
+    CAST(pay_cost_price AS DECIMAL(18,6)) / 100                  AS pay_cost_amt,  -- 预订采购金额
+    CAST(pay_cost_discount_price AS DECIMAL(18,6)) / 100         AS pay_cost_discount_amt,  -- 预订采购优惠（元）
+    CAST(pay_sale_price AS DECIMAL(18,6)) / 100                  AS pay_sale_amt,  -- 预订销售金额
+    CAST(pay_sale_discount_price AS DECIMAL(18,6)) / 100         AS pay_sale_discount_amt,  -- 预订销售优惠（元）
     CAST(verify_count AS BIGINT)                                 AS verify_qty,   -- 核销数量
-    CAST(verify_cost_price AS DECIMAL(18,2)) / 100               AS verify_cost_amt,  -- 核销采购金额
-    CAST(verify_cost_discount_price AS DECIMAL(18,2)) / 100      AS verify_cost_discount_amt,  -- 核销采购优惠（元）
-    CAST(verify_sale_price AS DECIMAL(18,2)) / 100               AS verify_sale_amt,  -- 核销销售金额
-    CAST(verify_sale_discount_price AS DECIMAL(18,2)) / 100      AS verify_sale_discount_amt,  -- 核销销售优惠（元）
+    CAST(verify_cost_price AS DECIMAL(18,6)) / 100               AS verify_cost_amt,  -- 核销采购金额
+    CAST(verify_cost_discount_price AS DECIMAL(18,6)) / 100      AS verify_cost_discount_amt,  -- 核销采购优惠（元）
+    CAST(verify_sale_price AS DECIMAL(18,6)) / 100               AS verify_sale_amt,  -- 核销销售金额
+    CAST(verify_sale_discount_price AS DECIMAL(18,6)) / 100      AS verify_sale_discount_amt,  -- 核销销售优惠（元）
     CAST(cancel_count AS BIGINT)                                 AS cancel_qty,   -- 取消数量
-    CAST(cancel_cost_price AS DECIMAL(18,2)) / 100               AS cancel_cost_amt,  -- 取消采购金额
-    CAST(cancel_cost_discount_price AS DECIMAL(18,2)) / 100      AS cancel_cost_discount_amt,  -- 取消采购优惠（元）
-    CAST(cancel_sale_price AS DECIMAL(18,2)) / 100               AS cancel_sale_amt,  -- 取消销售金额
-    CAST(cancel_sale_discount_price AS DECIMAL(18,2)) / 100      AS cancel_sale_discount_amt,  -- 取消销售优惠（元）
-    CAST(cancel_cost_fee AS DECIMAL(18,2)) / 100                 AS cancel_cost_fee_amt,  -- 取消采购手续费（元）
-    CAST(cancel_sale_fee AS DECIMAL(18,2)) / 100                 AS cancel_sale_fee_amt,  -- 取消销售手续费（元）
+    CAST(cancel_cost_price AS DECIMAL(18,6)) / 100               AS cancel_cost_amt,  -- 取消采购金额
+    CAST(cancel_cost_discount_price AS DECIMAL(18,6)) / 100      AS cancel_cost_discount_amt,  -- 取消采购优惠（元）
+    CAST(cancel_sale_price AS DECIMAL(18,6)) / 100               AS cancel_sale_amt,  -- 取消销售金额
+    CAST(cancel_sale_discount_price AS DECIMAL(18,6)) / 100      AS cancel_sale_discount_amt,  -- 取消销售优惠（元）
+    CAST(cancel_cost_fee AS DECIMAL(18,6)) / 100                 AS cancel_cost_fee_amt,  -- 取消采购手续费（元）
+    CAST(cancel_sale_fee AS DECIMAL(18,6)) / 100                 AS cancel_sale_fee_amt,  -- 取消销售手续费（元）
     CAST(revoke_count AS BIGINT)                                 AS revoke_qty,   -- 撤销数量
-    CAST(revoke_cost_price AS DECIMAL(18,2)) / 100               AS revoke_cost_amt,  -- 撤销采购金额
-    CAST(revoke_cost_discount_price AS DECIMAL(18,2)) / 100      AS revoke_cost_discount_amt,  -- 撤销采购优惠（元）
-    CAST(revoke_sale_price AS DECIMAL(18,2)) / 100               AS revoke_sale_amt,  -- 撤销销售金额
-    CAST(revoke_sale_discount_price AS DECIMAL(18,2)) / 100      AS revoke_sale_discount_amt,  -- 撤销销售优惠（元）
-    CAST(revoke_cost_fee AS DECIMAL(18,2)) / 100                 AS revoke_cost_fee_amt,  -- 撤销采购手续费（元）
-    CAST(revoke_sale_fee AS DECIMAL(18,2)) / 100                 AS revoke_sale_fee_amt,  -- 撤销销售手续费（元）
+    CAST(revoke_cost_price AS DECIMAL(18,6)) / 100               AS revoke_cost_amt,  -- 撤销采购金额
+    CAST(revoke_cost_discount_price AS DECIMAL(18,6)) / 100      AS revoke_cost_discount_amt,  -- 撤销采购优惠（元）
+    CAST(revoke_sale_price AS DECIMAL(18,6)) / 100               AS revoke_sale_amt,  -- 撤销销售金额
+    CAST(revoke_sale_discount_price AS DECIMAL(18,6)) / 100      AS revoke_sale_discount_amt,  -- 撤销销售优惠（元）
+    CAST(revoke_cost_fee AS DECIMAL(18,6)) / 100                 AS revoke_cost_fee_amt,  -- 撤销采购手续费（元）
+    CAST(revoke_sale_fee AS DECIMAL(18,6)) / 100                 AS revoke_sale_fee_amt,  -- 撤销销售手续费（元）
     CAST(after_sale_count AS BIGINT)                             AS after_sale_qty,  -- 售后数量
-    CAST(after_cost_price AS DECIMAL(18,2)) / 100                AS after_sale_cost_amt,  -- 售后采购金额（元）
-    CAST(after_sale_price AS DECIMAL(18,2)) / 100                AS after_sale_sale_amt,  -- 售后销售金额（元）
+    CAST(after_cost_price AS DECIMAL(18,6)) / 100                AS after_sale_cost_amt,  -- 售后采购金额（元）
+    CAST(after_sale_price AS DECIMAL(18,6)) / 100                AS after_sale_sale_amt,  -- 售后销售金额（元）
     CAST(collect_count AS BIGINT)                                AS collect_qty,  -- 取票数量
     CAST(reprint_count AS BIGINT)                                AS reprint_qty,  -- 重打印数量
     operated_at                                                  AS operate_time,  -- 操作时间

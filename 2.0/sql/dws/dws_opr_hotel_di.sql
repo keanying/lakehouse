@@ -56,29 +56,29 @@ FROM (
         CAST(0 AS BIGINT)                                            AS hotel_booking_adult_qty,  -- 酒店预订成人数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_child_qty,  -- 酒店预订儿童数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_guest_qty,  -- 酒店预订人数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_booking_sales_amt,  -- 酒店预订消费合计：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_booking_pay_amt,  -- 酒店预订实付合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_booking_sales_amt,  -- 酒店预订消费合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_booking_pay_amt,  -- 酒店预订实付合计：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_cancel_order_qty,  -- 酒店预订取消单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_cancel_room_qty,  -- 酒店预订取消房间数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_cancel_adult_qty,  -- 酒店预订取消成人数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_cancel_child_qty,  -- 酒店预订取消儿童数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_booking_cancel_guest_qty,  -- 酒店预订取消人数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_booking_cancel_sales_amt,  -- 酒店预订取消消费合计：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_booking_cancel_pay_amt,  -- 酒店预订取消实付合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_booking_cancel_sales_amt,  -- 酒店预订取消消费合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_booking_cancel_pay_amt,  -- 酒店预订取消实付合计：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_order_qty,  -- 酒店入住单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_room_qty,  -- 酒店入住房间数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_adult_qty,  -- 酒店入住成人数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_child_qty,  -- 酒店入住儿童数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_guest_qty,  -- 酒店入住人数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_checkin_sales_amt,  -- 酒店入住消费合计：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_checkin_pay_amt,  -- 酒店入住实付合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_checkin_sales_amt,  -- 酒店入住消费合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_checkin_pay_amt,  -- 酒店入住实付合计：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_cancel_order_qty,  -- 酒店入住取消单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_cancel_room_qty,  -- 酒店入住取消房间数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_cancel_adult_qty,  -- 酒店入住取消成人数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_cancel_child_qty,  -- 酒店入住取消儿童数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS hotel_checkin_cancel_guest_qty,  -- 酒店入住取消人数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_checkin_cancel_sales_amt,  -- 酒店入住取消消费合计：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_checkin_cancel_pay_amt  -- 酒店入住取消实付合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_checkin_cancel_sales_amt,  -- 酒店入住取消消费合计：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_checkin_cancel_pay_amt  -- 酒店入住取消实付合计：此来源不产出，补0
     FROM dwd.dwd_opr_hotel_order_df
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
       AND arrive_date <= TO_DATE('${bizdate}', 'yyyyMMdd')
@@ -89,7 +89,7 @@ FROM (
     SELECT
         hotel_code,                                                               -- 酒店编码
         CAST(0 AS BIGINT)                                            AS hotel_room_night_qty,  -- 酒店间夜数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS hotel_revenue_amt,  -- 酒店营收：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS hotel_revenue_amt,  -- 酒店营收：此来源不产出，补0
         SUM(IF(TO_DATE(reserve_time) = TO_DATE('${bizdate}', 'yyyyMMdd'), 1, 0)) AS hotel_booking_order_qty,  -- 酒店预订单数
         SUM(IF(
             TO_DATE(reserve_time) = TO_DATE('${bizdate}', 'yyyyMMdd'),

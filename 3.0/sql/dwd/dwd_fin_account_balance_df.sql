@@ -17,11 +17,11 @@ SELECT   -- SELECT
   account_src.account_no                                       AS account_no,     -- 账户编号
   account_src.subject_id                                       AS subject_id,     -- 主体ID（商户/分销商/平台）
   account_src.account_kind                                     AS account_type,   -- 账户类型
-  ROUND(account_src.available_balance / 100, 2)                AS available_balance_amt,  -- 可用余额（元）
-  ROUND(account_src.frozen_balance / 100, 2)                   AS frozen_balance_amt,  -- 冻结余额（元）
+  ROUND(account_src.available_balance / 100, 6)                AS available_balance_amt,  -- 可用余额（元）
+  ROUND(account_src.frozen_balance / 100, 6)                   AS frozen_balance_amt,  -- 冻结余额（元）
   account_src.tenant_id                                        AS tenant_id,      -- 租户ID（分库维度）
   account_src.create_time                                      AS create_time,    -- 创建时间
   account_src.update_time                                      AS update_time,    -- 更新时间
-  ROUND(account_src.available_balance + account_src.frozen_balance /100, 2) AS total_balance_amt,  -- 账户总余额
+  ROUND((account_src.available_balance + account_src.frozen_balance) / 100, 6) AS total_balance_amt,  -- 账户总余额
   CURRENT_TIMESTAMP()                                          AS etl_time        -- ETL 加载时间
 FROM account_src;   -- 读上一步 account_src

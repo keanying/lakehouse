@@ -9,7 +9,7 @@
 """
 import etl_core
 
-B, I, S, D = 'BIGINT', 'INT', 'STRING', 'DECIMAL(18,2)'
+B, I, S, D = 'BIGINT', 'INT', 'STRING', 'DECIMAL(18,6)'   # D：金额统一 6 位小数
 NOW = etl_core.NOW
 BIZ = "TO_DATE('${bizdate}', 'yyyyMMdd')"
 MON1 = "CONCAT(SUBSTR('${bizdate}', 1, 6), '01')"            # 本月 1 日（yyyyMMdd）
@@ -455,9 +455,9 @@ amt AS (   -- 金额类：GMV / 断连 GMV（按景区省、按采购商省）�
     GROUP BY mon, land_prov
 ),
 kv AS (   -- 计数类按对象去重后与金额类合并
-    SELECT booking_month, province, kpi, CAST(COUNT(DISTINCT obj_id) AS DECIMAL(18,2)) AS v FROM k GROUP BY booking_month, province, kpi
+    SELECT booking_month, province, kpi, CAST(COUNT(DISTINCT obj_id) AS DECIMAL(18,6)) AS v FROM k GROUP BY booking_month, province, kpi
     UNION ALL
-    SELECT booking_month, province, kpi, CAST(ROUND(v, 2) AS DECIMAL(18,2)) FROM amt
+    SELECT booking_month, province, kpi, CAST(ROUND(v, 6) AS DECIMAL(18,6)) FROM amt
 )
 INSERT OVERWRITE TABLE ads.ads_prd_resource_center_assessment_df
 SELECT /*+ BROADCAST(a) */
@@ -465,7 +465,7 @@ SELECT /*+ BROADCAST(a) */
     """ + AREA + """ AS belong_area,
     k.province,
     MAX(a.import_province) AS import_province,
-""" + ',\n'.join(f"    CAST(SUM(IF(k.kpi = '{t}', k.v, 0)) AS {'DECIMAL(18,2)' if n.endswith(('amount', 'profit')) else 'BIGINT'}) AS {n}"
+""" + ',\n'.join(f"    CAST(SUM(IF(k.kpi = '{t}', k.v, 0)) AS {'DECIMAL(18,6)' if n.endswith(('amount', 'profit')) else 'BIGINT'}) AS {n}"
                  for n, t in [('active_num', '新增激活'), ('enter_num', '新增入驻'), ('ticket_num', '新增票类'), ('ticket_active_num', '新增启用票类'),
                               ('land_num', '新增产品数'), ('land_active_num', '新增启用产品数'), ('active_10_num', '新增订单≥10用户数'),
                               ('land_active_10_num', '新增订单≥10产品数'), ('active_purchase_num', '新增激活采购商数'), ('trade_purchase_num', '交易采购商数'),

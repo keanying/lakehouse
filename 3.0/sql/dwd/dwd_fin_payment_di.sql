@@ -70,8 +70,8 @@ SELECT  /*+ BROADCAST(account_dim, account_dim_2) */   -- BROADCAST 提示：小
   payment_record_latest.pay_direction                          AS pay_direction_type,  -- 资金方向
   payment_record_latest.pay_method                             AS pay_method_type,  -- 支付方式
   payment_record_latest.receive_channel                        AS receive_channel_type,  -- 收款渠道(INBOUND-收款时填)
-  ROUND(payment_record_latest.amount / 100, 2)                 AS pay_amt,        -- 支付金额（元）
-  ROUND(payment_record_latest.settle_amount / 100, 2)          AS settle_amt,     -- 结算金额
+  ROUND(payment_record_latest.amount / 100, 6)                 AS pay_amt,        -- 支付金额（元）
+  ROUND(payment_record_latest.settle_amount / 100, 6)          AS settle_amt,     -- 结算金额
   payment_record_latest.transaction_no                         AS transaction_no,  -- 渠道流水号
   payment_record_latest.payer_account_no                       AS payer_account_no,  -- 付款方账户
   payment_record_latest.payee_account_no                       AS payee_account_no,  -- 收款方账户
@@ -87,7 +87,7 @@ SELECT  /*+ BROADCAST(account_dim, account_dim_2) */   -- BROADCAST 提示：小
   account_dim_2.subject_id                                     AS payee_tenant_id,  -- 收款方租户ID
   ticket_dtl.sku_id                                            AS sku_id,         -- SKU ID（按票关联）
   GET_JSON_OBJECT(payment_record_latest.freeze_instructions, '$[0].freezeType') AS freeze_type,  -- 冻结类型
-  ROUND((payment_record_latest.amount - payment_record_latest.settle_amount) / 100, 2) AS profit_amt,  -- 本级利润（元）= 支付金额 - 结算金额
+  ROUND((payment_record_latest.amount - payment_record_latest.settle_amount) / 100, 6) AS profit_amt,  -- 本级利润（元）= 支付金额 - 结算金额
   DATE_FORMAT(payment_record_latest.pay_time, 'yyyyMMdd')      AS pay_date,       -- 支付日期
   CURRENT_TIMESTAMP()                                          AS etl_time        -- ETL 加载时间
 FROM payment_record_latest   -- 读上一步 payment_record_latest

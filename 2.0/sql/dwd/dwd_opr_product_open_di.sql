@@ -40,10 +40,10 @@ SELECT
     CAST(saleman AS BIGINT)                                      AS sale_man_id,  -- 签单人员工ID
     staff_name                                                   AS sale_man_name,  -- 签单人姓名
     staff_group_name                                             AS sale_man_group,  -- 签单人员工组
-    CAST(j_receipt AS DECIMAL(18,2)) / 100                       AS module_pay_amt,  -- 实收金额（元）
-    CAST(j_agree AS DECIMAL(18,2)) / 100                         AS module_invoice_amt,  -- 开票金额（元）
-    CAST(j_achievement_money AS DECIMAL(18,2)) / 100             AS module_performance_amt,  -- 业绩金额（元）
-    CAST(j_real_money AS DECIMAL(18,2)) / 100                    AS module_actual_amt,  -- 终止时实际消费金额（元）
+    CAST(j_receipt AS DECIMAL(18,6)) / 100                       AS module_pay_amt,  -- 实收金额（元）
+    CAST(j_agree AS DECIMAL(18,6)) / 100                         AS module_invoice_amt,  -- 开票金额（元）
+    CAST(j_achievement_money AS DECIMAL(18,6)) / 100             AS module_performance_amt,  -- 业绩金额（元）
+    CAST(j_real_money AS DECIMAL(18,6)) / 100                    AS module_actual_amt,  -- 终止时实际消费金额（元）
     repayment_record,                                                             -- 回款记录
     sign_remark,                                                                  -- 签单备注
     CAST(NULL AS BIGINT)                                         AS package_open_id,  -- 套餐开通记录ID：此源表无此字段，置空
@@ -58,9 +58,9 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS customer_service_id,  -- 客服员工ID：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS customer_service_name,  -- 客服姓名：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS customer_service_group,  -- 客服员工组：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS package_pay_amt,  -- 实收金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS package_invoice_amt,  -- 开票（协议）金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS package_performance_amt,  -- 业绩金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS package_pay_amt,  -- 实收金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS package_invoice_amt,  -- 开票（协议）金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS package_performance_amt,  -- 业绩金额（元）：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS remark,       -- 备注：此源表无此字段，置空
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -151,10 +151,10 @@ SELECT
     CAST(saleman AS BIGINT)                                      AS sale_man_id,  -- 签单人员工ID
     sale_name                                                    AS sale_man_name,  -- 签单人姓名
     sale_group                                                   AS sale_man_group,  -- 签单人员工组
-    CAST(NULL AS DECIMAL(18,2))                                  AS module_pay_amt,  -- 实收金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS module_invoice_amt,  -- 开票金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS module_performance_amt,  -- 业绩金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS module_actual_amt,  -- 终止时实际消费金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS module_pay_amt,  -- 实收金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS module_invoice_amt,  -- 开票金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS module_performance_amt,  -- 业绩金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS module_actual_amt,  -- 终止时实际消费金额（元）：此源表无此字段，置空
     repayment_record,                                                             -- 回款记录
     CAST(NULL AS STRING)                                         AS sign_remark,  -- 签单备注：此源表无此字段，置空
     CAST(id AS BIGINT)                                           AS package_open_id,  -- 套餐开通记录ID
@@ -169,9 +169,9 @@ SELECT
     CAST(customer_service AS BIGINT)                             AS customer_service_id,  -- 客服员工ID
     cs_name                                                      AS customer_service_name,  -- 客服姓名
     cs_group                                                     AS customer_service_group,  -- 客服员工组
-    CAST(j_receipt AS DECIMAL(18,2)) / 100                       AS package_pay_amt,  -- 实收金额（元）
-    CAST(j_agree AS DECIMAL(18,2)) / 100                         AS package_invoice_amt,  -- 开票（协议）金额（元）
-    CAST(j_achievement_money AS DECIMAL(18,2)) / 100             AS package_performance_amt,  -- 业绩金额（元）
+    CAST(j_receipt AS DECIMAL(18,6)) / 100                       AS package_pay_amt,  -- 实收金额（元）
+    CAST(j_agree AS DECIMAL(18,6)) / 100                         AS package_invoice_amt,  -- 开票（协议）金额（元）
+    CAST(j_achievement_money AS DECIMAL(18,6)) / 100             AS package_performance_amt,  -- 业绩金额（元）
     remarks                                                      AS remark,       -- 备注
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (

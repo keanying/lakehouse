@@ -13,8 +13,8 @@ SELECT
     CAST(subject_code AS STRING)                                 AS subject_code,  -- 账本科目编码
     rectime                                                      AS trade_time,   -- 交易时间
     CAST(id AS BIGINT)                                           AS journal_id,   -- 流水ID
-    CAST(IF(daction = 0, dmoney, -dmoney) AS DECIMAL(18,2)) / 100 AS trade_amt,   -- 交易金额
-    CAST(lmoney AS DECIMAL(18,2)) / 100                          AS balance_amt,  -- 余额金额
+    CAST(IF(daction = 0, dmoney, -dmoney) AS DECIMAL(18,6)) / 100 AS trade_amt,   -- 交易金额
+    CAST(lmoney AS DECIMAL(18,6)) / 100                          AS balance_amt,  -- 余额金额
     id,                                                                           -- 自增ID
     customer_id,                                                                  -- 客户ID
     trade_account_id,                                                             -- 交易目标账户
@@ -22,8 +22,8 @@ SELECT
     CAST(aid AS BIGINT)                                          AS supplier_id,  -- 供应商ID（租户ID）
     dmoney,                                                                       -- 本次记录金额
     lmoney,                                                                       -- 本次结束后剩余金额
-    CAST(frozen_money AS DECIMAL(14,0))                          AS frozen_amt,   -- 本次记录冻结金额
-    CAST(frozen_remain_money AS DECIMAL(14,0))                   AS frozen_remain_amt,  -- 冻结余额
+    CAST(frozen_money AS DECIMAL(18,6))                          AS frozen_amt,   -- 本次记录冻结金额
+    CAST(frozen_remain_money AS DECIMAL(18,6))                   AS frozen_remain_amt,  -- 冻结余额
     CAST(trade_limit_money AS BIGINT)                            AS trade_limit_amt,  -- 交易限定金额
     trade_limit_type,                                                             -- 交易限定金额类型
     trade_limit_total,                                                            -- 累计交易限定金额

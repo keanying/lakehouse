@@ -60,4 +60,4 @@ FULL OUTER JOIN prev p   -- 关联上一步 prev（昨日在途快照）（全�
   ON p.merchant_tenant_id = n.merchant_tenant_id                                  -- 按 merchant_tenant_id 关联
     AND p.report_code = n.report_code   -- 关联条件
     AND p.ticket_no = n.ticket_no   -- 关联条件
-WHERE ROUND(COALESCE(p.unsettled_amt, 0) + COALESCE(n.chg_amt, 0), 2) <> 0;   -- 过滤条件
+WHERE ROUND(COALESCE(p.unsettled_amt, 0) + COALESCE(n.chg_amt, 0), 6) <> 0;   -- 过滤条件

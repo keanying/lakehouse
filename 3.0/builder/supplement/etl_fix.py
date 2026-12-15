@@ -687,8 +687,13 @@ SUB.update({
 RAW.update({
     'dwd_opr_approval_di': [("UNIX_TIMESTAMP(approval_instance_latest.instance_status)",
                              "UNIX_TIMESTAMP(CASE WHEN approval_instance_latest.instance_status IN ('APPROVED', 'REJECTED', 'CANCELLED') THEN approval_instance_latest.update_time END)")],
-    'dim_trf_distribution_relation_zip': [("ROUND(distribution_relation_src.credit_limit - distribution_relation_src.credit_used /100, 2)",
-                                           "ROUND((distribution_relation_src.credit_limit - distribution_relation_src.credit_used) / 100, 2)")],
+    'dim_trf_distribution_relation_zip': [("ROUND(distribution_relation_src.credit_limit - distribution_relation_src.credit_used /100, 6)",
+                                           "ROUND((distribution_relation_src.credit_limit - distribution_relation_src.credit_used) / 100, 6)")],
+    # 运算优先级：原写法只把后一项除以 100（分 + 元混加），先加减再转元
+    'dwd_trf_distribution_credit_rt': [("ROUND(a.credit_limit - a.credit_used /100, 6)", "ROUND((a.credit_limit - a.credit_used) / 100, 6)")],
+    'dwd_fin_account_balance_df': [("ROUND(account_src.available_balance + account_src.frozen_balance /100, 6)",
+                                    "ROUND((account_src.available_balance + account_src.frozen_balance) / 100, 6)")],
+    'dwd_fin_account_balance_rt': [("ROUND(a.available_balance + a.frozen_balance /100, 6)", "ROUND((a.available_balance + a.frozen_balance) / 100, 6)")],
     'dwd_ord_refund_di': [("GET_JSON_OBJECT(refund_order_latest.refund_items, '$[0].ticketNos')",
                            "SIZE(FLATTEN(FROM_JSON(refund_order_latest.refund_items, 'array<struct<orderNo:string,ticketNos:array<string>,amount:bigint>>').ticketNos))")],
     'dwd_ord_refund_rt': [("GET_JSON_OBJECT(a.refund_items, '$[0].ticketNos')",
@@ -812,7 +817,7 @@ SELECT
     it.refund_type, it.refund_status, it.initiator_type, it.refund_reason AS refund_reason_desc,
     COALESCE(st.before_status, 'AVAILABLE')                       AS before_ticket_status,
     1                                                             AS refund_ticket_qty,
-    ROUND(it.refund_amt, 2)                                       AS refund_amt,
+    ROUND(it.refund_amt, 6)                                       AS refund_amt,
     it.create_time                                                AS apply_time,
     fin.finish_time,
     it.tenant_id,
@@ -908,7 +913,7 @@ SELECT
     b.sku_id, b.price_date, b.price_channel_code, b.ext_dim_desc,
     b.price_no                                                    AS hit_price_no,
     b.cls                                                         AS hit_priority_no,
-    ROUND(b.price / 100, 2)                                       AS list_price_amt,
+    ROUND(b.price / 100, 6)                                       AS list_price_amt,
     rh.rule_no                                                    AS pricing_rule_no,
     IF(rh.rule_no IS NULL, 0, 1)                                  AS rule_price_type,
     ROUND(CASE rh.calculator

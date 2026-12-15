@@ -26,9 +26,9 @@ SELECT
     CAST(all_dis_type AS INT)                                    AS promote_type,  -- 全民营销类型
     CAST(is_self AS INT)                                         AS self_buy_flag,  -- 是否自购订单
     CAST(tnum AS BIGINT)                                         AS ticket_qty,   -- 票数
-    CAST(total_money AS DECIMAL(18,2)) / 100                     AS order_amt,    -- 订单金额（元）
-    CAST(develop_money AS DECIMAL(18,2)) / 100 + CAST(recommend_money AS DECIMAL(18,2)) / 100 AS commission_amt,  -- 佣金（元）
-    CAST(profit AS DECIMAL(18,2)) / 100                          AS profit_amt,   -- 订单利润（元）
+    CAST(total_money AS DECIMAL(18,6)) / 100                     AS order_amt,    -- 订单金额（元）
+    CAST(develop_money AS DECIMAL(18,6)) / 100 + CAST(recommend_money AS DECIMAL(18,6)) / 100 AS commission_amt,  -- 佣金（元）
+    CAST(profit AS DECIMAL(18,6)) / 100                          AS profit_amt,   -- 订单利润（元）
     CAST(order_status AS STRING)                                 AS order_status,  -- 订单状态
     CAST(last_status AS STRING)                                  AS commission_status,  -- 佣金发放状态
     0                                                            AS delete_flag,  -- 是否删除：此源表无此字段，置空
@@ -53,9 +53,9 @@ SELECT
     CAST(NULL AS INT)                                            AS promote_type,  -- 全民营销类型：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS self_buy_flag,  -- 是否自购订单：此源表无此字段，置空
     CAST(ticket_num AS BIGINT)                                   AS ticket_qty,   -- 票数
-    CAST(real_pay_money AS DECIMAL(18,2)) / 100                  AS order_amt,    -- 订单金额（元）
-    CAST(total_reward AS DECIMAL(18,2)) / 100                    AS commission_amt,  -- 佣金（元）
-    CAST(NULL AS DECIMAL(18,2))                                  AS profit_amt,   -- 订单利润（元）：此源表无此字段，置空
+    CAST(real_pay_money AS DECIMAL(18,6)) / 100                  AS order_amt,    -- 订单金额（元）
+    CAST(total_reward AS DECIMAL(18,6)) / 100                    AS commission_amt,  -- 佣金（元）
+    CAST(NULL AS DECIMAL(18,6))                                  AS profit_amt,   -- 订单利润（元）：此源表无此字段，置空
     order_status,                                                                 -- 订单状态
     reward_status                                                AS commission_status,  -- 佣金发放状态
     CAST(is_delete AS INT)                                       AS delete_flag,  -- 是否删除

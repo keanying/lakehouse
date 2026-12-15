@@ -37,8 +37,8 @@ SELECT
     channel_name                                                 AS booking_channel_name,  -- 下单渠道名称
     CAST(ticket_price_amt AS DECIMAL(18,6))                      AS booking_price,  -- 下单单价（元）
     CAST(origin_ticket_qty AS BIGINT)                            AS booking_qty,  -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS booking_pay_amt,  -- 下单金额（元）= 下单票数 × 销售单价
-    CAST(pay_amt AS DECIMAL(18,2))                               AS order_pay_amt,  -- 订单实付（元）
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS booking_pay_amt,  -- 下单金额（元）= 下单票数 × 销售单价
+    CAST(pay_amt AS DECIMAL(18,6))                               AS order_pay_amt,  -- 订单实付（元）
     CAST(cost_price_amt AS DECIMAL(18,6))                        AS cost_price,   -- 结算单价（元）
     CAST(sale_price_amt AS DECIMAL(18,6))                        AS sale_price,   -- 销售单价（元）
     CAST(purchase_cost_amt AS DECIMAL(18,6))                     AS resource_center_purchase_price,  -- 采购商采购成本

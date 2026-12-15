@@ -47,7 +47,7 @@ SELECT
     biz_status,                                                                   -- 分配状态
     field_tkx02__c                                               AS first_deal_date,  -- 首签成单日期
     last_deal_closed_time                                        AS last_deal_time,  -- 最后一次成交时间
-    CAST(last_deal_closed_amount AS DECIMAL(18,2))               AS last_deal_amt,  -- 最后一次成交金额（元）
+    CAST(last_deal_closed_amount AS DECIMAL(18,6))               AS last_deal_amt,  -- 最后一次成交金额（元）
     last_followed_time,                                                           -- 最后跟进时间
     high_seas_name,                                                               -- 所属公海
     uniform_social_credit_code                                   AS credit_code,  -- 统一社会信用代码

@@ -33,7 +33,7 @@ SELECT
   refund_order_latest.order_group_no                           AS order_group_no,  -- 归属聚合单号
   refund_order_latest.refund_type                              AS refund_type,    -- 退款类型
   refund_order_latest.refund_reason                            AS refund_reason_desc,  -- 退款原因
-  ROUND(refund_order_latest.refund_amount / 100, 2)            AS refund_amt,     -- 退款总金额（元）
+  ROUND(refund_order_latest.refund_amount / 100, 6)            AS refund_amt,     -- 退款总金额（元）
   refund_order_latest.refund_status                            AS refund_status,  -- 状态
   refund_order_latest.initiator_type                           AS initiator_type,  -- 发起方
   refund_order_latest.initiator_id                             AS initiator_id,   -- 发起方ID

@@ -208,23 +208,29 @@ FIELD_FIX = {
 }
 
 
-# ---------------------------------------------------------------- 价格精度：单价类字段 DECIMAL(18,6)，金额合计仍 DECIMAL(18,2)
+# ---------------------------------------------------------------- 金额精度：和钱相关的字段统一 DECIMAL(18,6)（保留 6 位小数），ODS 保持源库类型
 PRICE_EXTRA = {('dim_opr_module_package_df', 'package_fee_amt')}       # 字段名不含 price、实为单价的（套餐标价）
 PRICE = 'DECIMAL(18,6)'
+NOT_MONEY = re.compile(r'(_qty|_cnt|_num|_rate|_months?|_minutes?|_days?|_hours?)$|longitude|latitude', re.I)
+MONEY_NAME = re.compile(r'(_amt$|amount|price|profit|money|gmv|_fee$)', re.I)
 
 
-def is_price(table, col):
-    """单价 / 标价 / 结算价 / 均价等：字段名含 price（均价的分子分母是金额合计，除外），或在 PRICE_EXTRA 里"""
+def is_price(table, col, cmt=''):
+    """和钱相关（名字保留 is_price 供旧调用）：金额 / 单价 / 余额 / 利润等。
+    旧版字段名不统一（amount、profit、*_price），按字段名或注释里的「元 / 金额」识别；数量、时长、比率、经纬度除外"""
     t = str(table).split('.')[-1]
     c = str(col).lower()
-    return ('price' in c and not re.search(r'numerator|denominator', c)) or (t, c) in PRICE_EXTRA
+    if (t, c) in PRICE_EXTRA:
+        return True
+    if NOT_MONEY.search(c):
+        return False
+    return bool(MONEY_NAME.search(c)) or bool(re.search(r'（元|元）|金额|，元|GMV', str(cmt or '')))
 
 
 def price_casts(sql, cols):
-    """加工逻辑里产出价格列的整个选择项（可能跨多行，如 IF / CASE）：DECIMAL(18,2) → DECIMAL(18,6)；按选择项结尾的别名识别。
+    """加工逻辑里产出金额列的整个选择项（可能跨多行，如 IF / CASE）：DECIMAL(18,2) → DECIMAL(18,6)、ROUND(…, 2) → ROUND(…, 6)；
+    按选择项结尾的别名识别（字典里的金额列，或中间 CTE 里名字就是金额的列）。数量 / 时长等非金额选择项不动。
     选择项边界 = 与选择项开头同一括号层级的行尾逗号（函数参数里的逗号不算）"""
-    if not cols:
-        return sql
     lines = sql.split('\n')
     start, depth, item_depth = 0, 0, 0
     for i, line in enumerate(lines):
@@ -236,10 +242,11 @@ def price_casts(sql, cols):
             start, item_depth = i, depth
         depth += code.count('(') - code.count(')')
         m = re.search(r'\bAS\s+(\w+)\s*,?\s*$', code)
-        if m and m.group(1).lower() in cols and depth == item_depth:
+        if m and (m.group(1).lower() in cols or is_price('', m.group(1))) and depth == item_depth:
             for k in range(start, i + 1):
-                if 'DECIMAL(18,2)' in lines[k].split('--', 1)[0]:
-                    lines[k] = lines[k].replace('DECIMAL(18,2)', PRICE)
+                body = lines[k].split('--', 1)[0]
+                nb = re.sub(r'(ROUND\((?:[^()]|\([^()]*\))*?),\s*2\)', r'\1, 6)', body.replace('DECIMAL(18,2)', PRICE))
+                lines[k] = nb + lines[k][len(body):]
         if depth <= item_depth and (re.search(r',\s*$', code) or re.search(r'SELECT\s*$|AS \(\s*$', st)):
             start = i + 1
     return '\n'.join(lines)

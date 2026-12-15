@@ -51,7 +51,7 @@ SELECT  /*+ BROADCAST(account_dim) */   -- BROADCAST 提示：小表广播到各
   frozen_record_latest.frozen_no                               AS frozen_no,      -- 冻结记录编号
   frozen_record_latest.account_no                              AS account_no,     -- 归属账户编号
   frozen_record_latest.ticket_no                               AS ticket_no,      -- 关联票号（票级冻结）
-  ROUND(frozen_record_latest.amount / 100, 2)                  AS freeze_amt,     -- 冻结金额（元）= 利润/采购款/全款
+  ROUND(frozen_record_latest.amount / 100, 6)                  AS freeze_amt,     -- 冻结金额（元）= 利润/采购款/全款
   frozen_record_latest.freeze_type                             AS freeze_type,    -- 冻结类型
   frozen_record_latest.frozen_status                           AS frozen_status,  -- 状态
   frozen_record_latest.frozen_event                            AS release_event_type,  -- 冻结事件

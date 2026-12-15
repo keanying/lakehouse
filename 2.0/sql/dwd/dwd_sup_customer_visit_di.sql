@@ -21,7 +21,7 @@ SELECT
     CAST(s AS INT)                                               AS visit_type,   -- 登记类型（OA 选项值）
     CAST(tc AS INT)                                              AS commission_flag,  -- 是否计提成（OA 选项值）
     CAST(ddyc AS INT)                                            AS order_abnormal_flag,  -- 是否订单异常（OA 选项值）
-    CAST(je AS DECIMAL(18,2))                                    AS amount,       -- 金额（元）
+    CAST(je AS DECIMAL(18,6))                                    AS amount,       -- 金额（元）
     CAST(modedatacreater AS BIGINT)                              AS staff_id,     -- 登记人（OA 人员ID）
     CONCAT(modedatacreatedate, ' ', modedatacreatetime)          AS visit_time,   -- 登记时间
     modedatamodifydatetime                                       AS modify_time,  -- 最后修改时间

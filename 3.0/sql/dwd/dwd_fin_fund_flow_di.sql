@@ -28,9 +28,9 @@ ff AS (                                                                       --
       fund_flow_latest.flow_no                        AS flow_no,             -- 流水号
       fund_flow_latest.account_no                     AS account_no,          -- 归属账户编号
       fund_flow_latest.flow_type                      AS flow_type,           -- 流水类型
-      ROUND(fund_flow_latest.amount / 100, 2)         AS change_amt,          -- 变动金额
-      ROUND(fund_flow_latest.balance_before / 100, 2) AS balance_before_amt,  -- 变动前余额（元）
-      ROUND(fund_flow_latest.balance_after / 100, 2)  AS balance_after_amt,   -- 变动后余额（元）
+      ROUND(fund_flow_latest.amount / 100, 6)         AS change_amt,          -- 变动金额
+      ROUND(fund_flow_latest.balance_before / 100, 6) AS balance_before_amt,  -- 变动前余额（元）
+      ROUND(fund_flow_latest.balance_after / 100, 6)  AS balance_after_amt,   -- 变动后余额（元）
       fund_flow_latest.related_no                     AS related_no,          -- 关联业务号（订单号/退款号/提现号等）
       fund_flow_latest.payment_batch_no               AS payment_batch_no,    -- 关联支付批次号(追溯资金动作来源)
       fund_flow_latest.fee_item                       AS fee_item_code,       -- 费用项（短信费/提现手续费等）

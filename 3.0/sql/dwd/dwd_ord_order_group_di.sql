@@ -57,7 +57,7 @@ order_count AS (                                                                
   GROUP BY order_group_no                                                       -- 按粒度键汇总
 ),
 channel_dim AS (                                                                -- 「渠道/接入端维度」当日数据，只取用到的列
-  SELECT channel_id, channel_type   -- 入口渠道ID、下单渠道（维度）
+  SELECT channel_id, channel_type   -- 入口渠道ID、渠道类型
   FROM dim.dim_trf_channel_df   -- 读「渠道/接入端维度」
   WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
 )
@@ -79,7 +79,7 @@ SELECT  /*+ BROADCAST(channel_dim) */   -- BROADCAST 提示：小表广播到各
   SHA2(TRIM(order_group_latest.contact_phone), 256) AS contact_phone_hash,      -- 联系人手机号哈希（SHA-256；明文不入仓）
   order_group_latest.contact_id_type                      AS contact_cert_type,  -- 联系人证件类型
   SHA2(UPPER(TRIM(order_group_latest.contact_id_number)), 256) AS contact_cert_hash,  -- 联系人证件号哈希（SHA-256；明文不入仓）
-  ROUND(order_group_latest.total_amount / 100, 2)         AS total_amt,         -- 总金额（元）
+  ROUND(order_group_latest.total_amount / 100, 6)         AS total_amt,         -- 总金额（元）
   order_group_latest.currency                             AS currency_code,     -- 币种
   order_group_latest.pay_status                           AS pay_status,        -- 支付状态
   order_group_latest.pay_timeout_at                       AS pay_timeout_time,  -- 支付超时截止时间

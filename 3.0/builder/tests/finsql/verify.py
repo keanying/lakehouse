@@ -59,23 +59,6 @@ for pk, evs in MAPEV.items():
 D0, D9 = datetime.date(2026, 10, 1), datetime.date(2026, 11, 24)
 DAYS = [(D0 + datetime.timedelta(i)).strftime('%Y%m%d') for i in range((D9 - D0).days + 1)]
 
-# ADS 订单多维：报表 × 全维度 × 天；close = 截至当天日终的余额；全 0 行不出（同 ETL 的 HAVING）
-ads = []
-by = collections.defaultdict(list)
-for x in dwd:
-    by[(x['report_code'],) + tuple(x[d] for d in DIMS)].append(x)
-for key, xs in by.items():
-    bal = 0
-    for dd in DAYS:
-        t = [x for x in xs if x['travel_date'] == dd]
-        s = lambda m: sum(x['event_amt'] for x in t if x['measure_code'] in m)
-        bal += sum(x['balance_effect_amt'] for x in t)
-        row = dict(travel_date=dd, merchant_tenant_id=MID, report_code=key[0], **dict(zip(DIMS, key[1:])),
-                   in_amt=s(('RECEIVE', 'PAY')), out_amt=s(('REFUND', 'RETURN')), trans_amt=s(('TO_REVENUE', 'TO_COST')), confirm_amt=s(('CONFIRM',)),
-                   close_amt=bal if key[0] in ('ADV_RECEIPT', 'ADV_PAYMENT') else 0,
-                   net_ticket_qty=sum(x['ticket_net_qty'] for x in t), confirm_ticket_qty=sum(x['confirm_ticket_qty'] for x in t))
-        if any(row[k] for k in ('in_amt', 'out_amt', 'trans_amt', 'confirm_amt', 'close_amt')):
-            ads.append(row)
 # DWS 在途快照：某天日终余额 ≠ 0 的票
 uns = []
 tk = collections.defaultdict(list)
@@ -98,7 +81,7 @@ for r in P['raw']['yue']:
     ct, cid = cp(r['cp'])
     flow.append(dict(flow_time=r['date'], merchant_tenant_id=MID, account_no=r['acc'], flow_type=FT[r['feeType']], fee_item_code=None, fee_type_name=r['feeType'],
                      report_code='EXPENSE' if r['feeType'] == '应用套餐购买' else 'BALANCE', counterparty_tenant_id=cid, counterparty_type=ct,
-                     related_no=NULLS(r['ord']), biz_order_no=NULLS(r['bizOrderNo']), flow_no=r['bizFlowNo'], change_amt=r['amt'], balance_after_amt=r['bal'],
+                     related_no=NULLS(r['ord']), biz_order_no=NULLS(r['bizOrderNo']), flow_no=r['bizFlowNo'], change_amt=r['amt'], balance_after_amt=r['bal'], frozen_event_type=None,
                      travel_date=day(r['date'])))
 bal = []
 for acc in sorted({f['account_no'] for f in flow}):
@@ -114,6 +97,9 @@ for acc in sorted({f['account_no'] for f in flow}):
                         balance_out_amt=-sum(f['change_amt'] for f in t if f['change_amt'] < 0), balance_close_amt=b,
                         recharge_amt=sum(f['change_amt'] for f in t if f['flow_type'] == 'RECHARGE' and f['change_amt'] > 0),
                         withdraw_amt=-sum(f['change_amt'] for f in t if f['flow_type'] == 'WITHDRAW')))
+# 账户余额日快照（期初起点）：每个账本每天的日终余额
+asnap = [dict(travel_date=r['travel_date'], account_no=r['account_no'], closing_balance_amt=r['balance_close_amt']) for r in bal]
+acct = [dict(account_no=a, subject_id=MID, account_type='MERCHANT', travel_date=FIXED) for a in sorted({f['account_no'] for f in flow})]
 exp = collections.defaultdict(lambda: [0, 0])
 for f in flow:
     if f['report_code'] == 'EXPENSE':
@@ -127,7 +113,7 @@ for m in ("CREATE MACRO STR_TO_DATE(s, f) AS strptime(s, f)", "CREATE MACRO DATE
           "CREATE MACRO DATE_ADD(d, i) AS d + i", "CREATE MACRO DATE_SUB(d, i) AS d - i"):
     con.execute(m)
 con.execute("ATTACH ':memory:' AS hive_catalog")
-for s in ('ads', 'dwd', 'dws'):
+for s in ('dwd', 'dws'):
     con.execute(f'CREATE SCHEMA {s}')
 con.execute('CREATE SCHEMA hive_catalog.dim')
 import pandas as pd
@@ -139,17 +125,18 @@ def load(name, rows, both=True):
     con.register('tmp_df', df)
     con.execute(f'CREATE TABLE {name} AS SELECT * FROM tmp_df')
     con.unregister('tmp_df')
-for nm, rows in (('ads.ads_fin_order_report_dim', ads), ('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_flow', flow),
-                 ('ads.ads_fin_balance_report', bal), ('ads.ads_fin_expense_report', expr)):
+# 报表只查 OLAP 明细服务表 + 日终快照（不建定制 ADS）；bal / expr 只用作期望值与快照来源
+for nm, rows in (('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_flow', flow)):
     load(nm + '_di', rows)
     con.execute(f'CREATE TABLE {nm}_rt AS SELECT * FROM {nm}_di')   # 服务表 = 离线同结构、历史已覆盖；报表 SQL 只查 _rt
 load('dws.dws_fin_merchant_unsettled_df', uns)
-con.execute('CREATE TABLE ads.ads_fin_unclassified_flow_di (merchant_tenant_id INT, travel_date VARCHAR, flow_time VARCHAR, flow_no VARCHAR, account_no VARCHAR, flow_type VARCHAR, fee_item_code VARCHAR, frozen_event_type VARCHAR, change_amt DECIMAL(18,2), related_no VARCHAR)')
+load('dws.dws_fin_account_balance_df', asnap)
+load('hive_catalog.dim.dim_fin_account_df', acct)
 for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_prd_sku_zip', 'sku_id', 'sku_name', 'sku'),
                       ('dim_sup_staff_zip', 'staff_id', 'staff_name', 'staff'), ('dim_sup_tenant_zip', 'tenant_id', 'tenant_name', 'tenant')):
     rows = [dict(**{k: i, n: nmv}, travel_date=FIXED, end_date='9999-12-31') for nmv, i in ids[kind].items()]
     load('hive_catalog.dim.' + t, rows)
-print('样例表：DWD 订单资金', len(dwd), '· ADS 订单多维', len(ads), '· 在途快照', len(uns), '· 资金流水', len(flow), '· 余额 ADS', len(bal), file=sys.stderr)
+print('样例表：DWD 订单资金', len(dwd), '· 在途快照', len(uns), '· 资金流水', len(flow), '· 账户余额快照', len(asnap), file=sys.stderr)
 
 # ---------- 原型交互 → 界面状态 ----------
 ymd = lambda s: s.replace('-', '')

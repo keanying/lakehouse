@@ -27,10 +27,10 @@ SELECT
     CAST(invalid AS INT)                                         AS invalid_flag,  -- 单据是否作废（银豹）
     CAST(quantity AS DECIMAL(18,2))                              AS item_qty,     -- 数量
     CAST(sell_price AS DECIMAL(18,6))                            AS unit_price,   -- 单价（元）
-    CAST(sell_price * quantity AS DECIMAL(18,2))                 AS sale_amt,     -- 应收金额
-    CAST(total_amount AS DECIMAL(18,2))                          AS pay_amt,      -- 实付金额
-    CAST(sell_price * quantity - total_amount AS DECIMAL(18,2))  AS discount_amt,  -- 优惠金额（元）
-    CAST(total_profit AS DECIMAL(18,2))                          AS profit_amt,   -- 利润
+    CAST(sell_price * quantity AS DECIMAL(18,6))                 AS sale_amt,     -- 应收金额
+    CAST(total_amount AS DECIMAL(18,6))                          AS pay_amt,      -- 实付金额
+    CAST(sell_price * quantity - total_amount AS DECIMAL(18,6))  AS discount_amt,  -- 优惠金额（元）
+    CAST(total_profit AS DECIMAL(18,6))                          AS profit_amt,   -- 利润
     CAST(h_people AS BIGINT)                                     AS number_of_people,  -- 消费人数
     cashier                                                      AS operator,     -- 收银 / 操作人
     date_time                                                    AS order_time,   -- 单据时间
@@ -66,10 +66,10 @@ SELECT
     0                                                            AS invalid_flag,  -- 单据是否作废（银豹）：此源表无此字段，置空
     CAST(sale_num AS DECIMAL(18,2))                              AS item_qty,     -- 数量
     CAST(NULL AS DECIMAL(18,6))                                  AS unit_price,   -- 单价（元）：此源表无此字段，置空
-    CAST(sale_money AS DECIMAL(18,2))                            AS sale_amt,     -- 应收金额
-    CAST(sale_money * h_pay / NULLIF(h_sale, 0) AS DECIMAL(18,2)) AS pay_amt,     -- 实付金额
-    CAST(sale_money - sale_money * h_pay / NULLIF(h_sale, 0) AS DECIMAL(18,2)) AS discount_amt,  -- 优惠金额（元）
-    CAST(NULL AS DECIMAL(18,2))                                  AS profit_amt,   -- 利润：此源表无此字段，置空
+    CAST(sale_money AS DECIMAL(18,6))                            AS sale_amt,     -- 应收金额
+    CAST(sale_money * h_pay / NULLIF(h_sale, 0) AS DECIMAL(18,6)) AS pay_amt,     -- 实付金额
+    CAST(sale_money - sale_money * h_pay / NULLIF(h_sale, 0) AS DECIMAL(18,6)) AS discount_amt,  -- 优惠金额（元）
+    CAST(NULL AS DECIMAL(18,6))                                  AS profit_amt,   -- 利润：此源表无此字段，置空
     CAST(h_people AS BIGINT)                                     AS number_of_people,  -- 消费人数
     operator,                                                                     -- 收银 / 操作人
     sale_time                                                    AS order_time,   -- 单据时间
@@ -112,10 +112,10 @@ SELECT
     0                                                            AS invalid_flag,  -- 单据是否作废（银豹）：此源表无此字段，置空
     CAST(quantity AS DECIMAL(18,2))                              AS item_qty,     -- 数量
     CAST(unit_price AS DECIMAL(18,6))                            AS unit_price,   -- 单价（元）
-    CAST(amount AS DECIMAL(18,2))                                AS sale_amt,     -- 应收金额
-    CAST(pay_amount AS DECIMAL(18,2))                            AS pay_amt,      -- 实付金额
-    CAST(discount_amount AS DECIMAL(18,2))                       AS discount_amt,  -- 优惠金额（元）
-    CAST(NULL AS DECIMAL(18,2))                                  AS profit_amt,   -- 利润：此源表无此字段，置空
+    CAST(amount AS DECIMAL(18,6))                                AS sale_amt,     -- 应收金额
+    CAST(pay_amount AS DECIMAL(18,6))                            AS pay_amt,      -- 实付金额
+    CAST(discount_amount AS DECIMAL(18,6))                       AS discount_amt,  -- 优惠金额（元）
+    CAST(NULL AS DECIMAL(18,6))                                  AS profit_amt,   -- 利润：此源表无此字段，置空
     0                                                            AS number_of_people,  -- 消费人数：此源表无此字段，置空
     create_name                                                  AS operator,     -- 收银 / 操作人
     order_create_time                                            AS order_time,   -- 单据时间
@@ -146,10 +146,10 @@ SELECT
     0                                                            AS invalid_flag,  -- 单据是否作废（银豹）：此源表无此字段，置空
     CAST(quantity AS DECIMAL(18,2))                              AS item_qty,     -- 数量
     CAST(unit_price AS DECIMAL(18,6))                            AS unit_price,   -- 单价（元）
-    CAST(refund_amount AS DECIMAL(18,2))                         AS sale_amt,     -- 应收金额
-    CAST(refund_amount AS DECIMAL(18,2))                         AS pay_amt,      -- 实付金额
-    CAST(0 AS DECIMAL(18,2))                                     AS discount_amt,  -- 优惠金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS profit_amt,   -- 利润：此源表无此字段，置空
+    CAST(refund_amount AS DECIMAL(18,6))                         AS sale_amt,     -- 应收金额
+    CAST(refund_amount AS DECIMAL(18,6))                         AS pay_amt,      -- 实付金额
+    CAST(0 AS DECIMAL(18,6))                                     AS discount_amt,  -- 优惠金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS profit_amt,   -- 利润：此源表无此字段，置空
     0                                                            AS number_of_people,  -- 消费人数：此源表无此字段，置空
     create_name                                                  AS operator,     -- 收银 / 操作人
     refund_create_time                                           AS order_time,   -- 单据时间

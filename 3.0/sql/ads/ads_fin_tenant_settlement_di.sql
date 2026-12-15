@@ -5,9 +5,9 @@
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
-WITH   -- WITH
+WITH
 src_tenant_pay_method AS (                            -- 来源「商户×支付方式 收付款日汇总」按粒度键预聚合
-  SELECT   -- SELECT
+  SELECT
     tenant_id AS tenant_id,                           -- 租户ID
     SUM(inbound_pay_amt) AS inbound_pay_amt,          -- 收款金额（日）
     SUM(outbound_pay_amt) AS outbound_pay_amt,        -- 采购付款金额（日）
@@ -29,7 +29,7 @@ src_tenant_pay_method AS (                            -- 来源「商户×支付
   GROUP BY tenant_id                                  -- 按粒度键汇总
 ),
 src_account_frozen AS (                               -- 来源「账户×冻结类型 冻结日汇总」按粒度键预聚合
-  SELECT   -- SELECT
+  SELECT
     CAST(NULL AS BIGINT) AS tenant_id,                -- 租户ID：此来源不产出，补空
     NULL AS inbound_pay_amt,                          -- 收款金额（日）：此来源不产出，补空
     NULL AS outbound_pay_amt,                         -- 采购付款金额（日）：此来源不产出，补空
@@ -50,7 +50,7 @@ src_account_frozen AS (                               -- 来源「账户×冻结
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
 ),
 src_account_flow AS (                                 -- 来源「账户×流水类型 资金日汇总」按粒度键预聚合
-  SELECT   -- SELECT
+  SELECT
     CAST(NULL AS BIGINT) AS tenant_id,                -- 租户ID：此来源不产出，补空
     NULL AS inbound_pay_amt,                          -- 收款金额（日）：此来源不产出，补空
     NULL AS outbound_pay_amt,                         -- 采购付款金额（日）：此来源不产出，补空
@@ -71,14 +71,14 @@ src_account_flow AS (                                 -- 来源「账户×流水
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
 ),
 all_src AS (                                          -- 各来源字段已对齐，UNION ALL 合并（比多表 FULL JOIN 少 shuffle）
-  SELECT * FROM src_tenant_pay_method   -- 读上一步 src_tenant_pay_method
-  UNION ALL   -- 上下两段按列对齐合并
-  SELECT * FROM src_account_frozen   -- 读上一步 src_account_frozen
-  UNION ALL   -- 上下两段按列对齐合并
-  SELECT * FROM src_account_flow   -- 读上一步 src_account_flow
+  SELECT * FROM src_tenant_pay_method
+  UNION ALL
+  SELECT * FROM src_account_frozen
+  UNION ALL
+  SELECT * FROM src_account_flow
 ),
 merged AS (                                           -- 按粒度键汇总，计算派生指标
-  SELECT   -- SELECT
+  SELECT
     u.tenant_id,                                      -- 租户ID
     SUM(u.inbound_pay_amt) AS inbound_pay_amt,        -- 收款金额（日）
     SUM(u.outbound_pay_amt) AS outbound_pay_amt,      -- 采购付款金额（日）
@@ -96,16 +96,16 @@ merged AS (                                           -- 按粒度键汇总，�
     SUM(u.invoice_order_qty) AS invoice_order_qty,    -- 开票订单数（日）
     SUM(u.invoice_denominator_qty) AS invoice_denominator_qty,  -- 开票率分母（日）
     CURRENT_TIMESTAMP() AS etl_time                   -- ETL 加载时间
-  FROM all_src u   -- 读上一步 all_src（各来源合并）
+  FROM all_src u
   GROUP BY u.tenant_id                                -- 按粒度键汇总
 ),
 tenant_cur AS (                                       -- 「租户（商户/供应商/分销商）维度」当前有效版本，只取名称类字段
-  SELECT tenant_id, tenant_name   -- 租户ID、租户名称
-  FROM dim.dim_sup_tenant_zip   -- 读「租户（商户/供应商/分销商）维度」
+  SELECT tenant_id, tenant_name
+  FROM dim.dim_sup_tenant_zip
   WHERE travel_date = '${bizdate}' AND end_date = '9999-12-31'  -- 取当日分区里的拉链当前有效版本
 )
 INSERT OVERWRITE TABLE ads.ads_fin_tenant_settlement_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   merged.tenant_id,                                   -- 租户ID
   tenant_cur.tenant_name AS tenant_name,              -- 租户名称
   merged.inbound_pay_amt,                             -- 收款金额（日）
@@ -124,6 +124,6 @@ SELECT   -- SELECT
   merged.invoice_order_qty,                           -- 开票订单数（日）
   merged.invoice_denominator_qty,                     -- 开票率分母（日）
   merged.etl_time                                     -- ETL 加载时间
-FROM merged   -- 读上一步 merged
+FROM merged
 LEFT JOIN tenant_cur                                  -- 关联「租户（商户/供应商/分销商）维度」，补 tenant_name
   ON tenant_cur.tenant_id = merged.tenant_id;         -- 按 tenant_id 关联

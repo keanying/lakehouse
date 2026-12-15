@@ -34,7 +34,7 @@ SELECT   -- SELECT
   refund_detail_latest.refund_detail_no                        AS refund_detail_no,  -- 退款明细号
   refund_detail_latest.refund_no                               AS refund_no,      -- 归属退款单号
   refund_detail_latest.payment_no                              AS payment_no,     -- 关联支付记录号（退款来源）
-  ROUND(refund_detail_latest.refund_amount / 100, 2)           AS refund_amt,     -- 本次退款金额
+  ROUND(refund_detail_latest.refund_amount / 100, 6)           AS refund_amt,     -- 本次退款金额
   refund_detail_latest.refund_channel                          AS refund_channel_type,  -- 退款渠道
   refund_detail_latest.refund_transaction_no                   AS refund_transaction_no,  -- 支付中心返回的退款流水号
   refund_detail_latest.refund_detail_status                    AS refund_detail_status,  -- 明细状态

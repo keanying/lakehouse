@@ -4,9 +4,9 @@
 -- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 3 · 规则翻译 6 · 待确认 0
 -- 来源先按粒度键预聚合
 
-WITH   -- WITH
+WITH
 src_frozen AS (                                                                   -- 来源「冻结/解冻明细」按粒度键预聚合
-  SELECT   -- SELECT
+  SELECT
     account_no AS account_no,                                                     -- 账户编号
     freeze_type AS freeze_type,                                                   -- 冻结类型
     external_frozen_type AS external_frozen_type,                                 -- 是否外部渠道冻结
@@ -22,7 +22,7 @@ src_frozen AS (                                                                 
   GROUP BY account_no, freeze_type, external_frozen_type                          -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dws.dws_fin_account_frozen_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   u.account_no,                                                                   -- 账户编号
   u.freeze_type,                                                                  -- 冻结类型
   u.external_frozen_type,                                                         -- 是否外部渠道冻结
@@ -33,4 +33,4 @@ SELECT   -- SELECT
   u.external_freeze_amt,                                                          -- 外部渠道冻结金额
   u.expire_release_amt,                                                           -- 过期兜底释放金额
   CURRENT_TIMESTAMP() AS etl_time                                                 -- ETL 加载时间
-FROM src_frozen u;   -- 读上一步 src_frozen
+FROM src_frozen u;

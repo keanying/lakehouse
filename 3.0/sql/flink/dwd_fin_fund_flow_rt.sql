@@ -56,9 +56,9 @@ SELECT   -- SELECT
     CAST(f.create_time AS STRING)                                    AS create_time,  -- 创建时间
     CAST(f.update_time AS STRING)                                    AS update_time,  -- 更新时间
     CASE WHEN f.amount >= 0 THEN 1 ELSE 2 END                        AS flow_direction_type,  -- 资金方向：1 入账 / 2 出账（同离线）
-    CAST(f.amount AS DECIMAL(18,2)) / 100                            AS change_amt,  -- 变动金额（元）
-    CAST(f.balance_before AS DECIMAL(18,2)) / 100                    AS balance_before_amt,  -- 变动前可用余额（元）｜变动前余额（元）
-    CAST(f.balance_after AS DECIMAL(18,2)) / 100                     AS balance_after_amt,  -- 变动后余额（元）
+    CAST(f.amount AS DECIMAL(18,6)) / 100                            AS change_amt,  -- 变动金额（元）
+    CAST(f.balance_before AS DECIMAL(18,6)) / 100                    AS balance_before_amt,  -- 变动前可用余额（元）｜变动前余额（元）
+    CAST(f.balance_after AS DECIMAL(18,6)) / 100                     AS balance_after_amt,  -- 变动后余额（元）
     f.related_no,                                                                 -- 关联业务号（订单号/退款号/提现号等）｜关联订单号｜关联业务号
     f.payment_batch_no,                                                           -- 关联支付批次号(追溯资金动作来源)｜关联支付批次号
     -- 以下为报表归属列：只有商户 / 分销商账户行有值，平台等其他账户为空（与离线合并表一致，余额报表按 report_code IS NOT NULL 取数）
@@ -89,14 +89,14 @@ SELECT   -- SELECT
     )                AS direction_name,                                           -- 收支方向（明细筛选）
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR')                              -- 计入余额报表的流入（元）｜计入余额报表的流入
         AND r.report_code IN ('BALANCE', 'EXPENSE')   -- 按报表归属过滤
-          AND f.amount > 0, CAST(f.amount AS DECIMAL(18,2)) / 100, IF(   -- 过滤条件
+          AND f.amount > 0, CAST(f.amount AS DECIMAL(18,6)) / 100, IF(   -- 过滤条件
         a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
         0,
         NULL
     ))  AS balance_in_amt,                                                        -- 计入余额报表的流入（元）
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR')                              -- 计入余额报表的流出
         AND r.report_code IN ('BALANCE', 'EXPENSE')   -- 按报表归属过滤
-          AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,2)) / 100, IF(   -- 过滤条件
+          AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,6)) / 100, IF(   -- 过滤条件
         a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
         0,
         NULL

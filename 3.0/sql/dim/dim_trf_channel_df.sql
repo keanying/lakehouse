@@ -6,7 +6,7 @@
 
 WITH   -- WITH
 channel_src AS (                                              -- 主表「接入端/渠道」，只取用到的列
-  SELECT channel_code, channel_name, channel_scope, channel_status, channel_type, create_time,   -- 渠道代码、渠道名称、渠道作用域、状态、下单渠道（维度）、创建时间
+  SELECT channel_code, channel_name, channel_scope, channel_status, channel_type, create_time,   -- 渠道代码、渠道名称、渠道作用域、状态、渠道类型、创建时间
          default_operator_staff_id, id, owner_tenant_id, partner_id, partner_name, update_time,   -- 默认操作员ID、主键ID、渠道所有者租户ID、合作方ID、合作方名称、更新时间
          valid_from, valid_to   -- 生效开始时间、生效结束时间
   FROM ods.ods_trf_channel_df   -- 读「接入端/渠道」

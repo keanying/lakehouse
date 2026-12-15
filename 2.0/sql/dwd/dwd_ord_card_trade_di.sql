@@ -40,7 +40,7 @@ SELECT
     CAST(payway AS INT)                                          AS pay_way,      -- 支付方式
     CAST(source AS INT)                                          AS trade_channel,  -- 交易来源
     CAST(num AS BIGINT)                                          AS trade_qty,    -- 数量
-    CAST(pay_money AS DECIMAL(18,2)) / 100                       AS trade_amt,    -- 支付金额（元）
+    CAST(pay_money AS DECIMAL(18,6)) / 100                       AS trade_amt,    -- 支付金额（元）
     card_no                                                      AS card_no_mask,  -- 实体卡号（ODS 已脱敏）
     virtual_no,                                                                   -- 虚拟卡号
     physics_no,                                                                   -- 物理卡号
@@ -58,10 +58,10 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS sub_merchant_id,  -- 子商户ID：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_type,     -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS channel,      -- 操作渠道：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_amt,  -- 卡本金发生额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_amt,    -- 卡奖励金发生额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_amt,  -- 卡本金发生额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_amt,    -- 卡奖励金发生额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_status,   -- 消费支付状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS refund_status,  -- 退款状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS order_pay_mode,  -- 订单支付方式（关联订单）：此源表无此字段，置空
@@ -93,7 +93,7 @@ SELECT
     CAST(NULL AS INT)                                            AS pay_way,      -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS trade_channel,  -- 交易来源：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS trade_qty,    -- 数量：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS trade_amt,    -- 支付金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS trade_amt,    -- 支付金额（元）：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS card_no_mask,  -- 实体卡号（ODS 已脱敏）：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS virtual_no,   -- 虚拟卡号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS physics_no,   -- 物理卡号：此源表无此字段，置空
@@ -111,10 +111,10 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS sub_merchant_id,  -- 子商户ID：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_type,     -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS channel,      -- 操作渠道：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_amt,  -- 卡本金发生额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_amt,    -- 卡奖励金发生额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_amt,  -- 卡本金发生额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_amt,    -- 卡奖励金发生额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_status,   -- 消费支付状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS refund_status,  -- 退款状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS order_pay_mode,  -- 订单支付方式（关联订单）：此源表无此字段，置空
@@ -147,7 +147,7 @@ SELECT
     CAST(NULL AS INT)                                            AS pay_way,      -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS trade_channel,  -- 交易来源：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS trade_qty,    -- 数量：此源表无此字段，置空
-    CAST(money AS DECIMAL(18,2)) / 100                           AS trade_amt,    -- 支付金额（元）
+    CAST(money AS DECIMAL(18,6)) / 100                           AS trade_amt,    -- 支付金额（元）
     card_no                                                      AS card_no_mask,  -- 实体卡号（ODS 已脱敏）
     CAST(NULL AS STRING)                                         AS virtual_no,   -- 虚拟卡号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS physics_no,   -- 物理卡号：此源表无此字段，置空
@@ -165,10 +165,10 @@ SELECT
     CAST(sub_merchant_id AS BIGINT)                              AS sub_merchant_id,  -- 子商户ID
     CAST(pay_type AS INT)                                        AS pay_type,     -- 支付方式
     CAST(channel AS INT)                                         AS channel,      -- 操作渠道
-    CAST(physical_principal AS DECIMAL(18,2)) / 100              AS principal_amt,  -- 卡本金发生额（元）
-    CAST(physical_bonus AS DECIMAL(18,2)) / 100                  AS bonus_amt,    -- 卡奖励金发生额（元）
-    CAST(physical_principal_balance AS DECIMAL(18,2)) / 100      AS principal_balance_amt,  -- 交易后卡本金余额（元）
-    CAST(physical_bonus_balance AS DECIMAL(18,2)) / 100          AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）
+    CAST(physical_principal AS DECIMAL(18,6)) / 100              AS principal_amt,  -- 卡本金发生额（元）
+    CAST(physical_bonus AS DECIMAL(18,6)) / 100                  AS bonus_amt,    -- 卡奖励金发生额（元）
+    CAST(physical_principal_balance AS DECIMAL(18,6)) / 100      AS principal_balance_amt,  -- 交易后卡本金余额（元）
+    CAST(physical_bonus_balance AS DECIMAL(18,6)) / 100          AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）
     CAST(NULL AS INT)                                            AS pay_status,   -- 消费支付状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS refund_status,  -- 退款状态：此源表无此字段，置空
     CAST(o_pay_mode AS INT)                                      AS order_pay_mode,  -- 订单支付方式（关联订单）
@@ -202,7 +202,7 @@ SELECT
     CAST(NULL AS INT)                                            AS pay_way,      -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS trade_channel,  -- 交易来源：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS trade_qty,    -- 数量：此源表无此字段，置空
-    CAST(money AS DECIMAL(18,2)) / 100                           AS trade_amt,    -- 支付金额（元）
+    CAST(money AS DECIMAL(18,6)) / 100                           AS trade_amt,    -- 支付金额（元）
     CAST(NULL AS STRING)                                         AS card_no_mask,  -- 实体卡号（ODS 已脱敏）：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS virtual_no,   -- 虚拟卡号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS physics_no,   -- 物理卡号：此源表无此字段，置空
@@ -220,10 +220,10 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS sub_merchant_id,  -- 子商户ID：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_type,     -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS channel,      -- 操作渠道：此源表无此字段，置空
-    CAST(balance_pay_money AS DECIMAL(18,2)) / 100               AS principal_amt,  -- 卡本金发生额（元）
-    CAST(award_pay_money AS DECIMAL(18,2)) / 100                 AS bonus_amt,    -- 卡奖励金发生额（元）
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
+    CAST(balance_pay_money AS DECIMAL(18,6)) / 100               AS principal_amt,  -- 卡本金发生额（元）
+    CAST(award_pay_money AS DECIMAL(18,6)) / 100                 AS bonus_amt,    -- 卡奖励金发生额（元）
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
     CAST(pay_status AS INT)                                      AS pay_status,   -- 消费支付状态
     CAST(refund_status AS INT)                                   AS refund_status,  -- 退款状态
     CAST(o_pay_mode AS INT)                                      AS order_pay_mode,  -- 订单支付方式（关联订单）
@@ -261,7 +261,7 @@ SELECT
     CAST(NULL AS INT)                                            AS pay_way,      -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS trade_channel,  -- 交易来源：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS trade_qty,    -- 数量：此源表无此字段，置空
-    -CAST(refund_money AS DECIMAL(18,2)) / 100                   AS trade_amt,    -- 支付金额（元）
+    -CAST(refund_money AS DECIMAL(18,6)) / 100                   AS trade_amt,    -- 支付金额（元）
     CAST(NULL AS STRING)                                         AS card_no_mask,  -- 实体卡号（ODS 已脱敏）：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS virtual_no,   -- 虚拟卡号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS physics_no,   -- 物理卡号：此源表无此字段，置空
@@ -279,10 +279,10 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS sub_merchant_id,  -- 子商户ID：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_type,     -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS channel,      -- 操作渠道：此源表无此字段，置空
-    -CAST(balance_refund_money AS DECIMAL(18,2)) / 100           AS principal_amt,  -- 卡本金发生额（元）
-    -CAST(award_refund_money AS DECIMAL(18,2)) / 100             AS bonus_amt,    -- 卡奖励金发生额（元）
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
+    -CAST(balance_refund_money AS DECIMAL(18,6)) / 100           AS principal_amt,  -- 卡本金发生额（元）
+    -CAST(award_refund_money AS DECIMAL(18,6)) / 100             AS bonus_amt,    -- 卡奖励金发生额（元）
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_status,   -- 消费支付状态：此源表无此字段，置空
     CAST(refund_status AS INT)                                   AS refund_status,  -- 退款状态
     CAST(o_pay_mode AS INT)                                      AS order_pay_mode,  -- 订单支付方式（关联订单）
@@ -316,7 +316,7 @@ SELECT
     CAST(NULL AS INT)                                            AS pay_way,      -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS trade_channel,  -- 交易来源：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS trade_qty,    -- 数量：此源表无此字段，置空
-    CAST(money AS DECIMAL(18,2)) / 100                           AS trade_amt,    -- 支付金额（元）
+    CAST(money AS DECIMAL(18,6)) / 100                           AS trade_amt,    -- 支付金额（元）
     CAST(NULL AS STRING)                                         AS card_no_mask,  -- 实体卡号（ODS 已脱敏）：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS virtual_no,   -- 虚拟卡号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS physics_no,   -- 物理卡号：此源表无此字段，置空
@@ -334,10 +334,10 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS sub_merchant_id,  -- 子商户ID：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_type,     -- 支付方式：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS channel,      -- 操作渠道：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_amt,  -- 卡本金发生额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_amt,    -- 卡奖励金发生额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_amt,  -- 卡本金发生额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_amt,    -- 卡奖励金发生额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS principal_balance_amt,  -- 交易后卡本金余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS bonus_balance_amt,  -- 交易后卡奖励金余额（元）：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS pay_status,   -- 消费支付状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS refund_status,  -- 退款状态：此源表无此字段，置空
     CAST(NULL AS INT)                                            AS order_pay_mode,  -- 订单支付方式（关联订单）：此源表无此字段，置空

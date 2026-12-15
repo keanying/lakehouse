@@ -88,44 +88,44 @@ FROM (
         SUM(origin_ticket_qty * cost_price_amt)                      AS order_cost_amt,  -- 预订成本金额
         CAST(0 AS BIGINT)                                            AS pay_order_qty,  -- 支付订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_ticket_qty,  -- 支付票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_amt,  -- 支付金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_amt,  -- 支付金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_order_qty,  -- 取消订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_ticket_qty,  -- 取消票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_amt,  -- 取消金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_amt,  -- 取消成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_amt,  -- 取消金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_amt,  -- 取消成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_order_qty,  -- 验证订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_ticket_qty,  -- 验证票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_amt,  -- 验证金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_amt,  -- 验证成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_amt,  -- 验证金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_amt,  -- 验证成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS finish_order_qty,  -- 完结订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS finish_ticket_qty,  -- 完结票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS finish_sale_amt,  -- 完结金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS finish_cost_amt,  -- 完结成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS finish_sale_amt,  -- 完结金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS finish_cost_amt,  -- 完结成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS revoke_order_qty,  -- 撤销订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS revoke_ticket_qty,  -- 撤销票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_sale_amt,  -- 撤销金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_amt,  -- 撤销成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_sale_amt,  -- 撤销金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_amt,  -- 撤销成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS print_order_qty,  -- 取票订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS print_ticket_qty,  -- 取票票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS print_sale_amt,  -- 取票金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS print_sale_amt,  -- 取票金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS after_sale_ticket_qty,  -- 售后票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_refund_amt,  -- 售后退回金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_income_amt,  -- 售后收入金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_refund_amt,  -- 售后退回金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_income_amt,  -- 售后收入金额：此来源不产出，补0
         BITMAP_UNION(TO_BITMAP(XXHASH64(taker_id_card_hash)))        AS buyer_qty,  -- 购买人数
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_cost_amt,  -- 支付成本金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_fee_amt,  -- 取消手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_fee_amt,  -- 撤销手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_discount_amt,  -- 预订销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_cost_discount_amt,  -- 预订采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_discount_amt,  -- 核销销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_discount_amt,  -- 核销采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_discount_amt,  -- 取消销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_discount_amt,  -- 取消采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_sale_discount_amt,  -- 撤销销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_discount_amt,  -- 撤销采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_fee_amt,  -- 取消采购手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_cost_amt,  -- 售后支出金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_cost_amt,  -- 支付成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_fee_amt,  -- 取消手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_fee_amt,  -- 撤销手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_discount_amt,  -- 预订销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_cost_discount_amt,  -- 预订采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_discount_amt,  -- 核销销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_discount_amt,  -- 核销采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_discount_amt,  -- 取消销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_discount_amt,  -- 取消采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_sale_discount_amt,  -- 撤销销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_discount_amt,  -- 撤销采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_fee_amt,  -- 取消采购手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_cost_amt,  -- 售后支出金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS reprint_ticket_qty  -- 重打印票数：此来源不产出，补0
     FROM dwd.dwd_ord_order_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
@@ -156,8 +156,8 @@ FROM (
         taker_province_code                                          AS province_code,  -- 客源省编码（取票人证件 / 手机号归属）
         CAST(0 AS BIGINT)                                            AS order_order_qty,  -- 预订订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS order_ticket_qty,  -- 预订票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_sale_amt,  -- 预订金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_cost_amt,  -- 预订成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_sale_amt,  -- 预订金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_cost_amt,  -- 预订成本金额：此来源不产出，补0
         COUNT(DISTINCT IF(track_action IN ('PAY', 'ADD_TICKET'), order_no, NULL)) AS pay_order_qty,  -- 支付订单数
         SUM(IF(track_action IN ('PAY', 'ADD_TICKET'), ticket_qty, 0)) AS pay_ticket_qty,  -- 支付票数
         SUM(IF(track_action IN ('PAY', 'ADD_TICKET'), sale_amt, 0))  AS pay_sale_amt,  -- 支付金额
@@ -167,8 +167,8 @@ FROM (
         SUM(IF(track_action IN ('CANCEL', 'MODIFY'), cost_amt, 0))   AS cancel_cost_amt,  -- 取消成本金额
         CAST(0 AS BIGINT)                                            AS verify_order_qty,  -- 验证订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_ticket_qty,  -- 验证票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_amt,  -- 验证金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_amt,  -- 验证成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_amt,  -- 验证金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_amt,  -- 验证成本金额：此来源不产出，补0
         COUNT(DISTINCT IF(track_action IN ('FINISH'), order_no, NULL)) AS finish_order_qty,  -- 完结订单数
         SUM(IF(track_action IN ('FINISH'), ticket_qty, 0))           AS finish_ticket_qty,  -- 完结票数
         SUM(IF(track_action IN ('FINISH'), sale_amt, 0))             AS finish_sale_amt,  -- 完结金额
@@ -187,17 +187,17 @@ FROM (
         SUM(IF(track_action IN ('PAY', 'ADD_TICKET'), cost_amt, 0))  AS pay_cost_amt,  -- 支付成本金额
         SUM(IF(track_action IN ('CANCEL', 'MODIFY'), service_fee_amt, 0)) AS cancel_fee_amt,  -- 取消手续费
         SUM(IF(track_action IN ('REVOKE', 'REVOKE_MODIFY'), service_fee_amt, 0)) AS revoke_fee_amt,  -- 撤销手续费
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_discount_amt,  -- 预订销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_cost_discount_amt,  -- 预订采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_discount_amt,  -- 核销销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_discount_amt,  -- 核销采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_discount_amt,  -- 取消销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_discount_amt,  -- 取消采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_sale_discount_amt,  -- 撤销销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_discount_amt,  -- 撤销采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_fee_amt,  -- 取消采购手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_cost_amt,  -- 售后支出金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_discount_amt,  -- 预订销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_cost_discount_amt,  -- 预订采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_discount_amt,  -- 核销销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_discount_amt,  -- 核销采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_discount_amt,  -- 取消销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_discount_amt,  -- 取消采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_sale_discount_amt,  -- 撤销销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_discount_amt,  -- 撤销采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_fee_amt,  -- 取消采购手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_cost_amt,  -- 售后支出金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS reprint_ticket_qty  -- 重打印票数：此来源不产出，补0
     FROM dwd.dwd_ord_order_action_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
@@ -227,48 +227,48 @@ FROM (
         taker_province_code                                          AS province_code,  -- 客源省编码（取票人证件 / 手机号归属）
         CAST(0 AS BIGINT)                                            AS order_order_qty,  -- 预订订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS order_ticket_qty,  -- 预订票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_sale_amt,  -- 预订金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_cost_amt,  -- 预订成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_sale_amt,  -- 预订金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_cost_amt,  -- 预订成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_order_qty,  -- 支付订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_ticket_qty,  -- 支付票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_amt,  -- 支付金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_amt,  -- 支付金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_order_qty,  -- 取消订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_ticket_qty,  -- 取消票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_amt,  -- 取消金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_amt,  -- 取消成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_amt,  -- 取消金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_amt,  -- 取消成本金额：此来源不产出，补0
         COUNT(DISTINCT order_no)                                     AS verify_order_qty,  -- 验证订单数
         SUM(verify_ticket_qty)                                       AS verify_ticket_qty,  -- 验证票数
         SUM(verify_sale_amt)                                         AS verify_sale_amt,  -- 验证金额
         SUM(verify_cost_amt)                                         AS verify_cost_amt,  -- 验证成本金额
         CAST(0 AS BIGINT)                                            AS finish_order_qty,  -- 完结订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS finish_ticket_qty,  -- 完结票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS finish_sale_amt,  -- 完结金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS finish_cost_amt,  -- 完结成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS finish_sale_amt,  -- 完结金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS finish_cost_amt,  -- 完结成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS revoke_order_qty,  -- 撤销订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS revoke_ticket_qty,  -- 撤销票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_sale_amt,  -- 撤销金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_amt,  -- 撤销成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_sale_amt,  -- 撤销金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_amt,  -- 撤销成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS print_order_qty,  -- 取票订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS print_ticket_qty,  -- 取票票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS print_sale_amt,  -- 取票金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS print_sale_amt,  -- 取票金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS after_sale_ticket_qty,  -- 售后票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_refund_amt,  -- 售后退回金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_income_amt,  -- 售后收入金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_refund_amt,  -- 售后退回金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_income_amt,  -- 售后收入金额：此来源不产出，补0
         CAST(NULL AS BINARY)                                         AS buyer_qty,  -- 购买人数：此来源不产出，补空
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_cost_amt,  -- 支付成本金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_fee_amt,  -- 取消手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_fee_amt,  -- 撤销手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_discount_amt,  -- 预订销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_cost_discount_amt,  -- 预订采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_discount_amt,  -- 核销销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_discount_amt,  -- 核销采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_discount_amt,  -- 取消销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_discount_amt,  -- 取消采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_sale_discount_amt,  -- 撤销销售优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_discount_amt,  -- 撤销采购优惠金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_fee_amt,  -- 取消采购手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_cost_amt,  -- 售后支出金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_cost_amt,  -- 支付成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_fee_amt,  -- 取消手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_fee_amt,  -- 撤销手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_discount_amt,  -- 预订销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_cost_discount_amt,  -- 预订采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_discount_amt,  -- 核销销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_discount_amt,  -- 核销采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_discount_amt,  -- 取消销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_discount_amt,  -- 取消采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_sale_discount_amt,  -- 撤销销售优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_discount_amt,  -- 撤销采购优惠金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_fee_amt,  -- 取消采购手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_fee_amt,  -- 撤销采购手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_cost_amt,  -- 售后支出金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS reprint_ticket_qty  -- 重打印票数：此来源不产出，补0
     FROM dwd.dwd_ord_order_action_di
     WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
@@ -300,37 +300,37 @@ FROM (
         CAST(NULL AS STRING)                                         AS province_code,  -- 客源省编码（取票人证件 / 手机号归属）：此来源不区分，取 -1（不适用）
         CAST(0 AS BIGINT)                                            AS order_order_qty,  -- 预订订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS order_ticket_qty,  -- 预订票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_sale_amt,  -- 预订金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_cost_amt,  -- 预订成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_sale_amt,  -- 预订金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_cost_amt,  -- 预订成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_order_qty,  -- 支付订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_ticket_qty,  -- 支付票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_amt,  -- 支付金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_amt,  -- 支付金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_order_qty,  -- 取消订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_ticket_qty,  -- 取消票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_amt,  -- 取消金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_amt,  -- 取消成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_amt,  -- 取消金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_amt,  -- 取消成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_order_qty,  -- 验证订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_ticket_qty,  -- 验证票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_amt,  -- 验证金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_amt,  -- 验证成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_amt,  -- 验证金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_amt,  -- 验证成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS finish_order_qty,  -- 完结订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS finish_ticket_qty,  -- 完结票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS finish_sale_amt,  -- 完结金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS finish_cost_amt,  -- 完结成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS finish_sale_amt,  -- 完结金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS finish_cost_amt,  -- 完结成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS revoke_order_qty,  -- 撤销订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS revoke_ticket_qty,  -- 撤销票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_sale_amt,  -- 撤销金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_cost_amt,  -- 撤销成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_sale_amt,  -- 撤销金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_cost_amt,  -- 撤销成本金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS print_order_qty,  -- 取票订单数：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS print_ticket_qty,  -- 取票票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS print_sale_amt,  -- 取票金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS print_sale_amt,  -- 取票金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS after_sale_ticket_qty,  -- 售后票数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_refund_amt,  -- 售后退回金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS after_sale_income_amt,  -- 售后收入金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_refund_amt,  -- 售后退回金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS after_sale_income_amt,  -- 售后收入金额：此来源不产出，补0
         CAST(NULL AS BINARY)                                         AS buyer_qty,  -- 购买人数：此来源不产出，补空
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_cost_amt,  -- 支付成本金额：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_fee_amt,  -- 取消手续费：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS revoke_fee_amt,  -- 撤销手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_cost_amt,  -- 支付成本金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_fee_amt,  -- 取消手续费：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS revoke_fee_amt,  -- 撤销手续费：此来源不产出，补0
         SUM(pay_sale_discount_amt)                                   AS pay_sale_discount_amt,  -- 预订销售优惠金额
         SUM(pay_cost_discount_amt)                                   AS pay_cost_discount_amt,  -- 预订采购优惠金额
         SUM(verify_sale_discount_amt)                                AS verify_sale_discount_amt,  -- 核销销售优惠金额

@@ -21,7 +21,7 @@ SELECT
     CAST(sale_channel AS INT)                                    AS sale_channel,  -- 销售渠道
     cycle_key,                                                                    -- 周期标识
     CAST(tnum AS BIGINT)                                         AS ticket_qty,   -- 票数
-    CAST(money AS DECIMAL(18,2)) / 100                           AS order_amt,    -- 订单总价（元）
+    CAST(money AS DECIMAL(18,6)) / 100                           AS order_amt,    -- 订单总价（元）
     FROM_UNIXTIME(play_time, 'yyyy-MM-dd')                       AS play_date,    -- 游玩日期
     FROM_UNIXTIME(create_time)                                   AS join_time,    -- 抢购时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间

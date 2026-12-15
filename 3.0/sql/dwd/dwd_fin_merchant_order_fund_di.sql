@@ -46,14 +46,14 @@ pay AS (                                                                        
            COALESCE(NULLIF(p.ticket_no, ''), t.ticket_no) AS ticket_no,           -- 票号
            p.pay_direction_type,   -- 资金方向
            p.pay_method_type,   -- 支付方式
-           CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,2)) AS amt,  -- 分摊后金额（元）
+           CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,6)) AS amt,  -- 分摊后金额（元）
            p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
     FROM pay0 p   -- 读上一步 pay0（支付记录按支付单号取最新一版）
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no   -- 关联上一步 tk（票 + 聚合单内分摊权重）（左关联：没匹配上也保留）
     WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')   -- 每个键只留最新一版；按状态过滤
 ),
 side AS (                                                                         -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4：三对收付维度分开取）
-    SELECT merchant_tenant_id, ticket_no,   -- 本方商户租户ID、票号
+    SELECT merchant_tenant_id, ticket_no,   -- 本方商户租户ID（账户主体）、票号
            MAX(IF(side = 'IN', payment_no, NULL))          AS in_payment_no,      -- 收款支付单号
            MAX(IF(side = 'IN', amt, NULL))                 AS sale_unit_price_amt,  -- 卖出单价
            MAX(IF(side = 'IN', pay_method_type, NULL))     AS receive_pay_method_type,  -- 收款支付方式
@@ -93,7 +93,7 @@ side AS (                                                                       
     GROUP BY merchant_tenant_id, ticket_no                                        -- 按粒度键汇总
 ),
 dims AS (                                                                         -- 订单维度：产品 / 票种取票，下单渠道 / 售票员取聚合单
-    SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,   -- 全部列、子单号、产品(SPU)ID、SKU ID、下单渠道（维度）
+    SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,   -- 全部列、子单号、产品(SPU)ID、SKU ID、渠道类型
            IF(g.operator_type = 'TENANT_STAFF', g.operator_id, NULL)   AS seller_staff_id,  -- 售票员
            'UNSET'                                                      AS sale_point_code,  -- 售票站点（维度）。待确认
            /* 待确认：业务库 t_order_group / t_order 无售票站点字段；补齐前统一记 UNSET（界面显示「未区分站点」），不留空 */
@@ -130,7 +130,7 @@ ref AS (                                                                        
            p.payer_tenant_id,                                                     -- 付款方
            CAST(r.refund_amt * COALESCE(rt.refund_amt / NULLIF(SUM(rt.refund_amt) OVER (PARTITION BY r.refund_detail_no), 0),
                                         1.0 / COUNT(*) OVER (PARTITION BY r.refund_detail_no)) AS DECIMAL(18,
-                                        2)) AS amt                                -- 分摊后金额（元）
+                                        6)) AS amt                                -- 分摊后金额（元）
     FROM (   -- 读子查询结果
         SELECT DISTINCT refund_detail_no,   -- 退款明细号
         refund_no,   -- 退款单号
@@ -260,7 +260,7 @@ SELECT /*+ BROADCAST(rl) */   -- BROADCAST 提示：小表广播到各节点，�
     d.order_group_no,                                                             -- 业务订单号
     d.order_no,                                                                   -- 关联订单号
     r.ticket_no,                                                                  -- 票号
-    d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,   -- 产品(SPU)ID、SKU ID、下单渠道（维度）、售票员、售票站点（维度）。待确认
+    d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,   -- 产品(SPU)ID、SKU ID、渠道类型、售票员、售票站点（维度）。待确认
     d.payer_tenant_id                                                AS payer_tenant_id,  -- 付款方｜散客已置 0；没有收侧支付（如只买未卖）保持空，界面「—」
     d.payer_type,                                                                 -- 付款方类型
     COALESCE(d.payee_tenant_id, 0)                                   AS payee_tenant_id,  -- 收款方

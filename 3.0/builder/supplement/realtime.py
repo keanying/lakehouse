@@ -1,10 +1,10 @@
 """实时只算今日（2026-11-30 确认；2026-12 调整为「服务表 + 离线覆盖」）：
-- 应用层（ADS 实时 + 报表直接查的两张明细服务表）与离线同一逻辑、同一表结构（字段、类型、顺序一致）；
-  实时只处理今日分区，T+1 离线加工完成后把该日分区同步过来整体覆盖。报表服务只查服务表，不再按水位分段拼接。
+- 服务层只有报表直接查的两张明细服务表（资金事实、资金流水；2026-12 起不再为报表定制 ADS / 日汇总），与离线同一逻辑、同一表结构（字段、类型、顺序一致）；
+  实时只处理今日分区，T+1 离线加工完成后把该日分区同步过来整体覆盖。报表服务只查服务表 + 日终快照，汇总在查询时现场算。
 
 实时按需建设，不要求离线与实时逐表对齐（2026-11-30 确认）：
 - 需求内：《3.0 通用财务报表 · 需求说明》的今日段（订单报表 / 余额报表 / 商户总览）用到实时，
-  三张财务实时 ADS 沿上游追到的实时表（含实时 ODS 流）标「需求内」，随财务报表一期上线；
+  两张财务明细服务表沿上游追到的实时表（含实时 ODS 流）标「需求内」，随财务报表一期上线；
 - 扩展：客户字典里其余实时表（实时大屏、风控预警、库存、运营监控…）当前需求未用到，定义与加工逻辑先保留，标「扩展 · 按需启用」，
   有需求时再接入调度；不为它们补离线对齐。
 
@@ -33,8 +33,7 @@ OFFLINE = {
     'ads_trf_credit_alert_rt': 'dws_trf_distributor_credit_df',
 }
 NOTE_MARK = '只算今日'
-SERVE = {'ads_fin_order_report_dim_rt', 'ads_fin_balance_report_rt', 'ads_fin_expense_report_rt', 'ads_fin_merchant_report_rt',
-         'dwd_fin_merchant_order_fund_rt', 'dwd_fin_fund_flow_rt'}   # 服务表（余额明细已并入资金流水 dwd_fin_fund_flow_rt）：今日实时 + 历史由离线 T+1 同步覆盖
+SERVE = {'dwd_fin_merchant_order_fund_rt', 'dwd_fin_fund_flow_rt'}   # 服务表（报表服务直接查的明细，不落定制 ADS）：今日实时 + 历史由离线 T+1 同步覆盖
 
 
 def offline_of(name, names):
@@ -44,7 +43,7 @@ def offline_of(name, names):
     return next((base + s for s in ('_di', '_df', '_hrs', '_f', '_zip', '_mo') if base + s in names), None)
 
 
-FIN_ROOTS = ('ads_fin_order_report_dim_rt', 'ads_fin_balance_report_rt', 'ads_fin_merchant_report_rt')
+FIN_ROOTS = ('dwd_fin_merchant_order_fund_rt', 'dwd_fin_fund_flow_rt')
 NEED = '【需求内 · 3.0 财务报表今日段】'
 EXT = '【扩展 · 按需启用】当前需求未用到：表定义与加工逻辑先保留，需要时再接入调度（不要求与离线逐表对齐）'
 USED = set()

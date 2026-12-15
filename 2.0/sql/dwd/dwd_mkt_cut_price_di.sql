@@ -16,7 +16,7 @@ SELECT
     CAST(pid AS BIGINT)                                          AS product_id,   -- 产品ID
     ordernum                                                     AS order_no,     -- 下单订单号
     CAST(status AS INT)                                          AS cut_status,   -- 状态
-    CAST(cut_money AS DECIMAL(18,2)) / 100                       AS cut_amt,      -- 已砍金额（元）
+    CAST(cut_money AS DECIMAL(18,6)) / 100                       AS cut_amt,      -- 已砍金额（元）
     CAST(cut_times AS BIGINT)                                    AS cut_times_qty,  -- 被砍次数
     FROM_UNIXTIME(create_time)                                   AS join_time,    -- 发起时间
     FROM_UNIXTIME(update_time)                                   AS update_time,  -- 更新时间

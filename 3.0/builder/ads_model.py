@@ -188,9 +188,6 @@ def build(sheets, chk, anchor=None):
         'ads_sup_tenant_trade_wk': '周报：日粒度 ADS 关联时间表 LW（上周）即可得到，建议下线',
         'ads_sup_tenant_trade_mo': '月报：日粒度 ADS 关联时间表 LM（上月）即可得到，建议下线',
         'ads_opr_package_revenue_mo': '套餐按自然月结算，保持月粒度',
-        'ads_fin_merchant_report_di': '财务报表：期初取区间首日、期末取区间末日（时点值），发生额求和；已按日粒度设计，无需改造',
-        'ads_fin_order_report_dim_di': '财务报表多维汇总：已按日粒度 × 全部订单维度设计，期初 / 期末取日终余额，无需改造',
-        'ads_fin_balance_report_di': '余额报表：已按日 × 账本设计，无需改造',
     }
     SKIP_CODE = {'C032': '日环比 → 查询时派生「环比增长率」（D1）', 'C033': '周同比 → 查询时派生「周同比增长率」',
                  'C034': '月环比 → 查询时派生「环比增长率」（LM）'}
@@ -314,10 +311,10 @@ def build(sheets, chk, anchor=None):
             du = (dws_ref(den) if den else '') or up0
             if nb: nu = re.sub(r'_qty$', '_bitmap', nu)
             if db: du = re.sub(r'_qty$', '_bitmap', du)
-            col(nn, 'BITMAP' if nb else ('DECIMAL(18,2)' if nk == 'amt' else 'BIGINT'),
+            col(nn, 'BITMAP' if nb else ('DECIMAL(18,6)' if nk == 'amt' else 'BIGINT'),
                 f'{name_core}分子（日）：{ntxt}{cond}，单位：{"人" if nb else ("元" if nk == "amt" else "个")}',
                 f'{sn(nu) or "来源 DWS"}：当日值{cond}' + (f'（口径 {nen}）' if nen else ''), nu)
-            col(dd, 'BITMAP' if db else ('DECIMAL(18,2)' if dk == 'amt' else 'BIGINT'),
+            col(dd, 'BITMAP' if db else ('DECIMAL(18,6)' if dk == 'amt' else 'BIGINT'),
                 f'{name_core}分母（日）：{dtxt}{cond}，单位：{"人" if db else ("元" if dk == "amt" else "个")}',
                 f'{sn(du) or "来源 DWS"}：当日值{cond}' + (f'（口径 {den}）' if den else ''), du)
             agg = lambda x, bm: f'BITMAP_UNION_COUNT({{C}}{x})' if bm else f'SUM({{C}}{x})'
@@ -338,7 +335,7 @@ def build(sheets, chk, anchor=None):
             nm = ('日均' + name_core if d[0] == 'AVG' else name_core) + dn
             out_fields.append({'t': c['t'], 'm': c['mcode'], 'code': c['code'], 'mod': mod, 'd': d[0], 'f': q, 'nm': nm, 'unit': u,
                                'kind': kind, 'pers': pers,
-                               'type': 'DECIMAL(20,6)' if u in ('%', '百分点') else ('DECIMAL(18,2)' if kw == 'amt' or d[0] == 'AVG' else r0[ai['数据类型']])})
+                               'type': 'DECIMAL(20,6)' if u in ('%', '百分点') else ('DECIMAL(18,6)' if kw == 'amt' else 'DECIMAL(18,2)' if d[0] == 'AVG' else r0[ai['数据类型']])})
             c['fields'].append(q)
 
     # 同表重复存储列合并：比率的分子 / 分母与同表已有的基础列取同一个上游字段、同一个算法时（如平均票价分母 = 支付票数），

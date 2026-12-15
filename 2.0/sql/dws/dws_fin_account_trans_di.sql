@@ -36,22 +36,22 @@ FROM (
         MAX_BY(balance_amt, trade_time)                              AS account_balance_amt,  -- 账户日终余额
         SUM(IF(
             frozen_trade_type = 0,
-            CAST(frozen_amt AS DECIMAL(18,2)) / 100,
+            CAST(frozen_amt AS DECIMAL(18,6)) / 100,
             0
         )) AS account_frozen_income_amt,                                          -- 账户冻结收入
         SUM(IF(
             frozen_trade_type = 1,
-            CAST(frozen_amt AS DECIMAL(18,2)) / 100,
+            CAST(frozen_amt AS DECIMAL(18,6)) / 100,
             0
         )) AS account_frozen_expense_amt,                                         -- 账户冻结支出（解冻）
         SUM(IF(
             available_trade_type = 0,
-            CAST(available_amt AS DECIMAL(18,2)) / 100,
+            CAST(available_amt AS DECIMAL(18,6)) / 100,
             0
         )) AS account_available_income_amt,                                       -- 账户可用收入
         SUM(IF(
             available_trade_type = 1,
-            CAST(available_amt AS DECIMAL(18,2)) / 100,
+            CAST(available_amt AS DECIMAL(18,6)) / 100,
             0
         )) AS account_available_expense_amt                                       -- 账户可用支出
     FROM dwd.dwd_fin_trade_journal_di

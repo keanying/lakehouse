@@ -1132,7 +1132,7 @@ SELECT /*+ BROADCAST(sg, sv) */
     CASE p_curr.package_role WHEN 0 THEN '供应商' WHEN 1 THEN '分销商' END       AS user_curr_package_role,  -- 当前套餐角色
     p_curr.classify_name                                                   AS user_curr_package_classify_name,  -- 当前套餐分类（套餐组）
     CAST(CEIL(MONTHS_BETWEEN(p_curr.valid_end_time, p_curr.valid_start_time)) AS INT) AS user_curr_package_diff_month,  -- 当前套餐周期（月）
-    CAST(p_curr.package_pay_amt / NULLIF(CEIL(MONTHS_BETWEEN(p_curr.valid_end_time, p_curr.valid_start_time)), 0) AS DECIMAL(18,2)) AS user_curr_package_avg_pay_amt,  -- 当前套餐月均实收（元）
+    CAST(p_curr.package_pay_amt / NULLIF(CEIL(MONTHS_BETWEEN(p_curr.valid_end_time, p_curr.valid_start_time)), 0) AS DECIMAL(18,6)) AS user_curr_package_avg_pay_amt,  -- 当前套餐月均实收（元）
     p_curr.sale_man_name                                                   AS user_curr_package_signer,  -- 当前套餐签单人
     CAST(DATEDIFF(TO_DATE(p_curr.open_time), TO_DATE(p_last.valid_end_time)) / 30 AS DECIMAL(18,2)) AS user_curr_package_prepay_months,  -- 当前套餐提前续费月数 =
     p_curr.cooperation_mode                                                AS user_curr_package_contract_model,  -- 当前套餐合作模式
@@ -1146,7 +1146,7 @@ SELECT /*+ BROADCAST(sg, sv) */
     CASE p_last.package_role WHEN 0 THEN '供应商' WHEN 1 THEN '分销商' END       AS user_last_package_role,  -- 上次套餐角色
     p_last.classify_name                                                   AS user_last_package_classify_name,  -- 上次套餐分类（套餐组）
     CAST(CEIL(MONTHS_BETWEEN(p_last.valid_end_time, p_last.valid_start_time)) AS INT) AS user_last_package_diff_month,  -- 上次套餐周期（月）
-    CAST(p_last.package_pay_amt / NULLIF(CEIL(MONTHS_BETWEEN(p_last.valid_end_time, p_last.valid_start_time)), 0) AS DECIMAL(18,2)) AS user_last_package_avg_pay_amt,  -- 上次套餐月均实收（元）
+    CAST(p_last.package_pay_amt / NULLIF(CEIL(MONTHS_BETWEEN(p_last.valid_end_time, p_last.valid_start_time)), 0) AS DECIMAL(18,6)) AS user_last_package_avg_pay_amt,  -- 上次套餐月均实收（元）
     p_next.package_id                                                      AS user_next_package_id,  -- 下个套餐ID
     p_next.package_name                                                    AS user_next_package_name,  -- 下个套餐名称
     TO_DATE(p_next.open_time)                                              AS user_next_package_adddate,  -- 下个套餐签约（开通）日期

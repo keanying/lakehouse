@@ -16,7 +16,7 @@ SELECT
     member_name,                                                                  -- 商户名称（关联商户维度）
     member_type_code,                                                             -- 商户类型（关联商户维度）
     CAST(cooperat_type AS INT)                                   AS cooperation_type,  -- 合作类型
-    CAST(cooperat_money AS DECIMAL(18,2)) / 100                  AS cooperation_amt,  -- 合作金额（元）
+    CAST(cooperat_money AS DECIMAL(18,6)) / 100                  AS cooperation_amt,  -- 合作金额（元）
     FROM_UNIXTIME(cooperat_time, 'yyyy-MM-dd')                   AS cooperation_date,  -- 合作日期
     IF(repayment_time > 0, FROM_UNIXTIME(repayment_time, 'yyyy-MM-dd'), NULL) AS repayment_date,  -- 回款日期
     CAST(sales_id AS BIGINT)                                     AS sales_id,     -- 签单人ID
