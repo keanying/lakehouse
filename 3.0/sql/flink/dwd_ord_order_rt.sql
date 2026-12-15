@@ -5,7 +5,7 @@
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
 INSERT INTO dwd.dwd_ord_order_rt                                                  -- 写入 StarRocks 目标表
-SELECT   -- SELECT
+SELECT
   DATE_FORMAT(a.create_time, 'yyyyMMdd')                       AS travel_date,    -- 数据日期
   a.id                                                         AS order_id,       -- 子单ID（源表主键 id）
   a.order_no                                                   AS order_no,       -- 子单号

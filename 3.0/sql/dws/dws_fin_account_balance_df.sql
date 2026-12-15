@@ -7,7 +7,7 @@
 
 WITH   -- WITH
 src_account_balance AS (                                  -- 来源「账户余额日快照」按粒度键预聚合
-  SELECT   -- SELECT
+  SELECT
     account_no AS account_no,                             -- 账户编号
     SUM(available_balance_amt) AS available_balance_amt,  -- 可用余额
     SUM(frozen_balance_amt) AS frozen_balance_amt,        -- 冻结余额
@@ -18,7 +18,7 @@ src_account_balance AS (                                  -- 来源「账户余�
   GROUP BY account_no                                     -- 按粒度键汇总
 ),
 src_fund_flow AS (                                        -- 来源「资金流水明细」按粒度键预聚合
-  SELECT   -- SELECT
+  SELECT
     account_no AS account_no,                             -- 账户编号
     NULL AS available_balance_amt,                        -- 可用余额：此来源不产出，补空
     NULL AS frozen_balance_amt,                           -- 冻结余额：此来源不产出，补空
@@ -35,7 +35,7 @@ all_src AS (                                              -- 各来源字段已�
   SELECT * FROM src_fund_flow   -- 读上一步 src_fund_flow
 )
 INSERT OVERWRITE TABLE dws.dws_fin_account_balance_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   u.account_no,                                           -- 账户编号
   SUM(u.available_balance_amt) AS available_balance_amt,  -- 可用余额
   SUM(u.frozen_balance_amt) AS frozen_balance_amt,        -- 冻结余额

@@ -9,7 +9,7 @@
 -- ================================================================================================
 
 INSERT INTO sr_dwd_fin_fund_flow_rt                                               -- 写入 StarRocks 目标表｜服务表列与离线 dwd_fin_fund_flow_di 完全一致（同名、同序）
-SELECT   -- SELECT
+SELECT
     q.flow_id,                                                                    -- 资金流水ID（源表主键 id）
     q.flow_no,                                                                    -- 流水号
     q.account_no,                                                                 -- 归属账户编号
@@ -41,7 +41,7 @@ SELECT   -- SELECT
     q.etl_time,                                                                   -- ETL 加载时间
     q.travel_date                                                                 -- 数据日期
 FROM (   -- 读子查询结果
-SELECT   -- SELECT
+SELECT
     DATE_FORMAT(f.create_time, 'yyyyMMdd')                           AS travel_date,  -- 数据日期 = 流水发生日
     f.id                                                             AS flow_id,  -- 资金流水ID（源表主键 id）｜审批流ID｜资金流水ID（源表主键）
     f.flow_no,                                                                    -- 业务流水号｜流水号

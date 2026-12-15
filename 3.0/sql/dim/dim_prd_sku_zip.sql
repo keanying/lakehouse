@@ -40,7 +40,7 @@ sku_attr_max_2 AS (                                       -- SKU 属性 REFUND_P
   GROUP BY sku_id                                         -- 按粒度键汇总
 ),
 src AS (                                                  -- 今日最新状态（与拉链字段一一对应）
-  SELECT   -- SELECT
+  SELECT 
     sku_src.id                         AS sku_id,         -- SKUID（源表主键 id）
     sku_src.sku_no                     AS sku_no,         -- SKU编号
     sku_src.spu_id                     AS spu_id,         -- 归属SPU ID

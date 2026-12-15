@@ -77,7 +77,7 @@ fin AS (                                                                        
     GROUP BY refund_no                                                            -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_refund_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
     it.refund_no, it.order_group_no, it.order_no, it.ticket_no,   -- 退款单号、归属聚合单号、子单号、票号
     tk.seller_tenant_id, tk.sku_id, tk.play_date,   -- 卖家租户ID、SKU ID、游玩日期
     it.refund_type, it.refund_status, it.initiator_type, it.refund_reason AS refund_reason_desc,  -- 退款原因

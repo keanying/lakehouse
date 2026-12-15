@@ -45,10 +45,10 @@
       let e, why;
       if (d.nm) {
         const [t, k, n] = d.nm, al = 'n' + i;
-        ctes.push(`${al} AS (   -- ${d.n}名称：维表只取当前版本（:dim_dt 分区、end_date = 9999-12-31），且只取本次结果里出现的 ID
+        ctes.push(`${al} AS (   -- ${d.n}名称：维表服务副本只取当前版本（该维表最近就绪分区 :${dtp(t)}、end_date = 9999-12-31），且只取本次结果里出现的 ID
     SELECT ${k}, ${n}
     FROM ${t}
-    WHERE travel_date = :dim_dt AND end_date = '9999-12-31'
+    WHERE travel_date = :${dtp(t)} AND end_date = '9999-12-31'
       AND ${k} IN (SELECT ${c} FROM ${idsFrom})
 )`);
         js.push(`LEFT JOIN ${al} ON ${al}.${k} = ${col}   -- ${d.n}名称（维表已在 CTE 里裁剪）`);
@@ -102,16 +102,18 @@
   const SNAP = 'dws.dws_fin_merchant_unsettled_df';     // 在途快照（按票）：T+1 同步，期初起点
   const FLOW = 'dwd.dwd_fin_fund_flow_rt';              // 资金流水明细服务表：今日实时 + 历史 T+1 覆盖
   const ASNAP = 'dws.dws_fin_account_balance_df';       // 账户余额日快照：T+1 同步，期初起点
-  const ADIM = 'hive_catalog.dim.dim_fin_account_df';   // 账户维度：账本 → 所属商户
-  const DDIM = 'hive_catalog.dim.dim_opr_date_f';       // 日期维度（1 行 = 1 天，date_no = yyyyMMdd）：时间桶清单、日期归属哪个桶
-  const DICT = 'hive_catalog.dim.dim_opr_dict_f';       // 枚举码表：编码 → 中文名称（显示用）
+  // 维表：一律查 StarRocks 维表服务副本（与 Hive 同名同结构的内表，离线质检通过后同步），不经 hive_catalog 读外表
+  const ADIM = 'dim.dim_fin_account_df';                 // 账户维度：账本 → 所属商户（分区维表，取 :dt_dim_fin_account_df）
+  const DDIM = 'dim.dim_opr_date_f';                     // 日期维度（1 行 = 1 天，date_no = yyyyMMdd）：时间桶清单、日期归属哪个桶（不分区全量）
+  const DICT = 'dim.dim_opr_dict_f';                     // 枚举码表：编码 → 中文名称（显示用；不分区全量）
+  const TDIM = 'dim.dim_sup_tenant_zip';                 // 商户维度：余额明细「对方商户」名称
   const CLS = 'dim.dim_fin_period_close_f';              // 会计期间关账（StarRocks）：已关期间只读，关账后的更正以「以前期间调整」行过账到当期
   const RDY = 'dim.dim_opr_data_ready_f';               // 数据就绪登记表（StarRocks）：调度在「质检通过 → 同步完成」后登记（表, 业务日期）可用；重跑中标 STALE
   /* 前置查询（prep）：执行主 SQL 之前，按顺序先查，结果按列名并入参数，主 SQL 里只出现常量（分区裁剪可静态生效）。
    * 服务端约定：逐条 bind(prep.sql, 当前参数) → 取第 1 行 → 每列写回参数；need = true 且取到空值时报 prep.err，不再执行主 SQL */
   const PREP = (out, sql, why, need, err) => ({out, sql, why, need: !!need, err: err || ''});
-  const regName = t => t.replace(/^hive_catalog\./, '');   // 登记表里的表名（库.表）
-  const lastReady = (tbl, as, cond) => `SELECT COALESCE(MAX(biz_date), '00000000') AS ${as}   -- 没有登记：从明细第一天累计\nFROM ${RDY}\nWHERE table_name = '${regName(tbl)}' AND ready_status = 'READY'${cond ? ' AND ' + cond : ''}`;
+  const dtp = t => 'dt_' + t.split('.').pop();              // 分区维表的分区参数：每张维表各取自己最近就绪的分区（各表保留个数有限，不能取共同日期）
+  const lastReady = (tbl, as, cond) => `SELECT COALESCE(MAX(biz_date), '00000000') AS ${as}   -- 没有登记：从明细第一天累计\nFROM ${RDY}\nWHERE table_name = '${tbl}' AND ready_status = 'READY'${cond ? ' AND ' + cond : ''}`;
   const MS = {in_amt: ["'RECEIVE', 'PAY'", '本期收 / 本期付'], out_amt: ["'REFUND', 'RETURN'", '本期退 / 本期退回'],
     trans_amt: ["'TO_REVENUE', 'TO_COST'", '转实收 / 转实付'], confirm_amt: ["'CONFIRM'", '确认收入 / 确认成本']};
   const PRE = "'00000000'";   // 「期初起点」桶：快照 + 快照日之后、周期首日之前的变动
@@ -272,7 +274,7 @@
     const sums = [['balance_in_amt', 'IF(change_amt > 0, change_amt, 0)', '资金流入'], ['balance_out_amt', 'IF(change_amt < 0, -change_amt, 0)', '资金流出'],
       ['recharge_amt', "IF(flow_type = 'RECHARGE' AND change_amt > 0, change_amt, 0)", '其中充值'], ['withdraw_amt', "IF(flow_type = 'WITHDRAW' AND change_amt < 0, -change_amt, 0)", '其中提现']];
     const ak = dims.includes('account_no') ? ['account_no'] : [];
-    const myAcc = `account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :dim_dt AND subject_id = :mid)   -- 本方商户的账本`;
+    const myAcc = `account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :${dtp(ADIM)} AND subject_id = :mid)   -- 本方商户的账本`;
     const w = ledger(st, ak, sums, 'change_amt',
       `    SELECT travel_date, ${ak.length ? 'account_no, ' : ''}flow_type, change_amt\n    FROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
       `    WHERE merchant_tenant_id = :mid AND report_code IS NOT NULL AND travel_date > :snap_dt AND travel_date <= :d2   -- report_code 非空 = 商户 / 分销商账户的流水`,
@@ -328,13 +330,13 @@
       }
     }
     const cf = carry ? `\n        UNION ALL   -- 上期结转：起点账户快照（:ds_dt 日终）的余额记一行\n        SELECT CONCAT(b.travel_date, ' 23:59:59'), b.account_no, 'CARRY_FORWARD', '上期结转', 'BALANCE', NULL, 'SELF', NULL, NULL, NULL, b.closing_balance_amt, b.closing_balance_amt, b.travel_date\n` +
-      `        FROM ${ASNAP} b\n        WHERE b.travel_date = :ds_dt\n          AND b.account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :dim_dt AND subject_id = :mid)` : '';
+      `        FROM ${ASNAP} b\n        WHERE b.travel_date = :ds_dt\n          AND b.account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :${dtp(ADIM)} AND subject_id = :mid)` : '';
     const f = `    SELECT *\n    FROM (\n${IND(seg('dwd.' + meta.det[0], 'dwd.' + meta.det[1], cols, `merchant_tenant_id = :mid AND ${range}`), 4)}${cf}\n    ) f\n    WHERE ${J(wh, '\n      AND ')}`;
     const sql = `${head(meta, st, {detail: '明细页', drill: '点金额下钻', snap: '点期初 / 期末下钻'}[mode])}\n${note}${note ? '\n' : ''}WITH g AS (\n${f}\n)\n` +
       `SELECT g.flow_time AS trade_time,   -- 交易时间\n       g.fee_type_name AS fee_type,   -- 费用类型\n       g.account_no,   -- 所属账本\n` +
       `       COALESCE(CASE g.counterparty_type WHEN 'CUSTOMER' THEN '散客' WHEN 'BANK' THEN '银行' WHEN 'PLATFORM' THEN '平台' WHEN 'SELF' THEN '本方' END, t.tenant_name, CAST(g.counterparty_tenant_id AS STRING)) AS counterparty_name,   -- 对方商户\n` +
       `       g.flow_no AS biz_flow_no,   -- 业务流水号\n       g.biz_order_no,   -- 业务订单号\n       g.related_no AS rel_order_no,   -- 关联订单号\n       g.change_amt AS amt,                 -- 变动金额（带符号）\n       g.balance_after_amt AS snap_balance  -- 余额：这笔之后的账户余额（快照值，5.7）\n` +
-      `FROM g\nLEFT JOIN hive_catalog.dim.dim_sup_tenant_zip t   -- 对方商户名称\n       ON t.tenant_id = g.counterparty_tenant_id AND t.travel_date = :dim_dt AND t.end_date = '9999-12-31'\n` +
+      `FROM g\nLEFT JOIN ${TDIM} t   -- 对方商户名称\n       ON t.tenant_id = g.counterparty_tenant_id AND t.travel_date = :${dtp(TDIM)} AND t.end_date = '9999-12-31'\n` +
       `ORDER BY g.flow_time DESC, g.flow_no\nLIMIT :page_size OFFSET :offset;`;
     const total = `WITH g AS (\n${f}\n)\nSELECT COUNT(*) AS row_cnt, SUM(change_amt) AS amt FROM g;`;
     return {sql, total, params: p, prep};
@@ -527,10 +529,12 @@
   /* 前置查询的公共部分：主 SQL 用到哪些「随数据就绪而变」的参数，就从数仓取哪些，顺序即执行顺序 */
   function commonPrep(o) {
     const all = o.sql + '\n' + (o.total || ''), out = [];
-    if (all.includes(':dim_dt')) {   // 维表分区：用到的每张维表都已就绪的最近业务日期（取各表最近就绪日的最小值）
-      const tb = [...new Set((all.match(/hive_catalog\.dim\.\w+/g) || []).filter(t => !/_f$/.test(t)).map(regName))].sort();   // _f = 不分区全量表（日期维度 / 码表）不需要
-      out.push(PREP(['dim_dt'], `SELECT IF(COUNT(*) = ${tb.length}, MIN(biz_date), NULL) AS dim_dt   -- 有维表从未就绪：取不到，报错\nFROM (\n    SELECT table_name, MAX(biz_date) AS biz_date\n    FROM ${RDY}\n` +
-        `    WHERE table_name IN (${J(tb.map(t => `'${t}'`))}) AND ready_status = 'READY'\n    GROUP BY table_name\n) t`, '维表分区：所用维表共同的最近就绪日', true, '维表未就绪，请稍后再查'));
+    const dts = [...new Set(all.match(/:dt_dim_\w+/g) || [])].map(x => x.slice(1)).sort();
+    if (dts.length) {   // 分区维表：用到的每张维表各取自己在登记表里最近 READY 的分区（服务副本只保留最近几个就绪分区，所以不取共同日期）
+      out.push(PREP(dts, 'SELECT ' + dts.map((k, i) => `${i ? '       ' : ''}MAX(IF(table_name = 'dim.${k.slice(3)}', biz_date, NULL)) AS ${k}${i < dts.length - 1 ? ',' : ''}` +
+        (i ? '' : '   -- 每张维表各取自己最近 READY 的分区；从未就绪的取到空，报错')).join('\n') +
+        `\nFROM ${RDY}\nWHERE table_name IN (${J(dts.map(k => `'dim.${k.slice(3)}'`))}) AND ready_status = 'READY'`,
+        '维表分区：所用每张维表各自最近就绪的分区', true, '维表未就绪，请稍后再查'));
     }
     const m = all.match(/FROM (\S+)\s*\n\s*WHERE travel_date = :snap_dt/);
     if (m) out.push(PREP(['snap_dt'], lastReady(m[1], 'snap_dt', 'biz_date < :d1'), '期初起点快照日：早于周期首日的最近一个就绪分区'));

@@ -10,7 +10,7 @@
 -- ================================================================================================
 
 INSERT INTO sr_dwd_fin_refund_payment_rt                                          -- 写入 StarRocks 目标表
-SELECT   -- SELECT
+SELECT
     DATE_FORMAT(d.update_time, 'yyyyMMdd')                           AS travel_date,  -- 数据日期｜变更日：今天成功的退款都在今天分区（发起可能在几天前）
     d.id                                                             AS refund_detail_id,  -- 退款明细
     d.refund_detail_no, d.refund_no, d.payment_no,   -- 退款明细号、退款单号、关联支付记录号（退款来源）

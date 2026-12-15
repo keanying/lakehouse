@@ -29,7 +29,7 @@ payment_dtl AS (                                                                
   GROUP BY payment_no                                                             -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_fin_refund_payment_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   refund_detail_latest.id                                      AS refund_detail_id,  -- 退款明细
   refund_detail_latest.refund_detail_no                        AS refund_detail_no,  -- 退款明细号
   refund_detail_latest.refund_no                               AS refund_no,      -- 归属退款单号

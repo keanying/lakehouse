@@ -9,7 +9,7 @@
 -- ================================================================================================
 
 INSERT OVERWRITE TABLE dim.dim_fin_settle_timing_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
     c.tenant_id,                                                                  -- 商户租户ID
     m.pay_method_type,                                                            -- 支付方式
     'VERIFY'                                                         AS settle_timing_type,  -- 结算时点｜待确认：业务库补 settle_timing 后改为 COALESCE(c.settle_timing, 'VERIFY')

@@ -10,6 +10,7 @@ META = {r['k']: _meta(r) for _, rs in REPORTS for r in rs}
 OUT = os.environ.get('FINSQL_OUT', '/tmp/finsql_verify')     # 中间文件（请求、SQL、结果）
 os.makedirs(OUT, exist_ok=True)
 MID, FIXED = 1, '20261122'          # 离线定版到 11-22，之后走实时表：两段都会被用到
+OLDER, NEWER = '20261120', '20261123'   # 维表服务副本的其它分区（旧的就绪分区 / 新的 STALE 分区）
 REP = {'yushou': 'receipt', 'yufu': 'payment', 'shishou': 'revenue', 'shifu': 'cost', 'yue': 'balance'}
 LAB = {'产品': ('spu_id', 'p'), '票种': ('sku_id', 'sku'), '渠道': ('channel_type', 'ch'), '售票员': ('seller_staff_id', 'seller'),
        '售票站点': ('sale_point_code', 'site'), '分销商': ('payer_tenant_id', 'dist'), '供应商': ('payee_tenant_id', 'sup'),
@@ -114,11 +115,10 @@ con = duckdb.connect()
 for m in ("CREATE MACRO STR_TO_DATE(s, f) AS strptime(s, f)", "CREATE MACRO DATE_FORMAT(d, f) AS strftime(d, f)",
           "CREATE MACRO DATE_ADD(d, i) AS d + i", "CREATE MACRO DATE_SUB(d, i) AS d - i"):
     con.execute(m)
-con.execute("ATTACH ':memory:' AS hive_catalog")
+# 不建 hive_catalog：报表 SQL 只能读 StarRocks 内表（服务表 / 快照 / 维表服务副本），引用外表即报错
 for s in ('dwd', 'dws'):
     con.execute(f'CREATE SCHEMA {s}')
-con.execute('CREATE SCHEMA hive_catalog.dim')
-con.execute('CREATE SCHEMA dim')   # StarRocks 内表 dim 库：数据就绪登记表
+con.execute('CREATE SCHEMA dim')   # StarRocks 内表 dim 库：数据就绪登记表、关账表、维表服务副本（报表不读 Hive 外表）
 import pandas as pd
 def load(name, rows, both=True):
     df = pd.DataFrame(rows)
@@ -134,17 +134,20 @@ for nm, rows in (('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_fl
     con.execute(f'CREATE TABLE {nm}_rt AS SELECT * FROM {nm}_di')   # 服务表 = 离线同结构、历史已覆盖；报表 SQL 只查 _rt
 load('dws.dws_fin_merchant_unsettled_df', uns)
 load('dws.dws_fin_account_balance_df', asnap)
-load('hive_catalog.dim.dim_fin_account_df', acct)
+load('dim.dim_fin_account_df', acct)
 # 日期维度：与线上同结构的用到的列（date_no / month_start_date），覆盖样例周期所在年份；枚举码表：样例里码值就是中文原值，建空表（查不到原样显示）
 import datetime as _dt
 _d0 = _dt.date(2025, 1, 1)
-load('hive_catalog.dim.dim_opr_date_f', [dict(date_no=(_d0 + _dt.timedelta(i)).strftime('%Y%m%d'), month_start_date=(_d0 + _dt.timedelta(i)).replace(day=1).isoformat())
+load('dim.dim_opr_date_f', [dict(date_no=(_d0 + _dt.timedelta(i)).strftime('%Y%m%d'), month_start_date=(_d0 + _dt.timedelta(i)).replace(day=1).isoformat())
                                          for i in range(365 * 3)])
-con.execute("CREATE TABLE hive_catalog.dim.dim_opr_dict_f (dict_type_code VARCHAR, dict_code VARCHAR, dict_name VARCHAR, scope_type VARCHAR, dict_status VARCHAR)")
+con.execute("CREATE TABLE dim.dim_opr_dict_f (dict_type_code VARCHAR, dict_code VARCHAR, dict_name VARCHAR, scope_type VARCHAR, dict_status VARCHAR)")
 for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_prd_sku_zip', 'sku_id', 'sku_name', 'sku'),
                       ('dim_sup_staff_zip', 'staff_id', 'staff_name', 'staff'), ('dim_sup_tenant_zip', 'tenant_id', 'tenant_name', 'tenant')):
     rows = [dict(**{k: i, n: nmv}, travel_date=FIXED, end_date='9999-12-31') for nmv, i in ids[kind].items()]
-    load('hive_catalog.dim.' + t, rows)
+    # 维表服务副本：每张维表各自最近就绪分区不同（产品在 FIXED 之后还有一个 STALE 分区，名称全是错的）——前置查询必须按表取自己的 READY 分区
+    rows += [dict(**{k: i, n: '错误名称'}, travel_date=NEWER, end_date='9999-12-31') for nmv, i in ids[kind].items()] if t == 'dim_prd_spu_zip' else []
+    rows += [dict(**{k: i, n: '旧名称'}, travel_date=OLDER, end_date='9999-12-31') for nmv, i in ids[kind].items()] if t == 'dim_sup_tenant_zip' else []
+    load('dim.' + t, rows)
 # 数据就绪登记表：模拟调度登记 —— 服务表 / 快照离线定版到 FIXED，维表就绪到 FIXED；
 # 快照 11-21 标 STALE（重跑中）：前置查询必须跳过它、改用更早的就绪分区 + 回放明细，结果不变
 ready = [dict(table_name=t, biz_date=dd, ready_status='STALE' if t.startswith('dws.') and dd == '20261121' else 'READY')
@@ -152,6 +155,8 @@ ready = [dict(table_name=t, biz_date=dd, ready_status='STALE' if t.startswith('d
          for dd in DAYS if dd <= FIXED]
 ready += [dict(table_name='dim.' + t, biz_date=FIXED, ready_status='READY')
           for t in ('dim_fin_account_df', 'dim_prd_spu_zip', 'dim_prd_sku_zip', 'dim_sup_staff_zip', 'dim_sup_tenant_zip')]
+ready += [dict(table_name='dim.dim_prd_spu_zip', biz_date=NEWER, ready_status='STALE'),        # 同步后发现有误、已标 STALE：不能用
+          dict(table_name='dim.dim_sup_tenant_zip', biz_date=OLDER, ready_status='READY')]     # 更早的就绪分区：不能用（取最近的）
 load('dim.dim_opr_data_ready_f', ready)
 # 会计期间关账：样例数据在 11 月，10 月及以前已关
 load('dim.dim_fin_period_close_f', [dict(period_code='202610', table_name=t, period_start_date='20261001', period_end_date='20261031', close_status='CLOSED')

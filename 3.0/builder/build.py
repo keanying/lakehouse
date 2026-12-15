@@ -109,6 +109,8 @@ def main():
     for t, e in etl.items():
         if not t.startswith('ods_'):          # ODS 保持业务库原类型
             e['sql'] = precision.fix_sql(e.get('sql'), pcols.get(t, set()))
+    for t, x in fin_report.sr_dims(data2).items():   # 维表服务副本（StarRocks 建表 + 同步）：挂在 Hive 维表的加工逻辑下一并展示
+        etl[t]['sr'] = x
     tdi = {c: i for i, c in enumerate(data2['待确认事项']['cols'])}
     n0 = max(int(r[tdi['序号']]) for r in data2['待确认事项']['rows'] if str(r[tdi['序号']]).isdigit())
     for k, (cat, q, how, imp) in enumerate(etl_fix.TODO, 1):
@@ -132,6 +134,10 @@ def main():
         f = BASE / e['path']
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(e['sql'] + '\n', encoding='utf-8')
+        if e.get('sr'):
+            f = BASE / e['sr']['path']
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(e['sr']['sql'].strip('\n') + '\n', encoding='utf-8')
     # 改造前的原版（供页面对照）：被改动表的表清单行，以及原 ADS业务指标
     ti = raw['表清单']['cols'].index('表名（库.表）')
     short = lambda s: str(s).split('.', 1)[-1]
