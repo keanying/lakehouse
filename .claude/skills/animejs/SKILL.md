@@ -9,8 +9,9 @@ Source: https://github.com/juliangarnier/anime · documented version **5.0.1** (
 
 Version note: npm `animejs@5.0.1` keeps the **v4 API** (named exports, `animate()`, `createTimeline()`,
 `ease: 'out(2)'`); the v3 API (`anime({ targets, ... })`, `anime.timeline()`, `easing: 'easeOutQuad'`) is gone.
-v5 adds the visual-editor hooks, `createLayout` and text/SVG helpers; its completion-promise result differs from
-4.x, so check the GitHub release notes when migrating from 4.x. Option tables: `references/api.md`.
+v5 is built around the Anime.js visual editor (the source has editor hooks and "tweakable" `stagger`/eases/`onScroll`)
+and its tests note a changed completion-promise result versus 4.x; read the v5 GitHub release notes before
+migrating 4.x code. Option tables: `references/api.md`.
 
 ## Install
 

@@ -223,6 +223,20 @@ FROM VALUES
             'CONFIRMED'
         ),
         (
+            'FR44',
+            'FUND_FLOW',
+            'UNFREEZE',
+            '',
+            'OUT',
+            'VERIFY',
+            'BALANCE',
+            'OUT',
+            '结算',
+            -1,
+            '解冻（核销触发，付侧）：付给上级的结算从可用余额流出（5.4「解冻（核销触发）· 付」；原型余额明细「结算 · 支出」，对方为供应商）',
+            'CONFIRMED'
+        ),
+        (
             'FR34',
             'FUND_FLOW',
             'RECHARGE',

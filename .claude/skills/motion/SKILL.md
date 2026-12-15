@@ -44,7 +44,7 @@ npm install motion          # vanilla: import from "motion"; React: import from 
 
 ```ts
 animate(elementOrSelector, keyframes, options?): Timeline     // DOM / SVG
-animate(object | object[], keyframes, options?): Timeline     // plain JS objects, three.js objects
+animate(object | object[], keyframes, options?): Timeline     // plain JS objects (three.js via motion/three)
 animate(from: number | string, to, { onUpdate, ...options }): Timeline  // a single value
 animate(sequence: Segment[], options?): Timeline               // [[el, kf, { at }], ...]
 stagger(each = 0.1, { startDelay, from: "first"|"last"|"center"|"edges"|"random"|index, ease, grid: [cols, rows] })
