@@ -1,7 +1,7 @@
 """页面「财务报表」：需求原型 → 交互 → 表怎么出 → 报表服务查 ADS 的 SQL。
 
 依据《3.0 通用财务报表 · 需求说明》v1.0、《口径说明》2026-11-24 版与业务原型（商户后台 · 财务 · 报表中心）。
-SQL 为 StarRocks 方言，参数用 :name 占位，由报表服务按白名单拼装（维度列名只能取下表 DIM_UI 里的，不接受前端传任意列名）。
+SQL 由 templates/finsql.js 按界面状态动态拼装（StarRocks 方言，参数 :name 占位；维度列名只能取下表 DIM_UI 里的白名单）。本文件只产出报表元数据（meta）。
 """
 from supplement.fin_report import DIMS
 
@@ -33,307 +33,12 @@ DIMLAB = {'account_no': '账本', 'fee_item_type': '费用项'}   # 资金类报
 BDET_OFF, BDET_RT = 'dwd.dwd_fin_fund_flow_di', 'dwd.dwd_fin_fund_flow_rt'   # 余额明细已并入资金流水明细（本方商户行 report_code 有值）
 MER_OFF, MER_RT = 'ads.ads_fin_merchant_report_di', 'ads.ads_fin_merchant_report_rt'
 
-D0 = "DATE_FORMAT(DATE_SUB(STR_TO_DATE(:d1, '%Y%m%d'), INTERVAL 1 DAY), '%Y%m%d')"     # 统计周期首日前一天（期初）
-BKT = "GREATEST(DATE_FORMAT(DATE_TRUNC(:grain, STR_TO_DATE({x}, '%Y%m%d')), '%Y%m%d'), :d1)"   # 时间桶：按日 / 按月（需求 7.6），与周期取交集
-NXT = "DATE_FORMAT(DATE_ADD(STR_TO_DATE(travel_date, '%Y%m%d'), INTERVAL 1 DAY), '%Y%m%d')"
-LAST = BKT.format(x=':d2')
 
 PARAMS = [(':mid', '本方商户租户ID（登录商户，服务端注入，不接受前端传）'),
           (':d1 / :d2', '统计周期首日 / 末日，yyyyMMdd'),
           (':grain', "时间粒度：'day' 按日 / 'month' 按月（需求 7.6：只有这两档，切换不改变查询区间）"),
           (':fixed', '离线定版水位 = 离线 ADS 已同步到 StarRocks 的最大日期（正常为昨天；凌晨离线未跑完时为前天）。≤ 水位查离线 T+1，之后查实时'),
           (':page_size / :offset', '明细分页（原型 20 条 / 页）')]
-
-
-def seg(off, rt, cols, where):
-    """分段拼接：定版水位及以前查离线、之后查实时（字段一致）"""
-    return (f"    SELECT {cols}\n    FROM {off}\n    WHERE {where} AND travel_date <= :fixed\n"
-            f"    UNION ALL   -- 水位之后（昨日兜底 + 今日）查实时\n"
-            f"    SELECT {cols}\n    FROM {rt}\n    WHERE {where} AND travel_date > :fixed")
-
-
-def names(dims, src='r'):
-    """维度 ID → 名称（当前版本）；ROLLUP 后再关联，避免名称参与分组"""
-    sel, js = [], []
-    for i, d in enumerate(dims):
-        nm = DUI[d][3]
-        if nm:
-            t, k, c = nm
-            al = f'n{i}'
-            js.append(f"LEFT JOIN (SELECT {k}, {c} FROM {t} WHERE travel_date = :fixed AND end_date = '9999-12-31') {al} ON {al}.{k} = {src}.{d}")
-            z = {'payer_tenant_id': '散客', 'payee_tenant_id': '自营'}.get(d)
-            zz = f"IF({src}.{d} = 0, '{z}', NULL), " if z else ''
-            sel.append(f"COALESCE({zz}{al}.{c}, IF({src}.{d} IS NULL, '—', CAST({src}.{d} AS STRING))) AS {d}_name")
-        else:
-            sel.append(f"COALESCE(CAST({src}.{d} AS STRING), '—') AS {d}_name")
-    return sel, js
-
-
-def order_sum_sql(rep):
-    code, dims, cols = rep['code'], rep['dims'], rep['cols']
-    snap = any(c[1] in ('open', 'close') for c in cols)
-    dl = ', '.join(dims)
-    meas = sorted({m for c in cols for m in c[2].replace('-', '').split('+') if m})
-    base_cols = 'travel_date, ' + dl + ', ' + ', '.join(meas + (['close_amt'] if snap else []))
-    x = [f"    SELECT {BKT.format(x='travel_date')} AS bkt, {dl}, {', '.join(meas)}" + (", 0 AS open_amt, 0 AS close_amt" if snap else '') +
-         "\n    FROM base WHERE travel_date BETWEEN :d1 AND :d2"]
-    if snap:
-        x.append(f"    UNION ALL   -- 期初：每个时间桶首日的前一天日终余额，记到该桶\n"
-                 f"    SELECT {NXT}, {dl}, {', '.join('0' for _ in meas)}, close_amt, 0\n"
-                 f"    FROM base WHERE {NXT} BETWEEN :d1 AND :d2 AND {BKT.format(x=NXT)} = {NXT}")
-        x.append(f"    UNION ALL   -- 期末：每个时间桶末日（周期末日，或次日开始新桶）的日终余额\n"
-                 f"    SELECT {BKT.format(x='travel_date')}, {dl}, {', '.join('0' for _ in meas)}, 0, close_amt\n"
-                 f"    FROM base WHERE travel_date BETWEEN :d1 AND :d2 AND (travel_date = :d2 OR {BKT.format(x=NXT)} = {NXT})")
-    out = []
-    for nm, kind, expr, note in cols:
-        if kind == 'open':
-            out.append(f"IF(GROUPING(bkt) = 1, SUM(IF(bkt = :d1, open_amt, 0)), SUM(open_amt)) AS {nm}   -- {note}")
-        elif kind == 'close':
-            out.append(f"IF(GROUPING(bkt) = 1, SUM(IF(bkt = {LAST}, close_amt, 0)), SUM(close_amt)) AS {nm}   -- {note}")
-        else:
-            e = ' + '.join(('-' if t.startswith('-') else '') + f"SUM({t.lstrip('-')})" for t in expr.split('+'))
-            out.append(f"{e} AS {nm}   -- {note}")
-    sel, js = names(dims)
-    sql = f"""-- {rep['name']} · 汇总页（原型默认维度：日期 + {'、'.join(DUI[d][1] for d in dims)}；维度可增删、拖动排序）
-WITH base AS (   -- ① 取数：本方商户 × 本报表；期初要多取周期首日前一天；分段拼接离线 T+1 与实时
-{seg(ORD_OFF, ORD_RT, base_cols, f"merchant_tenant_id = :mid AND report_code = '{code}' AND travel_date BETWEEN {D0} AND :d2")}
-),
-x AS (   -- ② 落时间桶：期间值取周期内每天{'；时点值只取每个桶的「首日前一天」（期初）和「末日」（期末），不跨天相加' if snap else ''}
-{chr(10).join(x)}
-),
-r AS (   -- ③ 按所选维度汇总并出每层小计（ROLLUP 顺序 = 界面维度顺序）
-    SELECT bkt, {dl},
-           {(','+chr(10)+'           ').join(out)},
-           GROUPING_ID(bkt, {dl}) AS lvl   -- 0 = 明细行；越大越上层；全为 1 = 合计
-    FROM x
-    GROUP BY ROLLUP(bkt, {dl})
-)
-SELECT r.lvl, r.bkt AS stat_date,
-       {(','+chr(10)+'       ').join(sel)},
-       {', '.join('r.' + c[0] for c in cols)}
-FROM r
-{chr(10).join(js)}
-ORDER BY r.bkt, {', '.join('r.' + d for d in dims)}, r.lvl;   -- 点列头排序时改为该列，小计行跟在组后（服务端排）"""
-    return sql
-
-
-def det_cols(dims):
-    return ('event_time, merchant_tenant_id, report_code, measure_code, fee_type_name, source_no, order_group_no, order_no, ticket_no, '
-            + ', '.join(dims) + ', event_amt, balance_effect_amt, ticket_net_qty, confirm_ticket_qty, travel_date')
-
-
-def det_select(rep):
-    """明细列：明细页、点金额下钻、点期初 / 期末下钻三处完全一致（原型抽屉标注 4：同一笔流水在明细页和抽屉里必须长得一样）"""
-    sel, js = names(rep['dims'], 'f')
-    qty = 'ticket_net_qty'   # 票数（明细与合计，3.4）：售票记正、退款记负、核销不改变票数——确认收入 / 成本的结算行为 0
-    return f"""SELECT f.event_time                                   AS trade_time,     -- 交易时间
-       {(','+chr(10)+'       ').join(sel)},
-       f.fee_type_name                                AS fee_type,       -- 费用类型：付款 / 退款 / 结算
-       f.source_no                                    AS biz_flow_no,    -- 业务流水号（可复制）
-       f.order_group_no                               AS biz_order_no,   -- 业务订单号
-       f.order_no                                     AS rel_order_no,   -- 关联订单号
-       f.{qty}                                        AS ticket_qty,     -- 票数
-       f.balance_effect_amt                           AS amt             -- 金额（带符号：收 / 付 +，退 / 转 −）""", js
-
-
-def order_det_sql(rep):
-    code, dims = rep['code'], rep['dims']
-    sel, js = det_select(rep)
-    return f"""-- {rep['name']} · 明细页 / 点金额下钻（明细与汇总同一套归属规则，明细加总 = 汇总，7.3）
--- 下钻参数：:measures = 点的那一列对应的报表列（{rep['drill']}；点行合计 = 全部）；
---          该行每个维度值（小计行只带上层维度，空值「—」用 <=> NULL 匹配）；时间桶 → 该桶起止日
-{sel}
-FROM (
-{seg(DET_OFF, DET_RT, det_cols(dims), f"merchant_tenant_id = :mid AND report_code = '{code}' AND travel_date BETWEEN :d1 AND :d2")}
-) f
-{chr(10).join(js)}
-WHERE f.measure_code IN (:measures)
-  AND f.{dims[0]} <=> :{dims[0]}   -- …其余维度同理，只带用户已选的维度
-ORDER BY f.event_time DESC, f.source_no
-LIMIT :page_size OFFSET :offset;"""
-
-
-def snap_det_sql(rep):
-    code, dims = rep['code'], rep['dims']
-    sel, js = det_select(rep)
-    return f"""-- {rep['name']} · 点「期初 / 期末」下钻：列与明细页完全一致，合计 = 被点的那个数（7.3、7.6 #3）
--- 取数：:snap_date 日终仍在途的票（在途快照）→ 这些票截至 :snap_date 的全部资金动作；已核销 / 已退完的票正负相抵为 0，不列出
--- :snap_date = 期初格子取桶首日前一天，期末格子取桶末日；今天的期末：在途票 = 昨日在途 ∪ 今日新增（实时段），服务端合并
-WITH t AS (
-    SELECT DISTINCT ticket_no, first_event_date
-    FROM dws.dws_fin_merchant_unsettled_df
-    WHERE travel_date = :snap_date AND merchant_tenant_id = :mid AND report_code = '{code}'
-      AND {dims[0]} <=> :{dims[0]}   -- …该行其余维度（不带日期）
-)
-{sel}
-FROM (
-{seg(DET_OFF, DET_RT, det_cols(dims), f"merchant_tenant_id = :mid AND report_code = '{code}' AND travel_date BETWEEN (SELECT MIN(first_event_date) FROM t) AND :snap_date")}
-) f
-JOIN t ON t.ticket_no = f.ticket_no
-{chr(10).join(js)}
-ORDER BY f.event_time DESC, f.source_no
-LIMIT :page_size OFFSET :offset;   -- 抽屉合计另跑 SUM(f.balance_effect_amt)，不随分页"""
-
-
-def bal_sum_sql():
-    c = ('travel_date, account_no, balance_open_amt, balance_in_amt, balance_out_amt, balance_close_amt, recharge_amt, withdraw_amt')
-    return f"""-- 余额报表 · 汇总页（维度：日期、账本，4.3）
-WITH base AS (
-{seg(BAL_OFF, BAL_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
-),
-x AS (   -- 今天某账本没有流水时实时表不出行：期末取桶内最后一个有数的日子，等于把最近一天日终余额顺延（2026-11-30 确认）
-    SELECT {BKT.format(x='travel_date')} AS bkt, account_no, travel_date,
-           balance_open_amt, balance_in_amt, balance_out_amt, balance_close_amt, recharge_amt, withdraw_amt,
-           ROW_NUMBER() OVER (PARTITION BY {BKT.format(x='travel_date')}, account_no ORDER BY travel_date)      AS rn_first,
-           ROW_NUMBER() OVER (PARTITION BY {BKT.format(x='travel_date')}, account_no ORDER BY travel_date DESC) AS rn_last,
-           ROW_NUMBER() OVER (PARTITION BY account_no ORDER BY travel_date)                                       AS rn_p_first,
-           ROW_NUMBER() OVER (PARTITION BY account_no ORDER BY travel_date DESC)                                  AS rn_p_last
-    FROM base
-)
-SELECT bkt AS stat_date, account_no,
-       IF(GROUPING(bkt) = 1, SUM(IF(rn_p_first = 1, balance_open_amt, 0)), SUM(IF(rn_first = 1, balance_open_amt, 0)))  AS balance_open_amt,   -- 期初：桶内第一天的期初（时点值）
-       SUM(balance_in_amt)                                                                                            AS balance_in_amt,     -- 资金流入
-       SUM(balance_out_amt)                                                                                           AS balance_out_amt,    -- 资金流出
-       IF(GROUPING(bkt) = 1, SUM(IF(rn_p_last = 1, balance_close_amt, 0)), SUM(IF(rn_last = 1, balance_close_amt, 0))) AS balance_close_amt,  -- 期末：桶内最后一天的期末
-       SUM(recharge_amt) AS recharge_amt, SUM(withdraw_amt) AS withdraw_amt,                                                                  -- 其中充值 / 提现（下钻构成）
-       GROUPING_ID(bkt, account_no) AS lvl
-FROM x
-GROUP BY ROLLUP(bkt, account_no)
-ORDER BY bkt, account_no, lvl;
--- 勾稽：每行 期初 + 流入 − 流出 = 期末（质量规则「勾稽 3」在 ADS 已按天校验）"""
-
-
-def bal_det_sql(expense=False):
-    c = ('flow_time, merchant_tenant_id, account_no, flow_type, fee_item_code, fee_type_name, report_code, counterparty_tenant_id, counterparty_type, '
-         'related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date')
-    rc = "('EXPENSE')" if expense else "('BALANCE', 'EXPENSE')"
-    which = ("-- :measure：费用收入 → change_amt > 0；费用支出 → change_amt < 0；净额 / 行合计 → 不加方向" if expense else
-             "-- :measure：资金流入 → change_amt > 0；资金流出 → change_amt < 0；其中充值 → flow_type = 'RECHARGE' AND change_amt > 0；其中提现 → flow_type = 'WITHDRAW'")
-    return f"""-- {'费用收支' if expense else '余额'}报表 · 明细页 / 点金额下钻（交易时间、费用类型、所属账本、对方商户、业务流水号、业务订单号、关联订单号、变动金额、快照余额）
--- 下钻按被点的列加方向，抽屉合计 = 被点的数（7.6 #3）
-{which}
-SELECT f.flow_time AS trade_time, f.fee_type_name AS fee_type, f.account_no, f.counterparty_tenant_id, f.counterparty_type,
-       f.flow_no AS biz_flow_no, f.biz_order_no, f.related_no AS rel_order_no,
-       f.change_amt AS amt,                 -- 变动金额（带符号）
-       f.balance_after_amt AS snap_balance  -- 快照余额：这笔之后的账户余额，不由前几笔累加（5.7）
-FROM (
-{seg(BDET_OFF, BDET_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
-) f
-WHERE f.report_code IN {rc}
-  AND {"f.flow_type <=> :fee_item_type   -- 费用项" if expense else "f.account_no <=> :account_no"}
-  AND (:measure IS NULL OR (:measure = 'in' AND f.change_amt > 0) OR (:measure = 'out' AND f.change_amt < 0)
-       {"" if expense else "OR (:measure = 'recharge' AND f.flow_type = 'RECHARGE' AND f.change_amt > 0) OR (:measure = 'withdraw' AND f.flow_type = 'WITHDRAW')"})
-ORDER BY f.flow_time DESC, f.flow_no
-LIMIT :page_size OFFSET :offset;   -- 抽屉合计另跑 SUM(f.change_amt)，不随分页"""
-
-
-def bal_snap_sql():
-    c = 'flow_time, merchant_tenant_id, account_no, fee_type_name, report_code, counterparty_tenant_id, counterparty_type, related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date'
-    return f"""-- 余额报表 · 点「期初 / 期末」下钻：列同明细页；该账本截至 :snap_date 的全部余额流水（原型：期初 = 首日前累计、期末 = 截至末日累计）
--- :snap_date = 期初格子取桶首日前一天，期末格子取桶末日；第一行（最近一笔）的快照余额 = 被点的数，合计 = 期初建账 + 全部流入 − 流出
-SELECT f.flow_time AS trade_time, f.fee_type_name AS fee_type, f.account_no, f.counterparty_tenant_id, f.counterparty_type,
-       f.flow_no AS biz_flow_no, f.biz_order_no, f.related_no AS rel_order_no,
-       f.change_amt AS amt, f.balance_after_amt AS snap_balance
-FROM (
-{seg(BDET_OFF, BDET_RT, c, 'merchant_tenant_id = :mid AND account_no = :account_no AND travel_date <= :snap_date')}
-) f
-WHERE f.report_code IN ('BALANCE', 'EXPENSE')
-ORDER BY f.flow_time DESC, f.flow_no
-LIMIT :page_size OFFSET :offset;"""
-
-
-def exp_sum_sql():
-    c = 'travel_date, fee_item_type, fee_item_name, expense_income_amt, expense_out_amt'
-    b = BKT.format(x='travel_date')
-    return f"""-- 费用收支报表 · 汇总页（二期；维度：日期、费用项，4.3 费用项为固定维度）
-WITH base AS (
-{seg(EXP_OFF, EXP_RT, c, 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
-),
-x AS (SELECT {b} AS bkt, fee_item_type, fee_item_name, expense_income_amt, expense_out_amt FROM base)
-SELECT bkt AS stat_date, fee_item_type,
-       IF(GROUPING(fee_item_type) = 1, NULL, MAX(fee_item_name)) AS fee_item_name,   -- 费用项名称（小计行为空）
-       SUM(expense_income_amt) AS expense_income_amt,                        -- 费用收入
-       SUM(expense_out_amt)    AS expense_out_amt,                           -- 费用支出（应用套餐、平台服务费、手续费）
-       SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt,    -- 费用收支净额 = 收 − 支（派生，查询时算）
-       GROUPING_ID(bkt, fee_item_type) AS lvl
-FROM x
-GROUP BY ROLLUP(bkt, fee_item_type)
-ORDER BY stat_date, fee_item_type, lvl;"""
-
-
-def mer_sql(kind, dims):
-    """汇总分析（二期，派生）：不落表，查询时由基础表现取现算（原则 5）。维度按 4.3：未结转 = 日期 / 产品 / 票种 / 付款方 / 收款方；毛利 = 订单维度收付两侧全开"""
-    dl = ', '.join(dims)
-    b = BKT.format(x='travel_date')
-    sel, js = names(dims, 'y' if kind == 'profit' else 'r')
-    allg = 2 ** len(dims) - 1
-    if kind == 'diff':
-        return f"""-- 未结转差额（二期）= 期末预收 − 期末预付（时点值，不跨天相加）；正数：客户的钱先到、服务未履约；负数：先付了采购款、存在垫资（3.7，页面需明示）
-WITH base AS (
-{seg(ORD_OFF, ORD_RT, 'travel_date, report_code, ' + dl + ', close_amt', "merchant_tenant_id = :mid AND report_code IN ('ADV_RECEIPT', 'ADV_PAYMENT') AND travel_date BETWEEN :d1 AND :d2")}
-),
-x AS (   -- 只取每个时间桶末日（周期末日，或次日开始新桶）的日终余额
-    SELECT {b} AS bkt, report_code, {dl}, close_amt
-    FROM base WHERE travel_date = :d2 OR {BKT.format(x=NXT)} = {NXT}
-),
-r AS (
-    SELECT bkt, {dl},
-           IF(GROUPING(bkt) = 1, SUM(IF(bkt = {LAST} AND report_code = 'ADV_RECEIPT', close_amt, 0)), SUM(IF(report_code = 'ADV_RECEIPT', close_amt, 0))) AS adv_receipt_close_amt,   -- 期末预收
-           IF(GROUPING(bkt) = 1, SUM(IF(bkt = {LAST} AND report_code = 'ADV_PAYMENT', close_amt, 0)), SUM(IF(report_code = 'ADV_PAYMENT', close_amt, 0))) AS adv_payment_close_amt,   -- 期末预付
-           GROUPING_ID(bkt, {dl}) AS lvl
-    FROM x
-    GROUP BY ROLLUP(bkt, {dl})
-)
-SELECT r.lvl, r.bkt AS stat_date,
-       {(','+chr(10)+'       ').join(sel)},
-       r.adv_receipt_close_amt, r.adv_payment_close_amt,
-       r.adv_receipt_close_amt - r.adv_payment_close_amt AS unsettled_diff_amt   -- 未结转差额（勾稽 4）
-FROM r
-{chr(10).join(js)}
-ORDER BY r.bkt, {', '.join('r.' + d for d in dims)}, r.lvl;"""
-    return f"""-- 毛利与净利（二期）：派生，查询时由确认收入 / 确认成本相减，不落表（原则 5）；订单毛利只看订单，净利含订单之外的费用收支（3.8）
--- 费用收支净额取自费用收支报表（3.8）；费用收支没有订单维度（4.3 费用列只有日期）：净利 / 净利率只在「各订单维度都汇总」的行（每个时间桶的小计、合计）有值，其余行显示「—」
-WITH base AS (
-{seg(ORD_OFF, ORD_RT, 'travel_date, report_code, ' + dl + ', confirm_amt', "merchant_tenant_id = :mid AND report_code IN ('REVENUE', 'COST') AND travel_date BETWEEN :d1 AND :d2")}
-),
-fee AS (
-{seg(EXP_OFF, EXP_RT, 'travel_date, expense_income_amt, expense_out_amt', 'merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2')}
-),
-fb AS (SELECT {b} AS bkt, SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt FROM fee GROUP BY 1),
-x AS (SELECT {b} AS bkt, report_code, {dl}, confirm_amt FROM base),
-r AS (   -- 用户只选了部分维度时，ROLLUP 里只放选中的那几个（按选择顺序）
-    SELECT bkt, {dl},
-           SUM(IF(report_code = 'REVENUE', confirm_amt, 0)) AS revenue_confirm_amt,   -- 确认收入
-           SUM(IF(report_code = 'COST', confirm_amt, 0))    AS cost_confirm_amt,      -- 确认成本
-           GROUPING(bkt) AS g_bkt, GROUPING_ID({dl}) = {allg} AS g_all,
-           GROUPING_ID(bkt, {dl}) AS lvl
-    FROM x
-    GROUP BY ROLLUP(bkt, {dl})
-),
-y AS (
-    SELECT r.*, IF(r.g_all, COALESCE(IF(r.g_bkt = 1, (SELECT SUM(expense_net_amt) FROM fb), fb.expense_net_amt), 0), NULL) AS expense_net_amt   -- 费用收支净额（收 − 支）；当期没有费用流水 = 0
-    FROM r LEFT JOIN fb ON fb.bkt = r.bkt
-)
-SELECT y.lvl, y.bkt AS stat_date,
-       {(','+chr(10)+'       ').join(sel)},
-       y.revenue_confirm_amt, y.cost_confirm_amt,
-       y.revenue_confirm_amt - y.cost_confirm_amt                                         AS gross_profit_amt,   -- 订单毛利（勾稽 5）
-       (y.revenue_confirm_amt - y.cost_confirm_amt) / NULLIF(y.revenue_confirm_amt, 0)    AS gross_margin_rate,  -- 毛利率
-       y.expense_net_amt,
-       y.revenue_confirm_amt - y.cost_confirm_amt + y.expense_net_amt                     AS net_profit_amt,     -- 净利 = 订单毛利 + 费用收支净额（收 − 支）
-       (y.revenue_confirm_amt - y.cost_confirm_amt + y.expense_net_amt) / NULLIF(y.revenue_confirm_amt, 0) AS net_margin_rate
-FROM y
-{chr(10).join(js)}
-ORDER BY y.bkt, {', '.join('y.' + d for d in dims)}, y.lvl;"""
-
-
-def unc_sql():
-    return """-- 待归类资金流水异常清单（5.5）：只有 T+1，补规则后重跑当日即回归正常报表
-SELECT flow_time AS trade_time, flow_no, account_no, flow_type, fee_item_code, frozen_event_type, change_amt, related_no
-FROM ads.ads_fin_unclassified_flow_di
-WHERE merchant_tenant_id = :mid AND travel_date BETWEEN :d1 AND :d2
-ORDER BY flow_time DESC
-LIMIT :page_size OFFSET :offset;"""
 
 
 DIFF_DIMS = ['spu_id', 'sku_id', 'payer_tenant_id', 'payee_tenant_id']   # 4.3「未结转」列：日期、产品、票种、付款方、收款方
@@ -392,14 +97,17 @@ INTERACT = [
      "bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)"),
     ('统计维度', '芯片增删、拖动排序、「+ 添加维度」',
      '所选维度与顺序 = SELECT 列与 ROLLUP 顺序；预收 / 确认收入只开放收侧维度（付款方、卖出单价、收款支付方式），预付 / 确认成本只开放付侧（收款方、买入单价、付款支付方式）（4.3、4.4）。列名按白名单拼，不接受前端传任意列名',
-     'GROUP BY ROLLUP(bkt, 维度1, 维度2, …)'),
+     'GROUP BY ROLLUP(维度1, 维度2, …)，日期也是一个维度、位置随界面'),
     ('不选「日期」', '去掉日期芯片',
      '整个统计周期一行：期初 = 周期首日前一天、期末 = 周期末日（与合计行同一取法）', 'bkt 不进 SELECT / ROLLUP'),
     ('小计 / 合计', '每层维度出小计（4.5）',
      'ROLLUP 每层一行，GROUPING_ID 标层级（0 = 明细行）；去掉日期的小计 / 合计行，期初取首桶、期末取末桶', 'GROUPING(bkt) = 1 时取 bkt = :d1 / 末桶'),
     ('维度无值', '界面显示「—」',
      '保持为空，不归入「其他」（4.5）；名称按维表当前版本翻译；下钻用 <=> 匹配空值', "COALESCE(名称, '—')"),
-    ('点列头排序', '金额 / 维度列可排序', '服务端在同一层级内排序，小计行跟在组后；分页在排序后做（原型 20 条 / 页）', 'ORDER BY 列, lvl'),
+    ('单日查询', '开始日 = 结束日', '日期降为筛选条件、不占维度层（4.5 日期特例）：期初 = 前一天日终，期末 = 当天日终', 'bkt 不进 ROLLUP'),
+    ('行数预警', '选维度时预估行数，> 1000 行提示减少维度（4.5）', '同一套取数，只数去重后的维度组合', 'SELECT COUNT(*) FROM (SELECT DISTINCT 维度…)'),
+    ('点列头排序', '金额 / 维度列可排序', '服务端在同一层级内排序，小计行跟在组后（按每个维度的 GROUPING 排）；分页在排序后做（原型 20 条 / 页）', 'ORDER BY g_维度1, 维度1, g_维度2, 维度2 …'),
+    ('明细一行', '明细页 / 下钻抽屉', 'DWD 是「票 × 资金动作」粒度，查询时按业务流水 × 子单汇成一行（票数、金额相加），与原型一行一笔一致', 'GROUP BY source_no, measure_code, order_no, 维度…'),
     ('汇总 / 明细', '页签切换', '汇总查 ADS 多维汇总；明细查 DWD 资金明细（同一套归属规则，明细加总 = 汇总，7.3）', '见下方两段 SQL'),
     ('点金额下钻', '点任一金额格子打开明细',
      '带上该行全部维度值（小计行只带上层）+ 该列对应的报表列 measure_code + 该时间桶起止日；点期初 / 期末格子 → 在途清单（某天日终还挂着的票）',
@@ -643,6 +351,31 @@ def field_paths(data2, rep):
     return fl
 
 
+MC = {'in_amt': ('RECEIVE', 'PAY'), 'out_amt': ('REFUND', 'RETURN'), 'trans_amt': ('TO_REVENUE', 'TO_COST'), 'confirm_amt': ('CONFIRM', 'CONFIRM')}
+ZERO = {'payer_tenant_id': '散客', 'payee_tenant_id': '自营'}
+
+
+def meta(rep):
+    """给动态拼装器（templates/finsql.js）的报表元数据：维度白名单、列、表"""
+    k = rep['k']
+    typ = 'order' if 'code' in rep else {'balance': 'balance', 'expense': 'expense', 'diff': 'diff', 'profit': 'profit'}.get(k, 'unclassified')
+    di = {}
+    for d in rep['dims']:
+        if d in DUI:
+            di[d] = dict(n=DUI[d][1], nm=list(DUI[d][3]) if DUI[d][3] else None, zero=ZERO.get(d))
+        else:
+            di[d] = dict(n=DIMLAB[d], nm=None, zero=None)
+    m = dict(k=k, name=rep['name'], type=typ, code=rep.get('code', ''), dims=list(rep['dims']), dimInfo=di,
+             ads=['ads.' + x for x in rep['ads'][:2] if x], det=list(rep.get('det') or []))
+    if typ == 'order':
+        side = 0 if rep['side'] == '收侧' else 1
+        m['cols'] = [dict(n=n, kind=kd, expr=e, label=lb.split('（')[0],
+                          mc=[MC[e.lstrip('-')][side]] if kd == 'sum' else []) for n, kd, e, lb in rep['cols']]
+    if typ == 'profit':
+        m['fee'] = ['ads.' + x for x in rep['ads'][2:4]]
+    return m
+
+
 def build(data2, etl):
     """页面数据：报表 → 交互 → 生产链路（按血缘取上游闭包）→ SQL"""
     ti = {c: i for i, c in enumerate(data2['表清单']['cols'])}
@@ -668,18 +401,6 @@ def build(data2, etl):
         items = []
         for rep in reps:
             k = rep['k']
-            if 'code' in rep:
-                sqls = [('汇总页', order_sum_sql(rep)), ('明细页 / 金额下钻', order_det_sql(rep))]
-                if any(c[1] == 'open' for c in rep['cols']):
-                    sqls.append(('期初 / 期末下钻（列同明细页）', snap_det_sql(rep)))
-            elif k == 'balance':
-                sqls = [('汇总页', bal_sum_sql()), ('明细页 / 金额下钻', bal_det_sql()), ('期初 / 期末下钻（列同明细页）', bal_snap_sql())]
-            elif k == 'expense':
-                sqls = [('汇总页', exp_sum_sql()), ('明细页 / 金额下钻', bal_det_sql(True))]
-            elif k in ('diff', 'profit'):
-                sqls = [('汇总页', mer_sql(k, rep['dims']))]
-            else:
-                sqls = [('清单', unc_sql())]
             roots_off = list(rep['ads'][::2]) + ([rep['det'][0]] if rep.get('det') else [])
             roots_rt = list(rep['ads'][1::2]) + ([rep['det'][1]] if rep.get('det') else [])
             off, rt = closure(roots_off), closure([r for r in roots_rt if r])
@@ -687,7 +408,7 @@ def build(data2, etl):
             items.append(dict(k=k, name=rep['name'], phase=rep['phase'], code=rep.get('code', ''), side=rep.get('side', ''),
                               dims=[DUI[d][1] if d in DUI else DIMLAB[d] for d in rep['dims']], ui=rep['ui'],
                               ads=[x for x in rep['ads'] if x], det=[x for x in (rep.get('det') or ()) if x],
-                              off=sorted(off), rt=sorted(rt - off), sql=sqls, fl=field_paths(data2, rep)))
+                              off=sorted(off), rt=sorted(rt - off), fl=field_paths(data2, rep), meta=meta(rep)))
         out.append(dict(g=grp, items=items))
     return dict(doc=DOC, params=PARAMS, interact=INTERACT, prod=PROD, reports=out,
                 dims=[dict(c=d[0], n=d[1], side=d[2]) for d in DIM_UI], tables=sorted(allt))
