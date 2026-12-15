@@ -133,7 +133,7 @@ def load(name, rows, both=True):
 # 报表只查 OLAP 明细服务表 + 日终快照（不建定制 ADS）；bal / expr 只用作期望值与快照来源
 for nm, rows in (('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_flow', flow)):
     load(nm + '_di', rows)
-    con.execute(f'CREATE TABLE {nm}_rt AS SELECT * FROM {nm}_di')   # 服务表 = 离线同结构、历史已覆盖；报表 SQL 只查 _rt
+    con.execute(f'CREATE TABLE {nm}_r_di AS SELECT * FROM {nm}_di')   # 服务表 = 离线同结构、历史已覆盖；报表 SQL 只查 _r_di
 load('dws.dws_fin_merchant_unsettled_df', uns)
 load('dws.dws_fin_account_balance_df', asnap)
 load('dim.dim_fin_account_df', acct)
@@ -153,7 +153,7 @@ for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_pr
 # 数据就绪登记表：模拟调度登记 —— 服务表 / 快照离线定版到 FIXED，维表就绪到 FIXED；
 # 快照 11-21 标 STALE（重跑中）：前置查询必须跳过它、改用更早的就绪分区 + 回放明细，结果不变
 ready = [dict(table_name=t, biz_date=dd, ready_status='STALE' if t.startswith('dws.') and dd == '20261121' else 'READY')
-         for t in ('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_fund_flow_rt', 'dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')
+         for t in ('dwd.dwd_fin_merchant_order_fund_r_di', 'dwd.dwd_fin_fund_flow_r_di', 'dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')
          for dd in DAYS if dd <= FIXED]
 ready += [dict(table_name='dim.' + t, biz_date=FIXED, ready_status='READY')
           for t in ('dim_fin_account_df', 'dim_prd_spu_zip', 'dim_prd_sku_zip', 'dim_sup_staff_zip', 'dim_sup_tenant_zip')]
@@ -162,7 +162,7 @@ ready += [dict(table_name='dim.dim_prd_spu_zip', biz_date=NEWER, ready_status='S
 load('dim.dim_opr_data_ready_f', ready)
 # 会计期间关账：样例数据在 11 月，10 月及以前已关
 load('dim.dim_fin_period_close_f', [dict(period_code='202610', table_name=t, period_start_date='20261001', period_end_date='20261031', close_status='CLOSED')
-                                     for t in ('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_fund_flow_rt', 'dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')])
+                                     for t in ('dwd.dwd_fin_merchant_order_fund_r_di', 'dwd.dwd_fin_fund_flow_r_di', 'dws.dws_fin_merchant_unsettled_df', 'dws.dws_fin_account_balance_df')])
 print('样例表：DWD 订单资金', len(dwd), '· 在途快照', len(uns), '· 资金流水', len(flow), '· 账户余额快照', len(asnap), file=sys.stderr)
 
 # ---------- 原型交互 → 界面状态 ----------
@@ -547,21 +547,21 @@ for (rk, dims, rg, view), out in X_OUT.items():
     cn = X_OUT.get((rk, dims, rg, 'count'))
     if rk != 'unclassified' and cn and cn[0]['est_rows'] != n0:
         res['行数预估 ≠ 实际行数'].append(f'{rk} {dims} {rg}: {cn[0]["est_rows"]} / {n0}')
-# 报表视图（ads.*_v，对外入口）：执行建视图语句里的查询（与线上同一份 SQL 文件），核对
+# 报表视图（ads.ads_view_*，对外入口）：执行建视图语句里的查询（与线上同一份 SQL 文件），核对
 #   ① 不放大行数（列定义 / 维表关联都是一对一）② 订单视图按 report_column_name 汇总 = 明细按列定义归列；余额视图流入 / 流出 = 按方向汇总
 #   ③ 名称取最近一个 READY 分区（STALE、更早的分区都不取）④ 列与字典一致
 import glob as _glob
 from supplement.fin_report import REPORT_COLS as _RC, T as _T
 _col = {(r[0], r[4]): r[2] for r in _RC if r[3] == 'PERIOD'}
 # 样例明细来自原型数据，只带报表用到的列；字典里有、样例没有的列（如 payee_type）补成空列，让视图能按线上结构执行（只影响该列取值，不影响行数与金额核对）
-for _tb, _dn in (('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_merchant_order_fund_di'), ('dwd.dwd_fin_fund_flow_rt', 'dwd.dwd_fin_balance_detail_di')):
+for _tb, _dn in (('dwd.dwd_fin_merchant_order_fund_r_di', 'dwd.dwd_fin_merchant_order_fund_di'), ('dwd.dwd_fin_fund_flow_r_di', 'dwd.dwd_fin_balance_detail_di')):
     _have = {r[0] for r in con.execute(f'DESCRIBE {_tb}').fetchall()}
     for _f in next(x['fields'] for x in _T if x['name'] == _dn):
         if _f[0] not in _have:
             _ty = 'DOUBLE' if _f[1].startswith('DECIMAL') else 'BIGINT' if _f[1] in ('BIGINT', 'INT') else 'VARCHAR'
             con.execute(f'ALTER TABLE {_tb} ADD COLUMN {_f[0]} {_ty}')
             stat['view_fixture_null_cols'] += 1
-for _vf in sorted(_glob.glob(os.path.join(H, '../../../sql/starrocks/ads_fin_*_v.sql'))):
+for _vf in sorted(_glob.glob(os.path.join(H, '../../../sql/starrocks/ads_view_fin_*.sql'))):
     _v = os.path.basename(_vf)[:-4]
     _body = re.search(r'\nAS\n(.*?);', open(_vf, encoding='utf-8').read(), re.S).group(1)
     _rows = run(f'SELECT * FROM (\n{_body}\n) v WHERE merchant_tenant_id = {MID}')
@@ -569,7 +569,7 @@ for _vf in sorted(_glob.glob(os.path.join(H, '../../../sql/starrocks/ads_fin_*_v
     _bad = []
     if list(_rows[0].keys()) != _want:
         _bad.append(f'列与字典不一致：{list(_rows[0].keys())}')
-    if _v == 'ads_fin_balance_detail_v':
+    if _v == 'ads_view_fin_balance_detail_r_di':
         _src = [f for f in flow if f['report_code'] is not None]
         if len(_rows) != len(_src):
             _bad.append(f'行数 {len(_rows)} ≠ 资金流水 {len(_src)}')

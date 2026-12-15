@@ -11,6 +11,7 @@
 """
 import collections
 import re
+from supplement import rtname
 
 LIMIT = 6                      # 从 ODS 起事实链路最长经过的表数
 DIM_LIMIT = 3                  # 维表自身深度（ODS → DIM → DIM）
@@ -53,7 +54,7 @@ def run(S, metric_cats=('指标', '度量')):
     tb = {}
     for r in T['rows']:
         n = _short(r[ti['表名（库.表）']])
-        tb[n] = dict(layer=_base(r[ti['分层']]), rt='实时' in str(r[ti['分层']]) or n.endswith('_rt'), grain=_grain(r[ti['粒度']]) if '粒度' in ti else '',
+        tb[n] = dict(layer=_base(r[ti['分层']]), rt='实时' in str(r[ti['分层']]) or rtname.is_rt(n), grain=_grain(r[ti['粒度']]) if '粒度' in ti else '',
                      up=[_short(x) for x in _toks(r[ti['上游表']])], cn=str(r[ti['表中文名']] or '') if '表中文名' in ti else '')
     flds = collections.defaultdict(dict)
     for r in F['rows']:
@@ -92,9 +93,9 @@ def run(S, metric_cats=('指标', '度量')):
 
     # ---- 2. 链路过长
     # 事实链路：ODS → DWD → DWS → ADS，维表是查找支路，不计入事实链路（单独查维表自身深度）；
-    # 实时表读同名离线表（x_rt 读 x_di/x_df 当底数）是同一个模型的两种时效，这一跳不计
+    # 实时表读同名离线表（x_r_di 读 x_di、x_r_df 读 x_df 当底数）是同一个模型的两种时效，这一跳不计
     def sib(a, b):
-        return re.sub(r'_(rt|di|df|f)$', '', a) == re.sub(r'_(rt|di|df|f)$', '', b) and a != b
+        return re.sub(r'_(r(?:_[a-z]+(?:_f)?)?|di|df|f)$', '', a) == re.sub(r'_(r(?:_[a-z]+(?:_f)?)?|di|df|f)$', '', b) and a != b
 
     memo = {}
 

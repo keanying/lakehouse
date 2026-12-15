@@ -1,8 +1,8 @@
-"""订单资金明细 · 今日实时 Flink 作业（sql/flink/dwd_fin_merchant_order_fund_rt.sql）与离线日常 SQL 的对数测试。
+"""订单资金明细 · 今日实时 Flink 作业（sql/flink/dwd_fin_merchant_order_fund_r_di.sql）与离线日常 SQL 的对数测试。
 
 做法：同一批业务事实（下单、支付、退款、核销），同时造出两份输入——
   · 离线：按变更日分区的 DWD 增量（dwd_fin_payment_di 等），在 DuckDB 上逐日（前天、昨天、今天）真跑离线日常 SQL
-  · 实时：今天的 binlog 流（ods.*_rt，含早于今天的变更作为干扰）、业务库最终状态（查找表）、维表「最新就绪版本」、
+  · 实时：今天的 binlog 流（ods.*_r_di，含早于今天的变更作为干扰）、业务库最终状态（查找表）、维表「最新就绪版本」、
           已记账视图（= 离线前天 / 昨天的产出，StarRocks 视图对服务表的同一个聚合）
 然后在 Flink 1.20 MiniCluster 上流模式真跑作业（values 测试连接器模拟各表，见 flink/），
 把作业写出的服务表与离线今天分区逐列比对（加载时间除外）。今天 = 本机当前日期（Asia/Shanghai），作业里处理日取的是处理时间。
@@ -20,7 +20,7 @@
   I  跨天组合支付：昨天微信 30、今天余额 70 → 今天只记余额那笔，非首笔，卖出单价 = 两笔合计 100
   J  昨天支付的记录今天被更新（仍为已支付）→ 不记
   K  昨天已核销记账的票，今天另一级冻结才释放 → 不重复结转
-用法：python3 flink_test.py [作业 SQL 路径]（默认读生成的 sql/flink/dwd_fin_merchant_order_fund_rt.sql；成功打印 flink ok）
+用法：python3 flink_test.py [作业 SQL 路径]（默认读生成的 sql/flink/dwd_fin_merchant_order_fund_r_di.sql；成功打印 flink ok）
 首次运行会用 Maven 构建 flink/ 下的测试工程（需要 JDK 11+ 与 Maven，依赖从 Maven 中央仓库下载）
 """
 import datetime as dt
@@ -34,7 +34,7 @@ H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(H, '../..'))
 from supplement.fin_report import RULES, T   # noqa: E402
 
-JOB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, '../../../sql/flink/dwd_fin_merchant_order_fund_rt.sql')
+JOB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, '../../../sql/flink/dwd_fin_merchant_order_fund_r_di.sql')
 FL = os.path.join(H, 'flink')
 MVN = os.environ.get('MVN', 'mvn')
 
@@ -196,17 +196,17 @@ cents = lambda y: int(round(Decimal(str(y)) * 100))
 final = lambda rows, key: list({r[key]: r for r in rows}.values())   # 业务库 = 每单据最后一次变更
 TS = 'TIMESTAMP(3)'
 fx = {'tables': {
-    'ods.ods_fin_payment_record_rt': {'proc': True, 'cols': [
+    'ods.ods_fin_payment_record_r_di': {'proc': True, 'cols': [
         ['binlog_op_type', 'STRING'], ['binlog_time', TS], ['payment_no', 'STRING'], ['order_group_no', 'STRING'], ['ticket_no', 'STRING'],
         ['pay_direction', 'STRING'], ['pay_method', 'STRING'], ['amount', 'BIGINT'], ['pay_time', TS], ['pay_status', 'STRING'],
         ['payer_account_no', 'STRING'], ['payee_account_no', 'STRING']],
         # binlog 里也放一条早于今天的变更：源表从检查点恢复会重放，作业必须靠时间条件过滤
         'rows': [['U', p[10], p[0], p[1], p[2], p[3], p[4], cents(p[5]), p[6], p[7], p[9], p[8]] for p in PAY if p[10][:10].replace('-', '') >= D1]},
-    'ods.ods_ord_refund_detail_rt': {'proc': True, 'cols': [
+    'ods.ods_ord_refund_detail_r_di': {'proc': True, 'cols': [
         ['binlog_op_type', 'STRING'], ['binlog_time', TS], ['refund_detail_no', 'STRING'], ['refund_no', 'STRING'], ['payment_no', 'STRING'],
         ['refund_amount', 'BIGINT'], ['refund_detail_status', 'STRING']],
         'rows': [['U', r[5], r[0], r[1], r[2], cents(r[3]), r[4]] for r in REFUND]},
-    'ods.ods_fin_frozen_record_rt': {'proc': True, 'cols': [
+    'ods.ods_fin_frozen_record_r_di': {'proc': True, 'cols': [
         ['binlog_op_type', 'STRING'], ['binlog_time', TS], ['frozen_no', 'STRING'], ['ticket_no', 'STRING'], ['frozen_status', 'STRING'],
         ['frozen_event', 'STRING']],
         'rows': [['U', f[4], f[0], f[1], f[2], f[3]] for f in FROZEN]},
@@ -223,19 +223,19 @@ fx = {'tables': {
     'pft_order.t_refund_order': {'cols': [['refund_no', 'STRING'], ['refund_type', 'STRING'], ['refund_items', 'STRING']],
                                  'rows': [[ro[0], ro[2], json.dumps([{'orderNo': o, 'amount': cents(a), 'ticketNos': tks} for o, a, tks in ro[3]])]
                                           for ro in REFUND_ORDER]},
-    'dim.dim_fin_account_cur_v': {'cols': [['account_no', 'STRING'], ['subject_id', 'BIGINT']], 'rows': [[a, s] for a, s in ACCT.items()]},
+    'dim.dim_view_fin_account_cur_df': {'cols': [['account_no', 'STRING'], ['subject_id', 'BIGINT']], 'rows': [[a, s] for a, s in ACCT.items()]},
     'dim.dim_fin_settle_timing_df': {'cols': [['travel_date', 'STRING'], ['tenant_id', 'BIGINT'], ['pay_method_type', 'STRING'], ['settle_timing_type', 'STRING']],
                                      'rows': [[d, t, m, s] for d in (D2, D1) for t, m, s in SETTLE]},   # 今天的配置快照要 T+1 才有
-    'dim.dim_fin_settle_timing_cur_v': {'cols': [['tenant_id', 'BIGINT'], ['pay_method_type', 'STRING'], ['settle_timing_type', 'STRING']],
+    'dim.dim_view_fin_settle_timing_cur_df': {'cols': [['tenant_id', 'BIGINT'], ['pay_method_type', 'STRING'], ['settle_timing_type', 'STRING']],
                                         'rows': [[t, m, s] for t, m, s in SETTLE]},
-    'dim.dim_prd_sku_cur_v': {'cols': [['sku_id', 'BIGINT'], ['spu_id', 'BIGINT']], 'rows': [[k, v] for k, v in SKU_SPU.items()]},
-    'dim.dim_trf_channel_cur_v': {'cols': [['channel_id', 'STRING'], ['channel_type', 'STRING']], 'rows': [[k, v] for k, v in CHANNEL.items()]},
+    'dim.dim_view_prd_sku_cur_df': {'cols': [['sku_id', 'BIGINT'], ['spu_id', 'BIGINT']], 'rows': [[k, v] for k, v in SKU_SPU.items()]},
+    'dim.dim_view_trf_channel_cur_df': {'cols': [['channel_id', 'STRING'], ['channel_type', 'STRING']], 'rows': [[k, v] for k, v in CHANNEL.items()]},
     'dim.dim_fin_report_rule_f': {'cols': [['source_type', 'STRING'], ['direction_type', 'STRING'], ['report_code', 'STRING'], ['measure_code', 'STRING'],
                                            ['fee_type_name', 'STRING'], ['sign_qty', 'INT']],
                                   'rows': [[r[1], r[4], r[6], r[7], r[8], r[9]] for r in RULES if r[1] in ('PAYMENT', 'REFUND', 'VERIFY', 'PAY_SETTLE')]},
-    'dwd.dwd_fin_merchant_order_fund_booked_v': {'cols': [['source_type', 'STRING'], ['booked_key', 'STRING'], ['first_travel_date', 'STRING']],
+    'dwd.dwd_view_fin_merchant_order_fund_booked_r_di': {'cols': [['source_type', 'STRING'], ['booked_key', 'STRING'], ['first_travel_date', 'STRING']],
                                                  'rows': [list(b) for b in booked]},
-}, 'sink': {'name': 'dwd.dwd_fin_merchant_order_fund_rt',
+}, 'sink': {'name': 'dwd.dwd_fin_merchant_order_fund_r_di',
             'cols': [[f[0], 'DECIMAL(18, 6)' if f[1].startswith('DECIMAL') else f[1]] for f in FACT],
             'pk': ['merchant_tenant_id', 'fund_event_id', 'travel_date', 'adjust_batch_no']}}
 

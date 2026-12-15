@@ -34,9 +34,9 @@ FROM (
     WHERE REPLACE(LEFT(month_start_date, 7), '-', '') = '${period_code}'
 ) p
 CROSS JOIN (
-    SELECT 'dwd.dwd_fin_merchant_order_fund_rt' AS table_name        -- 受控表（库.表）
+    SELECT 'dwd.dwd_fin_merchant_order_fund_r_di' AS table_name      -- 受控表（库.表）
     UNION ALL
-    SELECT 'dwd.dwd_fin_fund_flow_rt' AS table_name                  -- 受控表（库.表）
+    SELECT 'dwd.dwd_fin_fund_flow_r_di' AS table_name                -- 受控表（库.表）
     UNION ALL
     SELECT 'dws.dws_fin_merchant_unsettled_df' AS table_name         -- 受控表（库.表）
     UNION ALL

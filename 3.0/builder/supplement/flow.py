@@ -10,6 +10,7 @@
 自己成为基础表；其余表读它们只算一跳。DIM 里商户名、SKU 属性直接取 ODS；DWS 累计表、商户日汇总直接读基础 DWS / DWD。
 """
 import re
+from supplement import rtname
 
 W = "travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')"
 B = "'${bizdate}'"
@@ -117,7 +118,7 @@ def apply(etl):
     cte(etl, 'dwd_fin_payment_di', 'ticket_dtl', tk_ods(['ticket_no', 'sku_id'], 'payment_record_latest'), TK_WHY)
     sub(etl, 'dwd_fin_payment_di', 'ROUND(payment_record_latest.amount - payment_record_latest.settle_amount /100, 6)',
         'ROUND((payment_record_latest.amount - payment_record_latest.settle_amount) / 100, 6)')
-    sub(etl, 'dwd_fin_payment_rt', 'ROUND(a.amount - a.settle_amount /100, 6)', 'ROUND((a.amount - a.settle_amount) / 100, 6)')
+    sub(etl, 'dwd_fin_payment_r_di', 'ROUND(a.amount - a.settle_amount /100, 6)', 'ROUND((a.amount - a.settle_amount) / 100, 6)')
     # 冻结明细、权益明细：票属性直接取 ODS
     cte(etl, 'dwd_fin_frozen_di', 'ticket_dtl', tk_ods(['ticket_no', 'sku_id'], 'frozen_record_latest'), TK_WHY)
     cte(etl, 'dwd_ord_entitlement_di', 'ticket_dtl', tk_ods(['ticket_no', 'order_no', 'seller_tenant_id', 'sku_id'], 'entitlement_latest'), TK_WHY)
@@ -210,13 +211,19 @@ FIELD_UP = {('dwd_ord_refund_ticket_di', 'before_ticket_status'): 'ods.ods_ord_t
 ORD = {'ODS': 0, 'DIM': 1, 'DWD': 2, 'DWS': 3, 'ADS': 4}
 
 
+def is_view(t):
+    """视图（逻辑视图 / 物化视图）：表名在层前缀后带 view_，如 ads_view_ord_realtime_flow_r_min"""
+    return bool(re.match(r'^(?:\w+\.)?(?:ods|dwd|dws|dim|ads)_view_', t))
+
+
 def refs(sql, names):
     s = re.sub(r'--[^\n]*|/\*.*?\*/', '', sql or '', flags=re.S)
     out = set()
     for m in re.findall(r'(?:FROM|JOIN|\bTABLE)\s+([\w.]+)', s, re.I):   # TABLE：Flink 窗口 TABLE(TUMBLE(TABLE dwd.x, …))
         m = m.split('.')[-1]
-        if m.endswith('_cur_v'):   # StarRocks「最新就绪版本」视图（Flink lookup 用）= 读它的底表
-            m = next((m[:-6] + x for x in ('_df', '_zip') if m[:-6] + x in names), m)
+        v = re.fullmatch(r'dim_view_(\w+)_cur_df', m)   # StarRocks「最新就绪版本」视图（Flink lookup 用）= 读它的底表（_df 或拉链 _zip）
+        if v:
+            m = next((f'dim_{v.group(1)}_{x}' for x in ('df', 'zip') if f'dim_{v.group(1)}_{x}' in names), m)
         out.add(m)
     return out & names
 
@@ -233,7 +240,7 @@ def lineage(data, etl, field_up=None):
     field_up = FIELD_UP if field_up is None else field_up
     # 只认 SQL 实际读的表（同步配置 di 不算加工逻辑，ODS 的上游保留字典里的业务库表）
     up = {t: sorted(refs(e['sql'], names) - {t}) for t, e in etl.items() if e.get('sql') and e.get('kind') != 'di' and t in names}
-    key = lambda x: (ORD.get(base(x), 9), x.endswith('_rt'), x)
+    key = lambda x: (ORD.get(base(x), 9), rtname.is_rt(x), x)
     down = {t: set() for t in names}
     for t, us in up.items():
         for u in us:
@@ -266,9 +273,9 @@ def lineage(data, etl, field_up=None):
             if not u or all(m.group(2) in ok or m.group(2) not in names for m in tok.finditer(u)):
                 continue
             def trace(tb, col, d=0):
-                # 实时表优先追到同名实时表（x_di → x_rt），不落到离线底数上
-                sib = re.sub(r'_(di|df)$', '_rt', tb)
-                if t.endswith('_rt') and sib not in (tb, t) and sib in ok and col in rows.get(sib, {}):
+                # 实时表优先追到同名实时表（x_di → x_r_di），不落到离线底数上
+                sib = rtname.realtime(tb) if re.search(r'_d[if]$', tb) else tb
+                if rtname.is_rt(t) and sib not in (tb, t) and sib in ok and col in rows.get(sib, {}):
                     return [(sib, col)]
                 if tb in ok or d > 5:
                     return [(tb, col)] if tb in ok else []
@@ -301,7 +308,7 @@ def lineage(data, etl, field_up=None):
         have = {r[wi['节点']] for r in W['rows']}
         cn = {sn(r[ti['表名（库.表）']]): r[ti['表中文名']] for r in T['rows']}
         for t in sorted(up, key=key):
-            if t in have or t.endswith('_rt') or t.endswith('_v') or base(t) == 'ODS':   # 实时作业另排；视图不落数据、不调度
+            if t in have or rtname.is_rt(t) or is_view(t) or base(t) == 'ODS':   # 实时作业另排；视图不落数据、不调度
                 continue
             new = [''] * len(W['cols'])
             for k, v in (('工作流', '日调度'), ('步骤', 0), ('节点', t), ('类型', '任务'), ('说明', cn.get(t, '')), ('分层', base(t)),
@@ -340,7 +347,7 @@ def lineage(data, etl, field_up=None):
         order = {wf: i for i, wf in enumerate(dict.fromkeys(r[wi['工作流']] for r in W['rows']))}
         W['rows'].sort(key=lambda r: (order[r[wi['工作流']]], r[wi['步骤']] if r[wi['工作流']] != '实时作业' else 0))
     # 规则校验
-    same = lambda t: [b for b in up.get(t, []) if base(b) == base(t) and not (t.endswith('_rt') and not b.endswith('_rt'))]
+    same = lambda t: [b for b in up.get(t, []) if base(b) == base(t) and not (rtname.is_rt(t) and not rtname.is_rt(b))]
     back = [(b, t) for t in up for b in up[t] if ORD.get(base(b), 9) > ORD.get(base(t), 9)]
     hop2 = [(b, t) for t in up for b in same(t) if same(b)]
     idx, low, st, on, cyc, c = {}, {}, [], set(), [], [0]

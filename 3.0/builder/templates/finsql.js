@@ -18,7 +18,7 @@
   // 日期归属一律查日期维度表 dim_opr_date_f（cal CTE），代码里不算日期
   const BKT = (x, g) => g === 'month' ? 'cal.bkt' : x;
   const MONTH = st => useDate(st) && st.grain === 'month';
-  // 只查服务表（*_rt）：今日分区实时每分钟重算，历史分区由离线 T+1 同步覆盖，两表结构一致，不再按水位分段拼接
+  // 只查服务表（*_r_di）：今日分区实时每分钟重算，历史分区由离线 T+1 同步覆盖，两表结构一致，不再按水位分段拼接
   const seg = (off, rt, cols, where) => `    SELECT ${cols}\n    FROM ${rt || off}   -- 服务表：今日实时 + 历史 T+1 覆盖\n    WHERE ${where}`;
   const J = (a, s) => a.join(s === undefined ? ', ' : s);
   const LIKE = v => String(v).replace(/[\\%_]/g, '\\$&');   // 模糊匹配：用户输入里的 % _ \ 按字面匹配
@@ -97,9 +97,9 @@
   const params = st => ({mid: st.mid, d1: st.d1, d2: st.d2, grain: st.grain});   // 其余（维表分区 / 快照日 / 下钻桶首末日）由前置查询从数仓取
 
   /* ---------- 取数源：OLAP（StarRocks）里只放通用的明细服务表 + 日终快照，汇总 / 明细都从这里现场查，不为报表定制 ADS ---------- */
-  const FACT = 'dwd.dwd_fin_merchant_order_fund_rt';    // 订单资金明细服务表：今日实时 + 历史 T+1 覆盖（与离线 _di 同结构）
+  const FACT = 'dwd.dwd_fin_merchant_order_fund_r_di';    // 订单资金明细服务表：今日实时 + 历史 T+1 覆盖（与离线 _di 同结构）
   const SNAP = 'dws.dws_fin_merchant_unsettled_df';     // 在途快照（按票）：T+1 同步，期初起点
-  const FLOW = 'dwd.dwd_fin_fund_flow_rt';              // 资金流水明细服务表：今日实时 + 历史 T+1 覆盖
+  const FLOW = 'dwd.dwd_fin_fund_flow_r_di';              // 资金流水明细服务表：今日实时 + 历史 T+1 覆盖
   const ASNAP = 'dws.dws_fin_account_balance_df';       // 账户余额日快照：T+1 同步，期初起点
   // 维表：一律查 StarRocks 维表服务副本（与 Hive 同名同结构的内表，离线质检通过后同步），不经 hive_catalog 读外表
   const ADIM = 'dim.dim_fin_account_df';                 // 账户维度：账本 → 所属商户（分区维表，取 :dt_dim_fin_account_df）
@@ -598,7 +598,7 @@
     }
     const m = all.match(/FROM (\S+)\s*\n\s*WHERE travel_date = :snap_dt/);
     if (m) out.push(PREP(['snap_dt'], lastReady(m[1], 'snap_dt', 'biz_date < :d1'), '期初起点快照日：早于周期首日的最近一个就绪分区'));
-    const rt = [...new Set(all.match(/\bdwd\.dwd_\w+_rt\b/g) || [])].sort();
+    const rt = [...new Set(all.match(/\bdwd\.dwd_\w+_r_(?:di|df|min)\b/g) || [])].sort();
     if (rt.length) out.push(PREP(['final_dt'], `SELECT MIN(biz_date) AS final_dt   -- 离线定版至：该日及以前是 T+1 定版数据，之后是今日实时（页面「数据截至」）\nFROM (\n    SELECT table_name, MAX(biz_date) AS biz_date\n    FROM ${RDY}\n` +
       `    WHERE table_name IN (${J(rt.map(t => `'${t}'`))}) AND ready_status = 'READY'\n    GROUP BY table_name\n) t`, '离线定版至（仅展示，不进主 SQL）'));
     if (rt.length) out.push(PREP(['closed_to'], `SELECT MAX(period_end_date) AS closed_to   -- 已关账至：该日及以前为已关期间，数据只读（页面标注；更正以「以前期间调整」计入当期）\nFROM ${CLS}\n` +

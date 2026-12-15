@@ -909,7 +909,7 @@ function vFin(v,a){
   const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.up=0;FNS.pick=''}
   const UP=['SRC','ODS','DIM'],CORE=['DWD','DWS','ADS'];
   const ord=!!cur.code;
-  const pk=()=>{const P=cur.fl[FNS.pick];if(!P)return null;const m=new Map();P.hops.forEach((hp,i)=>hp.forEach(x=>{[x.t,x.t.replace(/_d[if]$/,'_rt')].forEach(t=>{if(!m.has(t))m.set(t,i)})}));return m};
+  const pk=()=>{const P=cur.fl[FNS.pick];if(!P)return null;const m=new Map();P.hops.forEach((hp,i)=>hp.forEach(x=>{[x.t,x.t.replace(/_(d[if])$/,'_r_$1')].forEach(t=>{if(!m.has(t))m.set(t,i)})}));return m};
   const tn=x=>{const m=pk(),o=m&&m.get(x);return`<a class="tn ${cur.ads.includes(x)||cur.det.includes(x)?'key':''}${m?(o!=null?' hit':' dim'):''}"${o!=null?` data-o="${o}"`:''} href="#/tables/${x}/lin" title="${esc(TBM[x].cn||'')}">${esc(x)}</a>`};
   const lane=ts=>{const by={};ts.forEach(x=>{const T=TBM[x];if(!T)return;(by[T.b]=by[T.b]||[]).push(x)});
     const row=l=>`<div class="lrow">${ltag(l)}<div class="tl2">${by[l].sort().map(tn).join('')}</div></div>`;
@@ -985,7 +985,7 @@ function vFin(v,a){
   const body=()=>FNS.tab==='lane'?`<div class="lanes">
       <div class="lane"><div class="lh" title="${esc(FIN.prod[0][1])}"><span class="tp">T+1</span>离线<span class="lsub">每日凌晨跑批，跑完同步覆盖服务表该日分区</span></div>${lane(cur.off)}</div>
       <div class="lane"><div class="lh" title="${esc(FIN.prod[1][1])}"><span class="tp t0">T+0</span>实时 · 只算今日<span class="lsub">分钟级重算今日分区；与离线同结构</span></div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div>
-      <div class="fnote">高亮 = 报表取数的表（实时侧 *_rt 与快照被报表服务直接查；离线侧高亮的是 T+1 同步覆盖它们的来源表）；点表名看血缘；鼠标停在段标题上看调度说明</div>`
+      <div class="fnote">高亮 = 报表取数的表（实时侧 *_r_* 与快照被报表服务直接查；离线侧高亮的是 T+1 同步覆盖它们的来源表）；点表名看血缘；鼠标停在段标题上看调度说明</div>`
    :FNS.tab==='ia'?`<table class="it"><thead><tr><th>交互</th><th>界面</th><th>取数规则</th><th>SQL 要点</th></tr></thead><tbody>${FIN.interact.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><code>${esc(r[3])}</code></td></tr>`).join('')}</tbody></table>`
    :qBody();
   v.innerHTML=`<div class="fin"><aside class="card fin-nav">${FIN.reports.map(g=>`<div class="fg">${esc(g.g)}</div>`+g.items.map(x=>`<a href="#/fin/${x.k}" class="${x.k===cur.k?'on':''}">${esc(x.name)}<span class="ph ${x.phase==='一期'?'p1':''}">${esc(x.phase)}</span></a>`).join('')).join('')}
@@ -1389,7 +1389,7 @@ function ratioExpr(m){
   return /[一-龥]/.test(f)?null:f;
 }
 function periodSQL(m,r){
-  const land=tokens(m.land).filter(x=>!/_rt$/.test(x))[0]||tokens(m.src).filter(x=>/^dws_/.test(x))[0]||'dws_sup_tenant_trade_di';
+  const land=tokens(m.land).filter(x=>!/_r(_[a-z]+)?$/.test(x))[0]||tokens(m.src).filter(x=>/^dws_/.test(x))[0]||'dws_sup_tenant_trade_di';
   const ten=TEN(land);const isH=r.kind==='holiday';
   const from=isH?`FROM dws.${land} f\nJOIN dim.dim_opr_date_f d ON d.date_no = f.travel_date`:`FROM dws.${land}`;
   const where=isH?`WHERE d.holiday_period_code = '${r.code}'`:`WHERE travel_date BETWEEN '${r.s}' AND '${r.e}'`;

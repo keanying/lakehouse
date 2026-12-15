@@ -42,7 +42,7 @@ UPDATE dim.dim_opr_data_ready_f
 SET ready_status = 'STALE',
     publish_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
     etl_time = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
-WHERE table_name IN (${rerun_tables})                       -- 调度传入：重跑的表 + 下游快照，如 'dwd.dwd_fin_merchant_order_fund_rt', 'dws.dws_fin_merchant_unsettled_df'
+WHERE table_name IN (${rerun_tables})                       -- 调度传入：重跑的表 + 下游快照，如 'dwd.dwd_fin_merchant_order_fund_r_di', 'dws.dws_fin_merchant_unsettled_df'
   AND biz_date >= '${rerun_from}';
 
 -- ③ 删分区（保留任务第一步，先于 ④ ⑤ 执行）：列出「已没有登记、且早于该表最近登记日」的分区，调度逐行执行 ALTER TABLE <表> DROP PARTITION <分区>

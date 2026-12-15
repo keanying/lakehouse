@@ -8,7 +8,7 @@
    子单状态 + 票状态 → dwd_ord_status_log_di（status_object）；
    库存池变动 + UNIT 资源变动 → dwd_inv_stock_change_di（change_object）；
    资金流水 + 商户余额明细（同一条流水的报表归属）→ dwd_fin_fund_flow_di（商户 / 分销商账户行带报表归属列）。
-   实时侧同名：dwd_fin_balance_detail_rt → dwd_fin_fund_flow_rt，dwd_inv_pool_change_rt → dwd_inv_stock_change_rt。
+   实时侧同名：dwd_fin_balance_detail_r_di → dwd_fin_fund_flow_r_di，dwd_inv_pool_change_r_di → dwd_inv_stock_change_r_di。
 订单「聚合单 → 子单 → 票」「退款单 → 退款票」层级保留（客户确认）。
 """
 import re
@@ -36,7 +36,10 @@ ENRICH = ('dwd_fin_fund_flow_di', 'dwd_fin_balance_detail_di', 'report_code IS N
 RENAME = {'dwd_ord_order_status_log_di': 'dwd_ord_status_log_di', 'dwd_ord_ticket_status_log_di': 'dwd_ord_status_log_di',
           'dwd_inv_pool_change_di': 'dwd_inv_stock_change_di', 'dwd_inv_unit_change_di': 'dwd_inv_stock_change_di',
           'dwd_fin_balance_detail_di': 'dwd_fin_fund_flow_di',
-          'dwd_fin_balance_detail_rt': 'dwd_fin_fund_flow_rt', 'dwd_inv_pool_change_rt': 'dwd_inv_stock_change_rt'}
+          'dwd_fin_balance_detail_r_di': 'dwd_fin_fund_flow_r_di', 'dwd_inv_pool_change_r_di': 'dwd_inv_stock_change_r_di'}
+# 视图在层前缀后带 view_（命名规范「视图」）：ADS 实时表都是 StarRocks 异步物化视图（etl_gen ADS 实时 = mode 'mv'）
+MV_RT = ['ads_inv_realtime_stock_r_df', 'ads_opr_operation_monitor_r_di', 'ads_opr_risk_alert_r_min', 'ads_ord_channel_sales_r_di', 'ads_ord_realtime_flow_r_min', 'ads_ord_realtime_sales_r_min', 'ads_ord_sku_sales_rank_r_di', 'ads_ord_tenant_trade_overview_r_di', 'ads_sup_platform_overview_r_di', 'ads_trf_credit_alert_r_df']
+RENAME.update({t: 'ads_view_' + t[4:] for t in MV_RT})
 FILTER = {o: f for new, (olds, _, _, _, fs, *_) in MERGE.items() for o, f in zip(olds, fs)}
 FILTER[ENRICH[1]] = ENRICH[2]
 KW = {'WHERE', 'ON', 'LEFT', 'RIGHT', 'JOIN', 'INNER', 'GROUP', 'ORDER', 'UNION', 'LIMIT', 'FULL', 'CROSS', 'LATERAL', 'HAVING', 'AND', 'OR', 'WINDOW', 'SELECT'}
