@@ -1,70 +1,39 @@
+-- ================================================================================================
 -- ads.ads_fin_account_fund_df  账户资金看板
--- 粒度：travel_date × account_no
--- 来源：dws_fin_account_balance_df, dws_trf_distributor_credit_df, dws_fin_account_flow_di
--- 生成方式：Spark SQL / Hive；字段 8 个：直接翻译 7 · 规则翻译 0 · 待确认 1
--- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总；快照/累计表：增量来源取截至统计日的全部分区
--- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
--- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
+-- 依据：《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）
+-- 业务规则：
+--   · 粒度：1 行 = 1 个账户 × 1 日；余额取账户余额日快照，提现取当日的账户资金日汇总（列名带「日」的都是当天发生，不是累计）
+--   · 当日没有提现的账户，提现金额 / 笔数记 0
+--   · 待确认：授信额度 / 已用授信的来源（分销关系授信快照）按分销关系记，没有账户编号，无法落到账户粒度；研发确认「授信对应哪个账户」之前两列留空，不再像旧版那样把全部授信汇成一行账户编号为空的数据
+-- 性能：
+--   · 只读两张日表的当日分区（旧版把账户资金日汇总的全部历史分区按账户汇总，既慢又把「日」指标算成了累计）
+-- ================================================================================================
 
-WITH
-src_account_balance AS (                            -- 来源「账户余额日快照」按粒度键预聚合
-  SELECT
-    account_no AS account_no,                       -- 账户编号
-    SUM(available_balance_amt) AS available_balance_amt,  -- 可用余额（日快照）
-    SUM(frozen_balance_amt) AS frozen_balance_amt,  -- 冻结余额（日快照）
-    NULL AS credit_limit_amt,                       -- 授信额度（日快照）：此来源不产出，补空
-    NULL AS credit_used_amt,                        -- 已用授信（日快照）：此来源不产出，补空
-    NULL AS withdraw_apply_amt,                     -- 提现申请金额（日）：此来源不产出，补空
-    NULL AS withdraw_success_amt,                   -- 提现成功金额（日）：此来源不产出，补空
-    NULL AS withdraw_fail_qty                       -- 提现失败笔数（日）：此来源不产出，补空
-  FROM dws.dws_fin_account_balance_df s             -- 来源表「账户余额日快照」
-  WHERE s.travel_date = '${bizdate}'                -- 只取当日分区
-  GROUP BY account_no                               -- 按粒度键汇总
+WITH w AS (   -- 当日提现：账户资金日汇总按账户合并各流水类型
+    SELECT account_no,
+           SUM(withdraw_apply_amt)   AS withdraw_apply_amt,
+           SUM(withdraw_success_amt) AS withdraw_success_amt,
+           SUM(withdraw_fail_qty)    AS withdraw_fail_qty
+    FROM dws.dws_fin_account_flow_di
+    WHERE travel_date = '${bizdate}'
+    GROUP BY account_no
 ),
-src_distributor_credit AS (                         -- 来源「分销关系授信快照」按粒度键预聚合
-  SELECT
-    CAST(NULL AS STRING) AS account_no ,            -- 待确认：来源无此粒度键，补空
-    NULL AS available_balance_amt,                  -- 可用余额（日快照）：此来源不产出，补空
-    NULL AS frozen_balance_amt,                     -- 冻结余额（日快照）：此来源不产出，补空
-    SUM(credit_limit_amt) AS credit_limit_amt,      -- 授信额度（日快照）
-    SUM(credit_used_amt) AS credit_used_amt,        -- 已用授信（日快照）
-    NULL AS withdraw_apply_amt,                     -- 提现申请金额（日）：此来源不产出，补空
-    NULL AS withdraw_success_amt,                   -- 提现成功金额（日）：此来源不产出，补空
-    NULL AS withdraw_fail_qty                       -- 提现失败笔数（日）：此来源不产出，补空
-  FROM dws.dws_trf_distributor_credit_df s          -- 来源表「分销关系授信快照」
-  WHERE s.travel_date = '${bizdate}'                -- 只取当日分区
-),
-src_account_flow AS (                               -- 来源「账户×流水类型 资金日汇总」按粒度键预聚合
-  SELECT
-    account_no AS account_no,                       -- 账户编号
-    NULL AS available_balance_amt,                  -- 可用余额（日快照）：此来源不产出，补空
-    NULL AS frozen_balance_amt,                     -- 冻结余额（日快照）：此来源不产出，补空
-    NULL AS credit_limit_amt,                       -- 授信额度（日快照）：此来源不产出，补空
-    NULL AS credit_used_amt,                        -- 已用授信（日快照）：此来源不产出，补空
-    SUM(withdraw_apply_amt) AS withdraw_apply_amt,  -- 提现申请金额（日）
-    SUM(withdraw_success_amt) AS withdraw_success_amt,  -- 提现成功金额（日）
-    SUM(withdraw_fail_qty) AS withdraw_fail_qty     -- 提现失败笔数（日）
-  FROM dws.dws_fin_account_flow_di s                -- 来源表「账户×流水类型 资金日汇总」
-  WHERE s.travel_date <= '${bizdate}'               -- 累计口径：取截至统计日的全部分区
-  GROUP BY account_no                               -- 按粒度键汇总
-),
-all_src AS (                                        -- 各来源字段已对齐，UNION ALL 合并（比多表 FULL JOIN 少 shuffle）
-  SELECT * FROM src_account_balance
-  UNION ALL
-  SELECT * FROM src_distributor_credit
-  UNION ALL
-  SELECT * FROM src_account_flow
+b AS (   -- 当日账户余额快照（全部账户，一账户一行）
+    SELECT account_no, available_balance_amt, frozen_balance_amt
+    FROM dws.dws_fin_account_balance_df
+    WHERE travel_date = '${bizdate}'
 )
-INSERT OVERWRITE TABLE ads.ads_fin_account_fund_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
+INSERT OVERWRITE TABLE ads.ads_fin_account_fund_df PARTITION (travel_date = '${bizdate}')
 SELECT
-  u.account_no,                                     -- 账户编号
-  SUM(u.available_balance_amt) AS available_balance_amt,  -- 可用余额（日快照）
-  SUM(u.frozen_balance_amt) AS frozen_balance_amt,  -- 冻结余额（日快照）
-  SUM(u.credit_limit_amt) AS credit_limit_amt,      -- 授信额度（日快照）
-  SUM(u.credit_used_amt) AS credit_used_amt,        -- 已用授信（日快照）
-  SUM(u.withdraw_apply_amt) AS withdraw_apply_amt,  -- 提现申请金额（日）
-  SUM(u.withdraw_success_amt) AS withdraw_success_amt,  -- 提现成功金额（日）
-  SUM(u.withdraw_fail_qty) AS withdraw_fail_qty,    -- 提现失败笔数（日）
-  CURRENT_TIMESTAMP() AS etl_time                   -- ETL 加载时间
-FROM all_src u
-GROUP BY u.account_no;                              -- 按粒度键汇总
+    COALESCE(b.account_no, w.account_no)          AS account_no,
+    b.available_balance_amt,                      -- 可用余额（日终）
+    b.frozen_balance_amt,                         -- 冻结余额（日终）
+    CAST(NULL AS DECIMAL(18,6))                   AS credit_limit_amt,       -- 待确认：授信按分销关系记，缺账户映射
+    CAST(NULL AS DECIMAL(18,6))                   AS credit_used_amt,        -- 待确认：同上
+    COALESCE(w.withdraw_apply_amt, 0)             AS withdraw_apply_amt,     -- 当日提现申请金额
+    COALESCE(w.withdraw_success_amt, 0)           AS withdraw_success_amt,   -- 当日提现成功金额
+    COALESCE(w.withdraw_fail_qty, 0)              AS withdraw_fail_qty,      -- 当日提现失败笔数
+    DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time
+FROM b
+FULL OUTER JOIN w ON w.account_no = b.account_no;
+

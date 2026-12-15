@@ -55,8 +55,8 @@ def main():
     res['mclass'].update(model.pop('mclass_extra', {}))   # 新登记的位图口径
     etl = etl_gen.generate(data2, model)
     D2 = etl_gen.Dict(data2)
-    for t, e in fin_etl.items():   # 财务报表新增表用手写加工逻辑，逐行补字段中文注释（与自动生成的表同一套注释规则）
-        etl[t] = {**e, 'sql': etl_gen.annotate(e['sql'], t, D2)}
+    for t, e in fin_etl.items():   # 财务报表新增表用手写加工逻辑，逐行补字段中文注释（与自动生成的表同一套注释规则）；全手写注释的不动
+        etl[t] = e if t in fin_report.HAND else {**e, 'sql': etl_gen.annotate(e['sql'], t, D2)}
     # 自动生成里的「待确认」占位字段：按表补齐口径（行级替换 / 补关联 / 整表手写）
     for msg in etl_fix.apply(etl, D2, etl_gen.annotate):
         print('  etl_fix:', msg)
@@ -68,6 +68,7 @@ def main():
     data2, res, model = grain.rename(data2), grain.rename(res), grain.rename(model)
     etl = {grain.rename(k): grain.rename(v) for k, v in etl.items()}
     fin_new = [grain.rename(t) for t in fin_new]
+    fin_report.override(etl, etl_gen.Dict(data2))   # 合并后的资金流水明细换成手写加工逻辑
     from supplement import realtime     # 实时只算今日：分区只留两天、登记离线定版表、物化视图分区存活期
     realtime.apply(data2)
     print('  realtime: 服务表与离线逐字段对齐', realtime.align(data2, etl))
@@ -92,7 +93,7 @@ def main():
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt
     for t, e in etl.items():
-        if e.get('sql'):
+        if e.get('sql') and t not in fin_report.HAND:
             e['sql'] = etl_gen.annotate(sqlfmt.fmt(e['sql']), t, D2)
     # 财务报表链路（报表服务直接查的明细服务表 / 快照及其上游闭包，不含 ODS）：仍没注释的行按结构补注释（读哪张表、关联 / 过滤条件、汇总、占位列等）
     from supplement import sqlcmt
@@ -103,7 +104,7 @@ def main():
             continue
         chain.add(t)
         todo += [x.strip().split('.')[-1] for x in re.split(r'[、,，]', D2.t[t]['up']) if x.strip()]
-    print('  sqlcmt: 财务链路', len(chain), '张表补注释', sqlcmt.apply(etl, sorted(chain), D2), '行')
+    print('  sqlcmt: 财务链路', len(chain), '张表补注释', sqlcmt.apply(etl, sorted(chain - fin_report.HAND), D2), '行')
     pcols = precision.fix_types(data2)        # 改名后的字典：每张表的金额 / 价格列（统一 DECIMAL(18,6)），加工逻辑里的 DECIMAL(18,2)、ROUND(…, 2) 同步改为 6 位
     for t, e in etl.items():
         if not t.startswith('ods_'):          # ODS 保持业务库原类型
