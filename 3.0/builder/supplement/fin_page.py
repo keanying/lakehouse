@@ -5,7 +5,7 @@ SQL 由 templates/finsql.js 按界面状态动态拼装（StarRocks 方言，参
 """
 from supplement.fin_report import DIMS
 
-DOC = '《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）· 业务原型 v1.0 · 2026-11-30 确认：今天实时、历史 T+1，按日期分段拼接'
+DOC = '《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）· 业务原型 v1.0 · 今日实时、T+1 离线同步覆盖，报表只查服务表（离线 / 实时同结构）'
 
 # 订单报表的维度（原型「统计维度」芯片）：列, 界面名, 适用侧, 名称翻译
 DIM_UI = [
@@ -37,7 +37,7 @@ MER_OFF, MER_RT = 'ads.ads_fin_merchant_report_di', 'ads.ads_fin_merchant_report
 PARAMS = [(':mid', '本方商户租户ID（登录商户，服务端注入，不接受前端传）'),
           (':d1 / :d2', '统计周期首日 / 末日，yyyyMMdd'),
           (':grain', "时间粒度：'day' 按日 / 'month' 按月（需求 7.6：只有这两档，切换不改变查询区间）"),
-          (':fixed', '离线定版水位 = 离线 ADS 已同步到 StarRocks 的最大日期（正常为昨天；凌晨离线未跑完时为前天）。≤ 水位查离线 T+1，之后查实时'),
+          (':dim_dt', '维表最新分区（拉链表 end_date = 9999-12-31 的当前版本所在分区，正常为昨天），名称翻译用'),
           (':page_size / :offset', '明细分页（原型 20 条 / 页）')]
 
 
@@ -90,8 +90,8 @@ REPORTS = [
 # 交互 → 取数（订单报表通用；余额等在各自说明里补差异）
 INTERACT = [
     ('统计周期', '日期区间（原型 2026-11-20 ~ 2026-11-24）',
-     '分段拼接：≤ 定版水位 :fixed 查离线 T+1 表，之后查实时表（字段一致）；期初要多取周期首日前一天。今天的数据随实时刷新（1 分钟）',
-     'travel_date BETWEEN :d1 - 1 AND :d2；离线段 travel_date <= :fixed，实时段 travel_date > :fixed'),
+     '只查服务表（*_rt）：今日分区实时每分钟重算，昨日及以前由离线 T+1 同步覆盖（两表结构一致），一张表查到底；期初要多取周期首日前一天',
+     'travel_date BETWEEN :d1 - 1 AND :d2'),
     ('时间粒度', '按日 / 按月',
      '把每天落到时间桶（与周期取交集）：期间值桶内相加；期初 = 桶首日前一天日终，期末 = 桶末日日终——时点值不跨天相加（5.7）',
      "bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)"),
@@ -113,15 +113,17 @@ INTERACT = [
      '带上该行全部维度值（小计行只带上层）+ 该列对应的报表列 measure_code + 该时间桶起止日；点期初 / 期末格子 → 在途清单（某天日终还挂着的票）',
      'measure_code IN (:measures) AND 维度 <=> 值'),
     ('今天实时 · 历史 T+1', '右上角标注；底部「数据截至 HH:MM，当日仍在变动」（6.2）',
-     '截至时间 = 实时表 MAX(update_time)；离线未跑完的凌晨，昨日也由实时兜底，页面照常显示', 'SELECT MAX(update_time) FROM ads.ads_fin_order_report_dim_rt'),
+     '截至时间 = 服务表今日分区 MAX(etl_time)；凌晨离线未覆盖前，昨日分区仍是实时算的值（零点后 10 分钟内已收尾），页面照常显示',
+     "SELECT MAX(etl_time) FROM ads.ads_fin_order_report_dim_rt WHERE travel_date = 今日"),
     ('导出', '右上角「导出」', '与当前查询同一条 SQL、不分页；异步生成文件，单次上限按产品约定', '去掉 LIMIT'),
 ]
 
 PROD = [
-    ('离线 T+1', '每天凌晨日调度（Spark）：ODS 增量 → DWD 资金事实（按归属规则拆成 收 / 退 / 付 / 退回 / 结算）→ DWS 日汇总 + 在途快照 → ADS 多维汇总 / 余额 / 商户总览 → 同步 StarRocks；'
-                 '每层跑完质检，勾稽不平阻断下游。ADS 与两张明细 DWD 同步 StarRocks 后，报表服务的定版水位推进到该日'),
-    ('实时 T+0', 'Flink 读业务库 binlog 写 StarRocks 明细（支付 / 退款 / 冻结 / 票 / 子单 / 余额流水，只留昨日 + 今日）→ StarRocks 物化视图每分钟刷新资金事实与 ADS；'
-                 '实时算昨日 + 今日，日终余额从前天离线定版起算——凌晨离线未跑完时昨日由实时兜底，跑完后报表服务自动切到离线'),
+    ('离线 T+1', '每天凌晨日调度（Spark）：ODS 增量 → DWD 资金事实（按归属规则拆成 收 / 退 / 付 / 退回 / 结算）→ DWS 日汇总 + 在途快照 → ADS 多维汇总 / 余额 / 商户总览；'
+                 '每层跑完质检，勾稽不平阻断下游。ADS 与两张明细 DWD 跑完后先与服务表该日分区对账，再同步覆盖该日分区（离线与服务表结构完全一致）'),
+    ('实时 T+0（只算今日）', 'Flink 读业务库 binlog 写 StarRocks 中间明细（支付 / 退款 / 冻结 / 票 / 子单，留昨日 + 今日供跨零点回找）与资金流水服务表；'
+                 'StarRocks 定时任务每分钟只重算今日：资金事实 → 多维汇总 / 余额 / 费用 / 商户总览服务表，动态覆盖今日分区；今日日终余额从服务表昨日分区起算。'
+                 '零点后 10 分钟内窗口含昨日，收尾昨日最后一两分钟'),
 ]
 
 
@@ -272,7 +274,7 @@ def field_paths(data2, rep):
         if d and d[3]:
             hops.append([dict(l='DIM', t=d[3][0].split('.')[-1], f=[d[3][2]], more=0, p=f'名称翻译：按 {d[3][1]} 关联维表当前版本取 {d[3][2]}，无值显示「—」')])
         fl[lab] = dict(k='d', hops=hops, drill='')
-    fl['日期'] = dict(k='d', hops=[[dict(l='ADS', t=ads, f=['travel_date'], more=0, p='时间桶 bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)；≤ :fixed 查离线，之后查实时')]], drill='')
+    fl['日期'] = dict(k='d', hops=[[dict(l='ADS', t=ads, f=['travel_date'], more=0, p='时间桶 bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)；只查服务表（今日实时 + 历史 T+1 覆盖）')]], drill='')
     # —— 给三类读者的简版：产品看含义、开发看查询、数据看来源 ——
     tc = data2['表清单']['cols']
     tcn = {short(r[tc.index('表名（库.表）')]): str(r[tc.index('表中文名')] or '') for r in data2['表清单']['rows']}

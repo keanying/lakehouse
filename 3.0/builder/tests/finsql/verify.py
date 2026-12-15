@@ -142,7 +142,7 @@ def load(name, rows, both=True):
 for nm, rows in (('ads.ads_fin_order_report_dim', ads), ('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_flow', flow),
                  ('ads.ads_fin_balance_report', bal), ('ads.ads_fin_expense_report', expr)):
     load(nm + '_di', rows)
-    con.execute(f'CREATE TABLE {nm}_rt AS SELECT * FROM {nm}_di')   # 两段字段一致；SQL 按 :fixed 分段取
+    con.execute(f'CREATE TABLE {nm}_rt AS SELECT * FROM {nm}_di')   # 服务表 = 离线同结构、历史已覆盖；报表 SQL 只查 _rt
 load('dws.dws_fin_merchant_unsettled_df', uns)
 con.execute('CREATE TABLE ads.ads_fin_unclassified_flow_di (merchant_tenant_id INT, travel_date VARCHAR, flow_time VARCHAR, flow_no VARCHAR, account_no VARCHAR, flow_type VARCHAR, fee_item_code VARCHAR, frozen_event_type VARCHAR, change_amt DECIMAL(18,2), related_no VARCHAR)')
 for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_prd_sku_zip', 'sku_id', 'sku_name', 'sku'),
@@ -157,7 +157,7 @@ def st_of(c, rk):
     dims = []
     for l in c['dims']:
         dims.append('date' if l == '日期' else LAB[l][0])
-    return dict(mid=MID, fixed=FIXED, d1=ymd(c['d1']), d2=ymd(c['d2']), grain=c['g'], dims=dims)
+    return dict(mid=MID, dimDt=FIXED, d1=ymd(c['d1']), d2=ymd(c['d2']), grain=c['g'], dims=dims)
 
 def row_vals(c, prow):
     """原型行 → 下钻条件（维度 ID）"""
@@ -202,7 +202,7 @@ for ci, c in enumerate(P['cases']):
                         col = 'pay_pay_method_type'      # 原型 yufu / shifu 的「付款方式」筛的是收款方式字段（原型 bug），我们按付款方式
                     kind = {'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'staff', 'payer_tenant_id': 'tenant', 'payee_tenant_id': 'tenant'}.get(col)
                     F[col] = gid(kind, fv) if kind else fv
-            add(meta, dict(mid=MID, fixed=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[]), ('detail', ci, di))
+            add(meta, dict(mid=MID, dimDt=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[]), ('detail', ci, di))
         continue
     rk = REP[c['k']]; meta = META[rk]
     st = st_of(c, rk)
@@ -389,11 +389,11 @@ for rk, dims in X:
     for d1, d2, g in (('20261120', '20261124', 'day'), ('20261120', '20261124', 'month'), ('20261122', '20261122', 'day')):
         for view in ('sum', 'count'):
             i2 = len(reqs2)
-            reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, fixed=FIXED, d1=d1, d2=d2, grain=g, dims=dims, view=view)))
+            reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, dimDt=FIXED, d1=d1, d2=d2, grain=g, dims=dims, view=view)))
             ctx2[i2] = ('X', rk, dims, (d1, d2, g), view)
 for rk, F in (('expense', {}), ('expense', {'fee_item_type': 'APP_PACKAGE'}), ('balance', {'cp_type': 'CUSTOMER', 'cp_id': 0}), ('receipt', {'kw': 'OG26112'})):
     i2 = len(reqs2)
-    reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, fixed=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[], page=2, size=5)))
+    reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, dimDt=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[], page=2, size=5)))
     ctx2[i2] = ('D', rk, F)
 json.dump(reqs2, open(os.path.join(OUT, 'requests2.json'), 'w'), ensure_ascii=False)
 subprocess.run(['node', os.path.join(H, 'gen.js'), os.path.join(OUT, 'requests2.json'), os.path.join(OUT, 'sqls2.json')], check=True)

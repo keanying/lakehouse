@@ -930,7 +930,7 @@ function vFin(v,a){
   const DN=d=>FINSQL.dimName(M,d);
   const ymd=x=>x.replace(/-/g,'');
   const QF=FINSQL.detailFilters(M);
-  const base=()=>({grain:Q.grain,d1:ymd(Q.d1),d2:ymd(Q.d2),mid:10001,fixed:FINSQL.addDays(ymd(Q.d2),-1),page:1,size:20});
+  const base=()=>({grain:Q.grain,d1:ymd(Q.d1),d2:ymd(Q.d2),mid:10001,dimDt:FINSQL.addDays(ymd(Q.d2),-1),page:1,size:20});
   const qOut=st=>{try{const o=FINSQL.build(M,st);return Q.bind?{sql:FINSQL.bind(o.sql,o.params),total:o.total&&FINSQL.bind(o.total,o.params)}:o}catch(e){return{err:e.message}}};
   const qMain=()=>{
     if(Q.tab==='detail'){const F={};Q.filt.forEach(k=>{const f=QF.find(x=>x.k===k);if(!f)return;if(k==='cp'){F.cp_type='DISTRIBUTOR';F.cp_id=f.v}else F[k]=f.v});
@@ -976,8 +976,8 @@ function vFin(v,a){
   const tabs=[['sql','报表查询 · 动态 SQL'],['lane',`出表链路 <i>离线 ${nOff} · 实时 ${nRt}</i>`],...(ord?[['ia','交互规则']]:[])];
   if(!tabs.some(t=>t[0]===FNS.tab))FNS.tab='sql';
   const body=()=>FNS.tab==='lane'?`<div class="lanes">
-      <div class="lane"><div class="lh" title="${esc(FIN.prod[0][1])}"><span class="tp">T+1</span>离线 · 历史段<span class="lsub">每日凌晨跑批，查到定版水位</span></div>${lane(cur.off)}</div>
-      <div class="lane"><div class="lh" title="${esc(FIN.prod[1][1])}"><span class="tp t0">T+0</span>实时 · 今日段<span class="lsub">分钟级，离线未跑完时兜底昨日</span></div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div>
+      <div class="lane"><div class="lh" title="${esc(FIN.prod[0][1])}"><span class="tp">T+1</span>离线<span class="lsub">每日凌晨跑批，跑完同步覆盖服务表该日分区</span></div>${lane(cur.off)}</div>
+      <div class="lane"><div class="lh" title="${esc(FIN.prod[1][1])}"><span class="tp t0">T+0</span>实时 · 只算今日<span class="lsub">分钟级重算今日分区；与离线同结构</span></div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div>
       <div class="fnote">高亮 = 报表服务直接查的表；点表名看血缘；鼠标停在段标题上看调度说明</div>`
    :FNS.tab==='ia'?`<table class="it"><thead><tr><th>交互</th><th>界面</th><th>取数规则</th><th>SQL 要点</th></tr></thead><tbody>${FIN.interact.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><code>${esc(r[3])}</code></td></tr>`).join('')}</tbody></table>`
    :qBody();

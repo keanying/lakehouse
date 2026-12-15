@@ -16,8 +16,8 @@
   const BKT = (x, g) => g === 'month' ? `GREATEST(CONCAT(LEFT(${x}, 6), '01'), :d1)` : x;
   const MEND = "DAYOFMONTH(DATE_ADD(STR_TO_DATE(travel_date, '%Y%m%d'), INTERVAL 1 DAY)) = 1";   // 当天是月末
   const NXT = "DATE_FORMAT(DATE_ADD(STR_TO_DATE(travel_date, '%Y%m%d'), INTERVAL 1 DAY), '%Y%m%d')";
-  const seg = (off, rt, cols, where) => `    SELECT ${cols}\n    FROM ${off}\n    WHERE ${where} AND travel_date <= :fixed\n` +
-    `    UNION ALL   -- 水位之后（昨日兜底 + 今日）查实时\n    SELECT ${cols}\n    FROM ${rt}\n    WHERE ${where} AND travel_date > :fixed`;
+  // 只查服务表（*_rt）：今日分区实时每分钟重算，历史分区由离线 T+1 同步覆盖，两表结构一致，不再按水位分段拼接
+  const seg = (off, rt, cols, where) => `    SELECT ${cols}\n    FROM ${rt || off}   -- 服务表：今日实时 + 历史 T+1 覆盖\n    WHERE ${where}`;
   const J = (a, s) => a.join(s === undefined ? ', ' : s);
   const IND = (t, n) => t.split('\n').map(l => ' '.repeat(n) + l).join('\n');
   const NL = ',\n       ';
@@ -44,7 +44,7 @@
       const d = meta.dimInfo[c];
       if (d && d.nm) {
         const [t, k, n] = d.nm, al = 'n' + i;
-        js.push(`LEFT JOIN ${t} ${al}   -- ${d.n}名称（维表当前版本）\n       ON ${al}.${k} = ${src}.${c} AND ${al}.travel_date = :fixed AND ${al}.end_date = '9999-12-31'`);
+        js.push(`LEFT JOIN ${t} ${al}   -- ${d.n}名称（维表当前版本）\n       ON ${al}.${k} = ${src}.${c} AND ${al}.travel_date = :dim_dt AND ${al}.end_date = '9999-12-31'`);
         const z = d.zero ? `IF(${src}.${c} = 0, '${d.zero}', NULL), ` : '';
         sel.push(`COALESCE(${z}${al}.${n}, IF(${src}.${c} IS NULL, '—', CAST(${src}.${c} AS STRING))) AS ${c}_name`);
       } else sel.push(`COALESCE(CAST(${src}.${c} AS STRING), '—') AS ${c}_name`);
@@ -78,7 +78,8 @@
   const orderBy = (keys, a) => keys.length ? `ORDER BY ${J(keys.map(k => `${a}.g_${k}, ${a}.${k}`))}` : '';
   const head = (meta, st, what) => /明细页|清单/.test(what) ? `-- ${meta.name} · ${what}｜${st.d1} ~ ${st.d2}` : `-- ${meta.name} · ${what}｜维度：${st.dims.map(d => d === 'date' ? '日期' : meta.dimInfo[d].n).join(' › ') || '无'}` +
     `｜${st.grain === 'month' ? '按月' : '按日'}｜${st.d1} ~ ${st.d2}${st.dims.includes('date') && st.d1 === st.d2 ? '（单日：日期降为筛选条件）' : ''}`;
-  const params = st => ({mid: st.mid, d1: st.d1, d2: st.d2, grain: st.grain, fixed: st.fixed,
+  const params = st => ({mid: st.mid, d1: st.d1, d2: st.d2, grain: st.grain,
+    dim_dt: st.dimDt || st.fixed,          // 维表最新分区（拉链表当前版本所在分区，正常为昨天）
     d0: addDays(st.d1, -1),                 // 周期首日前一天（取期初）；服务端算好再传，分区裁剪只认常量
     d2b: bucket(st.d2, st)[0]});            // 末日所在时间桶（合计行取期末）
 
@@ -91,7 +92,7 @@
     const zs = meas.map(() => '0').join(', ');
     let x = `    SELECT ${B('travel_date')} AS bkt, ${dc}${J(meas)}${snap ? `, 0 AS open_amt, ${endC ? `IF(${endC}, close_amt, 0)` : 'close_amt'} AS close_amt   -- 期末：桶末日的日终余额` : ''}\n    FROM base\n    WHERE travel_date BETWEEN :d1 AND :d2`;
     if (snap) x += `\n    UNION ALL   -- 期初：每个时间桶首日前一天的日终余额，记到该桶\n    SELECT ${NXT}, ${dc}${zs}, close_amt, 0\n    FROM base\n    WHERE ${startC}`;
-    const w = `    WITH base AS (   -- ① 取数：本方商户 × 本报表；期初多取周期首日前一天；离线 T+1 与实时分段拼接\n${seg(meta.ads[0], meta.ads[1], `travel_date, ${dc}${J(meas.concat(snap ? ['close_amt'] : []))}`,
+    const w = `    WITH base AS (   -- ① 取数：本方商户 × 本报表；期初多取周期首日前一天\n${seg(meta.ads[0], meta.ads[1], `travel_date, ${dc}${J(meas.concat(snap ? ['close_amt'] : []))}`,
       `merchant_tenant_id = :mid AND report_code = '${meta.code}' AND travel_date BETWEEN ${snap ? ':d0' : ':d1'} AND :d2`)}\n),\nx AS (   -- ② 落时间桶${snap ? '：期间值取周期内每天；时点值只取桶首日前一天（期初）和桶末日（期末）' : ''}\n${x}\n)`.replace(/^ {4}WITH/, 'WITH');
     if (count) return {sql: `${head(meta, st, '行数预估（选维度时实时预估，> 1000 行提示减少维度，4.5）')}\n${w}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
     const met = meta.cols.map(c => {
@@ -213,7 +214,7 @@
       `SELECT g.flow_time AS trade_time,   -- 交易时间\n       g.fee_type_name AS fee_type,   -- 费用类型\n       g.account_no,   -- 所属账本\n` +
       `       COALESCE(CASE g.counterparty_type WHEN 'CUSTOMER' THEN '散客' WHEN 'BANK' THEN '银行' WHEN 'PLATFORM' THEN '平台' WHEN 'SELF' THEN '本方' END, t.tenant_name, CAST(g.counterparty_tenant_id AS STRING)) AS counterparty_name,   -- 对方商户\n` +
       `       g.flow_no AS biz_flow_no,   -- 业务流水号\n       g.biz_order_no,   -- 业务订单号\n       g.related_no AS rel_order_no,   -- 关联订单号\n       g.change_amt AS amt,                 -- 变动金额（带符号）\n       g.balance_after_amt AS snap_balance  -- 余额：这笔之后的账户余额（快照值，5.7）\n` +
-      `FROM g\nLEFT JOIN hive_catalog.dim.dim_sup_tenant_zip t   -- 对方商户名称\n       ON t.tenant_id = g.counterparty_tenant_id AND t.travel_date = :fixed AND t.end_date = '9999-12-31'\n` +
+      `FROM g\nLEFT JOIN hive_catalog.dim.dim_sup_tenant_zip t   -- 对方商户名称\n       ON t.tenant_id = g.counterparty_tenant_id AND t.travel_date = :dim_dt AND t.end_date = '9999-12-31'\n` +
       `ORDER BY g.flow_time DESC, g.flow_no\nLIMIT :page_size OFFSET :offset;`;
     const total = `WITH g AS (\n${f}\n)\nSELECT COUNT(*) AS row_cnt, SUM(change_amt) AS amt FROM g;`;
     return {sql, total, params: p};

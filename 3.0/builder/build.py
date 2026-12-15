@@ -70,6 +70,7 @@ def main():
     fin_new = [grain.rename(t) for t in fin_new]
     from supplement import realtime     # 实时只算今日：分区只留两天、登记离线定版表、物化视图分区存活期
     realtime.apply(data2)
+    print('  realtime: 服务表与离线逐字段对齐', realtime.align(data2, etl))
     realtime.mv_ttl(etl)
     from supplement import rt_fix       # 实时：关联离线明细改为业务库维表查找；会变状态的实时明细按变更日分区
     print('  rt_fix: 流任务关联离线表改为维表查找', rt_fix.apply(etl))
