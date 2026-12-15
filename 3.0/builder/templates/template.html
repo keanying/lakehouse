@@ -1136,7 +1136,7 @@ function vTables(v,a,b){
       const ups=new Set(tokens(t.up)),srcT=String(t.src||'').split(/\s*[+,，、]\s*/).map(x=>shortN(x.trim())).filter(Boolean),srcDup=srcT.length&&srcT.every(x=>TBM[x]);
       const nu=new Set(tokens(t.up)).size,nd=new Set(tokens(t.down)).size;
       body.innerHTML=`<div class="ov">`
-        +(CHG[t.short]?`<div class="ov-chg"><div class="hd"><span class="pill o">改造</span>本次改造说明</div>${esc(CHG[t.short])}${ot?`<div class="was"><span>改造前粒度</span><span>${esc(ot.grain)}</span><span>改造前口径</span><span>${esc(ot.keys)}</span></div>`:''}</div>`:'')
+        +(CHG[t.short]?`<div class="ov-chg"><div class="hd"><span class="pill o">改造</span>模型粒度</div><div class="was" style="margin-top:2px;padding-top:0;border-top:0">${ot&&ot.grain&&ot.grain!==t.grain?`<span>改造前</span><span>${esc(ot.grain)}</span><span>改造后</span><span>${esc(t.grain||'—')}</span>`:`<span>${ot?'粒度（未变）':'粒度（新增表）'}</span><span>${esc(t.grain||'—')}</span>`}</div></div>`:'')
         +`<div class="ov-facts"><div class="ov-f w2"><div class="k">粒度</div><div class="v">${grain(t.grain)||'—'}</div></div><div class="ov-f"><div class="k">存储 / 时效</div><div class="v">${esc(t.suffix)||'—'}${t.b==='SRC'?'':` <span class="tp ${t.rt?'t0':''}" style="margin-left:4px">${t.rt?'T+0':'T+1'}</span>`}</div></div><div class="ov-f"><div class="k">分区</div><div class="v">${code(t.part)||'—'}</div></div>`
         +(t.src&&!srcDup?`<div class="ov-f wa"><div class="k">来源</div><div class="v" style="font-weight:400">${code(t.src)}</div></div>`:'')+`</div>`
         +(t.keys?`<div class="ov-sec"><div class="ov-h">度量 / 口径 / 关键字段</div><div class="ov-b">${keysH(t.keys)}</div></div>`:'')
