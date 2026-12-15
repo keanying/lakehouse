@@ -267,7 +267,14 @@ pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8
 .lane .tn.hit{background:#111;color:#c6ef4e}.lane .tn.dim{opacity:.38}
 .fnote{font-size:12px;color:var(--muted);margin-top:8px}
 .sqt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.prm{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12px;margin-bottom:10px;color:var(--sub)}.prm code{font-family:var(--mono);color:#4b3aa8}
+.sqb{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg2,#fafafa)}
+.sqr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.sqr>.k{width:64px;flex:none;color:var(--muted);font-size:12px}
+.sqr input,.sqr select{height:28px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font:inherit;font-size:12.5px;background:var(--card,#fff);color:inherit}
+.qd{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.qa{color:var(--muted);font-style:normal}
+.qc{display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 4px;border-radius:13px;background:#eef2ff;color:#3730a3;font-size:12.5px}
+.qc button{border:0;background:none;color:inherit;cursor:pointer;padding:0 3px;font-size:13px;line-height:1}.qc button:disabled{opacity:.25;cursor:default}.qc .qx{opacity:.6}.qc .qx:hover{opacity:1;color:#dc2626}
+.qrv{display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--sub)}.qrv input{width:130px}.qsub{font-size:12px;color:var(--muted)}
+.prm[hidden]{display:none}.prm{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12px;margin-bottom:10px;color:var(--sub)}.prm code{font-family:var(--mono);color:#4b3aa8}
 @media (max-width:1100px){.fin{grid-template-columns:1fr}.fin-nav{position:static}.lanes{grid-template-columns:1fr}}
 .ov-chg{border:1px solid #f6d4a8;background:#fff8ee;border-radius:10px;padding:10px 14px;color:#6b3a0a;line-height:1.7}
 .ov-chg .hd{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:2px}
@@ -432,7 +439,7 @@ pre.code.sm{flex:none;max-height:none}
 </div>
 <div class="mask" id="mask"></div>
 <aside class="drawer" id="drawer"><div class="dh2"><h2 id="dt"></h2><button class="btn" id="dx">关闭 ✕</button></div><div class="body" id="dbd"></div></aside>
-<script>const RAW=__DATA__;const CHK=__CHECKS__;const BMETA=__META__;const ADS=__ADS__;const ETL=__ETL__;const FIN=__FIN__;const ORIG=__ORIG__;const CHG=ORIG.changed;const LEG=BMETA.mode==='legacy';const LEGACY=__LEGACY__;const SRC=__SRC__;RAW['表清单'].rows.unshift(...SRC.tables);RAW['字段清单'].rows.unshift(...SRC.fields);</script>
+<script>const RAW=__DATA__;const CHK=__CHECKS__;const BMETA=__META__;const ADS=__ADS__;const ETL=__ETL__;const FIN=__FIN__;/*__FINSQL__*/const ORIG=__ORIG__;const CHG=ORIG.changed;const LEG=BMETA.mode==='legacy';const LEGACY=__LEGACY__;const SRC=__SRC__;RAW['表清单'].rows.unshift(...SRC.tables);RAW['字段清单'].rows.unshift(...SRC.fields);</script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -881,7 +888,7 @@ function route(){
 window.addEventListener('hashchange',route);
 
 /* ---------- 财务报表：报表 → 出表链路 / 交互 / 查询 SQL ---------- */
-const FNS={sql:0,tab:'lane',up:0,pick:''};let FIN_ESC=null;
+const FNS={tab:'lane',up:0,pick:''};let FIN_ESC=null;
 /* 动效：原生 Web Animations，尊重「减少动态效果」 */
 const RMO=matchMedia('(prefers-reduced-motion: reduce)');
 const EZ='cubic-bezier(.2,.8,.2,1)';
@@ -889,7 +896,7 @@ const anim=(el,kf,o)=>!el||RMO.matches||!el.animate?null:el.animate(kf,Object.as
 const growIn=(el,o)=>{if(!el)return;const h=el.scrollHeight;anim(el,[{height:'0px',opacity:0},{height:h+'px',opacity:1}],Object.assign({duration:300},o))};
 const growOut=(el,done)=>{const a=el&&anim(el,[{height:el.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:200,fill:'forwards'});if(a)a.onfinish=done;else done()};
 function vFin(v,a){
-  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.sql=0;FNS.up=0;FNS.pick=''}
+  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.up=0;FNS.pick=''}
   const UP=['SRC','ODS','DIM'],CORE=['DWD','DWS','ADS'];
   const ord=!!cur.code;
   const pk=()=>{const P=cur.fl[FNS.pick];if(!P)return null;const m=new Map();P.hops.forEach((hp,i)=>hp.forEach(x=>{[x.t,x.t.replace(/_d[if]$/,'_rt')].forEach(t=>{if(!m.has(t))m.set(t,i)})}));return m};
@@ -911,6 +918,41 @@ function vFin(v,a){
       <div class="frow r2"><span class="who">开发</span><div><div class="fq"><code>${esc(P.q)}</code><button type="button" class="btn fcq" title="复制">复制</button></div>${P.dq?`<div class="fsub">下钻：<code>${esc(P.dq)}</code></div>`:''}</div></div>
       <div class="frow r3"><span class="who">数据</span><div><div class="fchain">${(P.chain||[]).map(node).join('<span class="ar">→</span>')}</div>
         <div class="fsub">从左到右：业务库 → 报表服务查的表${ads&&TBM[ads]?` · <a href="#/tables/${ads}/lin">看完整字段血缘 →</a>`:''}</div></div></div></div>`};
+  /* 查询 SQL：按界面状态现场拼装（templates/finsql.js，与对数测试同一份） */
+  const M=cur.meta,QC=FINSQL.columns(M),QV=FINSQL.views(M);FNS.q=FNS.q||{};
+  const Q=FNS.q[cur.k]=FNS.q[cur.k]||{view:QV[0],dims:FINSQL.defaults(M),grain:'day',d1:'2026-11-20',d2:'2026-11-24',fd:'',fv:'',kw:'',col:'',row:{},bind:0};
+  const DN=d=>d==='date'?'日期':(M.dimInfo[d]||{}).n||d;
+  const ymd=x=>x.replace(/-/g,'');
+  const qVal=x=>x===''?undefined:/^-?\d+(\.\d+)?$/.test(x)?+x:x;
+  const qState=()=>{const st={view:Q.view==='list'?'sum':Q.view,dims:Q.view==='detail'?[]:Q.dims,grain:Q.grain,d1:ymd(Q.d1),d2:ymd(Q.d2),mid:10001,fixed:FINSQL.addDays(ymd(Q.d2),-1),page:1,size:20};
+    if(Q.view==='detail'){st.filters={};if(Q.fd&&Q.fv!=='')st.filters[Q.fd]=qVal(Q.fv);if(Q.kw)st.filters.kw=Q.kw}
+    if(Q.view==='drill'||Q.view==='snap'){const cs=QC.filter(c=>(c.kind==='sum')===(Q.view==='drill'));if(!cs.some(c=>c.n===Q.col))Q.col=cs[0]&&cs[0].n;
+      const r={};Q.dims.forEach(d=>{const x=(Q.row[d]||'').trim();if(x!=='')r[d]=d==='date'?ymd(x):qVal(x)});st.drill={col:Q.col,row:Object.keys(r).length?r:null}}
+    return st};
+  const qRun=()=>{try{const o=FINSQL.build(M,qState());return Q.bind?{sql:FINSQL.bind(o.sql,o.params),total:o.total&&FINSQL.bind(o.total,o.params),params:o.params}:o}catch(e){return{err:e.message}}};
+  const qBody=()=>{const o=qRun(),avail=['date'].concat(M.dims).filter(d=>!Q.dims.includes(d));
+    const dimUI=Q.view!=='detail'&&M.type!=='unclassified';
+    return`<div class="sqb">
+      <div class="sqr"><span class="k">查哪一页</span><div class="chips" id="qv">${QV.map(x=>`<button class="chip ${x===Q.view?'on':''}" data-v="${x}">${esc(FINSQL.VIEWN[x])}</button>`).join('')}</div></div>
+      ${dimUI?`<div class="sqr"><span class="k">统计维度</span><div class="qd">${Q.dims.map((d,i)=>`<span class="qc" data-d="${d}"><button class="qm" data-m="-1" title="左移" ${i?'':'disabled'}>‹</button>${esc(DN(d))}<button class="qm" data-m="1" title="右移" ${i<Q.dims.length-1?'':'disabled'}>›</button><button class="qx" title="去掉">×</button></span>`).join('<i class="qa">›</i>')}${avail.length?`<select id="qadd"><option value="">+ 添加维度</option>${avail.map(d=>`<option value="${d}">${esc(DN(d))}</option>`).join('')}</select>`:''}</div></div>`:''}
+      ${M.type!=='unclassified'?`<div class="sqr"><span class="k">统计周期</span><input type="date" id="qd1" value="${Q.d1}"><span>~</span><input type="date" id="qd2" value="${Q.d2}">${Q.view!=='detail'?`<div class="chips" id="qg"><button class="chip ${Q.grain==='day'?'on':''}" data-g="day">按日</button><button class="chip ${Q.grain==='month'?'on':''}" data-g="month">按月</button></div>`:''}</div>`:''}
+      ${Q.view==='detail'?`<div class="sqr"><span class="k">明细筛选</span><select id="qfd"><option value="">不按维度筛</option>${(M.type==='order'?M.dims.map(d=>[d,DN(d)]):M.type==='balance'?[['account_no','账本'],['fee_type','费用类型'],['dir','收支方向（in / out）']]:[['fee_item_type','费用项'],['fee_type','费用类型']]).map(([d,n])=>`<option value="${d}" ${Q.fd===d?'selected':''}>${esc(n)}</option>`).join('')}</select><input id="qfv" value="${esc(Q.fv)}" placeholder="值（维度填 ID）"><input id="qkw" value="${esc(Q.kw)}" placeholder="订单号 / 流水号（模糊）"></div>`:''}
+      ${Q.view==='drill'||Q.view==='snap'?`<div class="sqr"><span class="k">点的格子</span><select id="qcol">${QC.filter(c=>(c.kind==='sum')===(Q.view==='drill')).map(c=>`<option value="${c.n}" ${Q.col===c.n?'selected':''}>${esc(c.label)}</option>`).join('')}</select><span class="qsub">所在行</span>${Q.dims.map(d=>`<label class="qrv">${esc(DN(d))}<input data-r="${d}" ${d==='date'?'type="date"':''} value="${esc(Q.row[d]||'')}" placeholder="空 = 小计 / 合计"></label>`).join('')}</div>`:''}
+      <div class="sqr"><span class="qsub">${esc(Q.view==='count'?'选维度时实时预估，> 1000 行提示减少维度（4.5）':Q.view==='drill'||Q.view==='snap'?'所在行全空 = 点合计行；只填上层维度 = 点小计行；抽屉合计 = 被点的数':Q.view==='detail'?'一行 = 一笔业务流水 × 子单；合计行另跑、不随翻页':'维度顺序 = 分组层次，每层出小计；单日查询时日期不占层')}</span><span style="flex:1"></span><label class="qsub"><input type="checkbox" id="qbind" ${Q.bind?'checked':''}> 代入示例参数</label><button class="btn" id="fpm">参数</button><button class="btn pri" id="fcp">复制 SQL</button></div></div>
+     <div class="prm" hidden>${FIN.params.map(p=>`<code>${esc(p[0])}</code><span>${esc(p[1])}</span>`).join('')}</div>
+     ${o.err?`<div class="empty" style="color:#dc2626">${esc(o.err)}</div>`:`<pre class="code" id="fsq">${sqlHtml(o.sql)}</pre>${o.total?`<div class="fnote">合计 / 抽屉合计（全量，不随翻页）</div><pre class="code" id="fsq2">${sqlHtml(o.total)}</pre>`:''}`}`};
+  const qWire=fb=>{const re=()=>{fb.innerHTML=body();wire()};const sb=fb.querySelector('.sqb');if(!sb)return;
+    sb.querySelector('#qv').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){Q.view=b.dataset.v;re()}};
+    const qd=sb.querySelector('.qd');if(qd)qd.onclick=e=>{const c=e.target.closest('.qc');if(!c)return;const i=Q.dims.indexOf(c.dataset.d);
+      if(e.target.closest('.qx')){if(Q.dims.length>1){Q.dims.splice(i,1);re()}else e.target.title='至少保留一个维度（7.6）';return}
+      const m=e.target.closest('.qm');if(m&&!m.disabled){const j=i+ +m.dataset.m;[Q.dims[i],Q.dims[j]]=[Q.dims[j],Q.dims[i]];re()}};
+    const ad=sb.querySelector('#qadd');if(ad)ad.onchange=()=>{if(ad.value){Q.dims.push(ad.value);re()}};
+    const g=sb.querySelector('#qg');if(g)g.onclick=e=>{const b=e.target.closest('button[data-g]');if(b){Q.grain=b.dataset.g;re()}};
+    [['#qd1','d1'],['#qd2','d2'],['#qfd','fd'],['#qfv','fv'],['#qkw','kw'],['#qcol','col']].forEach(([id,k])=>{const x=sb.querySelector(id);if(x)x.onchange=()=>{Q[k]=x.value;re()}});
+    sb.querySelectorAll('input[data-r]').forEach(x=>x.onchange=()=>{Q.row[x.dataset.r]=x.value;re()});
+    sb.querySelector('#qbind').onchange=e=>{Q.bind=e.target.checked?1:0;re()};
+    sb.querySelector('#fcp').onclick=e=>{const o=qRun();copy(o.err||o.sql+(o.total?'\n\n'+o.total:''),e.target)};
+    sb.querySelector('#fpm').onclick=()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;sb.querySelector('#fpm').classList.toggle('on',!p.hidden)}};
   const tabs=[['lane',`出表链路 <i>离线 ${nOff} · 实时 ${nRt}</i>`],...(ord?[['ia','交互规则']]:[]),['sql','查询 SQL']];
   if(!tabs.some(t=>t[0]===FNS.tab))FNS.tab='lane';
   const body=()=>FNS.tab==='lane'?`<div class="lanes">
@@ -918,9 +960,7 @@ function vFin(v,a){
       <div class="lane"><div class="lh" title="${esc(FIN.prod[1][1])}"><span class="tp t0">T+0</span>实时 · 今日段<span class="lsub">分钟级，离线未跑完时兜底昨日</span></div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div>
       <div class="fnote">高亮 = 报表服务直接查的表；点表名看血缘；鼠标停在段标题上看调度说明</div>`
    :FNS.tab==='ia'?`<table class="it"><thead><tr><th>交互</th><th>界面</th><th>取数规则</th><th>SQL 要点</th></tr></thead><tbody>${FIN.interact.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><code>${esc(r[3])}</code></td></tr>`).join('')}</tbody></table>`
-   :`<div class="sqt"><div class="chips">${cur.sql.map((s,i)=>`<button class="chip ${i===FNS.sql?'on':''}" data-i="${i}">${esc(s[0])}</button>`).join('')}</div><span class="grow" style="flex:1"></span><button class="btn" id="fpm">参数</button><button class="btn pri" id="fcp">复制 SQL</button></div>
-     <div class="prm" hidden>${FIN.params.map(p=>`<code>${esc(p[0])}</code><span>${esc(p[1])}</span>`).join('')}</div>
-     <pre class="code" id="fsq">${sqlHtml(cur.sql[FNS.sql][1])}</pre>`;
+   :qBody();
   v.innerHTML=`<div class="fin"><aside class="card fin-nav">${FIN.reports.map(g=>`<div class="fg">${esc(g.g)}</div>`+g.items.map(x=>`<a href="#/fin/${x.k}" class="${x.k===cur.k?'on':''}">${esc(x.name)}<span class="ph ${x.phase==='一期'?'p1':''}">${esc(x.phase)}</span></a>`).join('')).join('')}
     <div class="doc"><a href="#/tables/fin:1" title="${esc(FIN.doc)}">表清单里只看需求表 →</a></div></aside>
    <div class="fin-main">
@@ -928,15 +968,13 @@ function vFin(v,a){
      <div class="proto"><span class="k">周期</span><div class="chips2"><span class="c m">开始 ~ 结束日期</span><span class="c m">日 / 月</span></div>
       ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(chip).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
       <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>chip(n,'m')).join('')}</div>
-      <span class="k">页签</span><div class="chips2">${cur.sql.map(s=>`<span class="c m">${esc(s[0])}</span>`).join('')}<span class="c m">导出</span></div></div>
+      <span class="k">页签</span><div class="chips2">${FINSQL.views(M).filter(x=>x!=='count').map(x=>`<span class="c m">${esc(FINSQL.VIEWN[x])}</span>`).join('')}<span class="c m">导出</span></div></div>
      <div class="fp-tip">点上面任一字段：看它是什么意思、开发怎么查、数据从哪来</div><div id="fpath">${FNS.pick?path():''}</div></section>
     <section class="card fs"><div class="tabs ftabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${FNS.tab===k?'on':''}">${l}</a>`).join('')}</div><div id="fbody">${body()}</div></section>
    </div></div>`;
   const wire=()=>{const fb=$('#fbody');
     const ux=fb.querySelector('.upx');if(ux)ux.onclick=()=>{FNS.up=1;fb.innerHTML=body();wire();fb.querySelectorAll('.lrow').forEach(r=>{if(/^(SRC|ODS|DIM)$/.test(r.querySelector('.tag')?.textContent||''))growIn(r,{duration:260})});pulse()};
-    const ch=fb.querySelector('.sqt .chips');if(ch)ch.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;FNS.sql=+b.dataset.i;fb.querySelectorAll('.sqt .chip').forEach(x=>x.classList.toggle('on',x===b));$('#fsq').innerHTML=sqlHtml(cur.sql[FNS.sql][1])};
-    const cp=$('#fcp');if(cp)cp.onclick=e=>copy(cur.sql[FNS.sql][1],e.target);
-    const pm=$('#fpm');if(pm)pm.onclick=()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;pm.classList.toggle('on',!p.hidden)}};
+    qWire(fb)};
   const pulse=()=>{const hs=[...v.querySelectorAll('#fbody .tn.hit')];hs.forEach(a=>anim(a,[{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,.0)'},{transform:'scale(1.07)',boxShadow:'0 0 0 4px rgba(132,204,22,.35)'},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,0)'}],{duration:520,delay:(+a.dataset.o||0)*110+160,fill:'none'}))};
   const swapBody=()=>{const fb=$('#fbody');fb.innerHTML=body();wire();anim(fb,[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:200});pulse()};
   const playPath=box=>{const fp=box&&box.querySelector('.fpath');if(!fp)return;growIn(fp);

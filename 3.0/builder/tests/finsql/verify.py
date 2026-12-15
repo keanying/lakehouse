@@ -1,0 +1,460 @@
+"""用原型的原始数据建 ADS / DWD / DWS 样例表（DuckDB），按原型每个交互拼 SQL（templates/finsql.js）真跑，与原型结果对数。"""
+import json, subprocess, sys, os, datetime, collections, re
+import duckdb
+
+H = os.path.dirname(os.path.abspath(__file__))
+P = json.load(open(os.path.join(H, 'proto_expected.json')))     # 原型（3.0/docs/3.0财务报表原型包）逐个交互抓下来的结果
+sys.path.insert(0, os.path.abspath(os.path.join(H, '../..')))
+from supplement.fin_page import REPORTS, meta as _meta
+META = {r['k']: _meta(r) for _, rs in REPORTS for r in rs}
+OUT = os.environ.get('FINSQL_OUT', '/tmp/finsql_verify')     # 中间文件（请求、SQL、结果）
+os.makedirs(OUT, exist_ok=True)
+MID, FIXED = 1, '20261122'          # 离线定版到 11-22，之后走实时表：两段都会被用到
+REP = {'yushou': 'receipt', 'yufu': 'payment', 'shishou': 'revenue', 'shifu': 'cost', 'yue': 'balance'}
+LAB = {'产品': ('spu_id', 'p'), '票种': ('sku_id', 'sku'), '渠道': ('channel_type', 'ch'), '售票员': ('seller_staff_id', 'seller'),
+       '售票站点': ('sale_point_code', 'site'), '分销商': ('payer_tenant_id', 'dist'), '供应商': ('payee_tenant_id', 'sup'),
+       '卖出单价': ('sale_unit_price_amt', 'sprice'), '买入单价': ('buy_unit_price_amt', 'bprice'),
+       '收款支付方式': ('receive_pay_method_type', 'pw'), '付款支付方式': ('pay_pay_method_type', 'bpw'), '账本': ('account_no', 'acc')}
+PK = {v[1]: v[0] for v in LAB.values()}
+COLS = {'receipt': {'open': 'adv_receipt_open_amt', 'in': 'adv_receipt_receive_amt', 'out': 'adv_receipt_refund_amt', 'trans': 'adv_receipt_to_revenue_amt', 'close': 'adv_receipt_close_amt'},
+        'payment': {'open': 'adv_payment_open_amt', 'in': 'adv_payment_pay_amt', 'out': 'adv_payment_return_amt', 'trans': 'adv_payment_to_cost_amt', 'close': 'adv_payment_close_amt'},
+        'revenue': {'amt': 'revenue_confirm_amt'}, 'cost': {'amt': 'cost_confirm_amt'},
+        'balance': {'open': 'balance_open_amt', 'in': 'balance_in_amt', 'out': 'balance_out_amt', 'close': 'balance_close_amt'}}
+DIMS = ['spu_id', 'sku_id', 'channel_type', 'seller_staff_id', 'sale_point_code', 'payer_tenant_id', 'sale_unit_price_amt',
+        'receive_pay_method_type', 'payee_tenant_id', 'buy_unit_price_amt', 'pay_pay_method_type']
+
+# ---------- 名称 → ID（维表） ----------
+ids = collections.defaultdict(dict)
+def gid(kind, name):
+    if name in (None, '—'):
+        return None
+    if kind == 'tenant' and name == '散客':
+        return 0
+    d = ids[kind]
+    if name not in d:
+        d[name] = len(d) + 101
+    return d[name]
+NULLS = lambda v: None if v in (None, '—') else v
+
+def dims_of(r):
+    return dict(spu_id=gid('spu', r['p']), sku_id=gid('sku', r['sku']), channel_type=NULLS(r['ch']), seller_staff_id=gid('staff', r['seller']),
+                sale_point_code=NULLS(r['site']), payer_tenant_id=gid('tenant', r['dist']), sale_unit_price_amt=r.get('sprice'),
+                receive_pay_method_type=NULLS(r['pw']), payee_tenant_id=gid('tenant', r['sup']), buy_unit_price_amt=r.get('bprice'),
+                pay_pay_method_type=NULLS(r['bpw']))
+
+MAPEV = {'yushou': {'init': ('ADV_RECEIPT', 'RECEIVE', '付款'), 'pay': ('ADV_RECEIPT', 'RECEIVE', '付款'), 'refund': ('ADV_RECEIPT', 'REFUND', '退款'), 'trans': ('ADV_RECEIPT', 'TO_REVENUE', '结算')},
+         'yufu': {'init': ('ADV_PAYMENT', 'PAY', '付款'), 'pay': ('ADV_PAYMENT', 'PAY', '付款'), 'refund': ('ADV_PAYMENT', 'RETURN', '退款'), 'trans': ('ADV_PAYMENT', 'TO_COST', '结算')},
+         'shishou': {'pay': ('REVENUE', 'CONFIRM', '结算')}, 'shifu': {'cost': ('COST', 'CONFIRM', '结算')}}
+day = lambda s: s[:10].replace('-', '')
+dwd = []
+for pk, evs in MAPEV.items():
+    for r in P['raw'][pk]:
+        rc, mc, fee = evs[r['ev']]
+        q = r['qty']
+        dwd.append(dict(event_time=r['date'], merchant_tenant_id=MID, report_code=rc, measure_code=mc, fee_type_name=fee, source_no=r['bizFlowNo'],
+                        order_group_no=NULLS(r['bizOrderNo']), order_no=NULLS(r['ord']), ticket_no=r['ord'] if r['ord'] != '—' else r['bizFlowNo'],
+                        **dims_of(r), event_amt=abs(r['amt']), balance_effect_amt=r['amt'],
+                        ticket_net_qty=q if mc in ('RECEIVE', 'PAY') else -q if mc in ('REFUND', 'RETURN') else 0,
+                        confirm_ticket_qty=q if mc == 'CONFIRM' else 0, travel_date=day(r['date'])))
+D0, D9 = datetime.date(2026, 10, 1), datetime.date(2026, 11, 24)
+DAYS = [(D0 + datetime.timedelta(i)).strftime('%Y%m%d') for i in range((D9 - D0).days + 1)]
+
+# ADS 订单多维：报表 × 全维度 × 天；close = 截至当天日终的余额；全 0 行不出（同 ETL 的 HAVING）
+ads = []
+by = collections.defaultdict(list)
+for x in dwd:
+    by[(x['report_code'],) + tuple(x[d] for d in DIMS)].append(x)
+for key, xs in by.items():
+    bal = 0
+    for dd in DAYS:
+        t = [x for x in xs if x['travel_date'] == dd]
+        s = lambda m: sum(x['event_amt'] for x in t if x['measure_code'] in m)
+        bal += sum(x['balance_effect_amt'] for x in t)
+        row = dict(travel_date=dd, merchant_tenant_id=MID, report_code=key[0], **dict(zip(DIMS, key[1:])),
+                   in_amt=s(('RECEIVE', 'PAY')), out_amt=s(('REFUND', 'RETURN')), trans_amt=s(('TO_REVENUE', 'TO_COST')), confirm_amt=s(('CONFIRM',)),
+                   close_amt=bal if key[0] in ('ADV_RECEIPT', 'ADV_PAYMENT') else 0,
+                   net_ticket_qty=sum(x['ticket_net_qty'] for x in t), confirm_ticket_qty=sum(x['confirm_ticket_qty'] for x in t))
+        if any(row[k] for k in ('in_amt', 'out_amt', 'trans_amt', 'confirm_amt', 'close_amt')):
+            ads.append(row)
+# DWS 在途快照：某天日终余额 ≠ 0 的票
+uns = []
+tk = collections.defaultdict(list)
+for x in dwd:
+    if x['report_code'] in ('ADV_RECEIPT', 'ADV_PAYMENT'):
+        tk[(x['report_code'], x['ticket_no'])].append(x)
+for (rc, t), xs in tk.items():
+    first = min(x['travel_date'] for x in xs)
+    for dd in DAYS:
+        b = sum(x['balance_effect_amt'] for x in xs if x['travel_date'] <= dd)
+        if dd >= first and abs(b) > 1e-9:
+            uns.append(dict(travel_date=dd, merchant_tenant_id=MID, report_code=rc, ticket_no=t, first_event_date=first, **{d: xs[0][d] for d in DIMS}, unsettled_amt=b))
+
+# 资金流水 + 余额 / 费用 ADS
+FT = {'充值/扣款': 'RECHARGE', '提现': 'WITHDRAW', '结算': 'SETTLE', '应用套餐购买': 'APP_PACKAGE'}
+def cp(n):
+    return {'银行': ('BANK', None), '散客': ('CUSTOMER', 0), '平台': ('PLATFORM', None)}.get(n, ('DISTRIBUTOR', gid('tenant', n)))
+flow = []
+for r in P['raw']['yue']:
+    ct, cid = cp(r['cp'])
+    flow.append(dict(flow_time=r['date'], merchant_tenant_id=MID, account_no=r['acc'], flow_type=FT[r['feeType']], fee_item_code=None, fee_type_name=r['feeType'],
+                     report_code='EXPENSE' if r['feeType'] == '应用套餐购买' else 'BALANCE', counterparty_tenant_id=cid, counterparty_type=ct,
+                     related_no=NULLS(r['ord']), biz_order_no=NULLS(r['bizOrderNo']), flow_no=r['bizFlowNo'], change_amt=r['amt'], balance_after_amt=r['bal'],
+                     travel_date=day(r['date'])))
+bal = []
+for acc in sorted({f['account_no'] for f in flow}):
+    fs = [f for f in flow if f['account_no'] == acc]
+    first, b = min(f['travel_date'] for f in fs), 0
+    for dd in DAYS:
+        if dd < first:
+            continue
+        t = [f for f in fs if f['travel_date'] == dd]
+        o = b
+        b += sum(f['change_amt'] for f in t)
+        bal.append(dict(travel_date=dd, merchant_tenant_id=MID, account_no=acc, balance_open_amt=o, balance_in_amt=sum(f['change_amt'] for f in t if f['change_amt'] > 0),
+                        balance_out_amt=-sum(f['change_amt'] for f in t if f['change_amt'] < 0), balance_close_amt=b,
+                        recharge_amt=sum(f['change_amt'] for f in t if f['flow_type'] == 'RECHARGE' and f['change_amt'] > 0),
+                        withdraw_amt=-sum(f['change_amt'] for f in t if f['flow_type'] == 'WITHDRAW')))
+exp = collections.defaultdict(lambda: [0, 0])
+for f in flow:
+    if f['report_code'] == 'EXPENSE':
+        e = exp[(f['travel_date'], f['flow_type'], f['fee_type_name'])]
+        e[0 if f['change_amt'] > 0 else 1] += abs(f['change_amt'])
+expr = [dict(travel_date=k[0], merchant_tenant_id=MID, fee_item_type=k[1], fee_item_name=k[2], expense_income_amt=v[0], expense_out_amt=v[1], expense_flow_qty=1) for k, v in exp.items()]
+
+# ---------- DuckDB ----------
+con = duckdb.connect()
+for m in ("CREATE MACRO STR_TO_DATE(s, f) AS strptime(s, f)", "CREATE MACRO DATE_FORMAT(d, f) AS strftime(d, f)",
+          "CREATE MACRO DATE_ADD(d, i) AS d + i", "CREATE MACRO DATE_SUB(d, i) AS d - i"):
+    con.execute(m)
+con.execute("ATTACH ':memory:' AS hive_catalog")
+for s in ('ads', 'dwd', 'dws'):
+    con.execute(f'CREATE SCHEMA {s}')
+con.execute('CREATE SCHEMA hive_catalog.dim')
+import pandas as pd
+def load(name, rows, both=True):
+    df = pd.DataFrame(rows)
+    for c in ('sale_unit_price_amt', 'buy_unit_price_amt'):
+        if c in df:
+            df[c] = df[c].astype('float64')
+    con.register('tmp_df', df)
+    con.execute(f'CREATE TABLE {name} AS SELECT * FROM tmp_df')
+    con.unregister('tmp_df')
+for nm, rows in (('ads.ads_fin_order_report_dim', ads), ('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_flow', flow),
+                 ('ads.ads_fin_balance_report', bal), ('ads.ads_fin_expense_report', expr)):
+    load(nm + '_di', rows)
+    con.execute(f'CREATE TABLE {nm}_rt AS SELECT * FROM {nm}_di')   # 两段字段一致；SQL 按 :fixed 分段取
+load('dws.dws_fin_merchant_unsettled_df', uns)
+con.execute('CREATE TABLE ads.ads_fin_unclassified_flow_di (merchant_tenant_id INT, travel_date VARCHAR, flow_time VARCHAR, flow_no VARCHAR, account_no VARCHAR, flow_type VARCHAR, fee_item_code VARCHAR, frozen_event_type VARCHAR, change_amt DECIMAL(18,2), related_no VARCHAR)')
+for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_prd_sku_zip', 'sku_id', 'sku_name', 'sku'),
+                      ('dim_sup_staff_zip', 'staff_id', 'staff_name', 'staff'), ('dim_sup_tenant_zip', 'tenant_id', 'tenant_name', 'tenant')):
+    rows = [dict(**{k: i, n: nmv}, travel_date=FIXED, end_date='9999-12-31') for nmv, i in ids[kind].items()]
+    load('hive_catalog.dim.' + t, rows)
+print('样例表：DWD 订单资金', len(dwd), '· ADS 订单多维', len(ads), '· 在途快照', len(uns), '· 资金流水', len(flow), '· 余额 ADS', len(bal), file=sys.stderr)
+
+# ---------- 原型交互 → 界面状态 ----------
+ymd = lambda s: s.replace('-', '')
+def st_of(c, rk):
+    dims = []
+    for l in c['dims']:
+        dims.append('date' if l == '日期' else LAB[l][0])
+    return dict(mid=MID, fixed=FIXED, d1=ymd(c['d1']), d2=ymd(c['d2']), grain=c['g'], dims=dims)
+
+def row_vals(c, prow):
+    """原型行 → 下钻条件（维度 ID）"""
+    out = {}
+    for l in c['dims']:
+        if l == '日期':
+            d = prow['date']
+            out['date'] = ymd(d) if len(d) == 10 else ymd(d) + '01'
+        else:
+            col, pk = LAB[l]
+            v = prow[pk]
+            kind = {'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'staff', 'payer_tenant_id': 'tenant', 'payee_tenant_id': 'tenant'}.get(col)
+            out[col] = gid(kind, v) if kind else (None if v in ('—', None) else v)
+    return out
+
+reqs, ctx = [], {}
+def add(meta, st, info):
+    i = len(reqs)
+    reqs.append(dict(id=i, meta=meta, st=st))
+    ctx[i] = info
+for ci, c in enumerate(P['cases']):
+    if 'detail' in c:
+        rk = REP[c['k']]; meta = META[rk]
+        for di, d in enumerate(c['detail']):
+            F = {}
+            for fk, fv in d['F'].items():
+                if fk == 'kw':
+                    F['kw'] = fv
+                elif fk == 'ev':
+                    if rk == 'balance':
+                        F['dir'] = 'in' if fv in ('in', '流入') else 'out'
+                    else:
+                        F['fee_type'] = P['cfg'][c['k']]['evn'].get(fv, fv)
+                elif rk == 'balance':
+                    if fk == 'acc': F['account_no'] = fv
+                    elif fk == 'feeType': F['fee_type'] = fv
+                    elif fk == 'cp':
+                        t, i2 = cp(fv); F['cp_type'] = t; F['cp_id'] = i2
+                else:
+                    col = PK[fk]
+                    if fk == 'pw' and rk in ('payment', 'cost'):
+                        col = 'pay_pay_method_type'      # 原型 yufu / shifu 的「付款方式」筛的是收款方式字段（原型 bug），我们按付款方式
+                    kind = {'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'staff', 'payer_tenant_id': 'tenant', 'payee_tenant_id': 'tenant'}.get(col)
+                    F[col] = gid(kind, fv) if kind else fv
+            add(meta, dict(mid=MID, fixed=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[]), ('detail', ci, di))
+        continue
+    rk = REP[c['k']]; meta = META[rk]
+    st = st_of(c, rk)
+    add(meta, dict(st, view='sum'), ('sum', ci, None))
+    add(meta, dict(st, view='count'), ('count', ci, None))
+    for di, d in enumerate(c['drills']):
+        col = COLS[rk][d['k']]
+        row = None if d['ri'] < 0 else row_vals(c, c['rows'][d['ri']])
+        view = 'snap' if d['k'] in ('open', 'close') else 'drill'
+        add(meta, dict(st, view=view, drill=dict(col=col, row=row)), ('drill', ci, di))
+
+json.dump(reqs, open(os.path.join(OUT, 'requests.json'), 'w'), ensure_ascii=False)
+subprocess.run(['node', os.path.join(H, 'gen.js'), os.path.join(OUT, 'requests.json'), os.path.join(OUT, 'sqls.json')], check=True)
+SQ = {x['id']: x for x in json.load(open(os.path.join(OUT, 'sqls.json')))}
+
+def run(sql):
+    cur = con.execute(sql)
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+num = lambda v: round(float(v or 0), 2)
+def nm(v):
+    try:
+        return str(round(float(v), 2))
+    except (TypeError, ValueError):
+        return '—' if v is None else str(v)
+
+res = collections.defaultdict(list)     # 类别 → 说明
+stat = collections.Counter()
+sums = {}
+counts = {}
+for i, r in sorted(SQ.items()):
+    kind, ci, di = ctx[i]
+    c = P['cases'][ci]
+    rk = REP[c['k']]
+    tag = f"{c['k']} {c.get('d1','')}~{c.get('d2','')} {c.get('g','')} {'+'.join(c.get('dims', []))}"
+    if r.get('err'):
+        res['拼装报错'].append(f'{tag}：{r["err"]}'); stat['err'] += 1; continue
+    try:
+        out = run(r['sql'])
+        tot = run(r['total']) if r.get('total') else None
+    except Exception as e:
+        res['执行报错'].append(f'{tag} [{kind}]：{str(e)[:300]}'); stat['exec_err'] += 1
+        if stat['exec_err'] <= 2:
+            open(os.path.join(OUT, f'fail_{i}.sql'), 'w').write(r['sql'])
+        continue
+    stat['ok'] += 1
+    if kind == 'count':
+        counts[ci] = out[0]['est_rows']
+        continue
+    if kind == 'sum':
+        sums[ci] = out
+        M = COLS[rk]
+        single = c['d1'] == c['d2']
+        def key_p(pr):
+            k = [] if single or '日期' not in c['dims'] else [pr['date']]
+            return tuple(k + [nm(pr[LAB[l][1]]) for l in c['dims'] if l != '日期'])
+        def key_o(o):
+            k = []
+            if '日期' in c['dims'] and not single:
+                b = o['stat_date']
+                k = [f'{b[:4]}-{b[4:6]}-{b[6:]}' if c['g'] == 'day' else f'{b[:4]}-{b[4:6]}']
+            return tuple(k + [nm(o.get(LAB[l][0] + '_name', o.get(LAB[l][0]))) for l in c['dims'] if l != '日期'])
+        sign = {'out': -1} if rk == 'balance' else {}
+        ours = {key_o(o): o for o in out if o['lvl'] == 0}
+        for pr in c['rows']:
+            o = ours.pop(key_p(pr), None)
+            if o is None:
+                res['原型有、我们没有的行'].append(f'{tag} {key_p(pr)}'); continue
+            for mk, col in M.items():
+                if abs(num(o[col]) * sign.get(mk, 1) - num(pr[mk])) > 0.005:
+                    res['明细行金额不一致'].append(f'{tag} {key_p(pr)} {mk}: 原型 {pr[mk]} / 我们 {num(o[col]) * sign.get(mk, 1)}')
+        for k, o in ours.items():   # 我们多出的行：应只是「当天无发生、期初 = 期末 ≠ 0」的维度
+            per = [mk for mk in M if mk not in ('open', 'close') and abs(num(o[M[mk]])) > 0.005]
+            if per:
+                res['我们多出且有发生额的行'].append(f'{tag} {k}')
+            else:
+                stat['extra_static_rows'] += 1
+                res['_我们多出的行（当天无发生、余额不为 0）'].append(f'{tag} {k}')
+        tot_o = [o for o in out if o['lvl'] == max(x['lvl'] for x in out)] if out else []
+        if not tot_o:
+            res['合计缺失'].append(tag); continue
+        t = tot_o[0]
+        # 原型「合计」只在仅选日期时正确；带其它维度时把时点值跨天相加（原型 bug），拿同周期「仅日期」那条的合计作对照
+        ref = c['total']
+        if c['dims'] != ['日期']:
+            base = next((x for x in P['cases'] if x.get('k') == c['k'] and x.get('d1') == c['d1'] and x.get('d2') == c['d2'] and x.get('g') == c['g'] and x.get('dims') == ['日期']), None)
+            for mk in M:
+                if abs(num(c['total'][mk]) - num(base['total'][mk])) > 0.005:
+                    res['_原型合计随维度变化（时点值跨天相加）'].append(f"{tag} {mk}: {c['total'][mk]} vs 仅日期 {base['total'][mk]}")
+            ref = base['total']
+        for mk, col in M.items():
+            if abs(num(t[col]) * sign.get(mk, 1) - num(ref[mk])) > 0.005:
+                res['合计不一致'].append(f'{tag} {mk}: 应为 {ref[mk]} / 我们 {num(t[col]) * sign.get(mk, 1)}')
+        # 小计：每层小计 = 其下明细行之和（期间值）
+        stat['subtotal_rows'] += sum(1 for o in out if 0 < o['lvl'] < max(x['lvl'] for x in out))
+    elif kind == 'drill':
+        d = c['drills'][di]
+        s = num(tot[0]['amt'])
+        exp_ = num(d['sum'])
+        if rk == 'balance' and d['k'] in ('open', 'close'):
+            pass
+        if abs(s - exp_) > 0.005:
+            res['下钻合计 ≠ 被点的数'].append(f"{tag} 行{d['ri']} {d['k']}: 原型 {d['sum']} / 我们 {s}（{tot[0]['row_cnt']} 行）")
+        else:
+            stat['drill_ok'] += 1
+            if tot[0]['row_cnt'] != d['n']:
+                stat['drill_rowcnt_diff'] += 1
+                res['_下钻金额一致、行数不同'].append(f"{tag} 行{d['ri']} {d['k']}: 原型 {d['n']} 行 / 我们 {tot[0]['row_cnt']} 行")
+    elif kind == 'detail':
+        d = c['detail'][di]
+        t = tot[0]
+        bad = []
+        if t['row_cnt'] != d['n']: bad.append(f"行数 原型 {d['n']} / 我们 {t['row_cnt']}")
+        if abs(num(t['amt']) - num(d['sum'])) > 0.005: bad.append(f"金额 原型 {d['sum']} / 我们 {num(t['amt'])}")
+        if 'ticket_qty' in t and int(t['ticket_qty'] or 0) != d['qty']: bad.append(f"票数 原型 {d['qty']} / 我们 {t['ticket_qty']}")
+        if bad:
+            res['明细页不一致'].append(f"{c['k']} 筛选 {d['F']}：{'；'.join(bad)}")
+        else:
+            stat['detail_ok'] += 1
+
+# ================= 第二轮：原型没有、需求要求的交互 =================
+rev = {k: {v: n for n, v in d.items()} for k, d in ids.items()}
+KIND = {'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'staff', 'payer_tenant_id': 'tenant', 'payee_tenant_id': 'tenant'}
+def back(col, v):
+    """结果里的名称 → 维度 ID（下钻条件）"""
+    if v in (None, '—'):
+        return None
+    if col in KIND:
+        if col in ('payer_tenant_id',) and v == '散客':
+            return 0
+        return ids[KIND[col]][v]
+    if col.endswith('_amt'):
+        return float(v)
+    return v
+reqs2, ctx2 = [], {}
+for ci, out in sums.items():
+    c = P['cases'][ci]; rk = REP[c['k']]; meta = META[rk]
+    st = st_of(c, rk)
+    # ① 行数预估 = 明细行数
+    n0 = sum(1 for o in out if o['lvl'] == 0)
+    if counts.get(ci) != n0:
+        res['行数预估 ≠ 实际行数'].append(f"{c['k']} {c['d1']}~{c['d2']} {c['g']} {'+'.join(c['dims'])}: 预估 {counts.get(ci)} / 实际 {n0}")
+    # ② 每一行（含小计、合计）期初 + 发生 = 期末
+    M = COLS[rk]
+    for o in out:
+        if rk in ('receipt', 'payment'):
+            lhs = num(o[M['open']]) + num(o[M['in']]) + num(o[M['out']]) + num(o[M['trans']])
+        elif rk == 'balance':
+            lhs = num(o[M['open']]) + num(o[M['in']]) - num(o[M['out']])
+        else:
+            continue
+        stat['identity_rows'] += 1
+        if abs(lhs - num(o[M['close']])) > 0.005:
+            res['期初 + 发生 ≠ 期末'].append(f"{c['k']} {c['d1']}~{c['d2']} {c['g']} {'+'.join(c['dims'])} lvl{o['lvl']} {lhs} vs {o[M['close']]}")
+    # ③ 小计行 / 合计行下钻：抽屉合计 = 被点的数
+    if not (c['g'] == 'day' or c['g'] == 'month'):
+        continue
+    U = '日期' in c['dims'] and c['d1'] != c['d2']
+    keys = [d for d in st['dims'] if d != 'date' or U]
+    mx = max(o['lvl'] for o in out)
+    for o in out:
+        if o['lvl'] == 0:
+            continue
+        row = {}
+        for j, k in enumerate(keys):
+            if (o['lvl'] >> (len(keys) - 1 - j)) & 1:
+                continue
+            if k == 'date':
+                row['date'] = o['stat_date']
+            else:
+                row[k] = back(k, o.get(k + '_name', o.get(k)))
+        for mk, col in M.items():
+            view = 'snap' if mk in ('open', 'close') else 'drill'
+            i2 = len(reqs2)
+            reqs2.append(dict(id=i2, meta=meta, st=dict(st, view=view, drill=dict(col=col, row=None if o['lvl'] == mx else row))))
+            ctx2[i2] = (ci, o['lvl'], mk, num(o[col]) * (-1 if rk == 'balance' and mk == 'out' else 1), row)
+# ④ 原型没有的报表：未结转差额 / 毛利与净利 / 费用收支 / 待归类，各种维度组合与顺序
+X = [('diff', []), ('diff', ['date']), ('diff', ['date', 'spu_id']), ('diff', ['payer_tenant_id', 'date', 'sku_id']),
+     ('profit', []), ('profit', ['date']), ('profit', ['date', 'spu_id']), ('profit', ['spu_id', 'date']), ('profit', ['channel_type', 'payee_tenant_id']),
+     ('expense', ['date']), ('expense', ['date', 'fee_item_type']), ('expense', ['fee_item_type', 'date']), ('expense', []),
+     ('balance', []), ('balance', ['account_no']), ('receipt', []), ('receipt', ['spu_id']), ('receipt', ['spu_id', 'sku_id', 'date']),
+     ('unclassified', [])]
+for rk, dims in X:
+    for d1, d2, g in (('20261120', '20261124', 'day'), ('20261120', '20261124', 'month'), ('20261122', '20261122', 'day')):
+        for view in ('sum', 'count'):
+            i2 = len(reqs2)
+            reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, fixed=FIXED, d1=d1, d2=d2, grain=g, dims=dims, view=view)))
+            ctx2[i2] = ('X', rk, dims, (d1, d2, g), view)
+for rk, F in (('expense', {}), ('expense', {'fee_item_type': 'APP_PACKAGE'}), ('balance', {'cp_type': 'CUSTOMER', 'cp_id': 0}), ('receipt', {'kw': 'OG26112'})):
+    i2 = len(reqs2)
+    reqs2.append(dict(id=i2, meta=META[rk], st=dict(mid=MID, fixed=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[], page=2, size=5)))
+    ctx2[i2] = ('D', rk, F)
+json.dump(reqs2, open(os.path.join(OUT, 'requests2.json'), 'w'), ensure_ascii=False)
+subprocess.run(['node', os.path.join(H, 'gen.js'), os.path.join(OUT, 'requests2.json'), os.path.join(OUT, 'sqls2.json')], check=True)
+X_OUT = {}
+for r in json.load(open(os.path.join(OUT, 'sqls2.json'))):
+    cx = ctx2[r['id']]
+    if r.get('err'):
+        res['拼装报错'].append(f'{cx}: {r["err"]}'); continue
+    try:
+        out = run(r['sql']); tot = run(r['total']) if r.get('total') else None
+    except Exception as e:
+        res['执行报错'].append(f'{cx}: {str(e)[:300]}')
+        open(os.path.join(OUT, f'fail2_{r["id"]}.sql'), 'w').write(r['sql']); continue
+    stat['ok2'] += 1
+    if cx[0] == 'X':
+        X_OUT[(cx[1], tuple(cx[2]), cx[3], cx[4])] = out
+        continue
+    if cx[0] == 'D':
+        stat['detail_page_ok'] += len(out) <= 5
+        continue
+    ci, lvl, mk, want, row = cx
+    got = num(tot[0]['amt'])
+    if abs(got - want) > 0.005:
+        c = P['cases'][ci]
+        res['小计 / 合计下钻 ≠ 被点的数'].append(f"{c['k']} {c['d1']}~{c['d2']} {c['g']} {'+'.join(c['dims'])} lvl{lvl} {row} {mk}: 格子 {want} / 抽屉 {got}")
+    else:
+        stat['subtotal_drill_ok'] += 1
+# ⑤ 派生报表与基础报表勾稽
+R = ('20261120', '20261124', 'day')
+top = lambda rows: [o for o in rows if o['lvl'] == max(x['lvl'] for x in rows)][0]
+rec_close = top(sums[next(i for i, c in enumerate(P['cases']) if c.get('k') == 'yushou' and c.get('dims') == ['日期'] and (ymd(c['d1']), ymd(c['d2']), c['g']) == R)])['adv_receipt_close_amt']
+pay_close = top(sums[next(i for i, c in enumerate(P['cases']) if c.get('k') == 'yufu' and c.get('dims') == ['日期'] and (ymd(c['d1']), ymd(c['d2']), c['g']) == R)])['adv_payment_close_amt']
+rev_tot = top(sums[next(i for i, c in enumerate(P['cases']) if c.get('k') == 'shishou' and c.get('dims') == ['日期'] and (ymd(c['d1']), ymd(c['d2']), c['g']) == R)])['revenue_confirm_amt']
+cost_tot = top(sums[next(i for i, c in enumerate(P['cases']) if c.get('k') == 'shifu' and c.get('dims') == ['日期'] and (ymd(c['d1']), ymd(c['d2']), c['g']) == R)])['cost_confirm_amt']
+exp_net = sum(e['expense_income_amt'] - e['expense_out_amt'] for e in expr if '20261120' <= e['travel_date'] <= '20261124')
+for dims in ([], ['date'], ['date', 'spu_id'], ['payer_tenant_id', 'date', 'sku_id']):
+    t = top(X_OUT[('diff', tuple(dims), R, 'sum')])
+    ok = abs(num(t['adv_receipt_close_amt']) - num(rec_close)) < .01 and abs(num(t['adv_payment_close_amt']) - num(pay_close)) < .01
+    stat['diff_ok' if ok else 'diff_bad'] += 1
+    if not ok: res['未结转差额 ≠ 预收期末 − 预付期末'].append(f'{dims}: {t}')
+for dims in ([], ['date'], ['date', 'spu_id'], ['spu_id', 'date'], ['channel_type', 'payee_tenant_id']):
+    t = top(X_OUT[('profit', tuple(dims), R, 'sum')])
+    ok = abs(num(t['revenue_confirm_amt']) - num(rev_tot)) < .01 and abs(num(t['cost_confirm_amt']) - num(cost_tot)) < .01 and abs(num(t['expense_net_amt']) - exp_net) < .01
+    stat['profit_ok' if ok else 'profit_bad'] += 1
+    if not ok: res['毛利与净利合计 ≠ 基础报表'].append(f'{dims}: {t} vs 收入 {rev_tot} 成本 {cost_tot} 费用净额 {exp_net}')
+    # 净利只在订单维度都汇总的行有值
+    for o in X_OUT[('profit', tuple(dims), R, 'sum')]:
+        has_dim = any(o.get(d + '_name') not in (None,) and (o['lvl'] >> (len([k for k in dims]) - 1 - j)) & 1 == 0 for j, d in enumerate(dims) if d != 'date')
+        if has_dim and o['expense_net_amt'] is not None:
+            res['净利在带订单维度的行上有值'].append(f'{dims} {o}'); break
+for (rk, dims, rg, view), out in X_OUT.items():
+    if view == 'count':
+        continue
+    n0 = sum(1 for o in out if o.get('lvl', 0) == 0)
+    cn = X_OUT.get((rk, dims, rg, 'count'))
+    if rk != 'unclassified' and cn and cn[0]['est_rows'] != n0:
+        res['行数预估 ≠ 实际行数'].append(f'{rk} {dims} {rg}: {cn[0]["est_rows"]} / {n0}')
+stat['x_reports'] = len(X_OUT)
+json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), ensure_ascii=False, indent=1)
+print(dict(stat))
+for k, v in res.items():
+    print(f'== {k}：{len(v)}')
+    for x in v[:6]:
+        print('   ', x)
