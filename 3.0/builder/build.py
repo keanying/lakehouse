@@ -88,6 +88,8 @@ def main():
     from supplement import fin_page     # 页面「财务报表」：原型 → 交互 → 表怎么出 → 查 ADS 的 SQL
     fin = fin_page.build(data2, etl)
     D2 = etl_gen.Dict(data2)
+    from supplement import flinkfix     # Flink 方言：整数除法、Hive 函数、拉链维表只取当前版本
+    print('  flinkfix:', flinkfix.apply(etl))
     # 排版：超长行拆成一列一行，再逐行补字段中文注释（只改空白与注释，SQL 不变）
     import sqlfmt
     for t, e in etl.items():

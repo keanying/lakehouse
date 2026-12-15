@@ -29,70 +29,70 @@ FROM (
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'basic_profile' AS insight_type,                            -- 洞察类型
            CAST(tag_value AS STRING) AS item_name,                     -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_basic_profile_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'travel_behavior' AS insight_type,                          -- 洞察类型
            CAST(tag_value AS STRING) AS item_name,                     -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_travel_behavior_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'wealth_consume' AS insight_type,                           -- 洞察类型
            CAST(tag_value AS STRING) AS item_name,                     -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_wealth_consume_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'visit_preference' AS insight_type,                         -- 洞察类型
            CAST(preference_object AS STRING) AS item_name,             -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_visit_preference_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'source_distribution' AS insight_type,                      -- 洞察类型
            CAST(name AS STRING) AS item_name,                          -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_source_distribution_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'source_ranking' AS insight_type,                           -- 洞察类型
            CAST(name AS STRING) AS item_name,                          -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_source_ranking_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'work_live' AS insight_type,                                -- 洞察类型
            CAST(name AS STRING) AS item_name,                          -- 指标项
-           CAST(proportion AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(proportion AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_work_live_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'hot_poi' AS insight_type,                                  -- 洞察类型
            CAST(poi_name AS STRING) AS item_name,                      -- 指标项
-           CAST(popularity AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(popularity AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_hot_poi_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'hot_visits' AS insight_type,                               -- 洞察类型
            CAST(poi_name AS STRING) AS item_name,                      -- 指标项
-           CAST(popularity AS DECIMAL(20,4)) AS item_value_qty         -- 指标值（日）
+           CAST(popularity AS DECIMAL(24,6)) AS item_value_qty         -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_hot_visits_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
     UNION ALL
     SELECT CAST(scenic_id AS BIGINT) AS scenic_id,                     -- 景区ID
            'kpi' AS insight_type,                                      -- 洞察类型
            CAST(metric_name AS STRING) AS item_name,                   -- 指标项
-           CAST(metric_value AS DECIMAL(20,4)) AS item_value_qty       -- 指标值（日）
+           CAST(metric_value AS DECIMAL(24,6)) AS item_value_qty       -- 指标值（日）
     FROM ods.ods_cus_scenic_customer_insight_kpi_df
     WHERE travel_date = '${bizdate}' AND period_granularity = 'month'  -- 只取当日分区，并按条件过滤
 ) t

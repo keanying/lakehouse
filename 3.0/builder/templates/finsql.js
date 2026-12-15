@@ -3,22 +3,24 @@
  *   meta：报表元数据（构建时由 fin_page.py 生成：类型、报表编码、可用维度、列、ADS / 明细表）
  *   st：界面状态
  *     view    'sum' 汇总 | 'count' 行数预估 | 'detail' 明细页 | 'drill' 点金额下钻 | 'snap' 点期初 / 期末下钻
- *     dims    已选维度，按界面顺序（拖动排序即改顺序）；'date' 表示日期；顺序决定 ROLLUP 层次与小计位置（4.5）
+ *     dims    已选维度，按界面顺序（拖动排序即改顺序）；'date' 表示日期；顺序决定前端小计层次与位置（4.5）
  *     grain   'day' | 'month'；d1 / d2 统计周期 yyyyMMdd；单日时日期降为筛选条件、不占维度层（4.5 日期特例）
  *     filters 明细页筛选：{维度ID: 值, fee_type, kw, dir, account_no, fee_item_type, cp_type, cp_id}
  *     drill   {col: 被点的列, row: null（合计行）| {维度ID: 值, date: 该行时间桶}}，小计行只带上层维度
  *     page / size 明细分页
  * 规则：期间值桶内相加；期初 / 期末是时点值，只取桶首日前一天 / 桶末日的日终余额，任何层级都不跨天相加（5.7）
+ * 分工：SQL 只出「汇总明细」（所选维度 × 时间桶，一行一个组合，带维度 ID 与名称）和「明细」；
+ *       小计 / 合计不在 SQL 里做，由前端拿到汇总明细后自己汇总（参考实现 subtotals()，对数测试用的也是它）
  */
 (function (root) {
   'use strict';
   // 时间桶：粒度在拼装时已知，直接拼最简表达式（按日 = 当天；按月 = 当月 1 号，与周期首日取大），不在每行上做日期函数
   const BKT = (x, g) => g === 'month' ? `GREATEST(CONCAT(LEFT(${x}, 6), '01'), :d1)` : x;
-  const MEND = "DAYOFMONTH(DATE_ADD(STR_TO_DATE(travel_date, '%Y%m%d'), INTERVAL 1 DAY)) = 1";   // 当天是月末
-  const NXT = "DATE_FORMAT(DATE_ADD(STR_TO_DATE(travel_date, '%Y%m%d'), INTERVAL 1 DAY), '%Y%m%d')";
   // 只查服务表（*_rt）：今日分区实时每分钟重算，历史分区由离线 T+1 同步覆盖，两表结构一致，不再按水位分段拼接
   const seg = (off, rt, cols, where) => `    SELECT ${cols}\n    FROM ${rt || off}   -- 服务表：今日实时 + 历史 T+1 覆盖\n    WHERE ${where}`;
   const J = (a, s) => a.join(s === undefined ? ', ' : s);
+  const TERMS = e => (e.replace(/\s+/g, '').match(/[+-]?[a-z_]+/g) || []).map(t => ({neg: t[0] === '-', m: t.replace(/^[+-]/, '')}));   // 列表达式「a+b-c」拆成带符号的项
+  const LIKE = v => String(v).replace(/[\\%_]/g, '\\$&');   // 模糊匹配：用户输入里的 % _ \ 按字面匹配
   const IND = (t, n) => t.split('\n').map(l => ' '.repeat(n) + l).join('\n');
   const NL = ',\n       ';
 
@@ -35,6 +37,16 @@
     }
     return [a < st.d1 ? st.d1 : a, b > st.d2 ? st.d2 : b];
   }
+  /* 不晚于 d 的最近一个可用日终快照：快照 T+1 产出（st.snapReady = 已就绪的最新快照日，缺省为 today − 1），
+   * 保留近 62 天 + 每月月末；62 天以前取 ≤ d 的最近月末。st.today 由服务端传入；没传（测试 / 演示）时按 d 本身 */
+  function snapOn(d, st) {
+    if (!st.today) return d;
+    const ready = st.snapReady || addDays(st.today, -1);
+    const x = d < ready ? d : ready;
+    if (x >= addDays(st.today, -62)) return x;
+    const t = toD(x), mEnd = fromD(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)));
+    return mEnd === x ? x : fromD(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 0)));
+  }
   const useDate = st => st.dims.includes('date') && st.d1 !== st.d2;
 
   /* ---------- 维度 ---------- */
@@ -49,8 +61,8 @@
   const PAYM = `WHEN {c} = 'BALANCE' THEN '余额' WHEN {c} = 'WECHAT' THEN '微信' WHEN {c} = 'ALIPAY' THEN '支付宝' WHEN {c} = 'CREDIT' THEN '授信' WHEN {c} = 'OFFLINE' THEN '线下' WHEN {c} = 'ZERO_FEE' THEN '0 元单'`;
   /* 维度 ID → 名称。汇总后再关联（名称不参与分组）；维表先在 CTE 里裁剪：只取当前版本分区、只取本次结果里出现的 ID，
    * 过滤条件写在 CTE 的 WHERE 里（分区裁剪 + 运行时过滤下推），ON 里只留等值键。
-   * idsFrom：取 ID 的结果集（预聚合 / 明细汇总结果，行数远小于 ADS）；nk：ROLLUP 键个数（> 0 时小计 / 合计行显示「小计」「合计」） */
-  function names(meta, dims, src, idsFrom, nk) {
+   * idsFrom：取 ID 的结果集（汇总明细 / 明细汇总结果，行数远小于明细表） */
+  function names(meta, dims, src, idsFrom) {
     const sel = [], js = [], ctes = [];
     dims.forEach((c, i) => {
       const d = meta.dimInfo[c] || {n: c}, col = `${src}.${c}`;
@@ -72,23 +84,19 @@
         e = ws ? `CASE WHEN ${col} IS NULL THEN '—' ${ws} ELSE CAST(${col} AS STRING) END` : `COALESCE(CAST(${col} AS STRING), '—')`;
         why = (note || `${d.n}：原值`) + '；无值显示「—」（4.5）';
       }
-      if (nk) e = `IF(${src}.g_${c} = 1, IF(${src}.lvl = ${2 ** nk - 1}, '合计', '小计'), ${e})`, why = '小计 / 合计行显示「小计」「合计」；' + why;
       sel.push(`${e} AS ${c}_name   -- ${why}`);
     });
     return [sel, js, ctes];
   }
-  const MAXROWS = 5000;   // 汇总结果兜底上限：行数预估 > 1000 时界面已提示减少维度（4.5），这里防止误选导致全量排序 / 回传
-  function plan(meta, st) {           // 维度顺序 → ROLLUP 键
+  const MAXROWS = 5000;   // 汇总明细兜底上限：行数预估 > 1000 时界面已提示减少维度（4.5）；SQL 多取 1 行，超限时服务端不回传（前端要拿全部行才能算对小计 / 合计）
+  const LIM = `\nLIMIT ${MAXROWS + 1};   -- 多取 1 行判断是否超过 ${MAXROWS} 行：超限时服务端不回传、提示减少维度（截断后前端算出的小计 / 合计会错）`;
+  function plan(meta, st) {           // 维度顺序 → 汇总明细的分组键（前端按同一顺序出小计）
     const U = useDate(st);
     const allowed = new Set(meta.dims);
     st.dims.forEach(d => { if (d !== 'date' && !allowed.has(d)) throw new Error(`维度 ${d} 不在 ${meta.name} 的可用维度内（4.3）`); });
     const dims = st.dims.filter(d => d !== 'date');
     const keys = st.dims.filter(d => d !== 'date' || U).map(d => d === 'date' ? 'bkt' : d);
-    const M = st.grain === 'month';
-    return {U, B: U ? x => BKT(x, st.grain) : () => ':d1', dims, keys,
-      endC: U ? (M ? `(travel_date = :d2 OR ${MEND})` : '') : 'travel_date = :d2',               // 桶末日：取期末
-      startC: U ? (M ? `(travel_date = :d0 OR ${MEND}) AND travel_date < :d2` : 'travel_date < :d2') : 'travel_date = :d0'};   // 次日是桶首日：取期初
-
+    return {U, B: U ? x => BKT(x, st.grain) : () => ':d1', dims, keys};
   }
   // 逗号要放在行尾注释之前，否则「-- 说明」会把逗号注释掉
   const JC = (a, ind) => a.map((x, i) => {
@@ -97,21 +105,17 @@
     return k >= 0 && !x.slice(k).includes('\n') ? x.slice(0, k) + ',' + x.slice(k) : x + ',';
   }).join('\n' + ind);
   const JCall = (a, ind) => a.map(x => { const k = x.lastIndexOf('   -- '); return k >= 0 && !x.slice(k).includes('\n') ? x.slice(0, k) + ',' + x.slice(k) : x + ','; }).join('\n' + ind);   // 每项都带逗号（后面还有列）
-  function rollup(keys, metrics, from) {   // 每层小计 + 合计；小计排在组末（4.5 小计跟随）
-    const ind = '           ';
-    if (!keys.length) return `    SELECT ${JC(metrics.concat(['0 AS lvl']), ind)}\n    FROM ${from}`;
-    return `    SELECT ${JC([J(keys)].concat(metrics, keys.map(k => `GROUPING(${k}) AS g_${k}`), [`GROUPING_ID(${J(keys)}) AS lvl   -- 0 = 明细行；全为 1 = 合计`]), ind)}\n` +
-      `    FROM ${from}\n    GROUP BY ROLLUP(${J(keys)})`;
-  }
-  const orderBy = (keys, a) => keys.length ? `ORDER BY ${J(keys.map(k => `${a}.g_${k}, ${a}.${k}`))}` : '';
   const head = (meta, st, what) => /明细页|清单/.test(what) ? `-- ${meta.name} · ${what}｜${st.d1} ~ ${st.d2}` : `-- ${meta.name} · ${what}｜维度：${st.dims.map(d => d === 'date' ? '日期' : meta.dimInfo[d].n).join(' › ') || '无'}` +
     `｜${st.grain === 'month' ? '按月' : '按日'}｜${st.d1} ~ ${st.d2}${st.dims.includes('date') && st.d1 === st.d2 ? '（单日：日期降为筛选条件）' : ''}`;
+  // 汇总明细的键列：时间桶 + 维度 ID（前端下钻、算小计都按 ID；名称另出 *_name 列）
+  const outKeys = (meta, st, dims, a) => (useDate(st) ? [`${a}.bkt AS stat_date   -- 时间桶首日（按月 = 当月 1 号与周期首日取大）`] : [])
+    .concat(dims.map(d => `${a}.${d}   -- ${(meta.dimInfo[d] || {n: d}).n}（ID / 编码，下钻带回）`));
   const params = st => ({mid: st.mid, d1: st.d1, d2: st.d2, grain: st.grain,
     dim_dt: st.dimDt || st.fixed,          // 维表最新分区（拉链表当前版本所在分区，正常为昨天）
     d0: addDays(st.d1, -1),                 // 周期首日前一天（取期初）；服务端算好再传，分区裁剪只认常量
-    snap_dt: st.snapDt || addDays(st.d1, -1),                       // 期初起点快照日：不晚于 :d0 的最近一个快照（快照保留近 62 天 + 每月末；凌晨 T+1 未跑完时取前一天）
-    snap_next: addDays(st.snapDt || addDays(st.d1, -1), 1),         // 快照次日：明细从这天取起，补上快照日之后到周期首日前的变动
-    d2b: bucket(st.d2, st)[0]});            // 末日所在时间桶（合计行取期末）
+    snap_dt: st.snapDt || snapOn(addDays(st.d1, -1), st),           // 期初起点快照日：不晚于 :d0 的最近一个可用快照（规则见 snapOn）
+    snap_next: addDays(st.snapDt || snapOn(addDays(st.d1, -1), st), 1),   // 快照次日：明细从这天取起，补上快照日之后到周期首日前的变动
+    d2b: bucket(st.d2, st)[0]});            // 末日所在时间桶（前端算日期小计 / 合计时，期末取这个桶）
 
   /* ---------- 取数源：OLAP（StarRocks）里只放通用的明细服务表 + 日终快照，汇总 / 明细都从这里现场查，不为报表定制 ADS ---------- */
   const FACT = 'dwd.dwd_fin_merchant_order_fund_rt';    // 订单资金明细服务表：今日实时 + 历史 T+1 覆盖（与离线 _di 同结构）
@@ -159,7 +163,7 @@
   function orderSum(meta, st, count) {
     const {U, B, dims, keys} = plan(meta, st);
     const snap = meta.cols.some(c => c.kind !== 'sum');
-    const meas = [...new Set(meta.cols.flatMap(c => c.expr.replace(/-/g, '').split('+').filter(Boolean)))];
+    const meas = [...new Set(meta.cols.flatMap(c => TERMS(c.expr).map(t => t.m)))];
     const sums = meas.map(m => [m, `IF(measure_code IN (${MS[m][0]}), event_amt, 0)`, MS[m][1]]);
     let w;
     if (snap) {
@@ -172,18 +176,16 @@
     } else {
       w = `WITH f AS (   -- ① 订单资金明细：本方商户 × 本报表 × 统计周期，只取所选维度列\n    SELECT travel_date, ${dims.length ? J(dims) + ', ' : ''}measure_code, event_amt\n    FROM ${FACT}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
         `    WHERE merchant_tenant_id = :mid AND report_code = '${meta.code}' AND travel_date BETWEEN :d1 AND :d2\n),\n` +
-        `x AS (   -- ② 按时间桶 × 所选维度汇总（ROLLUP 的输入 = 组合数，远小于明细行数）\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt, ${dims.length ? J(dims) + ', ' : ''}${J(sums.map(([c, e]) => `SUM(${e}) AS ${c}`))}\n    FROM f\n` +
+        `x AS (   -- ② 按时间桶 × 所选维度汇总 = 汇总明细\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt, ${dims.length ? J(dims) + ', ' : ''}${J(sums.map(([c, e]) => `SUM(${e}) AS ${c}`))}\n    FROM f\n` +
         ((U || dims.length) ? `    GROUP BY ${J((U ? [B('travel_date')] : []).concat(dims))}\n` : '') + `    HAVING SUM(ABS(event_amt)) > 0   -- 全为 0 的组合不出行\n)`;
     }
     if (count) return {sql: `${head(meta, st, '行数预估（选维度时实时预估，> 1000 行提示减少维度，4.5）')}\n${w}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
-    const met = meta.cols.map(c => {
-      if (c.kind === 'open') return (U ? 'IF(GROUPING(bkt) = 1, SUM(IF(bkt = :d1, open_amt, 0)), SUM(open_amt))' : 'SUM(open_amt)') + ` AS ${c.n}   -- ${c.label}：首桶期初（时点值，不跨桶相加）`;
-      if (c.kind === 'close') return (U ? `IF(GROUPING(bkt) = 1, SUM(IF(bkt = :d2b, close_amt, 0)), SUM(close_amt))` : 'SUM(close_amt)') + ` AS ${c.n}   -- ${c.label}：末桶期末（时点值）`;
-      return J(c.expr.split('+').map(t => (t[0] === '-' ? '-' : '') + `SUM(${t.replace('-', '')})`), ' + ') + ` AS ${c.n}   -- ${c.label}`;
-    });
-    const [sel, js, nc] = names(meta, dims, 'r', 'x', keys.length);
-    const sql = `${head(meta, st, '汇总页')}\n${w},\nr AS (   -- 按所选维度（界面顺序）ROLLUP，每层出小计\n${rollup(keys, met, 'x')}\n)${nc.length ? ',\n' + J(nc, ',\n') : ''}\n` +
-      `SELECT ${JC(['r.lvl   -- 层级：0 = 明细行；全为 1 = 合计'].concat(U ? ['r.bkt AS stat_date   -- 时间桶首日（按月 = 当月 1 号与周期首日取大）'] : [], sel, meta.cols.map(c => `r.${c.n}   -- ${c.label}`)), '       ')}\nFROM r\n${J(js, '\n')}${js.length ? '\n' : ''}${orderBy(keys, 'r')}${keys.length ? `\nLIMIT ${MAXROWS};   -- 兜底上限（行数预估 > 1000 已提示减少维度）；ORDER BY 只排汇总后的结果，配合 LIMIT 为 Top-N 排序` : ';'}`;
+    const met = meta.cols.map(c => c.kind === 'open' ? `x.open_amt AS ${c.n}   -- ${c.label}：该桶首日前一天日终（时点值）`
+      : c.kind === 'close' ? `x.close_amt AS ${c.n}   -- ${c.label}：该桶末日日终（时点值）`
+      : TERMS(c.expr).map((t, i) => (t.neg ? (i ? ' - ' : '-') : (i ? ' + ' : '')) + `x.${t.m}`).join('') + ` AS ${c.n}   -- ${c.label}`);
+    const [sel, js, nc] = names(meta, dims, 'x', 'x');
+    const sql = `${head(meta, st, '汇总明细（小计 / 合计由前端汇总）')}\n${w}${nc.length ? ',\n' + J(nc, ',\n') : ''}\n` +
+      `SELECT ${JC(outKeys(meta, st, dims, 'x').concat(sel, met), '       ')}\nFROM x\n${J(js, '\n')}${js.length ? '\n' : ''}`.replace(/\n$/, '') + (keys.length ? LIM : ';');
     return {sql, params: params(st)};
   }
 
@@ -198,12 +200,15 @@
       const F = st.filters || {};
       dims.forEach(c => { if (F[c] !== undefined && F[c] !== '') { wh.push(`f.${c} = :f_${c}`); p['f_' + c] = F[c]; } });
       if (F.fee_type) { wh.push('f.fee_type_name = :f_fee_type'); p.f_fee_type = F.fee_type; }
-      if (F.kw) { wh.push('(f.order_no LIKE :kw OR f.source_no LIKE :kw OR f.order_group_no LIKE :kw)   -- 订单号 / 流水号，模糊匹配'); p.kw = '%' + F.kw + '%'; }
+      if (F.kw) { wh.push('(f.order_no LIKE :kw OR f.source_no LIKE :kw OR f.order_group_no LIKE :kw)   -- 订单号 / 流水号，模糊匹配'); p.kw = '%' + LIKE(F.kw) + '%'; }
     } else {
       const D = st.drill, col = meta.cols.find(c => c.n === D.col);
       if (!col) throw new Error('未知列 ' + D.col);
       const row = D.row || {}, U = useDate(st);
       const rowDims = Object.keys(row).filter(k => k !== 'date');
+      const okDims = new Set(dims.concat(meta.dims));
+      rowDims.forEach(c => { if (!okDims.has(c)) throw new Error(`下钻维度 ${c} 不在 ${meta.name} 的可用维度内`); });   // 键名会拼进 SQL，只认白名单
+      if (row.date !== undefined && !/^\d{8}$/.test(String(row.date))) throw new Error('下钻日期不是 yyyyMMdd');
       rowDims.forEach(c => { wh.push(row[c] === null ? `f.${c} IS NULL` : `f.${c} = :r_${c}`); if (row[c] !== null) p['r_' + c] = row[c]; });
       const [b1, b2] = U && row.date ? bucket(row.date, st) : [st.d1, st.d2];
       if (mode === 'drill') {
@@ -212,22 +217,27 @@
         notes.push(`-- 下钻：${col.label}｜${D.row ? '该行维度' : '合计行（不带维度）'}｜${b1} ~ ${b2}；抽屉合计 = 被点的数（7.6 #3）`);
       } else {
         p.snap_date = col.kind === 'open' ? addDays(b1, -1) : b2;
+        p.ds_dt = snapOn(p.snap_date, st); p.ds_next = addDays(p.ds_dt, 1);   // 快照只保留近 62 天 + 月末、且 T+1 才有：取不晚于该日的最近快照，再补快照之后的变动
         notes.push(`-- 下钻：${col.label} = :snap_date 日终仍在途的票，截至该日的全部资金动作；已核销 / 已退完的票正负相抵为 0 不列出；合计 = 被点的数`);
-        pre = `WITH t AS (   -- :snap_date 日终在途的票（在途快照）${rowDims.length ? '，带该行维度' : ''}\n    SELECT DISTINCT ticket_no, first_event_date\n    FROM dws.dws_fin_merchant_unsettled_df\n` +
-          `    WHERE travel_date = :snap_date AND merchant_tenant_id = :mid AND report_code = '${meta.code}'${rowDims.map(c => row[c] === null ? `\n      AND ${c} IS NULL` : `\n      AND ${c} = :r_${c}`).join('')}\n),\n`;
+        const rf = rowDims.map(c => row[c] === null ? `\n      AND ${c} IS NULL` : `\n      AND ${c} = :r_${c}`).join('');
+        pre = `WITH t AS (   -- :snap_date 日终在途的票 = 最近快照（:ds_dt）里的在途 + 快照之后到该日的变动，按票相加不为 0${rowDims.length ? '；带该行维度' : ''}\n` +
+          `    SELECT ticket_no, MIN(first_event_date) AS first_event_date\n    FROM (\n        SELECT ticket_no, unsettled_amt AS amt, first_event_date\n        FROM ${SNAP}\n` +
+          `        WHERE travel_date = :ds_dt AND merchant_tenant_id = :mid AND report_code = '${meta.code}'${rf.replace(/\n {6}/g, '\n          ')}\n        UNION ALL\n` +
+          `        SELECT ticket_no, balance_effect_amt, travel_date\n        FROM ${FACT}\n        WHERE travel_date BETWEEN :ds_next AND :snap_date AND merchant_tenant_id = :mid AND report_code = '${meta.code}'${rf.replace(/\n {6}/g, '\n          ')}\n` +
+          `    ) u\n    GROUP BY ticket_no\n    HAVING SUM(amt) <> 0\n),\n`;
         range = 'travel_date BETWEEN (SELECT MIN(first_event_date) FROM t) AND :snap_date';
         join = '\n    JOIN t ON t.ticket_no = f.ticket_no';
         wh.length = 0;   // 维度已在 t 上过滤
       }
     }
     const [sel, js, nc] = names(meta, dims, 'g', 'g', 0);
-    const g = `${pre}${pre ? '' : 'WITH '}g AS (   -- 明细是「票 × 资金动作」粒度，按业务流水 × 报表列 × 子单汇成一行（票数、金额相加）\n    SELECT MIN(f.event_time) AS event_time, f.source_no, f.order_no, ANY_VALUE(f.fee_type_name) AS fee_type_name, ANY_VALUE(f.order_group_no) AS order_group_no, ${J(dims.map(c => `ANY_VALUE(f.${c}) AS ${c}`))},\n` +
+    const g = `${pre}${pre ? '' : 'WITH '}g AS (   -- 明细是「票 × 资金动作」粒度，按业务流水 × 报表列 × 子单汇成一行（票数、金额相加）\n    SELECT MIN(f.event_time) AS event_time, f.source_no, f.measure_code, f.order_no, ANY_VALUE(f.fee_type_name) AS fee_type_name, ANY_VALUE(f.order_group_no) AS order_group_no, ${J(dims.map(c => `ANY_VALUE(f.${c}) AS ${c}`))},\n` +
       `           SUM(f.${qty}) AS ticket_qty,   -- 票数\n           SUM(f.balance_effect_amt) AS amt\n    FROM (\n${IND(seg('dwd.' + meta.det[0], 'dwd.' + meta.det[1], cols, `merchant_tenant_id = :mid AND report_code = '${meta.code}' AND ${range}`), 4)}\n    ) f${join}\n` +
       (wh.length ? `    WHERE ${J(wh, '\n      AND ')}\n` : '') + `    GROUP BY f.source_no, f.measure_code, f.order_no   -- 其余列在同一子单上取值相同，用 ANY_VALUE，分组键窄\n)`;
     const what = {detail: '明细页', drill: '点金额下钻', snap: '点期初 / 期末下钻'}[mode];
     const sql = `${head(meta, st, what)}\n${notes.join('\n')}${notes.length ? '\n' : ''}${g}${nc.length ? ',\n' + J(nc, ',\n') : ''}\nSELECT g.event_time AS trade_time,     -- 交易时间\n       ${JCall(sel, '       ')}\n` +
       `       g.fee_type_name AS fee_type,       -- 费用类型：付款 / 退款 / 结算\n       g.source_no AS biz_flow_no,        -- 业务流水号（可复制）\n       g.order_group_no AS biz_order_no,  -- 业务订单号\n` +
-      `       g.order_no AS rel_order_no,        -- 关联订单号\n       g.ticket_qty,                      -- 票数\n       g.amt                              -- 金额（带符号）\nFROM g\n${J(js, '\n')}\nORDER BY g.event_time DESC, g.source_no, g.order_no\nLIMIT :page_size OFFSET :offset;`;
+      `       g.order_no AS rel_order_no,        -- 关联订单号\n       g.ticket_qty,                      -- 票数\n       g.amt                              -- 金额（带符号）\nFROM g\n${J(js, '\n')}\nORDER BY g.event_time DESC, g.source_no, g.measure_code, g.order_no   -- 与分组键一致，翻页稳定不重不漏\nLIMIT :page_size OFFSET :offset;`;
     const total = `${g}\nSELECT COUNT(*) AS row_cnt, SUM(ticket_qty) AS ticket_qty, SUM(amt) AS amt FROM g;   -- 合计行与导出用全量，不随翻页（7.6 #6）`;
     return {sql, total, params: p};
   }
@@ -236,16 +246,15 @@
   function fundSum(meta, st, count) {
     const {U, B, dims, keys} = plan(meta, st);
     if (meta.type === 'expense') {
+      const fee = dims.includes('fee_item_type');
       const x = `WITH f AS (   -- ① 资金流水明细：本方商户、归属「费用收支」的流水 × 统计周期\n    SELECT travel_date, flow_type, fee_type_name, change_amt\n    FROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
         `    WHERE merchant_tenant_id = :mid AND report_code = 'EXPENSE' AND travel_date BETWEEN :d1 AND :d2\n),\n` +
-        `x AS (   -- ② 按时间桶 × 费用项汇总\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt,\n           flow_type AS fee_item_type,   -- 费用项\n           MAX(fee_type_name) AS fee_item_name,   -- 费用项名称\n` +
-        `           SUM(IF(change_amt > 0, change_amt, 0)) AS expense_income_amt,   -- 费用收入\n           SUM(IF(change_amt < 0, -change_amt, 0)) AS expense_out_amt   -- 费用支出\n    FROM f\n    GROUP BY ${J((U ? [B('travel_date')] : []).concat(['flow_type']))}\n)`;
+        `x AS (   -- ② 按时间桶 × 所选维度（费用项）汇总 = 汇总明细\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt,\n${fee ? '           flow_type AS fee_item_type,   -- 费用项\n           MAX(fee_type_name) AS fee_item_name,   -- 费用项名称\n' : ''}` +
+        `           SUM(IF(change_amt > 0, change_amt, 0)) AS expense_income_amt,   -- 费用收入\n           SUM(IF(change_amt < 0, -change_amt, 0)) AS expense_out_amt   -- 费用支出\n    FROM f` +
+        `${U || fee ? `\n    GROUP BY ${J((U ? [B('travel_date')] : []).concat(fee ? ['flow_type'] : []))}` : ''}\n)`;
       if (count) return {sql: `${head(meta, st, '行数预估')}\n${x}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
-      const met = ['SUM(expense_income_amt) AS expense_income_amt   -- 费用收入', 'SUM(expense_out_amt) AS expense_out_amt   -- 费用支出',
-        'SUM(expense_income_amt) - SUM(expense_out_amt) AS expense_net_amt   -- 费用收支净额 = 收 − 支（派生）'].concat(dims.includes('fee_item_type') ? ['MAX(fee_item_name) AS fee_item_name   -- 费用项名称'] : []);
-      const fi = dims.includes('fee_item_type') ? ['r.fee_item_type   -- 费用项编码', "IF(r.g_fee_item_type = 1, IF(r.lvl = " + (2 ** keys.length - 1) + ", '合计', '小计'), COALESCE(r.fee_item_name, r.fee_item_type)) AS fee_item_name   -- 费用项名称；小计 / 合计行显示「小计」「合计」；无名称时显示编码"] : [];
-      return {sql: `${head(meta, st, '汇总页')}\n${x},\nr AS (   -- 按所选维度 ROLLUP\n${rollup(keys, met, 'x')}\n)\nSELECT ${JC(['r.lvl   -- 层级：0 = 明细行；全为 1 = 合计'].concat(U ? ['r.bkt AS stat_date   -- 时间桶首日'] : [], fi,
-        ['r.expense_income_amt   -- 费用收入', 'r.expense_out_amt   -- 费用支出', 'r.expense_net_amt   -- 费用收支净额']), '       ')}\nFROM r\n${orderBy(keys, 'r')};`, params: params(st)};
+      return {sql: `${head(meta, st, '汇总明细（小计 / 合计由前端汇总）')}\n${x}\nSELECT ${JC(outKeys(meta, st, dims, 'x').concat(fee ? ['COALESCE(x.fee_item_name, x.fee_item_type) AS fee_item_name   -- 费用项名称；无名称时显示编码'] : [],
+        ['x.expense_income_amt   -- 费用收入', 'x.expense_out_amt   -- 费用支出', 'x.expense_income_amt - x.expense_out_amt AS expense_net_amt   -- 费用收支净额 = 收 − 支（本行派生）']), '       ')}\nFROM x` + (keys.length ? LIM : ';'), params: params(st)};
     }
     const sums = [['balance_in_amt', 'IF(change_amt > 0, change_amt, 0)', '资金流入'], ['balance_out_amt', 'IF(change_amt < 0, -change_amt, 0)', '资金流出'],
       ['recharge_amt', "IF(flow_type = 'RECHARGE' AND change_amt > 0, change_amt, 0)", '其中充值'], ['withdraw_amt', "IF(flow_type = 'WITHDRAW' AND change_amt < 0, -change_amt, 0)", '其中提现']];
@@ -258,23 +267,18 @@
       '资金流水明细：本方商户账本的流水，从快照次日取到周期末日',
       '账户余额日快照 :snap_dt 日终（期末余额）；:snap_dt = 不晚于周期首日前一天的最近一个快照');
     if (count) return {sql: `${head(meta, st, '行数预估')}\n${w}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
-    const met = [
-      (U ? 'IF(GROUPING(bkt) = 1, SUM(IF(bkt = :d1, open_amt, 0)), SUM(open_amt))' : 'SUM(open_amt)') + ' AS balance_open_amt   -- 期初（时点值：首桶期初）',
-      'SUM(balance_in_amt) AS balance_in_amt   -- 资金流入', 'SUM(balance_out_amt) AS balance_out_amt   -- 资金流出',
-      (U ? 'IF(GROUPING(bkt) = 1, SUM(IF(bkt = :d2b, close_amt, 0)), SUM(close_amt))' : 'SUM(close_amt)') + ' AS balance_close_amt   -- 期末（时点值：末桶期末）',
-      'SUM(recharge_amt) AS recharge_amt   -- 其中充值', 'SUM(withdraw_amt) AS withdraw_amt   -- 其中提现'];
-    return {sql: `${head(meta, st, '汇总页')}\n${w},\nr AS (   -- 按所选维度 ROLLUP\n${rollup(keys, met, 'x')}\n)\nSELECT ${JC(['r.lvl   -- 层级：0 = 明细行；全为 1 = 合计'].concat(U ? ['r.bkt AS stat_date   -- 时间桶首日'] : [],
-      ak.length ? ["IF(r.g_account_no = 1, IF(r.lvl = " + (2 ** keys.length - 1) + ", '合计', '小计'), r.account_no) AS account_no   -- 账本；小计 / 合计行显示「小计」「合计」"] : [],
-      ['r.balance_open_amt   -- 期初余额', 'r.balance_in_amt   -- 资金流入', 'r.balance_out_amt   -- 资金流出', 'r.balance_close_amt   -- 期末余额', 'r.recharge_amt   -- 其中充值', 'r.withdraw_amt   -- 其中提现']), '       ')}\n` +
-      `FROM r\n${orderBy(keys, 'r')};\n-- 勾稽：每行 期初 + 流入 − 流出 = 期末（质量规则「勾稽 3」）`, params: params(st)};
+    return {sql: `${head(meta, st, '汇总明细（小计 / 合计由前端汇总）')}\n${w}\nSELECT ${JC(outKeys(meta, st, ak, 'x').concat(
+      ['x.open_amt AS balance_open_amt   -- 期初余额（时点值）', 'x.balance_in_amt   -- 资金流入', 'x.balance_out_amt   -- 资金流出', 'x.close_amt AS balance_close_amt   -- 期末余额（时点值）',
+       'x.recharge_amt   -- 其中充值', 'x.withdraw_amt   -- 其中提现']), '       ')}\nFROM x` + (keys.length ? LIM : ';') +
+      `\n-- 勾稽：每行 期初 + 流入 − 流出 = 期末（质量规则「勾稽 3」）`, params: params(st)};
   }
 
 
   function fundFlows(meta, st, mode) {
     const exp = meta.type === 'expense', p = Object.assign(params(st), {offset: ((st.page || 1) - 1) * (st.size || 20), page_size: st.size || 20});
     const cols = 'flow_time, account_no, flow_type, fee_type_name, report_code, counterparty_tenant_id, counterparty_type, related_no, biz_order_no, flow_no, change_amt, balance_after_amt, travel_date';
-    const wh = [`f.report_code IN (${exp ? "'EXPENSE'" : "'BALANCE', 'EXPENSE'"})`];
-    let range = 'travel_date BETWEEN :d1 AND :d2', note = '';
+    const wh = [exp ? "f.report_code = 'EXPENSE'" : 'f.report_code IS NOT NULL   -- 与汇总同口径：本方账本的全部流水（含待归类，余额要连续）'];
+    let range = 'travel_date BETWEEN :d1 AND :d2', note = '', carry = false;
     if (mode === 'detail') {
       const F = st.filters || {};
       if (F.account_no) { wh.push('f.account_no = :f_account_no'); p.f_account_no = F.account_no; }
@@ -285,7 +289,7 @@
         p.f_cp_type = F.cp_type; if (F.cp_id !== null && F.cp_id !== undefined) p.f_cp_id = F.cp_id;
       }
       if (F.dir) wh.push(F.dir === 'in' ? 'f.change_amt > 0   -- 收支方向：流入' : 'f.change_amt < 0   -- 收支方向：支出');
-      if (F.kw) { wh.push('(f.flow_no LIKE :kw OR f.biz_order_no LIKE :kw OR f.related_no LIKE :kw)'); p.kw = '%' + F.kw + '%'; }
+      if (F.kw) { wh.push('(f.flow_no LIKE :kw OR f.biz_order_no LIKE :kw OR f.related_no LIKE :kw)'); p.kw = '%' + LIKE(F.kw) + '%'; }
     } else {
       const D = st.drill, row = D.row || {}, U = useDate(st);
       const [b1, b2] = U && row.date ? bucket(row.date, st) : [st.d1, st.d2];
@@ -293,18 +297,22 @@
       if (row.fee_item_type !== undefined) { wh.push('f.flow_type = :r_fee_item_type'); p.r_fee_item_type = row.fee_item_type; }
       if (mode === 'snap') {
         p.snap_date = D.col === 'balance_open_amt' ? addDays(b1, -1) : b2;
-        range = 'travel_date <= :snap_date';
-        note = '-- 下钻：该账本截至 :snap_date 的全部余额流水（原型：期初 = 首日前累计、期末 = 截至末日累计）；最近一笔的快照余额 = 被点的数';
+        p.ds_dt = snapOn(p.snap_date, st); p.ds_next = addDays(p.ds_dt, 1);
+        range = 'travel_date BETWEEN :ds_next AND :snap_date';
+        carry = true;
+        note = '-- 下钻：该账本 :snap_date 日终余额 = 最近账户快照（:ds_dt）结转一行 + 快照之后到该日的流水；不扫全部历史；合计 = 被点的数';
       } else {
         const M = {balance_in_amt: 'f.change_amt > 0', balance_out_amt: 'f.change_amt < 0', expense_income_amt: 'f.change_amt > 0', expense_out_amt: 'f.change_amt < 0',
-          recharge_amt: "f.flow_type = 'RECHARGE' AND f.change_amt > 0", withdraw_amt: "f.flow_type = 'WITHDRAW'", expense_net_amt: 'TRUE'}[D.col];
+          recharge_amt: "f.flow_type = 'RECHARGE' AND f.change_amt > 0", withdraw_amt: "f.flow_type = 'WITHDRAW' AND f.change_amt < 0", expense_net_amt: 'TRUE'}[D.col];   // 与汇总列的取法逐一对应
         if (!M) throw new Error('未知列 ' + D.col);
         wh.push(M + '   -- 被点的列：' + D.col);
         range = 'travel_date BETWEEN :b1 AND :b2'; p.b1 = b1; p.b2 = b2;
         note = `-- 下钻：${D.col}｜${D.row ? '该行维度' : '合计行'}｜${b1} ~ ${b2}；抽屉合计 = 被点的数`;
       }
     }
-    const f = `    SELECT *\n    FROM (\n${IND(seg('dwd.' + meta.det[0], 'dwd.' + meta.det[1], cols, `merchant_tenant_id = :mid AND ${range}`), 4)}\n    ) f\n    WHERE ${J(wh, '\n      AND ')}`;
+    const cf = carry ? `\n        UNION ALL   -- 期初结转：账户日终快照（:ds_dt）的余额记一行\n        SELECT CONCAT(:ds_dt, ' 23:59:59'), b.account_no, 'CARRY_FORWARD', '上期结转', 'BALANCE', NULL, 'SELF', NULL, NULL, NULL, b.closing_balance_amt, b.closing_balance_amt, :ds_dt\n` +
+      `        FROM ${ASNAP} b\n        WHERE b.travel_date = :ds_dt\n          AND b.account_no IN (SELECT account_no FROM ${ADIM} WHERE travel_date = :dim_dt AND subject_id = :mid)` : '';
+    const f = `    SELECT *\n    FROM (\n${IND(seg('dwd.' + meta.det[0], 'dwd.' + meta.det[1], cols, `merchant_tenant_id = :mid AND ${range}`), 4)}${cf}\n    ) f\n    WHERE ${J(wh, '\n      AND ')}`;
     const sql = `${head(meta, st, {detail: '明细页', drill: '点金额下钻', snap: '点期初 / 期末下钻'}[mode])}\n${note}${note ? '\n' : ''}WITH g AS (\n${f}\n)\n` +
       `SELECT g.flow_time AS trade_time,   -- 交易时间\n       g.fee_type_name AS fee_type,   -- 费用类型\n       g.account_no,   -- 所属账本\n` +
       `       COALESCE(CASE g.counterparty_type WHEN 'CUSTOMER' THEN '散客' WHEN 'BANK' THEN '银行' WHEN 'PLATFORM' THEN '平台' WHEN 'SELF' THEN '本方' END, t.tenant_name, CAST(g.counterparty_tenant_id AS STRING)) AS counterparty_name,   -- 对方商户\n` +
@@ -318,9 +326,11 @@
   /* ---------- 汇总分析（二期，派生，不落表）：同样从订单资金明细 / 资金流水现场算 ---------- */
   function deriv(meta, st, count) {
     const {U, B, dims, keys} = plan(meta, st);
-    const [sel, js, nc] = names(meta, dims, 'y', 'x', keys.length);
+    const [sel, js, nc] = names(meta, dims, 'y', 'y');
     const ncs = nc.length ? ',\n' + J(nc, ',\n') : '';
-    const lim = keys.length ? `\nLIMIT ${MAXROWS};   -- 兜底上限（行数预估 > 1000 已提示减少维度）` : ';';
+    const lim = keys.length ? LIM : ';';
+    const pv = (rc, col, as, l) => `SUM(IF(report_code = '${rc}', ${col}, 0)) AS ${as}   -- ${l}`;
+    const yG = `    FROM x\n    GROUP BY ${J(['bkt'].concat(dims))}`;
     const dc = dims.length ? J(dims) + ', ' : '';
     if (meta.type === 'diff') {
       const w = ledger(st, ['report_code'].concat(dims), [], 'balance_effect_amt',
@@ -329,9 +339,8 @@
         `    SELECT report_code, ${dc}SUM(unsettled_amt) AS amt\n    FROM ${SNAP}\n    WHERE travel_date = :snap_dt AND merchant_tenant_id = :mid AND report_code IN ('ADV_RECEIPT', 'ADV_PAYMENT')\n    GROUP BY report_code${dims.length ? ', ' + J(dims) : ''}`,
         '订单资金明细：预收 + 预付两张报表的余额变动，从快照次日取到周期末日', '在途快照 :snap_dt 日终（按票）按报表 × 所选维度汇总');
       if (count) return {sql: `${head(meta, st, '行数预估')}\n${w}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
-      const pick = rc => U ? `IF(GROUPING(bkt) = 1, SUM(IF(bkt = :d2b AND report_code = '${rc}', close_amt, 0)), SUM(IF(report_code = '${rc}', close_amt, 0)))` : `SUM(IF(report_code = '${rc}', close_amt, 0))`;
-      return {sql: `${head(meta, st, '汇总页（未结转差额 = 期末预收 − 期末预付，3.7）')}\n${w},\ny AS (   -- 按所选维度 ROLLUP（报表编码不进 ROLLUP，在聚合里按条件取）\n${rollup(keys, [pick('ADV_RECEIPT') + ' AS adv_receipt_close_amt   -- 期末预收', pick('ADV_PAYMENT') + ' AS adv_payment_close_amt   -- 期末预付'], 'x')}\n)${ncs}\n` +
-        `SELECT ${JC(['y.lvl   -- 层级：0 = 明细行；全为 1 = 合计'].concat(U ? ['y.bkt AS stat_date   -- 时间桶首日'] : [], sel, ['y.adv_receipt_close_amt   -- 期末预收', 'y.adv_payment_close_amt   -- 期末预付', 'y.adv_receipt_close_amt - y.adv_payment_close_amt AS unsettled_diff_amt   -- 未结转差额 = 期末预收 − 期末预付（勾稽 4）']), '       ')}\nFROM y\n${J(js, '\n')}${js.length ? '\n' : ''}${orderBy(keys, 'y')}${lim}`, params: params(st)};
+      return {sql: `${head(meta, st, '汇总明细（未结转差额 = 期末预收 − 期末预付，3.7；小计 / 合计由前端汇总）')}\n${w},\ny AS (   -- 报表编码转成列：一行一个 时间桶 × 所选维度\n    SELECT ${JC(['bkt'].concat(dims, [pv('ADV_RECEIPT', 'close_amt', 'adv_receipt_close_amt', '期末预收'), pv('ADV_PAYMENT', 'close_amt', 'adv_payment_close_amt', '期末预付')]), '           ')}\n${yG}\n)${ncs}\n` +
+        `SELECT ${JC(outKeys(meta, st, dims, 'y').concat(sel, ['y.adv_receipt_close_amt   -- 期末预收（时点值）', 'y.adv_payment_close_amt   -- 期末预付（时点值）', 'y.adv_receipt_close_amt - y.adv_payment_close_amt AS unsettled_diff_amt   -- 未结转差额 = 期末预收 − 期末预付（勾稽 4）']), '       ')}\nFROM y\n${J(js, '\n')}${js.length ? '\n' : ''}`.replace(/\n$/, '') + lim, params: params(st)};
     }
     const w = `WITH f AS (   -- ① 订单资金明细：确认收入 + 确认成本 × 统计周期\n    SELECT travel_date, report_code, ${dc}event_amt\n    FROM ${FACT}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\n` +
       `    WHERE merchant_tenant_id = :mid AND report_code IN ('REVENUE', 'COST') AND measure_code = 'CONFIRM' AND travel_date BETWEEN :d1 AND :d2\n),\n` +
@@ -339,17 +348,92 @@
       `fb AS (   -- 费用收支净额：资金流水里归属「费用收支」的流水按时间桶相加（收为正、支为负，3.8）\n    SELECT ${U ? B('travel_date') : ':d1'} AS bkt, SUM(change_amt) AS expense_net_amt\n    FROM ${FLOW}\n` +
       `    WHERE merchant_tenant_id = :mid AND report_code = 'EXPENSE' AND travel_date BETWEEN :d1 AND :d2${U ? `\n    GROUP BY ${B('travel_date')}` : ''}\n)`;
     if (count) return {sql: `${head(meta, st, '行数预估')}\n${w}\nSELECT COUNT(*) AS est_rows FROM (SELECT DISTINCT ${keys.length ? J(keys) : '1 AS one'} FROM x) t;`, params: params(st)};
-    const gAll = dims.length ? `GROUPING_ID(${J(dims)}) = ${2 ** dims.length - 1}` : 'TRUE';
-    const met = ["SUM(IF(report_code = 'REVENUE', confirm_amt, 0)) AS revenue_confirm_amt   -- 确认收入", "SUM(IF(report_code = 'COST', confirm_amt, 0)) AS cost_confirm_amt   -- 确认成本",
-      `${gAll} AS g_all   -- 订单维度是否全汇总（费用只能挂在这类行上）`].concat(U ? ['GROUPING(bkt) AS g_bkt0   -- 日期是否汇总'] : []);
-    const fee = U ? 'IF(r.g_bkt0 = 1, (SELECT SUM(expense_net_amt) FROM fb), fb.expense_net_amt)' : '(SELECT SUM(expense_net_amt) FROM fb)';
-    return {sql: `${head(meta, st, '汇总页（订单毛利 = 确认收入 − 确认成本；净利 = 订单毛利 + 费用收支净额，3.8）')}\n` +
-      `-- 费用没有订单维度（4.3）：净利 / 净利率只在各订单维度都汇总的行有值，其余行为空（界面「—」）\n${w},\nr AS (   -- 按所选维度 ROLLUP\n${rollup(keys, met, 'x')}\n),\n` +
-      `y AS (   -- 费用收支净额只挂在订单维度全汇总的行（g_all）；其余行为 NULL：费用没有订单维度，拆不到产品 / 票种等（4.3），界面显示「—」\n    SELECT r.*, IF(r.g_all, COALESCE(${fee}, 0), NULL) AS expense_net_amt FROM r${U ? ' LEFT JOIN fb ON fb.bkt = r.bkt' : ''}\n)${ncs}\n` +
-      `SELECT ${JCall(['y.lvl   -- 层级：0 = 明细行；全为 1 = 合计'].concat(U ? ['y.bkt AS stat_date   -- 时间桶首日'] : [], sel, ['y.revenue_confirm_amt   -- 确认收入', 'y.cost_confirm_amt   -- 确认成本']), '       ')}\n` +
-      `       y.revenue_confirm_amt - y.cost_confirm_amt AS gross_profit_amt,   -- 订单毛利（勾稽 5）\n       (y.revenue_confirm_amt - y.cost_confirm_amt) / NULLIF(y.revenue_confirm_amt, 0) AS gross_margin_rate,   -- 毛利率；确认收入为 0 时为空\n` +
-      `       y.expense_net_amt,   -- 费用收支净额：只在订单维度全汇总行有值，其余行 NULL（费用无订单维度，4.3）\n       y.revenue_confirm_amt - y.cost_confirm_amt + y.expense_net_amt AS net_profit_amt,   -- 净利 = 毛利 + 费用收支净额；同上，非全汇总行为空\n` +
-      `       (y.revenue_confirm_amt - y.cost_confirm_amt + y.expense_net_amt) / NULLIF(y.revenue_confirm_amt, 0) AS net_margin_rate   -- 净利率；确认收入为 0 时为空（除数为 0 无意义）\nFROM y\n${J(js, '\n')}${js.length ? '\n' : ''}${orderBy(keys, 'y')}${lim}`, params: params(st)};
+    // 两类行一起回传（row_type）：ORDER = 订单维度的汇总明细；EXPENSE = 费用收支净额（只有时间桶，没有订单维度，4.3）。
+    // 前端算小计 / 合计时，只在订单维度全部汇总掉的行（或没选订单维度）上挂费用，算净利 / 净利率
+    const nul = n => Array(n).fill('NULL');
+    const ordCols = outKeys(meta, st, dims, 'y').concat(sel, ['y.revenue_confirm_amt   -- 确认收入', 'y.cost_confirm_amt   -- 确认成本',
+      'y.revenue_confirm_amt - y.cost_confirm_amt AS gross_profit_amt   -- 订单毛利（勾稽 5）', '(y.revenue_confirm_amt - y.cost_confirm_amt) / NULLIF(y.revenue_confirm_amt, 0) AS gross_margin_rate   -- 毛利率；确认收入为 0 时为空',
+      'CAST(NULL AS DECIMAL(18,6)) AS expense_net_amt   -- 费用收支净额：见 EXPENSE 行'].concat(['net_profit_amt   -- 净利：前端在订单维度全汇总的行上算 = 毛利 + 费用收支净额', 'net_margin_rate   -- 净利率：同上，÷ 确认收入'].map(x => 'CAST(NULL AS DECIMAL(18,6)) AS ' + x)));
+    const feeCols = (U ? ['fb.bkt AS stat_date'] : []).concat(nul(dims.length * 2), nul(4), ['fb.expense_net_amt   -- 费用收支净额（收为正、支为负）'], nul(2));
+    return {sql: `${head(meta, st, '汇总明细（订单毛利 = 确认收入 − 确认成本；净利 = 订单毛利 + 费用收支净额，3.8；小计 / 合计由前端汇总）')}\n${w},\n` +
+      `y AS (   -- 报表编码转成列：一行一个 时间桶 × 所选订单维度\n    SELECT ${JC(['bkt'].concat(dims, [pv('REVENUE', 'confirm_amt', 'revenue_confirm_amt', '确认收入'), pv('COST', 'confirm_amt', 'cost_confirm_amt', '确认成本')]), '           ')}\n${yG}\n)${ncs}\n` +
+      `SELECT ${JC(["'ORDER' AS row_type   -- 订单维度汇总明细"].concat(ordCols), '       ')}\nFROM y\n${J(js, '\n')}${js.length ? '\n' : ''}` +
+      `UNION ALL\nSELECT ${JC(["'EXPENSE' AS row_type   -- 费用收支净额（按时间桶）"].concat(feeCols), '       ')}\nFROM fb` + lim, params: params(st)};
+  }
+
+
+  /* ---------- 前端汇总（参考实现）：拿汇总明细算小计 / 合计 ----------
+   * SQL 只回汇总明细（一行 = 时间桶 × 所选维度）；小计 / 合计由前端按维度顺序逐层汇总，规则：
+   *   期间值（本期收、流入、确认收入…）：直接相加
+   *   时点值（期初 / 期末）：按日期汇总掉的层级不跨天相加——期初只加「首桶」那些行，期末只加「末桶」那些行（5.7）；
+   *                          其余层级（按产品等汇总）直接相加
+   *   派生值（毛利、毛利率、净额、未结转差额）：用汇总后的值重新算，不对比率求和
+   *   毛利与净利：费用收支没有订单维度，只挂在订单维度全部汇总掉的行（或没选订单维度时的每一行）
+   * 输入 rows：汇总明细（SQL 结果）；返回按维度顺序排好的行（明细行后跟各层小计，最后是合计），
+   * 每行带 lvl（与 GROUPING_ID 同义：0 = 汇总明细行，全 1 = 合计）、g_<维度>（1 = 该维度已汇总掉）。 */
+  function measures(meta) {        // [列, 类型 sum / open / close]
+    if (meta.type === 'order' || meta.type === 'balance' || meta.type === 'expense') return columns(meta).map(c => [c.n, c.kind]);
+    if (meta.type === 'diff') return [['adv_receipt_close_amt', 'close'], ['adv_payment_close_amt', 'close']];
+    if (meta.type === 'profit') return [['revenue_confirm_amt', 'sum'], ['cost_confirm_amt', 'sum']];
+    return [];
+  }
+  const nz = v => v === null || v === undefined ? 0 : +v;
+  const div = (a, b) => b ? a / b : null;
+  function derive(meta, r) {         // 派生列：小计 / 合计行上用汇总后的值重算
+    if (meta.type === 'expense') r.expense_net_amt = nz(r.expense_income_amt) - nz(r.expense_out_amt);
+    if (meta.type === 'diff') r.unsettled_diff_amt = nz(r.adv_receipt_close_amt) - nz(r.adv_payment_close_amt);
+    if (meta.type === 'profit') {
+      r.gross_profit_amt = nz(r.revenue_confirm_amt) - nz(r.cost_confirm_amt);
+      r.gross_margin_rate = div(r.gross_profit_amt, nz(r.revenue_confirm_amt));
+      r.net_profit_amt = r.expense_net_amt === null || r.expense_net_amt === undefined ? null : r.gross_profit_amt + nz(r.expense_net_amt);
+      r.net_margin_rate = r.net_profit_amt === null ? null : div(r.net_profit_amt, nz(r.revenue_confirm_amt));
+    }
+    return r;
+  }
+  function subtotals(meta, st, rows) {
+    st = Object.assign({dims: ['date'], grain: 'day'}, st);
+    const U = useDate(st), dims = st.dims.filter(d => d !== 'date');
+    const keys = st.dims.filter(d => d !== 'date' || U).map(d => d === 'date' ? 'stat_date' : d);
+    const n = keys.length, ms = measures(meta);
+    const bs = buckets(st), first = bs[0], last = bs[bs.length - 1];
+    const fees = meta.type === 'profit' ? rows.filter(r => r.row_type === 'EXPENSE') : [];
+    const data = meta.type === 'profit' ? rows.filter(r => r.row_type !== 'EXPENSE') : rows.slice();
+    const label = k => k === 'stat_date' ? 'stat_date' : (data.length && (k + '_name') in data[0]) ? k + '_name' : k === 'fee_item_type' ? 'fee_item_name' : k;
+    const fee = (r, L) => {          // 费用收支净额：订单维度全部汇总掉才挂
+      if (meta.type !== 'profit') return;
+      const allOrd = dims.every(d => keys.indexOf(d) >= L);
+      if (!allOrd) { r.expense_net_amt = null; return; }
+      const dateOn = U && keys.indexOf('stat_date') < L;
+      r.expense_net_amt = fees.filter(f => !dateOn || f.stat_date === r.stat_date).reduce((a, f) => a + nz(f.expense_net_amt), 0);
+    };
+    const cmp = (a, b) => a === b ? 0 : a === null || a === undefined ? -1 : b === null || b === undefined ? 1 : (typeof a === 'number' && typeof b === 'number' ? a - b : String(a) < String(b) ? -1 : 1);
+    const agg = (grp, L) => {        // 前 L 个键保留、其余汇总掉
+      const r = {lvl: (1 << (n - L)) - 1};
+      keys.forEach((k, i) => {
+        r['g_' + k] = i >= L ? 1 : 0;
+        r[k] = i >= L ? null : grp[0][k];
+        if (label(k) !== k) r[label(k)] = i >= L ? (L === 0 ? '合计' : '小计') : grp[0][label(k)];
+        else if (i >= L && k !== 'stat_date') r[k] = L === 0 ? '合计' : '小计';
+      });
+      const dateGone = U && keys.indexOf('stat_date') >= L;
+      ms.forEach(([c, kind]) => {
+        const use = !dateGone || kind === 'sum' ? grp : grp.filter(x => x.stat_date === (kind === 'open' ? first : last));
+        r[c] = use.reduce((a, x) => a + nz(x[c]), 0);
+      });
+      fee(r, L);
+      return derive(meta, r);
+    };
+    const out = [];
+    const walk = (grp, depth) => {
+      if (depth === n) { grp.forEach(x => { const r = Object.assign({lvl: 0}, x); keys.forEach(k => { r['g_' + k] = 0; }); fee(r, n); out.push(derive(meta, r)); }); return; }
+      const k = keys[depth], m = new Map();
+      grp.slice().sort((a, b) => cmp(a[k], b[k])).forEach(x => { const v = JSON.stringify(x[k] === undefined ? null : x[k]); if (!m.has(v)) m.set(v, []); m.get(v).push(x); });
+      m.forEach(g => { walk(g, depth + 1); if (depth + 1 < n) out.push(agg(g, depth + 1)); });
+    };
+    if (!data.length) return [];
+    walk(data, 0);
+    if (n) out.push(agg(data, 0));
+    return out;
   }
 
   /* ---------- 格式化：SELECT 一列一行（纯列名按宽度折行）、WHERE 按 AND 分行、行尾注释对齐 ---------- */
@@ -432,7 +516,14 @@
   function build0(meta, st) {
     st = Object.assign({dims: ['date'], grain: 'day', view: 'sum', filters: {}}, st);
     if (st.grain !== 'day' && st.grain !== 'month') throw new Error('时间粒度只有按日 / 按月（7.6）');
-    if (meta.type === 'unclassified') return {sql: `-- 待归类资金流水异常清单（5.5）：资金流水明细里没命中归属规则的流水；补规则后重跑当日即回归正常报表\nSELECT flow_time AS trade_time,   -- 交易时间\n       flow_no,   -- 流水号\n       account_no,   -- 账本\n       flow_type,   -- 流水类型\n       fee_item_code,   -- 费用项\n       frozen_event_type,   -- 冻结事件（解冻流水）\n       change_amt,   -- 变动金额\n       related_no   -- 关联业务号\nFROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\nWHERE merchant_tenant_id = :mid AND report_code = 'UNCLASSIFIED' AND travel_date BETWEEN :d1 AND :d2\nORDER BY flow_time DESC\nLIMIT :page_size OFFSET :offset;`, params: Object.assign(params(st), {page_size: st.size || 20, offset: 0})};
+    // 日期一律校验成合法的 yyyyMMdd 再进 SQL（会写进注释、时间桶清单，不能带任何其它字符）
+    const okD = x => typeof x === 'string' && /^\d{8}$/.test(x) && fromD(toD(x)) === x;
+    ['d1', 'd2', 'dimDt', 'snapDt', 'today', 'snapReady'].forEach(k => { if (st[k] !== undefined && st[k] !== null && !okD(st[k])) throw new Error(`${k} 不是合法日期（yyyyMMdd）`); });
+    if (!okD(st.d1) || !okD(st.d2)) throw new Error('统计周期必填（yyyyMMdd）');
+    if (st.d1 > st.d2) throw new Error('开始日期不能晚于结束日期');
+    if (!Array.isArray(st.dims) || st.dims.some(d => typeof d !== 'string')) throw new Error('维度格式不对');
+    if (meta.type === 'unclassified') return {sql: `-- 待归类资金流水异常清单（5.5）：资金流水明细里没命中归属规则的流水；补规则后重跑当日即回归正常报表\nSELECT flow_time AS trade_time,   -- 交易时间\n       flow_no,   -- 流水号\n       account_no,   -- 账本\n       flow_type,   -- 流水类型\n       fee_item_code,   -- 费用项\n       frozen_event_type,   -- 冻结事件（解冻流水）\n       change_amt,   -- 变动金额\n       related_no   -- 关联业务号\nFROM ${FLOW}   -- 明细服务表：今日实时 + 历史 T+1 覆盖\nWHERE merchant_tenant_id = :mid AND report_code = 'UNCLASSIFIED' AND travel_date BETWEEN :d1 AND :d2\nORDER BY flow_time DESC, flow_no   -- 加流水号，翻页稳定\nLIMIT :page_size OFFSET :offset;`, total: `SELECT COUNT(*) AS row_cnt, SUM(change_amt) AS amt\nFROM ${FLOW}\nWHERE merchant_tenant_id = :mid AND report_code = 'UNCLASSIFIED' AND travel_date BETWEEN :d1 AND :d2;`,
+      params: Object.assign(params(st), {page_size: st.size || 20, offset: ((st.page || 1) - 1) * (st.size || 20)})};
     const v = st.view;
     if (meta.type === 'order') return v === 'sum' || v === 'count' ? orderSum(meta, st, v === 'count') : orderFlows(meta, st, v);
     if (meta.type === 'balance' || meta.type === 'expense') return v === 'sum' || v === 'count' ? fundSum(meta, st, v === 'count') : fundFlows(meta, st, v);
@@ -445,7 +536,7 @@
     return sql.replace(/(^|[^:\w']):([a-z_][a-z0-9_]*)\b/g, (m, a, k) => {
       if (!(k in p)) return m;
       const v = p[k];
-      return a + (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+      return a + (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/\\/g, '\\\\').replace(/'/g, "''")}'`);   // 反斜杠先转义（StarRocks 按 MySQL 规则把 \\ 当转义符）
     });
   }
 
@@ -484,6 +575,6 @@
   }
   const dimName = (meta, d) => d === 'date' ? '日期' : short((meta.dimInfo[d] || {}).n || d);
 
-  const api = {build, bind, bucket, addDays, columns, views, defaults, VIEWN, detailCols, detailFilters, dimName};
+  const api = {build, bind, bucket, addDays, columns, views, defaults, VIEWN, detailCols, detailFilters, dimName, subtotals, measures, MAXROWS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FINSQL = api;
 })(typeof window !== 'undefined' ? window : this);

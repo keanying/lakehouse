@@ -15,7 +15,7 @@ fund_flow_latest AS (                                                         --
          payment_batch_no, related_no, remark, tenant_id, update_time   -- 关联支付批次号(追溯资金动作来源)、关联业务号（订单号/退款号/提现号等）、备注、租户ID、更新时间
   FROM fund_flow_rn   -- 读上一步 fund_flow_rn（流水去重编号）
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                            -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                 -- 剔除源库已删除的记录
 ),
 account_dim AS (                                                              -- 「账户维度」当日数据，只取用到的列
   SELECT account_no, account_type, subject_id   -- 账户编号、账户类型、主体ID（商户/分销商/平台）
@@ -103,7 +103,8 @@ pin AS (                                                                      --
            MAX(payer_tenant_id) AS cp_id,                                     -- 交易对手ID
            MAX(pay_direction_type) AS dir,                                    -- 资金方向
            MAX(order_group_no) AS order_group_no                              -- 归属聚合单号
-    FROM dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd') GROUP BY batch_no,   -- 读「支付明细」；分区裁剪：只扫近 400 天
+    FROM dwd.dwd_fin_payment_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「支付明细」；过滤条件
+        AND '${bizdate}' GROUP BY batch_no,   -- 过滤条件
     payee_account_no   -- 收款方账户
 ),
 pout AS (                                                                     -- 支出：本方为付款方的支付记录 → 对方 = 收款方
@@ -111,7 +112,8 @@ pout AS (                                                                     --
            payer_account_no AS account_no,                                    -- 归属账户编号
            MAX(payee_tenant_id) AS cp_id,                                     -- 交易对手ID
            MAX(order_group_no) AS order_group_no                              -- 归属聚合单号
-    FROM dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd') GROUP BY batch_no,   -- 读「支付明细」；分区裁剪：只扫近 400 天
+    FROM dwd.dwd_fin_payment_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「支付明细」；过滤条件
+        AND '${bizdate}' GROUP BY batch_no,   -- 过滤条件
     payer_account_no   -- 付款方账户
 ),
 bd AS (                                                                       -- 商户 / 分销商账户流水的报表归属（原「商户余额明细（余额报表事实）」）

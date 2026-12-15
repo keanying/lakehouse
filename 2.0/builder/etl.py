@@ -247,8 +247,12 @@ CORE = {
     'dwd_fin_trade_journal_di': {'branches': [
         ('ods_fin_trade_journal_di', {'journal_id': 'CAST(id AS BIGINT)', 'account_id': 'CAST(account_id AS BIGINT)', 'subject_code': 'CAST(subject_code AS STRING)',
                                       'trade_amt': 'CAST(IF(daction = 0, dmoney, -dmoney) AS DECIMAL(18,2)) / 100', 'balance_amt': 'CAST(lmoney AS DECIMAL(18,2)) / 100',
+                                      'frozen_amt': 'CAST(frozen_money AS DECIMAL(18,2)) / 100', 'frozen_remain_amt': 'CAST(frozen_remain_money AS DECIMAL(18,2)) / 100',
+                                      'trade_limit_amt': 'CAST(trade_limit_money AS DECIMAL(18,2)) / 100', 'available_amt': 'CAST(available_money AS DECIMAL(18,2)) / 100',
+                                      'available_remain_amt': 'CAST(available_remain_money AS DECIMAL(18,2)) / 100',
                                       'trade_time': 'rectime', 'oper_month': 'recmonth'})],
-        'note': ['收支方向带符号：daction=0 收入为正，1 支出为负（旧财务平衡脚本 IF(daction=0, dmoney, 0) 规则）；金额分 → 元']},
+        'note': ['收支方向带符号：daction=0 收入为正，1 支出为负（旧财务平衡脚本 IF(daction=0, dmoney, 0) 规则）；金额分 → 元',
+                 '同一张流水表的金额列都是分（dmoney / lmoney / frozen_money / available_money / trade_limit_money 同为整数分），*_amt 统一 ÷100 转元，不能一半分一半元']},
     'dwd_sup_member_login_di': {'branches': [
         ('ods_sup_member_login_log_di', {'member_id': 'CAST(mid AS BIGINT)', 'login_time': 'login_time', 'stat_date': "'${bizdate}'", 'user_id': 'CAST(mid AS BIGINT)', 'login_source': 'login_source'})],
         'note': ['只保留登录事实；IP / 浏览器 / 系统不进 DWD']},
@@ -790,10 +794,10 @@ FROM (
     -- 交易：直接读 DWS 供应商×票×日（与景区经营概览 ADS 同源同口径，不再读 ADS，链路少一层）；STACK 每组 = (指标名, 指标说明, 值)
     SELECT scenic_id, 'trade' AS data_domain,
            STACK(4,
-               'order_ticket_qty', '预订票数（张）', CAST(SUM(order_ticket_qty) AS DECIMAL(20,4)),
-               'order_sale_amt', '预订金额（元）', CAST(SUM(order_sale_amt) AS DECIMAL(20,4)),
-               'verify_ticket_qty', '核销票数（张）', CAST(SUM(verify_ticket_qty) AS DECIMAL(20,4)),
-               'cancel_ticket_qty', '取消票数（张）', CAST(SUM(cancel_ticket_qty) AS DECIMAL(20,4))
+               'order_ticket_qty', '预订票数（张）', CAST(SUM(order_ticket_qty) AS DECIMAL(24,6)),
+               'order_sale_amt', '预订金额（元）', CAST(SUM(order_sale_amt) AS DECIMAL(24,6)),
+               'verify_ticket_qty', '核销票数（张）', CAST(SUM(verify_ticket_qty) AS DECIMAL(24,6)),
+               'cancel_ticket_qty', '取消票数（张）', CAST(SUM(cancel_ticket_qty) AS DECIMAL(24,6))
            ) AS (target_name, target_desc, data_value)
     FROM dws.dws_ord_supplier_ticket_di WHERE {P}
     GROUP BY scenic_id
@@ -801,9 +805,9 @@ FROM (
     -- 客流：直接读 DWS 小时表。在园峰值 = 景区各小时在园人数（全部闸机组合计）的最大值
     SELECT scenic_id, 'flow',
            STACK(3,
-               'enter_qty', '入园人次（人）', CAST(SUM(enter_qty) AS DECIMAL(20,4)),
-               'exit_qty', '离园人次（人）', CAST(SUM(exit_qty) AS DECIMAL(20,4)),
-               'in_park_qty', '在园峰值人数（人）', CAST(MAX(park_qty) AS DECIMAL(20,4))
+               'enter_qty', '入园人次（人）', CAST(SUM(enter_qty) AS DECIMAL(24,6)),
+               'exit_qty', '离园人次（人）', CAST(SUM(exit_qty) AS DECIMAL(24,6)),
+               'in_park_qty', '在园峰值人数（人）', CAST(MAX(park_qty) AS DECIMAL(24,6))
            ) AS (target_name, target_desc, data_value)
     FROM (
         -- 景区 × 小时：在园 = 截至该小时景区累计净入园（各组合的累计在园先还原成小时增量，再按景区累加）
@@ -829,7 +833,7 @@ FROM (
         spec = [('basic_profile', 'tag_value', 'proportion'), ('travel_behavior', 'tag_value', 'proportion'), ('wealth_consume', 'tag_value', 'proportion'),
                 ('visit_preference', 'preference_object', 'proportion'), ('source_distribution', 'name', 'proportion'), ('source_ranking', 'name', 'proportion'),
                 ('work_live', 'name', 'proportion'), ('hot_poi', 'poi_name', 'popularity'), ('hot_visits', 'poi_name', 'popularity'), ('kpi', 'metric_name', 'metric_value')]
-        parts = [f"    SELECT CAST(scenic_id AS BIGINT) AS scenic_id, '{k}' AS insight_type, CAST({n} AS STRING) AS item_name, CAST({v} AS DECIMAL(20,4)) AS item_value_qty\n"
+        parts = [f"    SELECT CAST(scenic_id AS BIGINT) AS scenic_id, '{k}' AS insight_type, CAST({n} AS STRING) AS item_name, CAST({v} AS DECIMAL(24,6)) AS item_value_qty\n"
                  f"    FROM ods.ods_cus_scenic_customer_insight_{k}_df\n    WHERE {P} AND period_granularity = 'month'" for k, n, v in spec]
         return (f"INSERT OVERWRITE TABLE ads.ads_cus_scenic_customer_insight_mo PARTITION (travel_month = SUBSTR('${{bizdate}}', 1, 6))\n"
                 f"SELECT scenic_id, insight_type, item_name, item_value_qty, {NOW}\nFROM (\n" + '\n    UNION ALL\n'.join(parts) + "\n) t\n",

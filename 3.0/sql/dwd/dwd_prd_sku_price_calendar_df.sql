@@ -28,7 +28,7 @@ WITH pp AS (                                                                    
         SELECT p.*, ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
         FROM ods.ods_prd_price_point_di p WHERE travel_date <= '${bizdate}'       -- 累计口径：取截至统计日的全部分区
     ) z
-    WHERE rn = 1 AND binlog_op_type <> 'DELETE'                                   -- 剔除源库已删除的记录
+    WHERE rn = 1 AND binlog_op_type <> 'D'                                        -- 剔除源库已删除的记录
 ),
 d AS (                                                                            -- 未来 90 天
     SELECT date_code AS price_date                                                -- 价格日期

@@ -11,11 +11,11 @@ SELECT
   a.account_no                                          AS account_no,            -- 账户编号
   a.subject_id                                          AS subject_id,            -- 主体ID（商户/分销商/平台）
   a.account_kind                                        AS account_type,          -- 账户类型
-  ROUND(a.available_balance / 100, 6)                   AS available_balance_amt,  -- 可用余额（元）
-  ROUND(a.frozen_balance / 100, 6)                      AS frozen_balance_amt,    -- 冻结余额（元）
+  ROUND(CAST(a.available_balance AS DECIMAL(18,6)) / 100, 6)                   AS available_balance_amt,  -- 可用余额（元）
+  ROUND(CAST(a.frozen_balance AS DECIMAL(18,6)) / 100, 6)                      AS frozen_balance_amt,  -- 冻结余额（元）
   a.tenant_id                                           AS tenant_id,             -- 租户ID（分库维度）
   a.create_time                                         AS create_time,           -- 创建时间
   a.update_time                                         AS update_time,           -- 更新时间
-  ROUND((a.available_balance + a.frozen_balance) / 100, 6) AS total_balance_amt,  -- 账户总余额
+  ROUND(CAST((a.available_balance + a.frozen_balance) AS DECIMAL(18,6)) / 100, 6) AS total_balance_amt,  -- 账户总余额
   CURRENT_TIMESTAMP                                     AS event_time             -- 事件时间（binlog 时间）
 FROM ods.ods_fin_account_rt a;

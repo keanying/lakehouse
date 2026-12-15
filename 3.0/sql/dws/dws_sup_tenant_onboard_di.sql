@@ -10,7 +10,7 @@ src_tenant AS (                                                                 
     country_code AS country_code,                                                 -- 国家编码
     region_id AS region_id,                                                       -- 地区ID
     business_type_list_desc AS business_type,                                     -- 业态
-    COUNT(CASE WHEN tenant_type='EXTERNAL' THEN tenant_id END) AS new_tenant_qty,  -- 新入驻商户数
+    COUNT(CASE WHEN tenant_type = 'EXTERNAL' AND TO_DATE(create_time) = '${bizdate_dash}' THEN tenant_id END) AS new_tenant_qty,  -- 新入驻商户数
     COUNT(CASE WHEN auth_status = 'PENDING_REVIEW'                                -- 提交认证商户数｜口径：今日新开拉链版本认证状态变为审核中（提交认证）
         AND start_date = '${bizdate_dash}'
           AND COALESCE(pv.pv_auth_status, '') <> 'PENDING_REVIEW' THEN tenant_id END) AS tenant_cert_apply_qty,  -- 提交认证商户数

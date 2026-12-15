@@ -1,8 +1,9 @@
 -- dws.dws_fin_account_flow_di  账户×流水类型 资金日汇总
 -- 粒度：travel_date × account_no × flow_type
 -- 来源：dwd_fin_fund_flow_di, dwd_fin_withdraw_di
--- 生成方式：Spark SQL / Hive；字段 10 个：直接翻译 2 · 规则翻译 8 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 1 · 规则翻译 7 · 待确认 1
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -24,7 +25,7 @@ src_fund_flow AS (                                                   -- 来源�
 src_withdraw AS (                                                    -- 来源「提现明细」按粒度键预聚合
   SELECT
     account_no AS account_no,                                        -- 账户编号
-    CAST(NULL AS STRING) AS flow_type,                               -- 流水类型：此来源不产出，补空
+    CAST(NULL AS STRING) AS flow_type ,                              -- 待确认：来源无此粒度键，补空
     NULL AS fund_flow_qty,                                           -- 资金流水笔数：此来源不产出，补空
     NULL AS fund_in_amt,                                             -- 资金流入：此来源不产出，补空
     NULL AS fund_out_amt,                                            -- 资金流出：此来源不产出，补空

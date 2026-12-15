@@ -17,7 +17,7 @@ ticket_credential_latest AS (                                                   
          tenant_id, ticket_no, update_time
   FROM ticket_credential_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 ticket_dtl AS (                                                                   -- 「票明细（出票）」当日数据，只取用到的列
   SELECT order_no, seller_tenant_id, sku_id, ticket_no

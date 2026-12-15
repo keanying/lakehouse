@@ -29,8 +29,8 @@ SELECT /*+ LOOKUP(
   a.pay_direction                                           AS pay_direction_type,  -- 资金方向
   a.pay_method                                              AS pay_method_type,   -- 支付方式
   a.receive_channel                                         AS receive_channel_type,  -- 收款渠道(INBOUND-收款时填)
-  ROUND(a.amount / 100, 6)                                  AS pay_amt,           -- 支付金额（元）
-  ROUND(a.settle_amount / 100, 6)                           AS settle_amt,        -- 结算金额
+  ROUND(CAST(a.amount AS DECIMAL(18,6)) / 100, 6)                                  AS pay_amt,  -- 支付金额（元）
+  ROUND(CAST(a.settle_amount AS DECIMAL(18,6)) / 100, 6)                           AS settle_amt,  -- 结算金额
   a.transaction_no                                          AS transaction_no,    -- 渠道流水号
   a.payer_account_no                                        AS payer_account_no,  -- 付款方账户
   a.payee_account_no                                        AS payee_account_no,  -- 收款方账户
@@ -45,8 +45,8 @@ SELECT /*+ LOOKUP(
   j2.subject_id                                             AS payer_tenant_id,   -- 付款方租户ID
   j3.subject_id                                             AS payee_tenant_id,   -- 收款方租户ID
   j4.sku_id                                                 AS sku_id,            -- SKU ID（按票关联）
-  GET_JSON_OBJECT(a.freeze_instructions, '$[0].freezeType') AS freeze_type,       -- 冻结类型
-  ROUND((a.amount - a.settle_amount) / 100, 6)                 AS profit_amt,     -- 本级利润（元）= 支付金额 - 结算金额
+  JSON_VALUE(a.freeze_instructions, '$[0].freezeType') AS freeze_type,            -- 冻结类型
+  ROUND(CAST((a.amount - a.settle_amount) AS DECIMAL(18,6)) / 100, 6)                 AS profit_amt,  -- 本级利润（元）= 支付金额 - 结算金额
   DATE_FORMAT(a.pay_time, 'yyyyMMdd')                       AS pay_date,          -- 支付日期
   CURRENT_TIMESTAMP                                         AS event_time         -- 事件时间（binlog 时间）
 FROM ods.ods_fin_payment_record_rt a                                              -- 主表「支付记录 binlog 流」

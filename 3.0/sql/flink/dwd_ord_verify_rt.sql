@@ -37,7 +37,7 @@ SELECT /*+ LOOKUP(
   j1.seller_tenant_id                                          AS seller_tenant_id,  -- 卖家租户ID
   j1.sku_id                                                    AS sku_id,         -- SKU ID
   j1s.spu_id                                                    AS spu_id,        -- 产品(SPU)ID
-  GET_JSON_OBJECT(j1.sale_dims, '$.date')                                                 AS play_date,  -- 游玩日期
+  JSON_VALUE(j1.sale_dims, '$.date')                                                 AS play_date,  -- 游玩日期
   j2.entitlement_type                                          AS entitlement_type,  -- 权益类型
   j3.verify_point_type                                         AS verify_point_type,  -- 核销点类型
   j4.device_type                                               AS device_type,    -- 设备类型
@@ -45,7 +45,7 @@ SELECT /*+ LOOKUP(
   HOUR(a.create_time)                                          AS verify_hour_no,  -- 核销小时
   1 AS verify_person_qty,                                                         -- 本次核销人数｜口径：口径说明：实时按 1 人计；绑定多人的共享权益以离线人数为准
   1                                                            AS verify_qty,     -- 核销次数
-  ROUND(j1.unit_price / 100, 6) / NULLIF(CAST(GET_JSON_OBJECT(j2.entitlement_detail, '$.maxCount') AS INT), 0)                    AS verify_amt,  -- 核销金额
+  ROUND(CAST(j1.unit_price AS DECIMAL(18,6)) / 100, 6) / NULLIF(CAST(JSON_VALUE(j2.entitlement_detail, '$.maxCount') AS INT), 0)                    AS verify_amt,  -- 核销金额
   CASE                                                                            -- 是否离线冲突
       WHEN a.verify_result='DUPLICATE' AND a.verify_type ='OFFLINE' THEN 1
       ELSE 0
@@ -57,7 +57,7 @@ LEFT JOIN pft_order.t_ticket FOR SYSTEM_TIME AS OF a.proc_time AS j1t           
 LEFT JOIN pft_order.t_order FOR SYSTEM_TIME AS OF a.proc_time AS j1               -- 关联「业务库 t_order」，取 所属子单号、卖家租户ID、SKU ID、游玩日期、核销金额｜子单：卖家、SKU、单价、游玩日期
   ON j1.order_no = j1t.order_no                                                   -- 按 order_no 关联
 LEFT JOIN dim.dim_prd_sku_zip FOR SYSTEM_TIME AS OF a.proc_time AS j1s            -- 关联「SKU维度」｜SKU 维表取 SPU
-  ON j1s.sku_id = j1.sku_id                                                       -- 按 sku_id 关联
+  ON j1s.sku_id = j1.sku_id AND j1s.end_date = '9999-12-31'                       -- 按 sku_id 关联
 LEFT JOIN pft_order.t_entitlement FOR SYSTEM_TIME AS OF a.proc_time AS j2         -- 关联「业务库 t_entitlement」，取 权益类型、核销金额｜权益：类型、最大可用次数（业务库只读从库 JDBC 维表，缓存 10 分钟；刚下的单主从延迟查不到时重试）
   ON j2.entitlement_no = a.entitlement_no                                         -- 按 entitlement_no 关联
 LEFT JOIN dim.dim_opr_verify_point_df FOR SYSTEM_TIME AS OF a.proc_time AS j3     -- 关联「核销点维度」，取 核销点类型

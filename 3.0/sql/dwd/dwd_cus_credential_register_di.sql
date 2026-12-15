@@ -16,7 +16,7 @@ customer_credential_latest AS (                                             -- �
   SELECT create_time, credential_no, credential_type, customer_id, id, register_tenant_id, update_time
   FROM customer_credential_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                          -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                               -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dwd.dwd_cus_credential_register_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT

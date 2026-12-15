@@ -19,7 +19,7 @@ order_latest AS (                                                               
          unit_price, update_time
   FROM order_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 order_evt AS (                                                                    -- 子单当日状态事件：当日第一次变为已支付 / 已取消的时间
   SELECT id,

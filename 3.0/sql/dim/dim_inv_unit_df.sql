@@ -15,7 +15,7 @@ inventory_unit_latest AS (                                                      
   SELECT create_time, id, metadata, pool_no, tenant_id, unit_no, unit_status, update_time
   FROM inventory_unit_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                              -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                   -- 剔除源库已删除的记录
 ),
 inventory_pool_rn AS (                                                          -- 「库存池」当日增量，同一主键按 binlog 时间倒序编号
   SELECT id, pool_no, sku_id, binlog_op_type,
@@ -27,7 +27,7 @@ inventory_pool_latest AS (                                                      
   SELECT id, pool_no, sku_id
   FROM inventory_pool_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                              -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                   -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dim.dim_inv_unit_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT

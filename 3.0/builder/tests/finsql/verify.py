@@ -220,10 +220,30 @@ def nm(v):
     except (TypeError, ValueError):
         return '—' if v is None else str(v)
 
+import decimal
+def jsonable(rows):
+    return [{k: float(v) if isinstance(v, decimal.Decimal) else v for k, v in o.items()} for o in rows]
+def aggregate(batch, tag):
+    """汇总明细 → 前端汇总（finsql.js subtotals）后的行：明细行 lvl = 0，后跟各层小计、最后合计"""
+    if not batch:
+        return {}
+    fi, fo = os.path.join(OUT, f'agg_in_{tag}.json'), os.path.join(OUT, f'agg_out_{tag}.json')
+    json.dump(batch, open(fi, 'w'), ensure_ascii=False)
+    subprocess.run(['node', os.path.join(H, 'agg.js'), fi, fo], check=True)
+    return {int(k): v for k, v in json.load(open(fo)).items()}
+
 res = collections.defaultdict(list)     # 类别 → 说明
 stat = collections.Counter()
 sums = {}
 counts = {}
+AGG_IN = []
+for i, r in sorted(SQ.items()):         # 汇总页：先跑汇总明细，再按前端规则补小计 / 合计
+    if ctx[i][0] == 'sum' and not r.get('err'):
+        try:
+            AGG_IN.append(dict(id=i, meta=reqs[i]['meta'], st=reqs[i]['st'], rows=jsonable(run(r['sql']))))
+        except Exception:
+            pass
+AGG = aggregate(AGG_IN, 1)
 for i, r in sorted(SQ.items()):
     kind, ci, di = ctx[i]
     c = P['cases'][ci]
@@ -244,6 +264,8 @@ for i, r in sorted(SQ.items()):
         counts[ci] = out[0]['est_rows']
         continue
     if kind == 'sum':
+        stat['sum_rows_max'] = max(stat['sum_rows_max'], len(out))
+        out = AGG[i]
         sums[ci] = out
         M = COLS[rk]
         single = c['d1'] == c['d2']
@@ -333,7 +355,7 @@ for ci, out in sums.items():
     c = P['cases'][ci]; rk = REP[c['k']]; meta = META[rk]
     st = st_of(c, rk)
     # ① 行数预估 = 明细行数
-    n0 = sum(1 for o in out if o['lvl'] == 0)
+    n0 = sum(1 for o in out if o['lvl'] == 0)      # 行数预估 = 汇总明细行数（SQL 实际回传的行数）
     if counts.get(ci) != n0:
         res['行数预估 ≠ 实际行数'].append(f"{c['k']} {c['d1']}~{c['d2']} {c['g']} {'+'.join(c['dims'])}: 预估 {counts.get(ci)} / 实际 {n0}")
     # ② 每一行（含小计、合计）期初 + 发生 = 期末
@@ -388,7 +410,7 @@ for rk, F in (('expense', {}), ('expense', {'fee_item_type': 'APP_PACKAGE'}), ('
     ctx2[i2] = ('D', rk, F)
 json.dump(reqs2, open(os.path.join(OUT, 'requests2.json'), 'w'), ensure_ascii=False)
 subprocess.run(['node', os.path.join(H, 'gen.js'), os.path.join(OUT, 'requests2.json'), os.path.join(OUT, 'sqls2.json')], check=True)
-X_OUT = {}
+X_OUT, X_ID = {}, {}
 for r in json.load(open(os.path.join(OUT, 'sqls2.json'))):
     cx = ctx2[r['id']]
     if r.get('err'):
@@ -401,6 +423,7 @@ for r in json.load(open(os.path.join(OUT, 'sqls2.json'))):
     stat['ok2'] += 1
     if cx[0] == 'X':
         X_OUT[(cx[1], tuple(cx[2]), cx[3], cx[4])] = out
+        X_ID[r['id']] = (cx[1], tuple(cx[2]), cx[3], cx[4])
         continue
     if cx[0] == 'D':
         stat['detail_page_ok'] += len(out) <= 5
@@ -412,6 +435,10 @@ for r in json.load(open(os.path.join(OUT, 'sqls2.json'))):
         res['小计 / 合计下钻 ≠ 被点的数'].append(f"{c['k']} {c['d1']}~{c['d2']} {c['g']} {'+'.join(c['dims'])} lvl{lvl} {row} {mk}: 格子 {want} / 抽屉 {got}")
     else:
         stat['subtotal_drill_ok'] += 1
+AGG2 = aggregate([dict(id=k2, meta=reqs2[k2]['meta'], st=reqs2[k2]['st'], rows=jsonable(X_OUT[key])) for k2, key in X_ID.items() if key[3] == 'sum'], 2)
+for k2, key in X_ID.items():
+    if key[3] == 'sum':
+        X_OUT[key] = AGG2[k2]
 # ⑤ 派生报表与基础报表勾稽
 R = ('20261120', '20261124', 'day')
 top = lambda rows: [o for o in rows if o['lvl'] == max(x['lvl'] for x in rows)][0]

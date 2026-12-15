@@ -17,7 +17,7 @@ refund_detail_latest AS (                                                       
          refund_detail_status, refund_no, refund_transaction_no, tenant_id, update_time   -- 明细状态、退款单号、支付中心返回的退款流水号、租户ID、更新时间
   FROM refund_detail_rn   -- 读上一步 refund_detail_rn
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 payment_dtl AS (                                                                  -- 原支付记录直接取 ODS（近 400 天），不再经由 DWD 支付明细
   SELECT payment_no, MAX(order_group_no) AS order_group_no,                       -- 聚合单号
@@ -25,7 +25,7 @@ payment_dtl AS (                                                                
          MAX(pay_method) AS pay_method_type                                       -- 原支付方式
   FROM ods.ods_fin_payment_record_di   -- 读「支付记录」
   WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 分区裁剪：只扫近 400 天
-    AND binlog_op_type <> 'DELETE' AND payment_no IN (SELECT payment_no FROM refund_detail_latest)  -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D' AND payment_no IN (SELECT payment_no FROM refund_detail_latest)  -- 剔除源库已删除的记录
   GROUP BY payment_no                                                             -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_fin_refund_payment_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区

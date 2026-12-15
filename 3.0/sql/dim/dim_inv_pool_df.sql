@@ -16,7 +16,7 @@ inventory_pool_latest AS (                                                      
   SELECT create_time, dimension_key, id, pool_no, pool_status, pool_type, sku_id, tenant_id, update_time
   FROM inventory_pool_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dim.dim_inv_pool_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT

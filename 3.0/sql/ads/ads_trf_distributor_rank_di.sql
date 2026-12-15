@@ -1,8 +1,9 @@
 -- ads.ads_trf_distributor_rank_di  分销商业绩排行
 -- 粒度：travel_date × supplier_tenant_id × distributor_tenant_id
 -- 来源：dws_trf_distributor_trade_di, dws_trf_distributor_credit_df
--- 生成方式：Spark SQL / Hive；字段 11 个：直接翻译 9 · 规则翻译 2 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 7 · 规则翻译 0 · 待确认 2
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -21,8 +22,8 @@ src_distributor_trade AS (                                      -- 来源「分�
 ),
 src_distributor_credit AS (                                     -- 来源「分销关系授信快照」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS supplier_tenant_id,                 -- 供应商租户ID：此来源不产出，补空
-    CAST(NULL AS BIGINT) AS distributor_tenant_id,              -- 分销商租户ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS supplier_tenant_id ,                -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS BIGINT) AS distributor_tenant_id ,             -- 待确认：来源无此粒度键，补空
     NULL AS distribution_ticket_qty,                            -- 分销票数（日）：此来源不产出，补空
     NULL AS distribution_sale_amt,                              -- 分销售出金额（日）：此来源不产出，补空
     NULL AS distribution_profit_amt,                            -- 分销利润（日）：此来源不产出，补空

@@ -1,8 +1,9 @@
 -- dws.dws_fin_tenant_pay_method_di  商户×支付方式 收付款日汇总
 -- 粒度：travel_date × tenant_id × pay_direction_type × pay_method_type × receive_channel_type
 -- 来源：dwd_fin_payment_di, dwd_fin_refund_payment_di, dwd_fin_invoice_di
--- 生成方式：Spark SQL / Hive；字段 19 个：直接翻译 4 · 规则翻译 15 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 13 个：直接翻译 1 · 规则翻译 7 · 待确认 6
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -30,7 +31,7 @@ src_refund_payment AS (                                    -- 来源「退款资
     tenant_id AS tenant_id,                                -- 租户ID
     pay_direction_type AS pay_direction_type,              -- 资金方向
     pay_method_type AS pay_method_type,                    -- 支付方式
-    CAST(NULL AS STRING) AS receive_channel_type,          -- 收款渠道：此来源不产出，补空
+    CAST(NULL AS STRING) AS receive_channel_type ,         -- 待确认：来源无此粒度键，补空
     NULL AS pay_record_qty,                                -- 支付笔数：此来源不产出，补空
     NULL AS inbound_pay_amt,                               -- 收款金额：此来源不产出，补空
     NULL AS outbound_pay_amt,                              -- 采购付款金额：此来源不产出，补空
@@ -47,9 +48,9 @@ src_refund_payment AS (                                    -- 来源「退款资
 src_invoice AS (                                           -- 来源「发票明细」按粒度键预聚合
   SELECT
     tenant_id AS tenant_id,                                -- 租户ID
-    CAST(NULL AS STRING) AS pay_direction_type,            -- 资金方向：此来源不产出，补空
-    CAST(NULL AS STRING) AS pay_method_type,               -- 支付方式：此来源不产出，补空
-    CAST(NULL AS STRING) AS receive_channel_type,          -- 收款渠道：此来源不产出，补空
+    CAST(NULL AS STRING) AS pay_direction_type ,           -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS pay_method_type ,              -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS receive_channel_type ,         -- 待确认：来源无此粒度键，补空
     NULL AS pay_record_qty,                                -- 支付笔数：此来源不产出，补空
     NULL AS inbound_pay_amt,                               -- 收款金额：此来源不产出，补空
     NULL AS outbound_pay_amt,                              -- 采购付款金额：此来源不产出，补空
@@ -67,8 +68,8 @@ src_invoice AS (                                           -- 来源「发票明
 src_order_group AS (                                       -- 来源「聚合单明细」按粒度键预聚合
   SELECT
     tenant_id AS tenant_id,                                -- 租户ID
-    CAST(NULL AS STRING) AS pay_direction_type,            -- 资金方向：此来源不产出，补空
-    CAST(NULL AS STRING) AS pay_method_type,               -- 支付方式：此来源不产出，补空
+    CAST(NULL AS STRING) AS pay_direction_type ,           -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS pay_method_type ,              -- 待确认：来源无此粒度键，补空
     channel_type AS receive_channel_type,                  -- 收款渠道
     NULL AS pay_record_qty,                                -- 支付笔数：此来源不产出，补空
     NULL AS inbound_pay_amt,                               -- 收款金额：此来源不产出，补空

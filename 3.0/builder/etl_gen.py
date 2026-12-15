@@ -426,10 +426,12 @@ class RowGen:
             return f"CASE WHEN {base} IN ({codes}) THEN {base.split('.')[0]}.{mv.group(2)} END", 'rule', ''
         if '前后差' in rest:
             return f'{base} - LAG({base}) OVER (PARTITION BY {pk} ORDER BY {order})', 'rule', ''
+        yuan = re.search(r'[÷/]\s*100', rest)   # 「前镜像 ÷100」：源是分，镜像值同样转元
         if '前镜像' in rest:
-            return f'LAG({base}) OVER (PARTITION BY {pk} ORDER BY {order})', 'rule', ''
+            v = f'LAG({base}) OVER (PARTITION BY {pk} ORDER BY {order})'
+            return (f'ROUND({v} / 100, 6)' if yuan else v), 'rule', ''
         if '后镜像' in rest:
-            return base, 'rule', ''
+            return (f'ROUND({base} / 100, 6)' if yuan else base), 'rule', ''
         if re.search(r'相减|相邻', rest):
             return f'(UNIX_TIMESTAMP({base}) - UNIX_TIMESTAMP(LAG({base}) OVER (PARTITION BY {pk} ORDER BY {base}))) / 60', 'rule', ''
         m = re.search(r'变为\s*(\w+)\s*的\s*(\w+)', rest)
@@ -553,7 +555,7 @@ def row_plan(D, g, items, names):
                      f"SELECT {cols_line(cl + ['binlog_op_type'], 7)},\n       ROW_NUMBER() OVER (PARTITION BY {pk} ORDER BY binlog_time DESC) AS rn\n"
                      f"FROM {D.db(s)}.{s}\nWHERE travel_date = '{BIZ}'"))
         ctes.append((lt, f"「{cn}」每个主键只保留最新一条，剔除已删除记录",
-                     f"SELECT {cols_line(cl, 7)}\nFROM {rn}\nWHERE rn = 1\n  AND binlog_op_type <> 'DELETE'"))
+                     f"SELECT {cols_line(cl, 7)}\nFROM {rn}\nWHERE rn = 1\n  AND binlog_op_type <> 'D'"))
         return lt
     # 主表
     mcols = sorted(used['a'] | ({D.pk(m)} if dedupe else set()))
@@ -955,9 +957,14 @@ def gen_agg(D, t, ads_store=None):
         if k['n'] == 'stat_hour_no':
             tc = next((c for c in sc if c.endswith('_time') and c != 'etl_time'), 'create_time')
             return f'HOUR({tc})', 'rule'
+        tc = sorted(c for c in sc if c.endswith('tenant_id'))
+        if k['n'].endswith('tenant_id') and len(tc) == 1:
+            return tc[0], 'rule'   # 来源只有一个租户列（如注册明细的 register_tenant_id）：就是它所属的商户
+        if k['n'] in ('tenant_id', 'merchant_tenant_id') and 'account_no' in sc and not flink:
+            return 'acc.subject_id', 'rule'   # 账户粒度的来源：账户 → 主体（商户 / 分销商租户），否则整表金额全挤进租户为空的一行
         return f"CAST(NULL AS {k['type']})", 'review'
-    for k in keys:
-        stats['auto'] += 1
+    for k in keys:   # 粒度键：任一来源取不到（补空）就记待确认，不算自动翻译
+        stats['review' if any(key_expr(k, s)[1] == 'review' for s in per_src) else 'auto'] += 1
     names = Names()
     ordered = [x['n'] for x in mets]
     exprs_by_src = {s: {n: (e, agg, st, note) for n, e, agg, st, note in v} for s, v in per_src.items()}
@@ -974,9 +981,13 @@ def gen_agg(D, t, ads_store=None):
         kx, gb, joins = [], [], []
         for k in keys:
             e, st = key_expr(k, s)
-            if st == 'review':
-                stats['review'] += 1
-            kx.append(f"  {e} AS {k['n']}")
+            if e.startswith('acc.'):
+                if not any(p_[0] == 'account_dim' for p_ in pre):
+                    pre.append(('account_dim', '「账户维度」账户 → 主体租户（账户粒度的来源按租户汇总用）',
+                                f"SELECT account_no, subject_id\nFROM dim.dim_fin_account_df\nWHERE travel_date = '{BIZ}'"))
+                joins.append('LEFT JOIN account_dim acc ON acc.account_no = s.account_no')
+                e = 'acc.subject_id'
+            kx.append(f"  {e} AS {k['n']}" + ('   -- 待确认：来源无此粒度键，补空' if st == 'review' else ''))
             if not e.startswith('CAST(NULL'):
                 gb.append(e)
         if win:
@@ -988,10 +999,12 @@ def gen_agg(D, t, ads_store=None):
                 e = exprs_by_src[s][n][0]
                 if '{JOIN_CH}' in e:
                     e = e.replace('{JOIN_CH}', 'ch.')
-                    if not pre:
-                        pre.append((names.get('channel_dim'), '「渠道/接入端维度」渠道类型（修饰词条件用）',
+                    chn = next((p_[0] for p_ in pre if p_[0] != 'account_dim'), None)
+                    if not chn:
+                        chn = names.get('channel_dim')
+                        pre.append((chn, '「渠道/接入端维度」渠道类型（修饰词条件用）',
                                     f"SELECT channel_id, channel_type\nFROM dim.dim_trf_channel_df\nWHERE travel_date = '{BIZ}'"))
-                    joins.append(f"LEFT JOIN {pre[0][0]} ch ON ch.channel_id = s.channel_id")
+                    joins.append(f"LEFT JOIN {chn} ch ON ch.channel_id = s.channel_id")
                 st_, note_ = exprs_by_src[s][n][2], exprs_by_src[s][n][3]
                 ex.append(f'  {e} AS {n}' + (f'  -- 待确认：{note_}' if st_ == 'review' else ''))
             else:
@@ -1469,7 +1482,7 @@ def annotate(sql, t, D):
             new = '同一主键多次变更，按 binlog 时间倒序编号'
         elif re.match(r'WHERE a\.rn = 1', st):
             new = '只保留每个主键的最新一条'
-        elif "binlog_op_type <> 'DELETE'" in st:
+        elif "binlog_op_type <> 'D'" in st:
             new = '剔除源库已删除的记录'
         elif re.search(r"travel_date <= '\$\{bizdate\}'", st):
             new = '累计口径：取截至统计日的全部分区'

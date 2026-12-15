@@ -1,7 +1,7 @@
 -- dws.dws_sup_tenant_trade_di  商户经营日汇总
 -- 粒度：travel_date × seller_tenant_id
 -- 来源：dim_prd_sku_zip + dwd_cus_customer_register_di + dwd_ord_order_group_di + dws_cus_customer_lifetime_df + dws_ord_tenant_order_di + dws_ord_tenant_refund_di + dws_ord_tenant_sku_verify_di
--- 生成方式：Spark SQL / Hive；字段 21 个：直接翻译 2 · 规则翻译 19 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 20 个：直接翻译 2 · 规则翻译 18 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
@@ -79,7 +79,7 @@ src_tenant_sku_verify AS (                     -- 来源「商户×SKU×核销�
 ),
 src_customer_register AS (                     -- 来源「游客注册明细」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS seller_tenant_id,  -- 卖家租户ID：此来源不产出，补空
+    register_tenant_id AS seller_tenant_id,    -- 卖家租户ID
     NULL AS pay_order_qty,                     -- 支付子单数：此来源不产出，补空
     NULL AS pay_ticket_qty,                    -- 支付票数：此来源不产出，补空
     NULL AS pay_amt,                           -- 支付金额（GMV）：此来源不产出，补空
@@ -98,6 +98,7 @@ src_customer_register AS (                     -- 来源「游客注册明细」
     NULL AS order_qty                          -- 下单子单数：此来源不产出，补空
   FROM dwd.dwd_cus_customer_register_di s      -- 来源表「游客注册明细」
   WHERE s.travel_date = '${bizdate}'           -- 只取当日分区
+  GROUP BY register_tenant_id                  -- 按粒度键汇总
 ),
 src_sku AS (                                   -- 来源「SKU维度」按粒度键预聚合
   SELECT

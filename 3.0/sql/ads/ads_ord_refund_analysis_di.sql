@@ -1,8 +1,9 @@
 -- ads.ads_ord_refund_analysis_di  退款分析
 -- 粒度：travel_date × seller_tenant_id × refund_reason_desc
 -- 来源：dws_ord_tenant_refund_di, dws_sup_tenant_trade_di
--- 生成方式：Spark SQL / Hive；字段 25 个：直接翻译 15 · 规则翻译 10 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 23 个：直接翻译 14 · 规则翻译 7 · 待确认 2
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -37,7 +38,7 @@ src_tenant_refund AS (                                        -- 来源「商户
 src_tenant_trade AS (                                         -- 来源「商户经营日汇总」按粒度键预聚合
   SELECT
     seller_tenant_id AS seller_tenant_id,                     -- 卖家租户ID
-    CAST(NULL AS STRING) AS refund_reason_desc,               -- 退款原因：此来源不产出，补空
+    CAST(NULL AS STRING) AS refund_reason_desc ,              -- 待确认：来源无此粒度键，补空
     NULL AS refund_apply_qty,                                 -- 退款申请单数（日）：此来源不产出，补空
     NULL AS refund_success_qty,                               -- 退款完成单数（日）：此来源不产出，补空
     NULL AS refund_ticket_qty,                                -- 退款票数（日）：此来源不产出，补空
@@ -65,7 +66,7 @@ src_tenant_trade AS (                                         -- 来源「商户
 src_tenant_sku_channel_trade AS (                             -- 来源「商户×SKU×渠道 交易日汇总」按粒度键预聚合
   SELECT
     seller_tenant_id AS seller_tenant_id,                     -- 卖家租户ID
-    CAST(NULL AS STRING) AS refund_reason_desc,               -- 退款原因：此来源不产出，补空
+    CAST(NULL AS STRING) AS refund_reason_desc ,              -- 待确认：来源无此粒度键，补空
     NULL AS refund_apply_qty,                                 -- 退款申请单数（日）：此来源不产出，补空
     NULL AS refund_success_qty,                               -- 退款完成单数（日）：此来源不产出，补空
     NULL AS refund_ticket_qty,                                -- 退款票数（日）：此来源不产出，补空

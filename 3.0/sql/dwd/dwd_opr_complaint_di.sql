@@ -18,7 +18,7 @@ complaint_latest AS (                                                           
          create_time, handler_id, id, order_group_no, sla_deadline, tenant_id, update_time
   FROM complaint_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 order_group_dtl AS (                                                              -- 「聚合单明细」当日数据，只取用到的列
   SELECT order_group_no, seller_tenant_id

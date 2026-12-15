@@ -1,15 +1,16 @@
 -- dws.dws_ord_tenant_sku_channel_trade_di  商户×SKU×渠道 交易日汇总
 -- 粒度：travel_date × seller_tenant_id × sku_id × channel_id × app_ref_code × operator_type
 -- 来源：dwd_ord_order_group_di + dws_ord_tenant_order_di
--- 生成方式：Spark SQL / Hive；字段 24 个：直接翻译 6 · 规则翻译 18 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 23 个：直接翻译 5 · 规则翻译 17 · 待确认 1
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
 src_order_group AS (                                    -- 来源「聚合单明细」按粒度键预聚合
   SELECT
     seller_tenant_id AS seller_tenant_id,               -- 卖家租户ID
-    CAST(NULL AS BIGINT) AS sku_id,                     -- SKU ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS sku_id ,                    -- 待确认：来源无此粒度键，补空
     channel_id AS channel_id,                           -- 入口渠道ID
     app_ref_code AS app_ref_code,                       -- 对接端引用
     operator_type AS operator_type,                     -- 操作人类型

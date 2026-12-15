@@ -30,8 +30,8 @@ SELECT
   price_point_chg.create_time                                  AS create_time,    -- 创建时间
   price_point_chg.update_time                                  AS update_time,    -- 更新时间
   price_point_chg.binlog_op_type                               AS change_type,    -- 变更类型
-  LAG(price_point_chg.price) OVER (PARTITION BY price_point_chg.id ORDER BY price_point_chg.binlog_time) AS before_price_amt,  -- 变更前价格（元）
-  price_point_chg.price                                        AS after_price_amt,  -- 变更后价格（元）
+  ROUND(LAG(price_point_chg.price) OVER (PARTITION BY price_point_chg.id ORDER BY price_point_chg.binlog_time) / 100, 6) AS before_price_amt,  -- 变更前价格（元）
+  ROUND(price_point_chg.price / 100, 6)                        AS after_price_amt,  -- 变更后价格（元）
   price_point_chg.binlog_time                                  AS change_time,    -- 变更时间
   CURRENT_TIMESTAMP()                                          AS etl_time        -- ETL 加载时间
 FROM price_point_chg;

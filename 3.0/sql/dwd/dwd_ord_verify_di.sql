@@ -35,7 +35,7 @@ binding_cnt AS (                                                                
                ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
         FROM ods.ods_ord_person_entitlement_binding_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
   ) b
-  WHERE rn = 1 AND binlog_op_type <> 'DELETE'                                     -- 剔除源库已删除的记录
+  WHERE rn = 1 AND binlog_op_type <> 'D'                                          -- 剔除源库已删除的记录
   GROUP BY ticket_no, entitlement_no                                              -- 按粒度键汇总
 ),
 verify_point_dim AS (

@@ -21,13 +21,13 @@ payment_record_latest AS (                                                      
          transaction_no, update_time   -- 渠道流水号、更新时间
   FROM payment_record_rn   -- 读上一步 payment_record_rn
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 order_group_dtl AS (                                                              -- 卖家直接取 ODS 聚合单（近 400 天），不再经由 DWD 聚合单
   SELECT order_group_no, MAX(seller_tenant_id) AS seller_tenant_id                -- 卖家租户ID
   FROM ods.ods_ord_order_group_di   -- 读「聚合单」
   WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 分区裁剪：只扫近 400 天
-    AND binlog_op_type <> 'DELETE' AND order_group_no IN (SELECT order_group_no FROM payment_record_latest)  -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D' AND order_group_no IN (SELECT order_group_no FROM payment_record_latest)  -- 剔除源库已删除的记录
   GROUP BY order_group_no                                                         -- 按粒度键汇总
 ),
 account_dim AS (                                                                  -- 「账户维度」当日数据，只取用到的列
@@ -56,8 +56,8 @@ ticket_dtl AS (                                                                 
                binlog_op_type,   -- 变更类型
                ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
         FROM ods.ods_ord_order_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「子单」；分区裁剪：只扫近 400 天
-  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'    -- 剔除源库已删除的记录
-  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'                                 -- 剔除源库已删除的记录
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'D'         -- 剔除源库已删除的记录
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'D'                                      -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dwd.dwd_fin_payment_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT  /*+ BROADCAST(account_dim, account_dim_2) */   -- BROADCAST 提示：小表广播到各节点，避免大表 shuffle

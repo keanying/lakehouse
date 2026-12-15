@@ -19,7 +19,7 @@ invoice_order_latest AS (                                                       
          update_time                                                            -- 更新时间
   FROM invoice_order_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                              -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                   -- 剔除源库已删除的记录
 ),
 invoice_config_dim AS (                                                         -- 「发票配置维度」当日数据，只取用到的列
   SELECT invoice_config_id, invoice_provider_code

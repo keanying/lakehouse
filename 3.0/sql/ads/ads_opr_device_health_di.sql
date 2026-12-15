@@ -1,15 +1,16 @@
 -- ads.ads_opr_device_health_di  设备健康
 -- 粒度：travel_date × tenant_id × device_type
 -- 来源：dws_opr_device_di, dws_ord_tenant_sku_verify_di
--- 生成方式：Spark SQL / Hive；字段 12 个：直接翻译 10 · 规则翻译 2 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 10 个：直接翻译 9 · 规则翻译 0 · 待确认 2
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
 src_device AS (                                               -- 来源「设备日汇总」按粒度键预聚合
   SELECT
     tenant_id AS tenant_id,                                   -- 租户ID
-    CAST(NULL AS STRING) AS device_type,                      -- 设备类型：此来源不产出，补空
+    CAST(NULL AS STRING) AS device_type ,                     -- 待确认：来源无此粒度键，补空
     SUM(online_minute_qty) AS device_online_numerator_qty,    -- 设备在线率分子（日）
     SUM(online_minute_qty) AS device_online_denominator_qty,  -- 设备在线率分母（日）
     SUM(offline_times_qty) AS offline_times_qty,              -- 设备离线次数（日）
@@ -24,7 +25,7 @@ src_device AS (                                               -- 来源「设备
 src_tenant_sku_verify AS (                                    -- 来源「商户×SKU×核销点 核销日汇总」按粒度键预聚合
   SELECT
     seller_tenant_id AS tenant_id,                            -- 租户ID
-    CAST(NULL AS STRING) AS device_type,                      -- 设备类型：此来源不产出，补空
+    CAST(NULL AS STRING) AS device_type ,                     -- 待确认：来源无此粒度键，补空
     NULL AS device_online_numerator_qty,                      -- 设备在线率分子（日）：此来源不产出，补空
     NULL AS device_online_denominator_qty,                    -- 设备在线率分母（日）：此来源不产出，补空
     NULL AS offline_times_qty,                                -- 设备离线次数（日）：此来源不产出，补空

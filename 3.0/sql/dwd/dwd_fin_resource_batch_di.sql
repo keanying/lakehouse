@@ -20,7 +20,7 @@ purchase_flow AS (                                                        -- 购
   SELECT flow_no, MAX(related_no) AS related_no                           -- 关联业务号（订单号/退款号/提现号等）
   FROM ods.ods_fin_fund_flow_di
   WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
-    AND flow_type = 'RESOURCE' AND binlog_op_type <> 'DELETE'             -- 剔除源库已删除的记录
+    AND flow_type = 'RESOURCE' AND binlog_op_type <> 'D'                  -- 剔除源库已删除的记录
   GROUP BY flow_no                                                        -- 按粒度键汇总
 ),
 package_subscription_dtl AS (

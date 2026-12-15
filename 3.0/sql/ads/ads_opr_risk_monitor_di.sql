@@ -1,8 +1,9 @@
 -- ads.ads_opr_risk_monitor_di  风控监控
 -- 粒度：travel_date × rule_id × action_type
 -- 来源：dws_opr_risk_rule_hit_di, dws_opr_audit_action_di, dws_ord_tenant_sku_verify_di
--- 生成方式：Spark SQL / Hive；字段 12 个：直接翻译 9 · 规则翻译 3 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 7 · 规则翻译 0 · 待确认 3
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -22,7 +23,7 @@ src_risk_rule_hit AS (                      -- 来源「风控规则命中日汇
 ),
 src_audit_action AS (                       -- 来源「操作审计日汇总」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS rule_id,        -- 风控规则ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS rule_id ,       -- 待确认：来源无此粒度键，补空
     action_type AS action_type,             -- 处置动作
     NULL AS risk_hit_qty,                   -- 风控命中次数（日）：此来源不产出，补空
     NULL AS risk_block_qty,                 -- 风控拦截次数（日）：此来源不产出，补空
@@ -36,8 +37,8 @@ src_audit_action AS (                       -- 来源「操作审计日汇总」
 ),
 src_tenant_sku_verify AS (                  -- 来源「商户×SKU×核销点 核销日汇总」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS rule_id,        -- 风控规则ID：此来源不产出，补空
-    CAST(NULL AS STRING) AS action_type,    -- 处置动作：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS rule_id ,       -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS action_type ,   -- 待确认：来源无此粒度键，补空
     NULL AS risk_hit_qty,                   -- 风控命中次数（日）：此来源不产出，补空
     NULL AS risk_block_qty,                 -- 风控拦截次数（日）：此来源不产出，补空
     NULL AS blacklist_add_qty,              -- 新增黑名单数（日）：此来源不产出，补空

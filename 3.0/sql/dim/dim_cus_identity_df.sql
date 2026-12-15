@@ -17,7 +17,7 @@ customer_identity_latest AS (                                        -- 「游�
          identity_value, update_time
   FROM customer_identity_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                   -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                        -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dim.dim_cus_identity_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
