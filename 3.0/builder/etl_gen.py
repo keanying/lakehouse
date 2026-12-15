@@ -11,6 +11,7 @@
   review  —— 加工说明是业务描述（递归、映射、运营配置…），生成了可运行的近似写法并在 SQL 里标「待确认」。
 """
 import re
+from supplement import rtname
 import collections
 
 BIZ = '${bizdate}'
@@ -199,7 +200,7 @@ class RowGen:
         return self.D.cols.get(self.main, set())
 
     def entity(self, s):
-        m = re.match(r'(?:ods|dwd|dim)_[a-z]+_(\w+?)_(?:di|df|f|zip|rt)$', s)
+        m = re.match(r'(?:ods|dwd|dim)_[a-z]+_(\w+?)_(?:di|df|f|zip|r(?:_[a-z]+(?:_f)?)?)$', s)
         return m.group(1) if m else ''
 
     def join_key(self, s, hint):
@@ -479,7 +480,7 @@ SMALL_DIM = re.compile(r'^dim_\w+_(f|df)$')
 def core(s):
     """表名 → 逻辑块名主干：去掉层、业务域与后缀"""
     c = re.sub(r'^(ods|dwd|dim|dws|ads)_[a-z]+_', '', s)
-    return re.sub(r'_(di|df|f|zip|rt|hrs|hrs_f|wk|mo)$', '', c)
+    return re.sub(r'_(di|df|f|zip|r(?:_[a-z]+(?:_f)?)?|hrs|hrs_f|wk|mo)$', '', c)   # 实时 _r / _r_<粒度> 一并去掉
 
 
 class Names:
@@ -647,7 +648,7 @@ def gen_row(D, t):
         joins = '\n'.join(j for _, j in g.joins.values())
         body = f"INSERT INTO {D.db(t)}.{t}\nSELECT\n{sel}\nFROM {D.db(g.main)}.{g.main} a" + (f"\n{joins}" if joins else '') + ';'
         return header(D, t, 'Flink SQL（CDC 源表 → StarRocks 主键模型表；维表 Lookup Join）', stats,
-                      '源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中') + '\n' + body, stats, items
+                      '源表 ods.*_r_di 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中') + '\n' + body, stats, items
     names = Names()
     ctes, sel, fj, hints, dedupe = row_plan(D, g, items, names)
     part = '' if (t.endswith('_f') and not t.endswith('_hrs_f')) else f" PARTITION (travel_date = '{BIZ}')"
@@ -1016,7 +1017,7 @@ def gen_agg(D, t, ads_store=None):
         else:
             frm = f'FROM {db}.{s} s' + (('\n' + '\n'.join(sorted(set(joins)))) if joins else '')
             if m['rt']:
-                wh = "WHERE s.travel_date = DATE_FORMAT(CURRENT_DATE(), '%Y%m%d')" if not s.endswith('_rt') else ''
+                wh = "WHERE s.travel_date = DATE_FORMAT(CURRENT_DATE(), '%Y%m%d')" if not rtname.is_rt(s) else ''
             else:
                 pf = part_filter(D, s, 's', history=is_df and s.endswith('_di'))
                 wh = f'WHERE {pf}' if pf else ''
@@ -1382,7 +1383,7 @@ def annotate(sql, t, D):
     if not hasattr(D, '_gcm'):                      # 全字典同名字段的中文名（中间 CTE 列用）
         cnt = collections.defaultdict(collections.Counter)
         for tn, fs in D.f.items():
-            if tn.endswith('_v'):                   # 视图字段照抄服务表注释，不参与同名字段计票（否则视图一多就改写别处的中文名）
+            if re.match(r'(?:ods|dwd|dws|dim|ads)_view_', tn):   # 视图字段照抄服务表注释，不参与同名字段计票（否则视图一多就改写别处的中文名）
                 continue
             for x in fs:
                 v = short_cmt(x['cmt'])

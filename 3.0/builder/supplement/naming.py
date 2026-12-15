@@ -1,7 +1,7 @@
 """字段按应用属性命名（同名不同义治理，模型检测 M05）。
 
 同一个字段名在不同表里口径不同，取数方容易拿错。按字段所属的应用（报表 / 时间窗口）改名，一个名字只对应一个口径：
-- 小时表 ads_ord_verify_flow_hrs 的「当小时」指标原名 *_1h_*，与实时看板 ads_ord_realtime_flow_rt 的「近 1 小时滑动窗口」同名 → 改为 *_hour_*
+- 小时表 ads_ord_verify_flow_hrs 的「当小时」指标原名 *_1h_*，与实时看板 ads_ord_realtime_flow_r_min 的「近 1 小时滑动窗口」同名 → 改为 *_hour_*
 - 财务域的本期收 / 退 / 付 / 履约收入 / 成本结算在 fin_report 里按报表前缀命名（adv_receipt_* / adv_payment_* / *_confirm_amt），
   不再与订单域的 pay_amt（支付金额）/ refund_amt（退款金额）/ cost_amt（成本金额）同名
 在客户字典加载后、生成加工逻辑前改名，下游（ADS 指标体系、质量规则、加工 SQL）自动沿用新名。

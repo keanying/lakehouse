@@ -14,6 +14,7 @@
 build.py 调用 build() → apply_to_dictionary() 写回字典 → to_xlsx()/dict_xlsx() 导出 Excel。
 """
 import re
+from supplement import rtname
 import datetime
 import collections
 
@@ -640,7 +641,7 @@ def apply_to_dictionary(sheets, model, chk):
         bm = re.sub(r'_qty$', '', en) + '_bitmap'
         for t in re.split(r'[、,，\s]+', str(r[di['落地 DWS 表']])):
             t = sn(t)
-            if not t or t.endswith('_rt') or t not in by_t:
+            if not t or rtname.is_rt(t) or t not in by_t:
                 continue
             rows = by_t[t]
             k = next((i for i, x in enumerate(rows) if x[fi['字段名']] == en), None)
@@ -694,7 +695,7 @@ def apply_to_dictionary(sheets, model, chk):
             if (t_, r[di['英文名']]) in fset and t_.startswith('dws_'):
                 fixed.append(t_)
                 continue
-            alt = next((x for x in dws_tabs if (x, r[di['英文名']]) in fset and x.endswith('_rt') == t_.endswith('_rt')), None)
+            alt = next((x for x in dws_tabs if (x, r[di['英文名']]) in fset and rtname.is_rt(x) == rtname.is_rt(t_)), None)
             if alt:
                 fixed.append(alt)
         if lands and fixed != lands:

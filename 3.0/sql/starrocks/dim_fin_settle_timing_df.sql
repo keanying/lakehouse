@@ -47,7 +47,7 @@ WHERE travel_date = '${bizdate}';
 
 -- ③ 最新就绪版本视图（建一次；Flink 订单资金作业 lookup 用：收款当天没有配置快照时的兜底：最新配置）
 --    只露出登记为 READY 的最新一个分区：当日同步有误标 STALE 即自动退回上一个分区；Flink 侧按键点查、缓存 10 分钟
-CREATE VIEW IF NOT EXISTS dim.dim_fin_settle_timing_cur_v AS
+CREATE VIEW IF NOT EXISTS dim.dim_view_fin_settle_timing_cur_df AS
 SELECT tenant_id,
        pay_method_type,
        settle_timing_type,

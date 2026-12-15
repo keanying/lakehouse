@@ -26,7 +26,7 @@ JOIN_RE = re.compile(
     r"\s*AND \2\.travel_date = '\$\{bizdate\}'[^\n;]*?(;?)[ \t]*(?:--[^\n]*)?(?=\n|$)")
 
 # 变更日分区（取数方按业务时间过滤）
-CHANGE_DAY = ('dwd_fin_frozen_rt', 'dwd_fin_payment_rt')
+CHANGE_DAY = ('dwd_fin_frozen_r_di', 'dwd_fin_payment_r_di')
 
 FIXED = []
 

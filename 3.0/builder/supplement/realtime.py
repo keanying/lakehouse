@@ -14,33 +14,36 @@
 - StarRocks 异步物化视图：按日分区的加 partition_ttl_number = 2（与源表同样只留两天）；不分区的视图本身只取今日（WHERE 今日）。
 """
 import re
+from supplement import rtname
 
 PART = 'StarRocks 按 travel_date 日分区，只保留今日 + 昨日（昨日在离线 T+1 定版前兜底查询，之后自动过期）'
 # 实时表 → 离线定版表（名字不能直接对上的）
 OFFLINE = {
-    'dws_ord_tenant_sku_trade_rt': 'dws_ord_tenant_sku_channel_trade_di',
-    'dws_ord_verify_point_flow_rt': 'dws_ord_verify_point_flow_hrs',
-    'dwd_trf_distribution_credit_rt': 'dim_trf_distribution_relation_zip',
-    'dwd_opr_code_pool_rt': 'dim_opr_code_pool_df',
-    'ads_ord_realtime_sales_rt': 'ads_ord_tenant_trade_overview_di',
-    'ads_ord_channel_sales_rt': 'ads_ord_channel_sales_structure_di',
-    'ads_ord_realtime_flow_rt': 'ads_ord_verify_flow_hrs',
-    'ads_inv_realtime_stock_rt': 'ads_inv_stock_sellout_df',
-    'ads_opr_risk_alert_rt': 'ads_opr_risk_monitor_di',
-    'ads_trf_credit_alert_rt': 'dws_trf_distributor_credit_df',
+    'dws_ord_tenant_sku_trade_r_min': 'dws_ord_tenant_sku_channel_trade_di',
+    'dws_ord_verify_point_flow_r_min': 'dws_ord_verify_point_flow_hrs',
+    'dwd_trf_distribution_credit_r_di': 'dim_trf_distribution_relation_zip',
+    'dwd_opr_code_pool_r_di': 'dim_opr_code_pool_df',
+    'ads_view_ord_realtime_sales_r_min': 'ads_ord_tenant_trade_overview_di',
+    'ads_view_ord_channel_sales_r_di': 'ads_ord_channel_sales_structure_di',
+    'ads_view_ord_realtime_flow_r_min': 'ads_ord_verify_flow_hrs',
+    'ads_view_inv_realtime_stock_r_df': 'ads_inv_stock_sellout_df',
+    'ads_view_opr_risk_alert_r_min': 'ads_opr_risk_monitor_di',
+    'ads_view_trf_credit_alert_r_df': 'dws_trf_distributor_credit_df',
 }
 NOTE_MARK = '只算今日'
-SERVE = {'dwd_fin_merchant_order_fund_rt', 'dwd_fin_fund_flow_rt'}   # 服务表（报表服务直接查的明细，不落定制 ADS）：今日实时 + 历史由离线 T+1 同步覆盖
+SERVE = {'dwd_fin_merchant_order_fund_r_di', 'dwd_fin_fund_flow_r_di'}   # 服务表（报表服务直接查的明细，不落定制 ADS）：今日实时 + 历史由离线 T+1 同步覆盖
 
 
 def offline_of(name, names):
     if name in OFFLINE and OFFLINE[name] in names:
         return OFFLINE[name]
-    base = name[:-3]
+    if rtname.offline(name) in names:                     # 相同业务：离线同名表（只差 _r 标识）
+        return rtname.offline(name)
+    base = re.sub(r'_r(_\w+)?$', '', name)               # 没有同粒度离线表（如 1 分钟窗口）：取同实体的离线表
     return next((base + s for s in ('_di', '_df', '_hrs', '_f', '_zip', '_mo') if base + s in names), None)
 
 
-FIN_ROOTS = ('dwd_fin_merchant_order_fund_rt', 'dwd_fin_fund_flow_rt')
+FIN_ROOTS = ('dwd_fin_merchant_order_fund_r_di', 'dwd_fin_fund_flow_r_di')
 NEED = '【需求内 · 3.0 财务报表今日段】'
 EXT = '【扩展 · 按需启用】当前需求未用到：表定义与加工逻辑先保留，需要时再接入调度（不要求与离线逐表对齐）'
 USED = set()

@@ -17,7 +17,7 @@ LAYERS = ['ODS', 'DWD', 'DIM', 'DWS', 'ADS']
 DOMAINS = ['prd', 'ord', 'cus', 'sup', 'inv', 'fin', 'opr', 'trf', 'mkt']
 SUFFIX_OF = {'天级增量': 'di', '天级全量': 'df', '小时级增量': 'hrs', '小时级全量': 'hrs_f', '周级增量': 'wk',
              '周级全量': 'wk_f', '月级增量': 'mo', '月级全量': 'mo_f', '季度增量': 'q', '年级增量': 'yr',
-             '拉链表': 'zip', '非分区全量': 'f', '实时（后缀待定）': 'rt', '视图（不落数据）': 'v'}
+             '拉链表': 'zip', '非分区全量': 'f', '实时（_r 标识 + 时间粒度后缀）': 'r'}   # 实时：_r 或 _r_<离线时间粒度后缀>
 FIELD_KW = ('_id', '_no', '_code', '_name', '_type', '_status', '_date', '_time', '_amt', '_qty', '_rate', '_desc', '_bitmap')
 # 去重后不可直接相加的实体（人、商户、SKU 等）
 DISTINCT_ENTITY = re.compile(r'COUNT\(DISTINCT\s*(买家ID|游客ID|租户ID|卖家租户ID|分销商租户ID|SKU ID|设备ID|有支付的日期)\)')
@@ -252,8 +252,8 @@ def run(sheets, docs_dir=None):
                     land_bad.append([D.get(r, '口径编码'), D.get(r, '英文名'), t, '该表没有这个字段'])
     if land_bad:
         add('中', '指标口径', f'{len(land_bad)} 处 DWS 口径的「落地 DWS 表」不对',
-            'A082 风控命中次数、A083 风控拦截次数的落地表写成了 dwd_opr_risk_event_rt（DWD 层），且该表没有这两个字段；'
-            '实际应落在 dws_opr_risk_rule_hit_rt。', '改正落地表。',
+            'A082 风控命中次数、A083 风控拦截次数的落地表写成了 dwd_opr_risk_event_r_di（DWD 层），且该表没有这两个字段；'
+            '实际应落在 dws_opr_risk_rule_hit_r_min。', '改正落地表。',
             ['口径编码', '英文名', '落地表', '问题'], land_bad, key='M3')
     src_bad = []
     for r in A.rows:
@@ -324,11 +324,13 @@ def run(sheets, docs_dir=None):
     for k, r in TB.items():
         n = T.get(r, '表名（库.表）')
         L = base(T.get(r, '分层')).lower()
-        m = re.match(rf'^({L})\.\1_({"|".join(DOMAINS)})_([a-z0-9_]+?)_(hrs_f|hrs|di|df|wk_f|wk|mo_f|mo|q_f|q|yr_f|yr|f|zip|rt|v)$', n)
+        m = re.match(rf'^({L})\.\1_(?:view_)?({"|".join(DOMAINS)})_([a-z0-9_]+?)_((?:r_)?(?:hrs_f|hrs|di|df|wk_f|wk|mo_f|mo|q_f|q|yr_f|yr|zip|min_f|min|ti|tf)|f|r)$', n)   # 视图：层前缀后带 view_；实时：离线后缀前插 r_（非分区全量 _f → _r）
         if not m:
             name_bad.append([n, '不符合 库.分层_业务域_实体_粒度'])
-        elif SUFFIX_OF.get(T.get(r, '后缀含义')) not in (m.group(4), None):
+        elif SUFFIX_OF.get(T.get(r, '后缀含义')) not in (m.group(4), m.group(4).split('_')[0], None):
             name_bad.append([n, f'后缀与「后缀含义：{T.get(r, "后缀含义")}」不一致'])
+        elif '_view_' not in n and is_rt[k] != (m.group(4).split('_')[0] == 'r'):   # 实时 / 离线只差 _r 标识（视图后缀随所查表，不在此列）
+            name_bad.append([n, '实时表须带 _r 标识、离线表不能带' ])
     fbad = []
     for r in F.rows:
         n = F.get(r, '字段名')
@@ -410,7 +412,7 @@ def run(sheets, docs_dir=None):
         has_sql = any('SQL' in c for c in A.cols)
         rev.update({
             '业务域前缀在规范 9 个之内': ('属实' if not name_bad else '不符', f'复核 {len(TB)} 张表的业务域前缀均在规范 9 个之内'),
-            '实时表粒度后缀': ('属实', '规范只到 _hrs，_rt 需规范补充（已在待确认事项）'),
+            '实时表粒度后缀': ('属实', '客户规范只到 _hrs、实时写 _rt 待定；已补规范：离线同名表插入 _r 标识（_r_di / _r_min / _r_df 等），实时表全部按此命名并在命名核对里校验'),
             '口径与 ADS 字段以 _amt/_qty/_rate/_date/_type 结尾': ('属实' if not kw_bad else '不符', f'{len(kw_bad)} 处不符' if kw_bad else 'DWS 口径英文名与 ADS 字段名全部符合'),
             '类型/状态字段有码表说明': ('属实' if 'dim_opr_dict_f' in TB else '不符', '码表 dim_opr_dict_f 存在' if 'dim_opr_dict_f' in TB else '找不到码表'),
             '类型/状态字段注释列明取值': ('属实' if not ts_noval else '部分属实', f'{len(ts)} 个类型/状态字段，{len(ts_noval)} 个注释未列取值'),

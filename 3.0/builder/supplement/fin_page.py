@@ -28,15 +28,15 @@ DUI = {d[0]: d for d in DIM_UI}
 SIDE_DIMS = {s: [d[0] for d in DIM_UI if d[2] in ('共用', s)] for s in ('收侧', '付侧')}
 
 # 报表服务只查 OLAP（StarRocks）里通用的明细服务表 + 日终快照，汇总 / 明细都现场算，不为报表定制 ADS：(离线表, 实时服务表)
-FACT = ('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt')   # 订单资金明细
-FLOW = ('dwd_fin_fund_flow_di', 'dwd_fin_fund_flow_rt')                       # 资金流水明细
+FACT = ('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_r_di')   # 订单资金明细
+FLOW = ('dwd_fin_fund_flow_di', 'dwd_fin_fund_flow_r_di')                       # 资金流水明细
 SNAP = ('dws_fin_merchant_unsettled_df', None)                                # 在途快照（按票）：期初起点、点期初 / 期末下钻
 ASNAP = ('dws_fin_account_balance_df', None)                                  # 账户余额日快照：余额期初起点
 ADIM = ('dim_fin_account_df', None)                                           # 账户维度：账本 → 商户
-ORD_OFF, ORD_RT = 'dwd.dwd_fin_merchant_order_fund_di', 'dwd.dwd_fin_merchant_order_fund_rt'
-DET_OFF, DET_RT = 'dwd.dwd_fin_merchant_order_fund_di', 'dwd.dwd_fin_merchant_order_fund_rt'
+ORD_OFF, ORD_RT = 'dwd.dwd_fin_merchant_order_fund_di', 'dwd.dwd_fin_merchant_order_fund_r_di'
+DET_OFF, DET_RT = 'dwd.dwd_fin_merchant_order_fund_di', 'dwd.dwd_fin_merchant_order_fund_r_di'
 DIMLAB = {'account_no': '账本', 'fee_item_type': '费用项'}   # 资金类报表的固定维度
-BDET_OFF, BDET_RT = 'dwd.dwd_fin_fund_flow_di', 'dwd.dwd_fin_fund_flow_rt'   # 余额明细已并入资金流水明细（本方商户行 report_code 有值）
+BDET_OFF, BDET_RT = 'dwd.dwd_fin_fund_flow_di', 'dwd.dwd_fin_fund_flow_r_di'   # 余额明细已并入资金流水明细（本方商户行 report_code 有值）
 
 
 PARAMS = [(':mid', '本方商户租户ID（登录商户，服务端注入，不接受前端传）'),
@@ -95,7 +95,7 @@ for _g, _rs in REPORTS:          # 订单报表的界面列 = 列定义表里的
 # 交互 → 取数（订单报表通用；余额等在各自说明里补差异）
 INTERACT = [
     ('统计周期', '日期区间（原型 2026-11-20 ~ 2026-11-24）',
-     '只查服务表（*_rt）：今日分区实时每分钟重算，昨日及以前由离线 T+1 同步覆盖（两表结构一致），一张表查到底；期初 / 期末从「数据就绪登记表」里早于首日的最近一个 READY 快照日起算（保留策略、重跑都体现在登记里，代码不推算），明细从快照次日取到末日',
+     '只查服务表（*_r_di）：今日分区实时每分钟重算，昨日及以前由离线 T+1 同步覆盖（两表结构一致），一张表查到底；期初 / 期末从「数据就绪登记表」里早于首日的最近一个 READY 快照日起算（保留策略、重跑都体现在登记里，代码不推算），明细从快照次日取到末日',
      '前置查询 :snap_dt = 登记表里该快照早于 :d1 的最近 READY 日期；主 SQL 明细 travel_date > :snap_dt AND <= :d2（常量，分区裁剪静态生效）'),
     ('时间粒度', '按日 / 按月',
      '把每天落到时间桶（与周期取交集）：期间值桶内相加；期初 = 桶首日前一天日终，期末 = 桶末日日终——时点值不跨天相加（5.7）',
@@ -404,10 +404,10 @@ def meta(rep):
     return m
 
 
-# 分析 / BI 的对外入口：每张报表一个只读视图（ads.*_v，不落数据），只授视图权限；费用收支、待归类是余额视图里按 report_code 区分的行
-VIEWS = {'receipt': ('ads_fin_adv_receipt_detail_v', ''), 'payment': ('ads_fin_adv_payment_detail_v', ''), 'revenue': ('ads_fin_revenue_detail_v', ''),
-         'cost': ('ads_fin_cost_detail_v', ''), 'balance': ('ads_fin_balance_detail_v', ''), 'expense': ('ads_fin_balance_detail_v', "report_code = 'EXPENSE' 的行"),
-         'unclassified': ('ads_fin_balance_detail_v', "report_code = 'UNCLASSIFIED' 的行")}
+# 分析 / BI 的对外入口：每张报表一个只读视图（ads.ads_view_*，不落数据），只授视图权限；费用收支、待归类是余额视图里按 report_code 区分的行
+VIEWS = {'receipt': ('ads_view_fin_adv_receipt_detail_r_di', ''), 'payment': ('ads_view_fin_adv_payment_detail_r_di', ''), 'revenue': ('ads_view_fin_revenue_detail_r_di', ''),
+         'cost': ('ads_view_fin_cost_detail_r_di', ''), 'balance': ('ads_view_fin_balance_detail_r_di', ''), 'expense': ('ads_view_fin_balance_detail_r_di', "report_code = 'EXPENSE' 的行"),
+         'unclassified': ('ads_view_fin_balance_detail_r_di', "report_code = 'UNCLASSIFIED' 的行")}
 
 
 def build(data2, etl):
