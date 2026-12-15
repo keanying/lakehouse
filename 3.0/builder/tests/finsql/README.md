@@ -9,6 +9,7 @@ node cols_test.js         # 报表列定义 → 列的校验（字段名 / 编�
 python3 fact_test.py      # 订单资金明细日常 SQL 真跑：直售 / 聚合单分摊 / 分销两侧 / 组合支付 / 折扣 / 迟到 / 找不到票 + 在途快照逐日核对
 python3 flow_test.py      # 资金流水明细 SQL 真跑：报表归属规则、冻结事件、对方商户、分转元精确换算、etl_time 格式
 python3 snap_test.py      # 账户余额快照：上线初始化 + 日常增量（无流水沿用昨日期末、主键乱序、销户保留）+ 余额闭合质检
+python3 flink_test.py     # 订单资金今日实时 Flink 作业：本地 Flink 1.20 MiniCluster 流模式真跑，今天分区与离线日常 SQL 逐列一致（需 JDK 11+、Maven；首次构建 flink/）
 ```
 
 订单报表的列不写在代码里：verify.py 把报表列定义表 dim.dim_fin_report_column_f 建进 DuckDB，按 finsql.colQuery 查出来再交给拼装器（与报表服务同一路径）。

@@ -57,7 +57,7 @@ order_count AS (                                                                
   GROUP BY order_group_no                                                       -- 按粒度键汇总
 ),
 channel_dim AS (                                                                -- 「渠道/接入端维度」当日数据，只取用到的列
-  SELECT channel_id, channel_type   -- 入口渠道ID、入口渠道类型
+  SELECT channel_id, channel_type   -- 入口渠道ID、渠道类型
   FROM dim.dim_trf_channel_df   -- 读「渠道/接入端维度」
   WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
 )

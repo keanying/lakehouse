@@ -102,3 +102,33 @@ SELECT sku_id,
 FROM hive_catalog.dim.dim_prd_sku_zip
 WHERE travel_date = '${bizdate}'
   AND end_date = '9999-12-31';   -- 只要当前版本：报表名称按当前版本显示，历史版本留在 Hive
+
+-- ③ 最新就绪版本视图（建一次；Flink 订单资金作业 lookup 用：SKU → 产品）
+--    只露出登记为 READY 的最新一个分区：当日同步有误标 STALE 即自动退回上一个分区；Flink 侧按键点查、缓存 10 分钟
+CREATE VIEW IF NOT EXISTS dim.dim_prd_sku_cur_v AS
+SELECT sku_id,
+       sku_no,
+       spu_id,
+       tenant_id,
+       sku_name,
+       cost_price_amt,
+       sale_mode_type,
+       version_no,
+       sku_status,
+       tag_list_desc,
+       sale_channel_list_desc,
+       create_time,
+       update_time,
+       spu_no,
+       spu_name,
+       product_type,
+       poi_id,
+       tenant_name,
+       sale_rule_qty,
+       real_name_policy_code,
+       refund_policy_code,
+       start_date,
+       end_date,
+       etl_time
+FROM dim.dim_prd_sku_zip
+WHERE travel_date = (SELECT MAX(biz_date) FROM dim.dim_opr_data_ready_f WHERE table_name = 'dim.dim_prd_sku_zip' AND ready_status = 'READY');

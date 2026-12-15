@@ -6,15 +6,15 @@
 
 WITH   -- WITH
 ticket_rn AS (                                                                 -- 「票」当日增量，同一主键按 binlog 时间倒序编号
-  SELECT create_time, id, metadata, order_no, pass_policy, tenant_id, ticket_no, ticket_status,   -- 创建时间、主键ID、业态扩展字段、子单号、放行策略（从SKU继承）、租户ID、票号、票状态
-         update_time, valid_end, valid_start, binlog_op_type,   -- 更新时间、有效期终止（毫秒精度）、有效期起始、变更类型
+  SELECT create_time, id, metadata, order_no, pass_policy, tenant_id, ticket_no, ticket_status,   -- 创建时间、主键ID、资源属性（座位等级/房型等）、子单号、放行策略（从SKU继承）、租户ID、归属票号、票状态
+         update_time, valid_end, valid_start, binlog_op_type,   -- 更新时间、权益有效期终止（毫秒精度）、权益有效期起始、变更类型
          ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn   -- 去重序号（1 = 最新）
   FROM ods.ods_ord_ticket_di   -- 读「票」
   WHERE travel_date = '${bizdate}'                                             -- 只取当日分区
 ),
 ticket_latest AS (                                                             -- 「票」每个主键只保留最新一条，剔除已删除记录
-  SELECT create_time, id, metadata, order_no, pass_policy, tenant_id, ticket_no, ticket_status,   -- 创建时间、主键ID、业态扩展字段、子单号、放行策略（从SKU继承）、租户ID、票号、票状态
-         update_time, valid_end, valid_start   -- 更新时间、有效期终止（毫秒精度）、有效期起始
+  SELECT create_time, id, metadata, order_no, pass_policy, tenant_id, ticket_no, ticket_status,   -- 创建时间、主键ID、资源属性（座位等级/房型等）、子单号、放行策略（从SKU继承）、租户ID、归属票号、票状态
+         update_time, valid_end, valid_start   -- 更新时间、权益有效期终止（毫秒精度）、权益有效期起始
   FROM ticket_rn   -- 读上一步 ticket_rn
   WHERE rn = 1   -- 每个键只留最新一版
     AND binlog_op_type <> 'D'                                                  -- 剔除源库已删除的记录

@@ -8,7 +8,7 @@ WITH   -- WITH
 frozen_record_rn AS (                                                             -- 「冻结记录」当日增量，同一主键按 binlog 时间倒序编号
   SELECT account_no, amount, binlog_time, create_time, external_channel, external_frozen,   -- 账户编号、支付金额（分）、binlog 变更时间、创建时间、外部渠道(external_frozen=1时)、是否外部渠道冻结
          external_frozen_no, freeze_type, frozen_event, frozen_no, frozen_status, id, tenant_id,   -- 外部冻结单号、冻结类型、冻结事件、冻结记录编号、状态、主键ID、租户ID
-         ticket_no, update_time, binlog_op_type,   -- 票号、更新时间、变更类型
+         ticket_no, update_time, binlog_op_type,   -- 归属票号、更新时间、变更类型
          ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn      -- 去重序号（1 = 最新）
   FROM ods.ods_fin_frozen_record_di   -- 读「冻结记录」
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
@@ -16,7 +16,7 @@ frozen_record_rn AS (                                                           
 frozen_record_latest AS (                                                         -- 「冻结记录」每个主键只保留最新一条，剔除已删除记录
   SELECT account_no, amount, binlog_time, create_time, external_channel, external_frozen,   -- 账户编号、支付金额（分）、binlog 变更时间、创建时间、外部渠道(external_frozen=1时)、是否外部渠道冻结
          external_frozen_no, freeze_type, frozen_event, frozen_no, frozen_status, id, tenant_id,   -- 外部冻结单号、冻结类型、冻结事件、冻结记录编号、状态、主键ID、租户ID
-         ticket_no, update_time   -- 票号、更新时间
+         ticket_no, update_time   -- 归属票号、更新时间
   FROM frozen_record_rn   -- 读上一步 frozen_record_rn
   WHERE rn = 1   -- 每个键只留最新一版
     AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
@@ -27,7 +27,7 @@ account_dim AS (                                                                
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
 ticket_dtl AS (                                                                   -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
-  SELECT t.ticket_no, o.sku_id   -- 票号、SKU ID
+  SELECT t.ticket_no, o.sku_id   -- 归属票号、SKU ID
   FROM (   -- 读子查询结果
         SELECT ticket_no,                                                         -- 关联票号（票级冻结）
                order_no,   -- 子单号

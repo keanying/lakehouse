@@ -15,6 +15,7 @@
 - 未定义费用项进「待归类异常清单」（5.5）
 """
 import re
+from pathlib import Path
 
 DOM = 'fin'
 NOW = "DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss')"
@@ -182,13 +183,17 @@ SR_DIMS = [('dim_prd_spu_zip', 'zip', ['spu_id'], 3, '报表维度「产品」ID
            ('dim_sup_staff_zip', 'zip', ['staff_id'], 3, '报表维度「售票员」ID → 名称'),
            ('dim_sup_tenant_zip', 'zip', ['tenant_id'], 3, '报表维度「付款方 / 收款方」、余额明细「对方商户」ID → 名称'),
            ('dim_fin_account_df', 'df', ['subject_id', 'account_no'], 3, '余额报表：本方商户（subject_id）→ 账本'),
-           ('dim_fin_settle_timing_df', 'df', ['tenant_id', 'pay_method_type'], 401, '实时订单资金：按收款当天的结算时点配置（历史支付回看近 400 天，保留 401 个分区）'),
+           ('dim_trf_channel_df', 'df', ['channel_id'], 3, '实时订单资金：聚合单入口渠道 → 渠道类型（Flink 查最新就绪版本）'),
+           ('dim_fin_settle_timing_df', 'df', ['tenant_id', 'pay_method_type'], 401, '实时订单资金：按收款当天的结算时点配置（Flink 按首笔收款日点查，几百天前付款今天核销也要当天的配置，保留 401 个分区）'),
            ('dim_opr_date_f', 'f', ['date_no'], 0, '报表时间桶、按月下钻的月份首末日、关账期间首末日'),
            ('dim_opr_dict_f', 'f', ['dict_type_code', 'dict_code'], 0, '报表枚举编码 → 中文名称（渠道 / 支付方式 / 售票站点）'),
            ('dim_fin_report_rule_f', 'f', ['rule_code'], 0, '实时订单资金：归属规则（与离线同一张规则表）'),
            ('dim_fin_report_column_f', 'f', ['report_code', 'column_code'], 0, '报表服务：五张报表的列定义（拼汇总 / 下钻 SQL 前取一次，按版本缓存）')]
 SR_DIM_DROP = {'phone_no': '售票员手机号', 'contact_phone_no': '商户联系电话'}   # 个人信息不进报表服务库（报表不用，最小可用）
-READY_DIMS = [d for d, k, *_ in SR_DIMS if k != 'f']   # 分区维表：同步完成后登记，报表服务按登记取各自的分区
+READY_DIMS = [d for d, k, *_ in SR_DIMS if k != 'f']
+# Flink 实时作业按键点查的分区维表：各建一个「最新就绪版本」视图（dim.<表去掉 _df / _zip>_cur_v），只露出登记为 READY 的最新分区
+CUR_V = {'dim_fin_account_df': '账户 → 主体（付款方 / 收款方租户）', 'dim_prd_sku_zip': 'SKU → 产品',
+         'dim_trf_channel_df': '入口渠道 → 渠道类型', 'dim_fin_settle_timing_df': '收款当天没有配置快照时的兜底：最新配置'}   # 分区维表：同步完成后登记，报表服务按登记取各自的分区
 t('DIM', 'dim.dim_opr_data_ready_f', '数据就绪登记', '1行=1张表 × 1个业务日期', '不分区全量（_f）', '无分区（StarRocks 主键表：table_name + biz_date；行数 = 表数 × 保留天数，几千行）',
   '调度系统：每张报表依赖表「质检通过 → 同步完成」后登记；重跑前标 STALE；快照到期清理时先删登记',
   'ready_status = READY 的（表, 日期）才可被报表服务使用；报表服务的前置查询从这里取 维表分区 / 期初快照日 / 下钻快照日 / 离线定版至',
@@ -297,75 +302,18 @@ QTYS = [('sale_ticket_qty', '售票数', '本方收侧售出票数', "measure_co
 t('ODS（实时）', 'ods.ods_fin_fund_flow_rt', '资金流水 binlog 流', '同源表，1行=1条源记录（CDC 变更流）', '实时（后缀待定）', '不落地：Flink CDC 源表，作业内直读 binlog',
   'pft-finance.t_fund_flow（Flink CDC 读 binlog）', '', '', 'dwd_fin_balance_detail_rt', RT_NOTE, '@copy:ods.ods_fin_fund_flow_di')
 t('ODS（实时）', 'ods.ods_ord_refund_detail_rt', '退款明细 binlog 流', '同源表，1行=1条源记录（CDC 变更流）', '实时（后缀待定）', '不落地：Flink CDC 源表，作业内直读 binlog',
-  'pft-order.t_refund_detail（Flink CDC 读 binlog）', '', '', 'dwd_fin_refund_payment_rt', RT_NOTE + '；补齐：今天段的本期退 / 本期退回依赖此流', '@copy:ods.ods_ord_refund_detail_di')
-t('ODS（实时）', 'ods.ods_ord_ticket_rt', '票 binlog 流', '同源表，1行=1条源记录（CDC 变更流）', '实时（后缀待定）', '不落地：Flink CDC 源表，作业内直读 binlog',
-  'pft-order.t_ticket（Flink CDC 读 binlog）', '', '', 'dwd_ord_ticket_rt', RT_NOTE + '；补齐：今天新出的票离线 T+1 才有，今天段的按票分摊与订单维度依赖此流', '@copy:ods.ods_ord_ticket_di')
-TK_RT = [('ticket_no', 'STRING', '主键', '票号', 'ods_ord_ticket_rt.ticket_no', 'ods.ods_ord_ticket_rt.ticket_no'),
-         ('order_no', 'STRING', '外键', '所属子单号', 'ods_ord_ticket_rt.order_no', 'ods.ods_ord_ticket_rt.order_no'),
-         ('order_group_no', 'STRING', '外键', '所属聚合单号', '业务库子单 lookup：t_order.order_group_no', 'pft-order.t_order.order_group_no'),
-         ('seller_tenant_id', 'BIGINT', '外键', '卖家租户ID', '业务库子单 lookup：t_order.seller_tenant_id', 'pft-order.t_order.seller_tenant_id'),
-         ('sku_id', 'BIGINT', '外键', 'SKU ID，关联 dim_prd_sku_zip', '业务库子单 lookup：t_order.sku_id', 'pft-order.t_order.sku_id'),
-         ('spu_id', 'BIGINT', '外键', '产品(SPU)ID，关联 dim_prd_spu_zip', 'dim_prd_sku_zip lookup', 'dim.dim_prd_sku_zip.spu_id'),
-         ('unit_price_amt', 'DECIMAL(18,6)', '度量', '票分摊单价（元）', 't_order.unit_price / 100', 'pft-order.t_order.unit_price'),
-         ('ticket_status', 'STRING', '状态类型', '票状态', 'ods_ord_ticket_rt.ticket_status', 'ods.ods_ord_ticket_rt.ticket_status'),
-         ('issue_time', 'STRING', '时间', '出票时间', 'ods_ord_ticket_rt.create_time', 'ods.ods_ord_ticket_rt.create_time'),
-         ('travel_date', 'STRING', '分区', '变更日，格式 YYYYMMDD（分区字段）：当天有变更的票都在当天分区', 'DATE_FORMAT(update_time)', 'ods.ods_ord_ticket_rt.update_time'),
-         ('event_time', 'STRING', 'ETL', '处理时间', 'PROCTIME()', '')]
-t('DWD（实时）', 'dwd.dwd_ord_ticket_rt', '实时票明细（今日出票 / 变更）', '1行=1张票（ticket_no）× 变更日', '实时（后缀待定）', 'StarRocks 按 travel_date 日分区，只保留今日 + 昨日',
-  'ods_ord_ticket_rt + lookup 业务库 t_order / dim_prd_sku_zip', '按票分摊权重、产品 / 票种维度',
-  'ods_ord_ticket_rt、dim_prd_sku_zip', 'dwd_fin_merchant_order_fund_rt',
-  RT_NOTE + '；只服务财务报表今日段：离线 dwd_ord_ticket_di 是 T+1，今天新出的票只能从这里拿；字段与离线票明细同名', TK_RT)
-t('DWD（实时）', 'dwd.dwd_fin_refund_payment_rt', '实时退款明细（按支付记录）', '1行=1条退款明细', '实时（后缀待定）', 'StarRocks 按 travel_date 分区',
-  'ods_ord_refund_detail_rt + lookup dwd_fin_payment_rt / dwd_ord_refund_rt', '度量：refund_amt', 'ods_ord_refund_detail_rt、dwd_fin_payment_rt、dwd_ord_refund_rt', 'dwd_fin_merchant_order_fund_rt',
-  RT_NOTE + '；字段与离线 dwd_fin_refund_payment_di 一致', '@copy:dwd.dwd_fin_refund_payment_di')
-t('DWD（实时）', 'dwd.dwd_fin_merchant_order_fund_rt', '商户订单资金明细（服务表：今日实时 + 历史 T+1 覆盖）', '1行=1个本方商户 × 1张票 × 1个资金动作', '实时（后缀待定）', 'StarRocks 按 travel_date 日分区：今日分区实时每分钟重算覆盖；历史分区由离线 T+1 同步覆盖（与离线同样长期保留）',
-  'dwd_fin_payment_rt + dwd_fin_refund_payment_rt + dwd_fin_frozen_rt + dwd_ord_ticket_rt / dwd_ord_order_rt / dwd_ord_refund_ticket_rt（源表留昨日 + 今日）+ 实时回找表 dwd_fin_payment_hist_f / dwd_ord_ticket_hist_f / dwd_ord_order_group_hist_f / dwd_ord_refund_ticket_hist_f（截至 T-1 的历史，StarRocks 内表）', '同离线 dwd_fin_merchant_order_fund_di',
-  'dwd_fin_payment_rt、dwd_fin_refund_payment_rt、dwd_fin_frozen_rt、dwd_ord_order_rt、dwd_ord_ticket_rt、dwd_ord_refund_ticket_rt、dwd_fin_payment_hist_f、dwd_ord_ticket_hist_f、dwd_ord_order_group_hist_f、dwd_ord_refund_ticket_hist_f、dim_fin_report_rule_f、dim_fin_settle_timing_df',
+  'pft-order.t_refund_detail（Flink CDC 读 binlog）', '', '', 'dwd_fin_merchant_order_fund_rt', RT_NOTE + '；今天的退款成功触发订单资金实时重算（本期退 / 本期退回）', '@copy:ods.ods_ord_refund_detail_di')
+t('DWD（实时）', 'dwd.dwd_fin_merchant_order_fund_rt', '商户订单资金明细（服务表：今日实时 + 历史 T+1 覆盖）', '1行=1个本方商户 × 1张票 × 1个资金动作', '实时（后缀待定）',
+  'StarRocks 主键表，按 (travel_date, adjust_batch_no) 分区：今日分区由 Flink 按主键实时写入；历史分区由离线 T+1 同步覆盖（与离线同样长期保留）',
+  'Flink：ods_fin_payment_record_rt / ods_ord_refund_detail_rt / ods_fin_frozen_record_rt（binlog 触发）+ 业务库只读从库回查（t_payment_record / t_order / t_ticket / t_order_group / t_refund_order）+ StarRocks 维表最新就绪版本 + 本表历史（已记账反查）', '同离线 dwd_fin_merchant_order_fund_di',
+  'ods_fin_payment_record_rt、ods_ord_refund_detail_rt、ods_fin_frozen_record_rt、dim_fin_account_df、dim_prd_sku_zip、dim_trf_channel_df、dim_fin_settle_timing_df、dim_fin_report_rule_f、dim_opr_data_ready_f',
   '报表服务（预收 / 预付 / 确认收入 / 确认成本：汇总、下钻、明细页直接查本表）',
-  RT_NOTE + '；与离线同一套 SQL 逻辑、同一表结构（7.3 明细与汇总同规则）：StarRocks 定时任务每分钟只重算今日并覆盖今日分区；T+1 离线 dwd_fin_merchant_order_fund_di 跑完后同步覆盖该日分区。明细页与下钻只查本表', '@copy:dwd.dwd_fin_merchant_order_fund_di')
+  RT_NOTE + '；与离线同一套口径、同一表结构（7.3 明细与汇总同规则）：Flink 作业按今天的支付 / 退款 / 核销触发，重算涉及的聚合单，只写发生日 = 今天的资金动作（主键 upsert）；'
+  'T+1 离线 dwd_fin_merchant_order_fund_di 跑完后同步覆盖该日分区。明细页与下钻只查本表', '@copy:dwd.dwd_fin_merchant_order_fund_di')
 t('DWD（实时）', 'dwd.dwd_fin_balance_detail_rt', '商户余额明细（服务表：今日实时 + 历史 T+1 覆盖）', '1行=1个本方账户的 1 条资金流水', '实时（后缀待定）', 'StarRocks 按 travel_date 日分区：今日分区实时每分钟重算覆盖；历史分区由离线 T+1 同步覆盖（与离线同样长期保留）',
   'ods_fin_fund_flow_rt + lookup dim_fin_account_df / dim_fin_report_rule_f / dwd_fin_frozen_rt / dwd_fin_payment_rt', '同离线 dwd_fin_balance_detail_di',
   'ods_fin_fund_flow_rt、dim_fin_account_df、dim_fin_report_rule_f、dwd_fin_frozen_rt、dwd_fin_payment_rt', '报表服务（余额 / 费用收支 / 待归类：汇总、下钻、明细页直接查本表）',
   RT_NOTE + '；实时只写今日新增流水；T+1 离线 dwd_fin_balance_detail_di 跑完后同步覆盖该日分区。余额 / 费用收支报表的汇总、明细页与下钻都只查本表', '@copy:dwd.dwd_fin_balance_detail_di')
-
-RFT_RT = [('refund_no', 'STRING', '主键', '退款单号', 'ods_ord_refund_order_rt.refund_no', 'ods.ods_ord_refund_order_rt.refund_no'),
-          ('ticket_no', 'STRING', '主键', '被退的票号：refund_items[*].ticketNos[*] 展开，一行一张票', 'ods_ord_refund_order_rt.refund_items', 'ods.ods_ord_refund_order_rt.refund_items'),
-          ('order_group_no', 'STRING', '外键', '归属聚合单号', 'ods_ord_refund_order_rt.order_group_no', 'ods.ods_ord_refund_order_rt.order_group_no'),
-          ('order_no', 'STRING', '外键', '子单号：refund_items[*].orderNo', 'ods_ord_refund_order_rt.refund_items', 'ods.ods_ord_refund_order_rt.refund_items'),
-          ('refund_type', 'STRING', '状态类型', '退款类型：ORDER_REFUND-订单退款（进报表），其余（售后补偿等）本期不纳入', 'ods_ord_refund_order_rt.refund_type', 'ods.ods_ord_refund_order_rt.refund_type'),
-          ('refund_status', 'STRING', '状态类型', '退款单状态', 'ods_ord_refund_order_rt.refund_status', 'ods.ods_ord_refund_order_rt.refund_status'),
-          ('refund_amt', 'DECIMAL(18,6)', '度量', '本票分摊退款金额（元）= 该子单退款金额（分）÷ 票数 ÷ 100（与离线同口径）', 'refund_items[*].amount / SIZE(ticketNos) / 100', 'ods.ods_ord_refund_order_rt.refund_items'),
-          ('apply_time', 'STRING', '时间', '退款申请时间', 'ods_ord_refund_order_rt.create_time', 'ods.ods_ord_refund_order_rt.create_time'),
-          ('tenant_id', 'BIGINT', '外键', '租户ID（分库维度）', 'ods_ord_refund_order_rt.tenant_id', 'ods.ods_ord_refund_order_rt.tenant_id'),
-          ('travel_date', 'STRING', '分区', '变更日，格式 YYYYMMDD（分区字段）：当天有变更的退款单都在当天分区', 'DATE_FORMAT(update_time)', 'ods.ods_ord_refund_order_rt.update_time'),
-          ('event_time', 'STRING', 'ETL', '处理时间', 'PROCTIME()', '')]
-t('DWD（实时）', 'dwd.dwd_ord_refund_ticket_rt', '实时退款票明细（今日发起 / 变更的退款单拆票）', '1行=1个退款单里的1张票 × 变更日', '实时（后缀待定）', 'StarRocks 按 travel_date 日分区，只保留今日 + 昨日',
-  'ods_ord_refund_order_rt（refund_items 展开到票）', '度量：refund_amt',
-  'ods_ord_refund_order_rt', 'dwd_fin_merchant_order_fund_rt',
-  RT_NOTE + '；只服务财务报表今日段：离线 dwd_ord_refund_ticket_di 是 T+1，今天发起、今天退完的退款单只能从这里找到被退的票；字段与离线退款票明细同名同口径', RFT_RT)
-
-# ---- 实时回找表：实时订单资金每分钟要回找的历史（支付 / 票 / 聚合单 / 退款票），T+1 从离线同步成 StarRocks 内表，每个单号只留一行
-# 为什么：实时任务原来每分钟经 hive_catalog 扫 Hive 近 400 天分区——每次都访问 HMS + HDFS、不进 StarRocks 缓存、没有统计信息，
-#        延迟和稳定性跟着 Hive 走，Hive 抖动实时就断。实时只需要「这个单号最新长什么样」：按主键 upsert 后每键一行，比整段历史分区小一个量级，全在本地。
-# 衔接：回找表截至 T-1（离线跑完才同步），实时源表保留昨日 + 今日，两者合起来覆盖到此刻；同步晚一天也不丢数（昨日仍在实时源表里）
-# (表, 中文名, 来源离线表, 主键, 列, 合并方式, 用途)；LATEST = 按分区日期取最新一版（与离线「按单号取最新一版」一致），MAX = 各列取最大（与离线 GROUP BY + MAX 一致）
-RT_HIST = [('dwd_fin_payment_hist_f', '实时回找 · 历史支付（每单最新一版）', 'dwd_fin_payment_di', ['payment_no'],
-            ['order_group_no', 'ticket_no', 'pay_direction_type', 'pay_method_type', 'pay_amt', 'pay_time', 'pay_status', 'payee_tenant_id', 'payer_tenant_id'], 'LATEST',
-            '今日退款回找原支付；今日核销 / 支付即结算回找两侧支付（卖出 / 买入单价、支付方式、付款方 / 收款方）'),
-           ('dwd_ord_ticket_hist_f', '实时回找 · 历史票（每票最新一版）', 'dwd_ord_ticket_di', ['ticket_no'],
-            ['order_no', 'order_group_no', 'spu_id', 'sku_id', 'unit_price_amt'], 'LATEST', '按票分摊权重（聚合单内单价占比）；产品 / 票种 / 关联订单号'),
-           ('dwd_ord_order_group_hist_f', '实时回找 · 历史聚合单（每单最新一版）', 'dwd_ord_order_group_di', ['order_group_no'],
-            ['channel_type', 'operator_type', 'operator_id'], 'LATEST', '下单渠道、售票员'),
-           ('dwd_ord_refund_ticket_hist_f', '实时回找 · 历史退款票', 'dwd_ord_refund_ticket_di', ['refund_no', 'ticket_no'],
-            ['refund_type'], 'MAX', '今日完成的退款回找被退的票（退款单可能几天前发起）；金额取退款明细，这里只要票清单')]
-HIST_KEEP = 400   # 与离线回看窗口一致（票有效期上限）
-for _h, _cn, _src, _k, _c, _m, _use in RT_HIST:
-    t('DWD', f'dwd.{_h}', _cn, f"1行=1个{'、'.join(_k)}（{'最新一版' if _m == 'LATEST' else '各列取最大'}）", '不分区全量（_f）· StarRocks 主键表',
-      f'无分区（主键 {" + ".join(_k)}；每日按主键 upsert，删掉最新一版早于 {HIST_KEEP} 天的键）',
-      f'{_src}（Hive 离线，T+1 质检通过后按当日分区 upsert）', '、'.join(_k) + ' → ' + '、'.join(_c),
-      _src, 'dwd_fin_merchant_order_fund_rt',
-      f'只给实时订单资金明细每分钟回找历史用（{_use}），报表服务不查；不是离线明细的副本：只留实时用到的列、每个单号一行。'
-      f'实时任务因此不再经 hive_catalog 读 Hive 外表', f'@hist:dwd.{_src}|' + ','.join(_k + _c))
 
 # ---- 报表视图（对外入口）：每张报表一个只读视图，分析 / BI 只授视图权限，不直接碰 DWD 服务表
 # 视图不落数据、不进调度；口径与报表服务同一份：订单报表固定 report_code，列名取列定义表；余额取本方账本全部流水。
@@ -484,53 +432,6 @@ def rule_rows():
 
 # ---------------------------------------------------------------- 加工逻辑
 P = "travel_date = '${bizdate}'"
-RT_D1 = "DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '%Y%m%d')"   # 实时源表（DWD 明细流）留昨日 + 今日：跨零点退款 / 核销要回找昨日支付
-# 应用层（服务表）只处理今日：平时窗口 = 今日；零点后 10 分钟内窗口含昨日，把昨日最后一两分钟收尾（之后由离线 T+1 覆盖）
-RT_START = "DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d')"
-RT_TODAY = "DATE_FORMAT(NOW(), '%Y%m%d')"
-RT_PREV = "DATE_FORMAT(DATE_SUB(DATE_SUB(NOW(), INTERVAL 10 MINUTE), INTERVAL 1 DAY), '%Y%m%d')"   # 窗口首日前一天：余额起点
-RT_NOW = "DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')"                         # 与离线 etl_time 同格式
-
-
-def cols_of(name):
-    """离线表字段（含分区 travel_date、etl_time），实时服务表逐字段一致"""
-    return next([f[0] for f in x['fields']] for x in T if x['name'] == name)
-
-
-def rt_task(rt, di, body, last_select, why):
-    """实时服务表：（① 建表由 sr_serve 按最终字典补在最前）② StarRocks 定时任务每分钟重算处理窗口、动态覆盖对应日分区；③ 离线 T+1 跑完后同步覆盖该日分区。
-    body = WITH 子句（可空），last_select = 产出各列的最后一个 SELECT（列名与离线一致，顺序不限，外层按离线顺序取）"""
-    cols = cols_of(di)
-    sel = ',\n       '.join(cols)
-    cte = (body.rstrip() + ',\n') if body.strip() else 'WITH '
-    ind = '\n'.join('    ' + l if l else l for l in last_select.strip().rstrip(';').split('\n'))
-    t1 = rt.split('.', 1)[1]
-    return f"""-- ② 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
---    {why}
-SUBMIT TASK {t1}_task
-SCHEDULE EVERY (INTERVAL 1 MINUTE)
-PROPERTIES ("session.dynamic_overwrite" = "true")   -- 动态覆盖：只替换本次结果涉及的日分区，历史分区不动（StarRocks ≥ 3.4；低版本改为按分区名覆盖）
-AS
-INSERT OVERWRITE {rt} (
-       {sel}
-)
-{cte}res AS (   -- 结果列与离线 {di.split('.', 1)[1]} 同名同义
-{ind}
-)
-SELECT {sel}   -- 按离线表字段顺序输出（两表结构完全一致）
-FROM res;
-
--- ③ 离线 T+1 同步覆盖：离线 {di} 当日分区跑完且质检通过后执行（离线调度的下游节点）
---    覆盖前先做实时 / 离线对账（差异记日志告警，以离线为准），再整体替换该日分区；今日之后的实时重算从覆盖后的结果起算
-SET dynamic_overwrite = true;
-INSERT OVERWRITE {rt} (
-       {sel}
-)
-SELECT {sel}
-FROM hive_catalog.{di}
-WHERE travel_date = '${{bizdate}}';
-"""
-
 Y = "DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')"
 W0 = "DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')"
 WIN = f"travel_date BETWEEN {W0} AND '${{bizdate}}'"   # 近 400 天且不晚于跑批日：重跑历史日期时不读到之后的版本，结果可复现
@@ -791,53 +692,35 @@ HAVING {nz};   -- 重算与定版完全相同的行相互抵消，不产生调�
 PAID_ST = "('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')"   # 已支付（含之后部分 / 全部退款的：退款另有退款明细冲减，原支付照常算收）
 
 
-def fact_sql(dialect):
-    """订单资金事实：离线（Spark，dialect='hive'）与实时（StarRocks，dialect='starrocks'）同一套逻辑、同一段 SQL 生成。
+def fact_sql():
+    """订单资金事实（离线，Spark）。实时今日段是 Flink 作业 sql/flink/dwd_fin_merchant_order_fund_rt.sql（同一套口径、同一表结构，按触发重算单张聚合单）。
     三步：① 驱动集——今天出现的支付 / 退款 / 核销，只读 1～2 个分区，圈出涉及的聚合单；
           ② 回查——只对这些聚合单回查近 400 天的票 / 支付 / 聚合单（窗口函数只在小集合上做）；
-          ③ 出行——支付份额按本方视角展开一次，四类资金动作都从这一份展开，按归属规则落到报表列。
-    实时差异只在取数：源表换成实时明细（昨日 + 今日）+ 回找表（截至 T-1 每单最新一版），已记账反查服务表自己的历史。"""
-    hive = dialect == 'hive'
-    win = WIN if hive else "travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d')"
-    win2 = "travel_date >= " + RT_D1   # 实时明细分区：昨日 + 今日
-    day = (lambda c: f"DATE_FORMAT({c}, 'yyyyMMdd')") if hive else (lambda c: f"DATE_FORMAT({c}, '%Y%m%d')")
-    in_win = (lambda c: f"{day(c)} BETWEEN {W0} AND '${{bizdate}}'") if hive else (lambda c: f"{day(c)} >= {RT_START}")
-    # 离线 / 实时支付表列序不同：UNION 必须显式列名，不能 SELECT *（按位置拼接会整体错一列）
+          ③ 出行——支付份额按本方视角展开一次，四类资金动作都从这一份展开，按归属规则落到报表列。"""
+    win = WIN
+    day = lambda c: f"DATE_FORMAT({c}, 'yyyyMMdd')"
+    in_win = lambda c: f"{day(c)} BETWEEN {W0} AND '${{bizdate}}'"
     pay_cols = ('payment_no, order_group_no, ticket_no, pay_direction_type, pay_method_type, pay_amt, pay_time, pay_status, '
                 'payee_tenant_id, payer_tenant_id, travel_date')
-    pay_src = (f"(SELECT {pay_cols} FROM dwd.dwd_fin_payment_di WHERE {WIN})" if hive else
-               f"(SELECT {pay_cols} FROM dwd.dwd_fin_payment_hist_f   -- 回找表：截至 T-1，每单最新一版\n"
-               f"           UNION ALL SELECT {pay_cols} FROM dwd.dwd_fin_payment_rt WHERE {win2})")
-    pay_new_src = (f"dwd.dwd_fin_payment_di\n    WHERE travel_date BETWEEN {Y} AND '${{bizdate}}'   -- 今日 + 昨日两个分区（昨日分区兜住支付时间在今天、分区落在昨天的少数情况）"
-                   if hive else f"dwd.dwd_fin_payment_rt\n    WHERE {win2}   -- 实时明细：昨日 + 今日")
-    refund_src = (f"dwd.dwd_fin_refund_payment_di\n    WHERE travel_date = '${{bizdate}}'   -- 只读今日分区" if hive else
-                  f"dwd.dwd_fin_refund_payment_rt\n    WHERE {win2}")
-    frozen_src = (f"dwd.dwd_fin_frozen_di\n    WHERE travel_date = '${{bizdate}}'   -- 只读今日分区" if hive else
-                  f"dwd.dwd_fin_frozen_rt\n    WHERE {win2}")
-    in_win_note = ('近 400 天到今天：迟到多少天都在首次出现日补记' if hive else '今天（零点后 10 分钟内含昨天收尾）')
-    # 已记账反查：离线查离线事实表；实时查服务表自己的历史分区（离线 T+1 同步过来的定版，含调整行）
-    fact_hist = 'dwd.dwd_fin_merchant_order_fund_di' if hive else 'dwd.dwd_fin_merchant_order_fund_rt'
-    before = "'${bizdate}'" if hive else RT_START
+    pay_src = f"(SELECT {pay_cols} FROM dwd.dwd_fin_payment_di WHERE {WIN})"
+    pay_new_src = f"dwd.dwd_fin_payment_di\n    WHERE travel_date BETWEEN {Y} AND '${{bizdate}}'   -- 今日 + 昨日两个分区（昨日分区兜住支付时间在今天、分区落在昨天的少数情况）"
+    refund_src = f"dwd.dwd_fin_refund_payment_di\n    WHERE travel_date = '${{bizdate}}'   -- 只读今日分区"
+    frozen_src = f"dwd.dwd_fin_frozen_di\n    WHERE travel_date = '${{bizdate}}'   -- 只读今日分区"
+    in_win_note = '近 400 天到今天：迟到多少天都在首次出现日补记'
+    fact_hist = 'dwd.dwd_fin_merchant_order_fund_di'   # 已记账反查：查本表历史
+    before = "'${bizdate}'"
     # 支付当天入账：支付时间 = 今天；或支付时间 = 昨天但今天才首次以已支付出现（跨零点迟到）
     pay_day = (f"(({day('pay_time')} = '${{bizdate}}' AND paid_dt <= '${{bizdate}}')\n"
-               f"           OR ({day('pay_time')} = {Y} AND paid_dt = '${{bizdate}}'))" if hive else f"{day('pay_time')} >= {RT_START}")
+               f"           OR ({day('pay_time')} = {Y} AND paid_dt = '${{bizdate}}'))")
     settle_hist = f"dim.dim_fin_settle_timing_df WHERE {win}"
-    settle_now = (f"dim.dim_fin_settle_timing_df WHERE travel_date = '${{bizdate}}'" if hive else
-                  "dim.dim_fin_settle_timing_df WHERE travel_date = (SELECT MAX(biz_date) FROM dim.dim_opr_data_ready_f\n"
-                  "                     WHERE table_name = 'dim.dim_fin_settle_timing_df' AND ready_status = 'READY')")
+    settle_now = f"dim.dim_fin_settle_timing_df WHERE travel_date = '${{bizdate}}'"
     tk_cols = 'ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt, travel_date'
-    tk_src = (f"(SELECT {tk_cols} FROM dwd.dwd_ord_ticket_di WHERE {WIN})" if hive else
-              f"(SELECT {tk_cols} FROM dwd.dwd_ord_ticket_hist_f   -- 回找表：截至 T-1，每票最新一版\n"
-              f"            UNION ALL SELECT {tk_cols} FROM dwd.dwd_ord_ticket_rt WHERE {win2})")
+    tk_src = f"(SELECT {tk_cols} FROM dwd.dwd_ord_ticket_di WHERE {WIN})"
     og_cols = 'order_group_no, channel_type, operator_type, operator_id, travel_date'
-    og_src = (f"(SELECT {og_cols} FROM dwd.dwd_ord_order_group_di WHERE {WIN})" if hive else
-              f"(SELECT {og_cols} FROM dwd.dwd_ord_order_group_hist_f   -- 回找表：截至 T-1，每单最新一版\n"
-              f"            UNION ALL SELECT {og_cols} FROM dwd.dwd_ord_order_rt WHERE {win2})")
+    og_src = f"(SELECT {og_cols} FROM dwd.dwd_ord_order_group_di WHERE {WIN})"
     rft_cols = 'refund_no, ticket_no, refund_type'
-    rft_src = (f"(SELECT {rft_cols} FROM dwd.dwd_ord_refund_ticket_di WHERE {WIN})" if hive else
-               f"(SELECT {rft_cols} FROM dwd.dwd_ord_refund_ticket_hist_f   -- 回找表：截至 T-1\n"
-               f"            UNION ALL SELECT {rft_cols} FROM dwd.dwd_ord_refund_ticket_rt WHERE {win2})")
-    ver_note = '近 400 天到今天' if hive else '今天'
+    rft_src = f"(SELECT {rft_cols} FROM dwd.dwd_ord_refund_ticket_di WHERE {WIN})"
+    ver_note = '近 400 天到今天'
     body = f"""WITH
 -- ============ 第 1 步 · 驱动集：今天要处理哪些单据（只读 1～2 个分区），圈出涉及的聚合单 ============
 pay_new AS (   -- 今天以已支付状态出现的支付记录 → 所属聚合单
@@ -1080,12 +963,7 @@ act AS (   -- 今天的全部资金动作 = 收付退 + 结转（转实收 / 转
 )"""
     tail = ("    '${bizdate}'                                                   AS orig_travel_date,   -- 原业务日期 = 本次计算日\n"
             "    1                                                              AS adjust_row_qty,     -- 正常行行存在数 = 1（关账后重述的调整行另算）\n"
-            f"    {NOW} AS etl_time" if hive else
-            f"    DATE_FORMAT(r.event_time, '%Y%m%d')                            AS orig_travel_date,   -- 原业务日期 = 发生日（今日）\n"
-            "    1                                                              AS adjust_row_qty,\n"
-            "    'NONE'                                                         AS adjust_batch_no,    -- 实时只有正常行\n"
-            f"    DATE_FORMAT(r.event_time, '%Y%m%d')                            AS travel_date,        -- 按资金动作发生日（今日）\n"
-            f"    {RT_NOW} AS etl_time")
+            f"    {NOW} AS etl_time")
     sel = f"""
     -- 主键：来源单号 + 支付记录号 + 票 + 本方 + 报表 + 列（组合支付的核销 / 结算每笔一行，所以带支付记录号）
     CONCAT_WS(':', r.source_no, r.payment_no, r.ticket_no, CAST(r.merchant_tenant_id AS STRING), rl.report_code, rl.measure_code) AS fund_event_id,
@@ -1130,13 +1008,10 @@ JOIN (SELECT source_type, direction_type, report_code, measure_code, fee_type_na
       WHERE source_type IN ('PAYMENT', 'REFUND', 'VERIFY', 'PAY_SETTLE')) rl   -- 归属规则（小表，广播）：一个动作可落多张报表（如核销 = 预收转实收 + 确认收入）
   ON rl.source_type = r.source_type AND rl.direction_type = r.side;
 """
-    if hive:
-        head = ("INSERT OVERWRITE TABLE dwd.dwd_fin_merchant_order_fund_di PARTITION (travel_date = '${bizdate}', adjust_batch_no = 'NONE')"
-                "   -- 只覆盖正常行分区，已过账的调整行分区不动\nSELECT /*+ BROADCAST(rl) */")
-        return ('-- ① 日常（每天一次，${bizdate} = 跑批日）：资金动作落发生日（迟到的按首次出现日），写 adjust_batch_no = NONE 分区\n'
-                + body + '\n' + head + sel + restate_sql(body, sel))
-    return rt_task('dwd.dwd_fin_merchant_order_fund_rt', 'dwd.dwd_fin_merchant_order_fund_di', body, 'SELECT' + sel,
-                   '与离线同一段 SQL（生成器同源）：资金动作按发生日落分区；跨零点迟到的退款 / 核销按完成时间落今日')
+    head = ("INSERT OVERWRITE TABLE dwd.dwd_fin_merchant_order_fund_di PARTITION (travel_date = '${bizdate}', adjust_batch_no = 'NONE')"
+            "   -- 只覆盖正常行分区，已过账的调整行分区不动\nSELECT /*+ BROADCAST(rl) */")
+    return ('-- ① 日常（每天一次，${bizdate} = 跑批日）：资金动作落发生日（迟到的按首次出现日），写 adjust_batch_no = NONE 分区\n'
+            + body + '\n' + head + sel + restate_sql(body, sel))
 
 
 ETL['dwd_fin_merchant_order_fund_di'] = ('hive', hdr('dwd.dwd_fin_merchant_order_fund_di', '商户订单资金明细（订单报表事实）',
@@ -1150,15 +1025,9 @@ ETL['dwd_fin_merchant_order_fund_di'] = ('hive', hdr('dwd.dwd_fin_merchant_order
     ['先定驱动集再回查：今天的支付 / 退款 / 核销只读 1～2 个分区，圈出涉及的聚合单；近 400 天的票 / 支付 / 聚合单只回查这些单（小表半关联裁剪），去重窗口只在小集合上做',
      '已记账判断只查今天候选的单号（半关联 + NOT EXISTS 反关联），不再整段读 400 天事实表做 NOT IN（NOT IN 遇空值语义复杂，Spark 只能走广播嵌套循环）',
      '分摊用累计取整：一次窗口算出每票区间，不再二次窗口补尾差；支付份额本方视角只展开一次（pv），四类动作都从它取',
-     '归属规则为小表 BROADCAST']) + fact_sql('hive'))
-ETL['dwd_fin_merchant_order_fund_rt'] = ('starrocks', hdr('dwd.dwd_fin_merchant_order_fund_rt', '实时商户订单资金明细',
-    ['与离线 dwd_fin_merchant_order_fund_di 同一套逻辑、同一表结构（7.3：明细与汇总同规则），只处理今日的支付 / 退款 / 核销；昨日及以前由离线 T+1 同步覆盖',
-     '只读 StarRocks 内表，不读 Hive 外表：历史支付 / 票 / 聚合单 / 退款票读实时回找表（*_hist_f，离线 T+1 按主键 upsert，截至 T-1）；昨日 + 今日读实时源表；归属规则、结算时点读维表服务副本（按登记取分区）',
-     '已记账反查（同一笔退款 / 同一张票的核销只记一次）读本表自己的历史分区：历史分区就是离线同步过来的定版（含重述调整行），与离线反查同一份数据',
-     '今天发起、今天退完的退款：被退的票取实时退款票明细（dwd_ord_refund_ticket_rt，refund_items 展开），不再等离线 T+1',
-     '离线与实时重叠的票 / 支付按单号取最新一版；退款按完成时间、核销按解冻时间落日期，不按记录所在分区'],
-    ['StarRocks 定时任务 1 分钟一次，只重算今日分区（动态覆盖）；实时源表只读昨日 + 今日两个分区',
-     '历史回找读回找表（每个单号一行的主键表，本地、有统计信息），不再每分钟扫 Hive 近 400 天分区；Hive / HMS 抖动不影响实时']) + fact_sql('starrocks'))
+     '归属规则为小表 BROADCAST']) + fact_sql())
+# 实时今日段：Flink 作业（手写，与离线逐步对应；逐列一致性由 tests/finsql/flink_test.py 在本地 Flink 上真跑核对）
+ETL['dwd_fin_merchant_order_fund_rt'] = ('flink', (Path(__file__).parent / 'flink' / 'dwd_fin_merchant_order_fund_rt.sql').read_text(encoding='utf-8'))
 
 # ---- 资金流水明细（含商户报表归属）：资金流水 + 商户余额明细同粒度合并后的最终加工逻辑（手写，替换 grain.merge 的机械拼接）
 FLOW_COLS = ['flow_id', 'flow_no', 'account_no', 'flow_type', 'change_amt', 'balance_before_amt', 'balance_after_amt', 'related_no', 'payment_batch_no',
@@ -1554,80 +1423,6 @@ LEFT JOIN dwd_fin_payment_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS po   --
 WHERE f.op_type = 'I'   -- 流水只增不改，只取新增
 ) q;
 """.replace('@@M@@', "a.account_type IN ('MERCHANT', 'DISTRIBUTOR')"))
-ETL['dwd_ord_ticket_rt'] = ('flink', hdr('dwd.dwd_ord_ticket_rt', '实时票明细（今日出票 / 变更）',
-    ['今天新出的票离线 T+1 才有：实时订单资金明细的按票分摊、产品 / 票种维度从这里取今天的票', '子单属性查业务库只读从库（JDBC 维表），刚下的单主从延迟查不到时重试；SPU 查 SKU 维表',
-     'travel_date = 变更日（update_time）：当天有变更的票都在当天分区，取数方按票号取最新一版'],
-    ['CDC 变更流，按（票号, travel_date）upsert；只保留今日 + 昨日分区']) + """
-INSERT INTO sr_dwd_ord_ticket_rt
-SELECT /*+ LOOKUP('table'='o', 'retry-predicate'='lookup_miss', 'retry-strategy'='fixed_delay', 'fixed-delay'='2s', 'max-attempts'='3') */
-    DATE_FORMAT(t.update_time, 'yyyyMMdd')                           AS travel_date,
-    t.ticket_no,
-    t.order_no,
-    o.order_group_no,
-    o.seller_tenant_id,
-    o.sku_id,
-    s.spu_id,
-    CAST(o.unit_price AS DECIMAL(18,6)) / 100                        AS unit_price_amt,
-    t.ticket_status,
-    CAST(t.create_time AS STRING)                                    AS issue_time,
-    t.proc_time                                                      AS event_time
-FROM ods_ord_ticket_rt t
-LEFT JOIN pft_order.t_order FOR SYSTEM_TIME AS OF t.proc_time AS o   -- 子单：聚合单号、卖家、SKU、单价（业务库只读从库 JDBC 维表）
-  ON o.order_no = t.order_no
-LEFT JOIN dim_prd_sku_lookup FOR SYSTEM_TIME AS OF t.proc_time AS s  -- SKU 维表取 SPU
-  ON s.sku_id = o.sku_id
-WHERE t.op_type <> 'D';
-""")
-ETL['dwd_fin_refund_payment_rt'] = ('flink', hdr('dwd.dwd_fin_refund_payment_rt', '实时退款明细（按支付记录）',
-    ['与离线 dwd_fin_refund_payment_di 同字段；finish_time = 明细状态变为 SUCCESS 的 binlog 时间', '聚合单号 / 支付方式 / 方向按支付记录号查业务库（原支付可能早于实时表保留期）',
-     'travel_date = 变更日（update_time），取数按 finish_time 过滤'], ['CDC 变更流，按（退款明细号, travel_date）upsert；业务库 JDBC 维表缓存 10 分钟']) + """
-INSERT INTO sr_dwd_fin_refund_payment_rt
-SELECT
-    DATE_FORMAT(d.update_time, 'yyyyMMdd')                           AS travel_date,   -- 变更日：今天成功的退款都在今天分区（发起可能在几天前）
-    d.id                                                             AS refund_detail_id,
-    d.refund_detail_no, d.refund_no, d.payment_no,
-    CAST(d.refund_amount AS DECIMAL(18,6)) / 100                     AS refund_amt,
-    d.refund_channel                                                 AS refund_channel_type,
-    d.refund_transaction_no,
-    d.refund_detail_status,
-    d.tenant_id,
-    CAST(d.create_time AS STRING)                                    AS create_time,
-    CAST(d.update_time AS STRING)                                    AS update_time,
-    p.order_group_no,
-    p.pay_method                                                     AS pay_method_type,
-    p.pay_direction                                                  AS pay_direction_type,
-    IF(d.refund_detail_status = 'SUCCESS', CAST(d.binlog_time AS STRING), CAST(NULL AS STRING)) AS finish_time,   -- 退款到账时间：只有明细状态为 SUCCESS 才有值；处理中 / 失败的退款没有到账时间，置 NULL 属正常（下游只取 SUCCESS）
-    d.proc_time                                                      AS event_time
-FROM ods_ord_refund_detail_rt d
-LEFT JOIN pft_payment.t_payment_record FOR SYSTEM_TIME AS OF d.proc_time AS p   -- 原支付可能在两天前（实时支付表已过期），查业务库只读从库
-  ON p.payment_no = d.payment_no;
-""")
-
-ETL['dwd_ord_refund_ticket_rt'] = ('flink', hdr('dwd.dwd_ord_refund_ticket_rt', '实时退款票明细（今日发起 / 变更的退款单拆票）',
-    ['今天发起、今天退完的退款单离线 T+1 才有：实时订单资金明细的「本期退 / 本期退回」要按票冲减，被退的票从这里取',
-     '与离线 dwd_ord_refund_ticket_di 同口径：refund_items 是 JSON 数组 [{orderNo, ticketNos[], amount}]，先展开子单、再展开票号，一行一张票；本票退款金额 = 子单退款金额（分）÷ 票数 ÷ 100',
-     'travel_date = 变更日（update_time）：当天有变更的退款单都在当天分区，取数方按（退款单, 票）取最大金额（与离线一致）'],
-    ['CDC 变更流，按（退款单号, 票号, travel_date）upsert；只保留今日 + 昨日分区', 'JSON 只在流上解析一次，StarRocks 侧每分钟的重算直接读展开后的行']) + """
-INSERT INTO sr_dwd_ord_refund_ticket_rt
-SELECT
-    DATE_FORMAT(r.update_time, 'yyyyMMdd')                           AS travel_date,   -- 变更日
-    r.refund_no,
-    k.ticket_no,                                                                       -- refund_items[*].ticketNos[*]
-    r.order_group_no,
-    JSON_VALUE(i.item, '$.orderNo')                                  AS order_no,      -- 子单号
-    r.refund_type,
-    r.refund_status,
-    CAST(CAST(JSON_VALUE(i.item, '$.amount' RETURNING BIGINT) AS DECIMAL(18,6))
-         / NULLIF(CARDINALITY(JSON_QUERY(i.item, '$.ticketNos' RETURNING ARRAY<STRING>)), 0) / 100 AS DECIMAL(18,6)) AS refund_amt,   -- 子单退款金额（分）÷ 票数 ÷ 100，与离线同口径
-    CAST(r.create_time AS STRING)                                    AS apply_time,
-    r.tenant_id,
-    r.proc_time                                                      AS event_time
-FROM ods_ord_refund_order_rt r
-CROSS JOIN UNNEST(JSON_QUERY(r.refund_items, '$' RETURNING ARRAY<STRING>)) AS i (item)                -- 展开子单：一行 = refund_items 里的一个元素
-CROSS JOIN UNNEST(JSON_QUERY(i.item, '$.ticketNos' RETURNING ARRAY<STRING>)) AS k (ticket_no)         -- 再展开票号：一行 = 一张被退的票
-WHERE r.binlog_op_type <> 'D';   -- 剔除源库已删除的记录（与离线一致）
-""")
-
 ETL['dws_fin_merchant_unsettled_df'] = ('hive', hdr('dws.dws_fin_merchant_unsettled_df', '预收预付在途快照',
     ['粒度：1 行 = 1 本方商户 × 1 报表（预收 / 预付）× 1 张票，只保留在途金额不为 0 的票（归零即出快照）',
      '今日在途 = 昨日快照 + 今日预收 / 预付明细的余额影响（收 / 付 +，退 / 退回 / 转实收 / 转实付 −，含当日入账的调整行）',
@@ -1826,16 +1621,6 @@ DQ += [
 ]
 _PR = "BETWEEN '${period_code}01' AND '${period_code}31'"   # 期间内日分区（字符串比较，分区裁剪）
 _CT = ', '.join(f"'{x[0]}'" for x in CLOSE_CTRL)
-# 实时回找表：当日离线分区的键都已同步（同步漏跑 / 只跑一半会让实时回找不到昨天以前的单子）；保留期执行到位
-for _h, _cn, _src, _k, _c, _m, _use in RT_HIST:
-    _on = ' AND '.join(f'o.{k} = n.{k}' for k in _k)
-    DQ += [(_h, '完整性', f'离线 {_src} 当日分区的单号都已同步进回找表（且版本不旧于当日）', '强', '告警', 'miss_qty = 0',
-            '同步之后执行（StarRocks 侧）；实时源表还留着昨日，告警后当天补同步不丢数，隔天未补则昨日以前的退款 / 核销回找不到原支付',
-            f"SELECT COUNT(*) AS miss_qty\nFROM (SELECT DISTINCT {', '.join(_k)} FROM hive_catalog.dwd.{_src} WHERE travel_date = '${{bizdate}}') n\n"
-            f"LEFT JOIN dwd.{_h} o ON {_on}\nWHERE o.{_k[0]} IS NULL OR o.travel_date < '${{bizdate}}';"),
-           (_h, '时效性', f'保留期执行到位：没有最新一版早于 {HIST_KEEP} 天的键', '弱', '告警', 'stale_qty = 0', '保留步骤漏跑只多占空间、不影响结果；连续多天不为 0 说明保留步骤失效',
-            f"SELECT COUNT(*) AS stale_qty FROM dwd.{_h}\nWHERE travel_date < DATE_FORMAT(DATE_SUB(STR_TO_DATE('${{bizdate}}', '%Y%m%d'), INTERVAL {HIST_KEEP} DAY), '%Y%m%d');")]
-
 CLOSE_DQ = [
     ('月度关账', 'gate.dim_fin_period_close_f', 'dim_fin_period_close_f', '一致性', '关账检查 1 · 顺序关账：更早的期间都已关账', '强', '阻断', 'bad_cnt = 0',
      '跳月关账会让「已关账至」之前出现未关期间',
@@ -1919,10 +1704,9 @@ TODO = [
      '支付按票单价占比分摊到票，退款按退款单 refund_items 的票金额占比分摊；尾差 ≤ 每票 1 分（质量规则校验）', '按产品 / 票种下钻的分厘尾差'),
     ('财务报表', '余额明细「对方商户」：资金流水没有对方字段',
      '按支付批次号关联支付记录的另一侧；充值 / 提现记银行、费用记平台；请研发确认流水 payment_batch_no 与支付记录 batch_no 一致', '余额明细「对方商户」筛选'),
-    ('财务报表', '实时链路：今天段需要支付记录、退款明细、冻结记录、退款单的实时流；历史回找改读 StarRocks 回找表（*_hist_f），实时任务不读 Hive 外表',
-     '已新增 ods_ord_refund_detail_rt / dwd_fin_refund_payment_rt / dwd_ord_refund_ticket_rt 与 4 张回找表；hive_catalog 只用于 T+1 批量同步（服务表 / 维表副本 / 回找表）与对账质检；一期若数据管道未就绪按需求 6.4 全部实时查询', '今天段口径与离线一致'),
-    ('财务报表 · 实时', '实时退款票明细用 Flink JSON_QUERY … RETURNING ARRAY<STRING> + CROSS JOIN UNNEST 展开 refund_items（Flink ≥ 1.19）',
-     '按 ≥ 1.19 编写；低版本改为注册一个 JSON 数组展开 UDTF（LATERAL TABLE），口径不变', '今天发起、今天退完的退款能否实时出现在预收 / 预付报表'),
+    ('财务报表 · 实时', '订单资金今日段由 Flink 作业按触发回查业务库只读从库（t_payment_record / t_order / t_ticket / t_order_group / t_refund_order）',
+     '请 DBA 确认从库索引：t_payment_record(order_group_no)、t_payment_record(payment_no)、t_order(order_group_no)、t_order(order_no)、t_ticket(order_no)、t_ticket(ticket_no)、t_refund_order(refund_no)；'
+     '高峰 QPS ≈ 触发数 × 每次触发的查库次数（见作业头注释）；binlog 列名按现有 Flink 作业（dwd_fin_payment_rt 等）', '今天段的时效与从库负载'),
 ]
 
 
@@ -1934,72 +1718,6 @@ def _rows(S, sheet, vals):
         if k in c:
             r[c[k]] = v
     S[sheet]['rows'].append(r)
-
-
-def hist_sql(spec, fs):
-    """实时回找表（StarRocks 主键表）：① 建表 ② 初始化 ③ 日同步（按主键 upsert，只让更新的分区覆盖）④ 保留"""
-    h, cn, src, key, cols, mode, use = spec
-    full, hv = f'dwd.{h}', f'hive_catalog.dwd.{src}'
-    names = [f[0] for f in fs]
-    assert names == key + cols + ['travel_date', 'etl_time'], (h, names)
-    typ = lambda f: 'VARCHAR(64)' if f[0] in key else 'VARCHAR(8)' if f[0] == 'travel_date' else 'VARCHAR(32)' if f[0] == 'etl_time' else f[1]
-    cmt = lambda x: x.replace("'", "''").split('；')[0][:80]
-    w = max(len(n) for n in names) + 2
-    ddl = ',\n'.join(f"    {f[0]:<{w}}{typ(f):<16}{'NOT NULL ' if f[0] in key else ''}COMMENT '{cmt(f[2])}'" for f in fs)
-    kc, cc = ', '.join(key), ', '.join(cols)
-    on = ' AND '.join(f'o.{k} = n.{k}' for k in key)
-    cut = f"DATE_FORMAT(DATE_SUB(STR_TO_DATE('${{bizdate}}', '%Y%m%d'), INTERVAL {HIST_KEEP} DAY), '%Y%m%d')"
-    if mode == 'LATEST':
-        init = (f"SELECT {kc}, {cc}, travel_date, {RT_NOW} AS etl_time\n"
-                f"FROM (SELECT {kc}, {cc}, travel_date,\n"
-                f"             ROW_NUMBER() OVER (PARTITION BY {kc} ORDER BY travel_date DESC) AS rn   -- 同一单号每次变更都会在变更日分区再出现一次：取最新一版\n"
-                f"      FROM {hv}\n      WHERE travel_date BETWEEN {cut} AND '${{bizdate}}'   -- 近 {HIST_KEEP} 天且不晚于同步日（= 离线回看窗口）\n     ) t\nWHERE rn = 1;")
-        n_src = f"(SELECT {kc}, {cc}, travel_date FROM {hv} WHERE travel_date = '${{bizdate}}')"
-        sel = ', '.join(f'n.{c}' for c in key + cols)
-        merge = f"{sel}, n.travel_date"
-        guard = (f"\nWHERE o.{key[0]} IS NULL OR o.travel_date <= n.travel_date;   -- 只让同日或更新的分区覆盖：补跑历史日期不会把更新的版本冲掉")
-        why_mode = '离线「按单号取最新一版」：每个单号只留最近一次出现的那一版'
-    else:
-        init = (f"SELECT {kc}, {', '.join(f'MAX({c}) AS {c}' for c in cols)}, MAX(travel_date) AS travel_date, {RT_NOW} AS etl_time\n"
-                f"FROM {hv}\nWHERE travel_date BETWEEN {cut} AND '${{bizdate}}'   -- 近 {HIST_KEEP} 天且不晚于同步日（= 离线回看窗口）\nGROUP BY {kc};")
-        n_src = f"(SELECT {kc}, {', '.join(f'MAX({c}) AS {c}' for c in cols)}, MAX(travel_date) AS travel_date FROM {hv} WHERE travel_date = '${{bizdate}}' GROUP BY {kc})"
-        merge = ', '.join([f'n.{k}' for k in key] + [f'GREATEST(COALESCE(n.{c}, o.{c}), COALESCE(o.{c}, n.{c})) AS {c}' for c in cols]
-                          + ['GREATEST(n.travel_date, COALESCE(o.travel_date, n.travel_date)) AS travel_date'])
-        guard = ';'
-        why_mode = '离线「按单号 GROUP BY 各列取 MAX」：新分区与已有行逐列取较大值，结果与离线整段重算一致'
-    why = [f'用途：只给实时订单资金明细（dwd_fin_merchant_order_fund_rt）每分钟回找历史用——{use}；报表服务不查',
-           f'来源：离线 {src}，每天在它质检通过后把当日分区 upsert 进来；合并口径同 {why_mode}',
-           f'保留：删掉最新一版早于 {HIST_KEEP} 天的键（= 离线回看窗口）；截至 T-1，今日 / 昨日由实时源表补上，同步晚一天不丢数',
-           '已知限制：离线重跑时若某单号在该日分区里消失（源库物理删除），本表不会删它——源库只做逻辑删除，删除状态随新版本覆盖']
-    perf = [f'主键表（{kc}）：同主键写入即覆盖，日同步只写当日分区的几万～几十万行，不扫历史',
-            '实时任务读本表 + 实时源表两天分区，不再每分钟扫 Hive 近 400 天分区；表小、在本地、有统计信息，关联走本地 / 广播']
-    return hdr(full, cn, why, perf) + f"""
--- ① 建表（一次性，上线前执行）：主键表，同主键写入即覆盖；不分区（每个单号一行，按 travel_date 清理）
-CREATE TABLE IF NOT EXISTS {full} (
-{ddl}
-)
-PRIMARY KEY ({kc})
-COMMENT '{cn}'
-DISTRIBUTED BY HASH ({key[0]})   -- 分桶数不写：按数据量自动定
-PROPERTIES ("replication_num" = "3", "enable_persistent_index" = "true");
-
--- ② 初始化（一次性，上线当天执行；${{bizdate}} = 昨天）：近 {HIST_KEEP} 天离线分区一次装入
-INSERT OVERWRITE {full} (   -- 全量装入：覆盖整表
-       {kc}, {cc}, travel_date, etl_time
-)
-{init}
-
--- ③ 日同步（节点 {h}，等 dq.{src}）：离线当日分区按主键 upsert
-INSERT INTO {full} (   -- 按主键 upsert：已有单号覆盖、新单号新增
-       {kc}, {cc}, travel_date, etl_time
-)
-SELECT {merge}, {RT_NOW} AS etl_time
-FROM {n_src} n
-LEFT JOIN {full} o ON {on}{guard}
-
--- ④ 保留（同一节点，③ 之后）：最新一版早于 {HIST_KEEP} 天的键不再会被实时回找
-DELETE FROM {full} WHERE travel_date < {cut};   -- 清理：最新一版早于保留期的键
-"""
 
 
 def apply(S):
@@ -2037,15 +1755,6 @@ def apply(S):
                 fl = [('travel_date', 'STRING', '分区', '数据日期，格式 YYYYMMDD；取事件时间日期', '事件时间', '')] + fl
                 if not any(f[0] == 'event_time' for f in fl):
                     fl.append(('event_time', 'STRING', 'ETL', '事件时间（binlog 时间），用于乱序处理', 'binlog', ''))
-        elif isinstance(fl, str) and fl.startswith('@hist:'):   # 实时回找表：取离线表的主键 + 用到的列（同名同类型），加「最新一版所在分区」与 ETL 时间
-            src, cols = fl[6:].split('|')
-            cols = cols.split(',')
-            by = {r[fi['字段名']]: r for r in fields_of.get(src, [])}
-            assert all(c in by for c in cols), (x['name'], [c for c in cols if c not in by])
-            nk = len(x['keys'].split(' → ')[0].split('、'))
-            fl = [(c, by[c][fi['类型']], '主键' if i < nk else by[c][fi['字段类别']], by[c][fi['字段注释']], f"同 {src.split('.', 1)[1]}.{c}", f'{src}.{c}') for i, c in enumerate(cols)]
-            fl += [('travel_date', 'STRING', '时间', '这一行取自离线哪天的分区（YYYYMMDD）：同步时只让更新的分区覆盖，保留期按它清理', f"{src.split('.', 1)[1]}.travel_date", f'{src}.travel_date'),
-                   ('etl_time', 'STRING', 'ETL', '本行最近一次同步时间', '同步时写入', '')]
         new_rows = []
         for i, f in enumerate(fl, 1):
             r = [''] * len(F_s['cols'])
@@ -2073,11 +1782,6 @@ def apply(S):
                                                          else '；自依赖 T-1 分区：补数 / 重跑须从出错日起按天串行，重跑前先把登记标 STALE；质检通过后由 sync / ready 节点同步并登记（期初起点；保留近 62 天日快照 + 每月末，见 dim_opr_data_ready_f 节点）' if tb == 'dws_fin_merchant_unsettled_df' else ''))))
         _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', step + 1), ('节点', f'dq.{tb}'), ('类型', '质检'), ('说明', cn[tb] + ' 质检'), ('分层', layer),
                               ('失败处理', '阻断'), ('规则数', nq.get(tb, 2)), ('等待（上游）', tb)))
-    for h, cn_h, src, *_ in RT_HIST:   # 实时回找表：离线当日分区质检通过 → 按主键 upsert 进 StarRocks（实时任务只读它，不读 Hive 外表）
-        _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', h), ('类型', '任务'), ('说明', cn_h), ('分层', 'DWD'), ('规则数', 0), ('等待（上游）', f'dq.{src}'),
-                              ('执行 / 说明', f'sql/starrocks/{h}.sql ③ 日同步 → ④ 保留（① 建表、② 初始化只在上线时执行一次）；不登记就绪：只给实时回找用，截至 T-1')))
-        _rows(S, '调度工作流', (('工作流', '日调度'), ('步骤', 0), ('节点', f'dq.{h}'), ('类型', '质检'), ('说明', cn_h + ' 质检'), ('分层', 'DWD'),
-                              ('失败处理', '告警'), ('规则数', nq.get(h, 0)), ('等待（上游）', h)))
     # 同步 + 登记：离线质检通过 → 同步到 StarRocks（回传行数）→ 登记 READY；维表同样同步成 StarRocks 服务副本后登记（报表服务不读 Hive 外表）
     ready_nodes = []
     for sr, hv, off in READY_TABLES:
@@ -2126,9 +1830,8 @@ def apply(S):
       'sql/dwd/dwd_fin_merchant_order_fund_di.sql ②（被更正日期从早到晚逐日执行）；过账日的日调度照常跑，调整行随快照 / 服务表同步生效', '', 'DWD')
     W('补数 / 重述', 'end.rerun', '结束', '完成', 'guard.rerun、restate.dwd_fin_merchant_order_fund_di', '补数：从起始日起逐日重新登记 READY；重述：次日可见')
     rt_plan = [('ods_fin_fund_flow_rt', 'ODS', 'Flink CDC 源表：pft-finance.t_fund_flow'), ('ods_ord_refund_detail_rt', 'ODS', 'Flink CDC 源表：pft-order.t_refund_detail'),
-               ('ods_ord_ticket_rt', 'ODS', 'Flink CDC 源表：pft-order.t_ticket'), ('dwd_ord_ticket_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
-               ('dwd_fin_refund_payment_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'), ('dwd_ord_refund_ticket_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'), ('dwd_fin_balance_detail_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
-               ('dwd_fin_merchant_order_fund_rt', 'DWD', 'StarRocks 定时任务 1 分钟一次，只重算今日分区（报表服务直接查本表）')]
+               ('dwd_fin_balance_detail_rt', 'DWD', 'Flink 作业 flink_job_fin_report 写 StarRocks'),
+               ('dwd_fin_merchant_order_fund_rt', 'DWD', 'Flink 作业 sql/flink/dwd_fin_merchant_order_fund_rt.sql：今天的支付 / 退款 / 核销各触发一次聚合单重算，按主键写 StarRocks 今日分区（报表服务直接查本表）')]
     for k, (tb, layer, exe) in enumerate(rt_plan):
         _rows(S, '调度工作流', (('工作流', '实时作业'), ('步骤', 1 + 2 * k), ('节点', tb), ('类型', '任务'), ('说明', cn[tb]), ('分层', layer), ('规则数', 0), ('执行 / 说明', exe)))
         if layer != 'ODS':
@@ -2243,8 +1946,6 @@ def apply(S):
     n0 = max(int(r[tdi['序号']]) for r in S['待确认事项']['rows'] if str(r[tdi['序号']]).isdigit())
     for k, (cat, q, how, imp) in enumerate(TODO, 1):
         _rows(S, '待确认事项', (('序号', n0 + k), ('类别', cat), ('问题', q), ('当前处理 / 建议', how), ('影响', imp)))
-    for spec in RT_HIST:   # 实时回找表：建表 + 初始化 + 日同步 + 保留（列类型取字典里离线表的定义）
-        ETL[spec[0]] = ('starrocks', hist_sql(spec, [(r[fi['字段名']], str(r[fi['类型']]).upper(), str(r[fi['字段注释']] or '')) for r in fields_of[f'dwd.{spec[0]}']]))
     etl = {}
     layer_of = {x['name'].split('.', 1)[1]: x['layer'] for x in T}
     for name, (kind, sql) in ETL.items():
@@ -2310,21 +2011,30 @@ def sr_dims(S):
                     f"INSERT OVERWRITE {full} (\n       {cl}\n)\nSELECT {cl}\nFROM hive_catalog.{full}\n"
                     "WHERE travel_date = '${bizdate}'"
                     + ("\n  AND end_date = '9999-12-31';   -- 只要当前版本：报表名称按当前版本显示，历史版本留在 Hive\n" if kind == 'zip' else ';\n'))
+        if d in CUR_V:
+            vcl = ',\n       '.join(f[0] for f in fs if f[0] != 'travel_date')
+            sync += (f"\n-- ③ 最新就绪版本视图（建一次；Flink 订单资金作业 lookup 用：{CUR_V[d]}）\n"
+                     "--    只露出登记为 READY 的最新一个分区：当日同步有误标 STALE 即自动退回上一个分区；Flink 侧按键点查、缓存 10 分钟\n"
+                     f"CREATE VIEW IF NOT EXISTS dim.{re.sub(r'_(df|zip)$', '', d)}_cur_v AS\n"
+                     f"SELECT {vcl}\nFROM {full}\n"
+                     f"WHERE travel_date = (SELECT MAX(biz_date) FROM dim.dim_opr_data_ready_f WHERE table_name = '{full}' AND ready_status = 'READY');\n")
         out[d] = {'sql': hdr(full + '（StarRocks 服务副本）', cn, why, perf) + '\n' + ddl + '\n' + sync, 'path': f'sql/starrocks/{d}.sql', 'kind': 'starrocks'}
     return out
 
 
 # ---------------------------------------------------------------- 明细服务表（StarRocks）物理设计：建表语句按最终字典生成（改名 / 精度统一之后）
-# 两类写入共用一张表：实时只写今日（订单资金 = 定时任务覆盖今日分区；资金流水 = Flink 追加今日新流水），离线 T+1 整日分区覆盖（以离线为准）。
+# 两类写入共用一张表：实时只写今日（订单资金、资金流水都由 Flink 按主键写今日分区），离线 T+1 整日分区覆盖（以离线为准）。
 # (表, 模型, 主键, 排序键, 分区列, 分桶列, 布隆过滤列, 设计说明)
 SR_SERVE = [
-    ('dwd_fin_merchant_order_fund_rt', 'DUPLICATE', [], ['merchant_tenant_id', 'report_code', 'measure_code', 'event_time'], ['travel_date', 'adjust_batch_no'],
+    ('dwd_fin_merchant_order_fund_rt', 'PRIMARY', ['merchant_tenant_id', 'fund_event_id', 'travel_date', 'adjust_batch_no'],
+     ['merchant_tenant_id', 'report_code', 'measure_code', 'event_time'], ['travel_date', 'adjust_batch_no'],
      ['merchant_tenant_id'], ['source_no', 'order_group_no', 'order_no', 'ticket_no'],
-     ['明细模型（不去重）：两个写入方都是「整分区覆盖」（实时 INSERT OVERWRITE 今日、离线 T+1 INSERT OVERWRITE 当日），不存在按行更新，明细模型扫描最快、写入最省',
-      '分区 = (travel_date, adjust_batch_no) 两级列表分区，与 Hive 分区一一对应：日常只覆盖 (日, NONE)；重述调整行落 (过账日, 重述批次) 自己的分区，T+1 同步随过账日一起带过来，已关账日期的分区永不改写',
-      '排序键 = 报表服务每条查询的固定过滤（本方商户 → 报表 → 列）+ 交易时间（明细页按时间排序、翻页）；列顺序不动，与离线逐列一致',
+     ['主键模型（本方商户 + 资金动作ID + 日期 + 调整批次）：今日由 Flink 按触发重算一张聚合单、逐行 upsert——同一单据多次变更、作业从检查点恢复重放 binlog，都只覆盖同一行，不重复记账；'
+      '资金动作ID 在 (日期, 批次) 内唯一（重述调整行的 ID 带重述单号），分区列、分桶列都在主键里',
+      '分区 = (travel_date, adjust_batch_no) 两级列表分区，与 Hive 分区一一对应：实时只写 (今日, NONE)；离线 T+1 动态覆盖该日全部分区（含该日过账的重述调整行），已关账日期的分区永不改写',
+      '排序键（ORDER BY，与主键分开）= 报表服务每条查询的固定过滤（本方商户 → 报表 → 列）+ 交易时间（明细页按时间排序、翻页）；主键列提到最前，其余列与离线同序，写入一律按列名',
       '分桶 = 本方商户：每条查询都带 merchant_tenant_id = :mid，只扫一个桶；单个商户一天超过全表一成时（大商户倾斜）改 HASH(merchant_tenant_id, fund_event_id)，代价是查询扫全部桶',
-      '布隆过滤：明细页按业务流水号 / 业务订单号 / 关联订单号 / 票号精确查找时跳过不含该值的数据块']),
+      '布隆过滤：明细页按业务流水号 / 业务订单号 / 关联订单号 / 票号精确查找时跳过不含该值的数据块；Flink 已记账反查（按退款明细号 / 票号）同样靠它跳块']),
     ('dwd_fin_fund_flow_rt', 'PRIMARY', ['flow_no', 'travel_date'], ['merchant_tenant_id', 'report_code', 'account_no', 'flow_time'], ['travel_date'],
      ['flow_no'], ['related_no', 'biz_order_no'],
      ['主键模型（flow_no + travel_date）：实时由 Flink 逐条追加，作业从检查点恢复、重放 binlog 时同一流水再写一次只会覆盖同一行，不会重复记账；分区列必须在主键里',
@@ -2346,6 +2056,34 @@ SR_SERVE = [
       '分区 = travel_date 日分区；保留近 62 天日快照 + 每月末，到期先摘登记、次日删分区（dim_opr_data_ready_f.sql ④ ⑤）',
       '排序键 / 分桶 = 账户编号：期初查询按本方商户的账本清单（account_no IN …）取，按键走前缀索引']),
 ]
+
+
+# Flink 实时作业要查的服务表视图（建在 StarRocks，随建表一起执行）
+SR_SERVE_VIEWS = {'dwd_fin_merchant_order_fund_rt': f"""
+-- ①b 已记账反查视图（Flink 订单资金作业 lookup 用：同一笔退款 / 同一张票的核销只记一次，同离线 ref_booked / ver_booked）
+--    一行 = 一个已记过账的退款明细号 / 票号，及它最早记账的原业务日期；Flink 按（来源类型, 单号）点查，只有 first_travel_date 早于事件日才算「以前记过」
+--    行存在数合计 > 0 才算已记（正常行 +1，关账后重述冲回 −1）；范围同离线：近 400 天正常分区 + 全部调整批次分区
+--    性能：按单号点查，谓词下推到明细，靠 source_no / ticket_no 布隆过滤跳块；只在今天的退款 / 核销触发时查（不是每笔支付都查）
+CREATE VIEW IF NOT EXISTS dwd.dwd_fin_merchant_order_fund_booked_v (
+    source_type        COMMENT '来源类型：REFUND / VERIFY',
+    booked_key         COMMENT '已记账的单号：退款 = 退款明细号（source_no），核销 = 票号（ticket_no）',
+    first_travel_date  COMMENT '最早记账的原业务日期（yyyyMMdd）'
+) AS
+SELECT source_type, booked_key, MIN(orig_travel_date) AS first_travel_date
+FROM (
+    SELECT 'REFUND' AS source_type, source_no AS booked_key, orig_travel_date, adjust_row_qty
+    FROM dwd.dwd_fin_merchant_order_fund_rt
+    WHERE source_type = 'REFUND'
+      AND (travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d') OR adjust_batch_no <> 'NONE')
+    UNION ALL
+    SELECT 'VERIFY', ticket_no, orig_travel_date, adjust_row_qty
+    FROM dwd.dwd_fin_merchant_order_fund_rt
+    WHERE source_type = 'VERIFY'
+      AND (travel_date >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 400 DAY), '%Y%m%d') OR adjust_batch_no <> 'NONE')
+) b
+GROUP BY source_type, booked_key
+HAVING SUM(adjust_row_qty) > 0;
+"""}
 
 
 def sr_serve(S):
@@ -2398,10 +2136,12 @@ def sr_serve(S):
             sync = (f"-- {'③' if model == 'PRIMARY' else '②'} 离线 T+1 同步覆盖（节点 sync.{tb}，等离线 {di.split('.')[1]} 质检通过；同步后 ready.{tb} 登记就绪）：整日分区替换，以离线为准；"
                     "${bizdate} 落在已关账期间时拒绝执行（关账守卫）\n"
                     + ("--    覆盖前先跑实时 / 离线对账质检（差异告警，不阻断）；INSERT OVERWRITE 先写临时分区再原子交换，同步中报表查询看到的要么全旧要么全新\n"
-                       "--    昨日分区此时已无实时写入（Flink 只写流水发生日 = 今日）；零点前后的迟到流水落在发生日分区，T+1 覆盖时以离线为准\n" if model == 'PRIMARY' else
+                       + ("--    昨日分区此时已无实时写入（Flink 只写流水发生日 = 今日）；零点前后的迟到流水落在发生日分区，T+1 覆盖时以离线为准\n" if tb == 'dwd_fin_fund_flow_rt' else
+                          "--    昨日分区此时已无实时写入（Flink 只在零点后 10 分钟内收尾昨日）；按 travel_date 取离线该日全部分区：正常行 (日, NONE) + 该日过账的重述调整行 (日, 批次)\n")
+                       if model == 'PRIMARY' else
                        "--    INSERT OVERWRITE 先写临时分区再原子交换：同步中、同步失败都不影响正在跑的查询（它们读的是已登记的旧分区）\n")
                     + "SET dynamic_overwrite = true;   -- 动态覆盖：只替换结果涉及的日分区（StarRocks ≥ 3.4）\n"
-                    f"INSERT OVERWRITE {full} (\n       {cl}\n)\nSELECT {cl}\nFROM hive_catalog.{di}{'   -- 全部账户的流水（与实时口径相同）' if model == 'PRIMARY' else ''}\n"
+                    f"INSERT OVERWRITE {full} (\n       {cl}\n)\nSELECT {cl}\nFROM hive_catalog.{di}{'   -- 全部账户的流水（与实时口径相同）' if tb == 'dwd_fin_fund_flow_rt' else ''}\n"
                     "WHERE travel_date = '${bizdate}';\n")
-        out[tb] = (ddl, sync, cn)
+        out[tb] = (ddl + SR_SERVE_VIEWS.get(tb, ''), sync, cn)
     return out

@@ -78,7 +78,7 @@ fin AS (                                                                        
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_refund_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
-    it.refund_no, it.order_group_no, it.order_no, it.ticket_no,   -- 退款单号、归属聚合单号、子单号、票号
+    it.refund_no, it.order_group_no, it.order_no, it.ticket_no,   -- 退款单号、归属聚合单号、子单号、归属票号
     tk.seller_tenant_id, tk.sku_id, tk.play_date,   -- 卖家租户ID、SKU ID、游玩日期
     it.refund_type, it.refund_status, it.initiator_type, it.refund_reason AS refund_reason_desc,  -- 退款原因
     COALESCE(st.before_status, 'AVAILABLE')                       AS before_ticket_status,  -- 退票时票状态

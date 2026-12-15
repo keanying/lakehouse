@@ -56,3 +56,18 @@ SELECT subject_id,
        travel_date
 FROM hive_catalog.dim.dim_fin_account_df
 WHERE travel_date = '${bizdate}';
+
+-- ③ 最新就绪版本视图（建一次；Flink 订单资金作业 lookup 用：账户 → 主体（付款方 / 收款方租户））
+--    只露出登记为 READY 的最新一个分区：当日同步有误标 STALE 即自动退回上一个分区；Flink 侧按键点查、缓存 10 分钟
+CREATE VIEW IF NOT EXISTS dim.dim_fin_account_cur_v AS
+SELECT subject_id,
+       account_no,
+       account_id,
+       account_type,
+       tenant_id,
+       create_time,
+       update_time,
+       subject_name,
+       etl_time
+FROM dim.dim_fin_account_df
+WHERE travel_date = (SELECT MAX(biz_date) FROM dim.dim_opr_data_ready_f WHERE table_name = 'dim.dim_fin_account_df' AND ready_status = 'READY');

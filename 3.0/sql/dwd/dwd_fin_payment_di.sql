@@ -8,7 +8,7 @@ WITH   -- WITH
 payment_record_rn AS (                                                            -- 「支付记录」当日增量，同一主键按 binlog 时间倒序编号
   SELECT amount, batch_no, create_time, depend_on_item, external_frozen, freeze_instructions, id, item_no,   -- 支付金额（分）、批量支付单号(同批共享)、创建时间、依赖项号、是否外部渠道冻结、冻结指令快照、主键ID、批内项号
          order_group_no, pay_direction, pay_method, pay_status, pay_time, payee_account_no,   -- 归属聚合单号、资金方向、支付方式、支付状态、支付时间、收款方账户
-         payer_account_no, payment_no, receive_channel, settle_amount, tenant_id, ticket_no,   -- 付款方账户、支付流水号、收款渠道(INBOUND-收款时填)、结算金额、租户ID、票号
+         payer_account_no, payment_no, receive_channel, settle_amount, tenant_id, ticket_no,   -- 付款方账户、支付流水号、收款渠道(INBOUND-收款时填)、结算金额、租户ID、归属票号
          transaction_no, update_time, binlog_op_type,   -- 渠道流水号、更新时间、变更类型
          ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn      -- 去重序号（1 = 最新）
   FROM ods.ods_fin_payment_record_di   -- 读「支付记录」
@@ -17,7 +17,7 @@ payment_record_rn AS (                                                          
 payment_record_latest AS (                                                        -- 「支付记录」每个主键只保留最新一条，剔除已删除记录
   SELECT amount, batch_no, create_time, depend_on_item, external_frozen, freeze_instructions, id, item_no,   -- 支付金额（分）、批量支付单号(同批共享)、创建时间、依赖项号、是否外部渠道冻结、冻结指令快照、主键ID、批内项号
          order_group_no, pay_direction, pay_method, pay_status, pay_time, payee_account_no,   -- 归属聚合单号、资金方向、支付方式、支付状态、支付时间、收款方账户
-         payer_account_no, payment_no, receive_channel, settle_amount, tenant_id, ticket_no,   -- 付款方账户、支付流水号、收款渠道(INBOUND-收款时填)、结算金额、租户ID、票号
+         payer_account_no, payment_no, receive_channel, settle_amount, tenant_id, ticket_no,   -- 付款方账户、支付流水号、收款渠道(INBOUND-收款时填)、结算金额、租户ID、归属票号
          transaction_no, update_time   -- 渠道流水号、更新时间
   FROM payment_record_rn   -- 读上一步 payment_record_rn
   WHERE rn = 1   -- 每个键只留最新一版
@@ -41,7 +41,7 @@ account_dim_2 AS (                                                              
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
 ticket_dtl AS (                                                                   -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
-  SELECT t.ticket_no, o.sku_id   -- 票号、SKU ID
+  SELECT t.ticket_no, o.sku_id   -- 归属票号、SKU ID
   FROM (   -- 读子查询结果
         SELECT ticket_no,                                                         -- 关联票号(用于关联冻结记录)
                order_no,   -- 子单号
