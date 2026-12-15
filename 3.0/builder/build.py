@@ -53,7 +53,6 @@ def main():
     data2, changed = ads_model.apply_to_dictionary(data, model, res)
     precision.fix_types(data2)            # 指标模型新生成的 ADS 字段（金额 / 均价 / 客单价等）同样按金额精度
     res['mclass'].update(model.pop('mclass_extra', {}))   # 新登记的位图口径
-    res['after'] = [{k: f[k] for k in ('id', 'level', 'cat', 'title', 'n')} for f in checks.run(data2, DOCS / 'source')['findings']]   # 改造版复核
     etl = etl_gen.generate(data2, model)
     D2 = etl_gen.Dict(data2)
     for t, e in fin_etl.items():   # 财务报表新增表用手写加工逻辑，逐行补字段中文注释（与自动生成的表同一套注释规则）
@@ -138,13 +137,17 @@ def main():
             f = BASE / e['sr']['path']
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(e['sr']['sql'].strip('\n') + '\n', encoding='utf-8')
-    # 改造前的原版（供页面对照）：被改动表的表清单行，以及原 ADS业务指标
-    ti = raw['表清单']['cols'].index('表名（库.表）')
-    short = lambda s: str(s).split('.', 1)[-1]
-    orig = {'changed': changed,
-            '表清单': {'cols': raw['表清单']['cols'], 'rows': [r for r in raw['表清单']['rows'] if short(r[ti]) in changed or short(r[ti]) in grain.RENAME]},
-            'ADS业务指标': raw['ADS业务指标']}
-    meta = {'xlsx': xlsx.name, 'built': datetime.date.today().isoformat(), 'dict2': xlsx.stem + '_改造版.xlsx'}
+    # 字典只有一份现行版：生成时的修正直接进字典，页面不再区分「改造前 / 改造后」（changed 为空 → 不显示改造标识）
+    orig = {'changed': {}, '表清单': {'cols': raw['表清单']['cols'], 'rows': []}, 'ADS业务指标': raw['ADS业务指标']}
+    for sh in data2.values():   # 备注里的「【改造】」「【新增 · 3.0 财务报表】」标签去掉，只留内容（字典就是现行版，没有改造前后之分）
+        for r in sh['rows']:
+            for i, v in enumerate(r):
+                if isinstance(v, str) and '【' in v:
+                    r[i] = re.sub(r'^[；;]\s*', '', re.sub(r'【(改造|新增 · 3\.0 财务报表)】', '', v)).strip()
+    cur = checks.run(data2, DOCS / 'source')   # 核对对象 = 现行字典（含全部修正），不再核对初版
+    for k in ('findings', 'verify', 'summary'):
+        res[k] = cur[k]
+    meta = {'xlsx': xlsx.name, 'built': datetime.date.today().isoformat(), 'dict2': xlsx.name, 'dict2Label': '数仓字典（Excel）'}
     js = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     tpl = (ROOT / 'templates' / 'template.html').read_text(encoding='utf-8')
     cal = etl_gen.date_calendar()   # 区间解析演示的节假日与 dim_opr_holiday_period_f 同源
@@ -160,12 +163,12 @@ def main():
     (DOCS / '核对报告.md').write_text(checks.to_markdown(res, xlsx.name), encoding='utf-8')
     print('OK ->', DIST / 'index.html', {k: len(v['rows']) for k, v in raw.items()})
     n = ads_model.to_xlsx(model, DIST / 'ADS指标体系.xlsx', xlsx.name)
-    out = DIST / (xlsx.stem + '_改造版.xlsx')
+    out = DIST / xlsx.name   # 现行字典：与 input 同名，内容为全部修正之后的版本
     fcols = ['约束 / 默认值' if c == '加工 / 来源' else c for c in data2['字段清单']['cols']]
     ads_model.dict_xlsx({**data2, '业务库表': {'cols': data2['表清单']['cols'], 'rows': src['tables']},
-                         '业务库字段': {'cols': fcols, 'rows': src['fields']}}, changed, out)
+                         '业务库字段': {'cols': fcols, 'rows': src['fields']}}, {}, out, plain=True)
     print('业务库表：', len(src['tables']), '张，', len(src['fields']), '个字段')
-    print('改造版字典 ->', out.name, '改动表', len(changed))
+    print('字典 ->', out.name)
     import collections
     tot = collections.Counter()
     for e in etl.values():

@@ -1031,9 +1031,9 @@ function vOverview(v){
   const mx=Math.max(...dk.map(d=>Object.values(dom[d]).reduce((x,y)=>x+y,0)));
   const nf=TB.reduce((a,t)=>a+t.fields.length,0);
   const cs=CHK.summary;
-  v.innerHTML=`<div class="card banner" data-go="#/review"><span class="pill r">核对</span><b>客户交付字典核对：高 ${cs['高']} 项 · 中 ${cs['中']} 项 · 低 ${cs['低']} 项</b><span style="color:var(--sub)">${esc(CHK.findings.filter(f=>f.level==='高').map(f=>f.title.split('，')[0]).join('；'))}</span><span class="grow"></span><a>查看核对报告 →</a></div>
+  v.innerHTML=`<div class="card banner" data-go="#/review"><span class="pill r">核对</span><b>${BMETA.dict2Label?'字典核对':'客户交付字典核对'}：高 ${cs['高']} 项 · 中 ${cs['中']} 项 · 低 ${cs['低']} 项</b><span style="color:var(--sub)">${esc(CHK.findings.filter(f=>f.level==='高').map(f=>f.title.split('，')[0]).join('；'))}</span><span class="grow"></span><a>查看核对报告 →</a></div>
   <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;margin-bottom:14px"><b style="font-size:13px">下载</b>
-    <a class="btn" href="${esc(BMETA.dict2)}" download style="display:inline-flex;align-items:center;text-decoration:none">改造版字典（Excel，改动行标黄）</a>
+    <a class="btn" href="${esc(BMETA.dict2)}" download style="display:inline-flex;align-items:center;text-decoration:none">${esc(BMETA.dict2Label||'改造版字典（Excel，改动行标黄）')}</a>
     <a class="btn" href="ADS指标体系.xlsx" download style="display:inline-flex;align-items:center;text-decoration:none">ADS 指标体系（Excel）</a>
     <span style="color:var(--muted);font-size:12px">加工 SQL 在仓库 sql/ 目录，与调度工作流「执行」列路径一致</span></div>
   <div class="grid5">${LAY.map(l=>{const r=LINFO[l];const all=cnt(l),rt=all.filter(t=>t.rt).length;return`<div class="card lc" style="--c:var(--${l})" data-l="${l}"><div class="k">${l} · ${esc(r[1])}</div><div class="n">${all.length-rt}<small>张离线${rt?` + ${rt} 实时`:''}</small></div><div class="d">${esc(r[3])}</div><div class="x">${esc(r[4])}</div></div>`}).join('')}</div>

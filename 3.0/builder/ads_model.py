@@ -842,8 +842,8 @@ def apply_to_dictionary(sheets, model, chk):
     return S, changed
 
 
-def dict_xlsx(sheets, changed, path):
-    """改造后的完整字典（与客户原 Excel 同样的工作表和表头），改动行标黄"""
+def dict_xlsx(sheets, changed, path, plain=False):
+    """完整字典（与原 Excel 同样的工作表和表头）；plain = 现行版（不标黄、不加「改造说明」页），否则改动行标黄"""
     import openpyxl
     from openpyxl.styles import Font, PatternFill
     wb = openpyxl.Workbook()
@@ -863,6 +863,9 @@ def dict_xlsx(sheets, changed, path):
         ws.freeze_panes = 'A2'
         for i, c in enumerate(d['cols'], 1):
             ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 14 if len(str(c)) < 6 else 24
+    if plain:
+        wb.save(path)
+        return
     ws = wb.create_sheet('改造说明', 0)
     ws.append(['表名', '改造内容'])
     for c in ws[1]:
