@@ -1494,7 +1494,8 @@ def annotate(sql, t, D):
             ks = re.findall(r'\w+\.(\w+)\s*=\s*\w+\.(\w+)', st)
             new = '按 ' + '、'.join(a_ if a_ == b_ else f'{b_}→{a_}' for a_, b_ in ks) + ' 关联' if ks else ''
         elif "CURDATE()" in st and re.match(r'WHERE\b', st):
-            new = '只取今日数据'
+            m_ = re.search(r'CURDATE\(\), INTERVAL (\d+) DAY', st)
+            new = ('分区裁剪：只扫昨日 + 今日' if m_.group(1) == '1' else f'分区裁剪：只扫近 {m_.group(1)} 天') + ('，另加各过账日的调整行' if 'adjust_batch_no' in st else '') if m_ and 'travel_date >=' in st else '只取今日数据'
         elif re.match(r'GROUP BY\b', st):
             new = '按粒度键汇总'
         elif st == 'UNION ALL':
