@@ -17,7 +17,7 @@ entitlement_latest AS (                                                         
          tenant_id, ticket_no, update_time, used_count, valid_end, valid_start
   FROM entitlement_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 ticket_dtl AS (                                                                   -- 票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细
   SELECT t.ticket_no, t.order_no, o.seller_tenant_id, o.sku_id
@@ -36,8 +36,8 @@ ticket_dtl AS (                                                                 
                binlog_op_type,
                ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
         FROM ods.ods_ord_order_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
-  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'    -- 剔除源库已删除的记录
-  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'                                 -- 剔除源库已删除的记录
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'D'         -- 剔除源库已删除的记录
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'D'                                      -- 剔除源库已删除的记录
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_entitlement_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT

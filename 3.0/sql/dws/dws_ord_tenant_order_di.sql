@@ -1,8 +1,9 @@
 -- dws.dws_ord_tenant_order_di  商户×子单 交易日汇总
 -- 粒度：travel_date × seller_tenant_id × order_no × sku_id × channel_id × app_ref_code × operator_type
 -- 来源：dwd_ord_order_di, dwd_ord_status_log_di, dwd_ord_order_group_di
--- 生成方式：Spark SQL / Hive；字段 25 个：直接翻译 6 · 规则翻译 19 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 22 个：直接翻译 3 · 规则翻译 16 · 待确认 3
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -46,9 +47,9 @@ src_order_status_log AS (                                                       
     seller_tenant_id AS seller_tenant_id,                                         -- 卖家租户ID
     order_no AS order_no,                                                         -- 子单号
     sku_id AS sku_id,                                                             -- SKU ID
-    oa.channel_id AS channel_id,                                                  -- 入口渠道ID｜状态流转行：按子单号从子单明细补齐
-    oa.app_ref_code AS app_ref_code,                                              -- 对接端引用｜状态流转行：按子单号从子单明细补齐
-    oa.operator_type AS operator_type,                                            -- 操作人类型｜状态流转行：按子单号从子单明细补齐
+    CAST(NULL AS BIGINT) AS channel_id ,                                          -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS app_ref_code ,                                        -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS operator_type ,                                       -- 待确认：来源无此粒度键，补空
     NULL AS order_qty,                                                            -- 下单子单数：此来源不产出，补空
     NULL AS order_ticket_qty,                                                     -- 下单票数：此来源不产出，补空
     NULL AS order_amt,                                                            -- 下单金额：此来源不产出，补空

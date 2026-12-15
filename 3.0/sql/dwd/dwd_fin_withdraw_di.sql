@@ -18,7 +18,7 @@ withdraw_order_latest AS (                                                      
          tenant_id, transaction_no, update_time, withdraw_amount, withdraw_no, withdraw_status
   FROM withdraw_order_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                               -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                    -- 剔除源库已删除的记录
 ),
 account_dim AS (                                                                 -- 「账户维度」当日数据，只取用到的列
   SELECT account_no, account_type

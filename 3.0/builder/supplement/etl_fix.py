@@ -623,8 +623,8 @@ SUB.update({
         ('package_subscription_rn AS (', "WHERE travel_date = '${bizdate}'", f'WHERE {WIN400}   -- 订购可能早于今天，取近 400 天'),
         ('package_subscription_latest AS (', 'SELECT expire_at, id, package_id, tenant_id',
          'SELECT tenant_id, MAX_BY(package_id, start_at) AS package_id, MAX_BY(expire_at, start_at) AS expire_at'),
-        ('package_subscription_latest AS (', "AND binlog_op_type <> 'DELETE'",
-         "AND binlog_op_type <> 'DELETE'\n    AND subscription_status = 'ACTIVE' AND TO_DATE(start_at) <= '${bizdate_dash}' AND TO_DATE(expire_at) >= '${bizdate_dash}'\n  GROUP BY tenant_id")],
+        ('package_subscription_latest AS (', "AND binlog_op_type <> 'D'",
+         "AND binlog_op_type <> 'D'\n    AND subscription_status = 'ACTIVE' AND TO_DATE(start_at) <= '${bizdate_dash}' AND TO_DATE(expire_at) >= '${bizdate_dash}'\n  GROUP BY tenant_id")],
     'dim_trf_distribution_relation_zip': [
         ('src AS (', 'FROM distribution_relation_src', "FROM distribution_relation_src\n"
          "    LEFT JOIN distribution_relation_src p1 ON p1.id = distribution_relation_src.parent_relation_id   -- 上一级关系\n"
@@ -656,10 +656,10 @@ SUB.update({
         ('payment_record_rn AS (', "WHERE travel_date = '${bizdate}'", f'WHERE {WIN400}   -- 支付可能早于聚合单今天的变更，取近 400 天'),
         ('payment_record_latest AS (', 'SELECT id, order_group_no, pay_time',
          "SELECT order_group_no, MIN(CASE WHEN pay_direction = 'INBOUND' AND pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED') THEN pay_time END) AS first_pay_time"),
-        ('payment_record_latest AS (', "AND binlog_op_type <> 'DELETE'", "AND binlog_op_type <> 'DELETE'\n  GROUP BY order_group_no"),
+        ('payment_record_latest AS (', "AND binlog_op_type <> 'D'", "AND binlog_op_type <> 'D'\n  GROUP BY order_group_no"),
         ('order_rn AS (', "WHERE travel_date = '${bizdate}'", f'WHERE {WIN400}   -- 子单随聚合单创建，聚合单后续变更时需回看'),
         ('order_latest AS (', 'SELECT id, order_group_no, quantity', 'SELECT order_group_no, SUM(quantity) AS order_ticket_qty'),
-        ('order_latest AS (', "AND binlog_op_type <> 'DELETE'", "AND binlog_op_type <> 'DELETE'\n  GROUP BY order_group_no")],
+        ('order_latest AS (', "AND binlog_op_type <> 'D'", "AND binlog_op_type <> 'D'\n  GROUP BY order_group_no")],
     'dwd_ord_ticket_di': [
         ('verify_dtl AS (', 'SELECT create_time, ticket_no', 'SELECT ticket_no, MIN(create_time) AS first_verify_time'),
         ('verify_dtl AS (', "WHERE travel_date = '${bizdate}'", f"WHERE {WIN400} AND verify_result_type = 'SUCCESS'\n  GROUP BY ticket_no")],
@@ -685,6 +685,9 @@ SUB.update({
     'dwd_opr_approval_di': [],
 })
 RAW.update({
+    # 新入驻：原写法数的是当前全部外部商户（存量），改为今天创建的
+    'dws_sup_tenant_onboard_di': [("COUNT(CASE WHEN tenant_type='EXTERNAL' THEN tenant_id END)",
+                                   "COUNT(CASE WHEN tenant_type = 'EXTERNAL' AND TO_DATE(create_time) = '${bizdate_dash}' THEN tenant_id END)")],
     'dwd_opr_approval_di': [("UNIX_TIMESTAMP(approval_instance_latest.instance_status)",
                              "UNIX_TIMESTAMP(CASE WHEN approval_instance_latest.instance_status IN ('APPROVED', 'REJECTED', 'CANCELLED') THEN approval_instance_latest.update_time END)")],
     'dim_trf_distribution_relation_zip': [("ROUND(distribution_relation_src.credit_limit - distribution_relation_src.credit_used /100, 6)",
@@ -794,7 +797,7 @@ it AS (   -- 一行 = 一张退款票
     FROM r
     LATERAL VIEW EXPLODE(FROM_JSON(r.refund_items, 'array<struct<orderNo:string,ticketNos:array<string>,amount:bigint>>')) e AS i
     LATERAL VIEW EXPLODE(i.ticketNos) t AS tk
-    WHERE r.rn = 1 AND r.binlog_op_type <> 'DELETE'
+    WHERE r.rn = 1 AND r.binlog_op_type <> 'D'
 ),
 ticket AS (
     SELECT ticket_no, MAX(seller_tenant_id) AS seller_tenant_id, MAX(sku_id) AS sku_id, MAX(play_date) AS play_date
@@ -871,7 +874,7 @@ FULL['dwd_prd_sku_price_calendar_df'] = ('hive', hdr('dwd.dwd_prd_sku_price_cale
         SELECT p.*, ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn
         FROM ods.ods_prd_price_point_di p WHERE travel_date <= '${{bizdate}}'
     ) z
-    WHERE rn = 1 AND binlog_op_type <> 'DELETE'
+    WHERE rn = 1 AND binlog_op_type <> 'D'
 ),
 d AS (   -- 未来 90 天
     SELECT date_code AS price_date

@@ -1,11 +1,16 @@
 -- ads.ads_fin_tenant_settlement_di  商户结算对账
 -- 粒度：travel_date × tenant_id
 -- 来源：dws_fin_account_frozen_di, dws_fin_account_flow_di, dws_fin_tenant_pay_method_di
--- 生成方式：Spark SQL / Hive；字段 19 个：直接翻译 14 · 规则翻译 5 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 17 个：直接翻译 14 · 规则翻译 3 · 待确认 0
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
+account_dim AS (                                      -- 「账户维度」账户 → 主体租户（账户粒度的来源按租户汇总用）
+  SELECT account_no, subject_id
+  FROM dim.dim_fin_account_df
+  WHERE travel_date = '${bizdate}'                    -- 只取当日分区
+),
 src_tenant_pay_method AS (                            -- 来源「商户×支付方式 收付款日汇总」按粒度键预聚合
   SELECT
     tenant_id AS tenant_id,                           -- 租户ID
@@ -30,7 +35,7 @@ src_tenant_pay_method AS (                            -- 来源「商户×支付
 ),
 src_account_frozen AS (                               -- 来源「账户×冻结类型 冻结日汇总」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS tenant_id,                -- 租户ID：此来源不产出，补空
+    acc.subject_id AS tenant_id,                      -- 租户ID
     NULL AS inbound_pay_amt,                          -- 收款金额（日）：此来源不产出，补空
     NULL AS outbound_pay_amt,                         -- 采购付款金额（日）：此来源不产出，补空
     NULL AS refund_payment_amt,                       -- 退款资金金额（日）：此来源不产出，补空
@@ -47,11 +52,13 @@ src_account_frozen AS (                               -- 来源「账户×冻结
     NULL AS invoice_order_qty,                        -- 开票订单数（日）：此来源不产出，补空
     NULL AS invoice_denominator_qty                   -- 开票率分母（日）：此来源不产出，补空
   FROM dws.dws_fin_account_frozen_di s                -- 来源表「账户×冻结类型 冻结日汇总」
+  LEFT JOIN account_dim acc ON acc.account_no = s.account_no
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
+  GROUP BY acc.subject_id                             -- 按粒度键汇总
 ),
 src_account_flow AS (                                 -- 来源「账户×流水类型 资金日汇总」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS tenant_id,                -- 租户ID：此来源不产出，补空
+    acc.subject_id AS tenant_id,                      -- 租户ID
     NULL AS inbound_pay_amt,                          -- 收款金额（日）：此来源不产出，补空
     NULL AS outbound_pay_amt,                         -- 采购付款金额（日）：此来源不产出，补空
     NULL AS refund_payment_amt,                       -- 退款资金金额（日）：此来源不产出，补空
@@ -68,7 +75,9 @@ src_account_flow AS (                                 -- 来源「账户×流水
     NULL AS invoice_order_qty,                        -- 开票订单数（日）：此来源不产出，补空
     NULL AS invoice_denominator_qty                   -- 开票率分母（日）：此来源不产出，补空
   FROM dws.dws_fin_account_flow_di s                  -- 来源表「账户×流水类型 资金日汇总」
+  LEFT JOIN account_dim acc ON acc.account_no = s.account_no
   WHERE s.travel_date = '${bizdate}'                  -- 只取当日分区
+  GROUP BY acc.subject_id                             -- 按粒度键汇总
 ),
 all_src AS (                                          -- 各来源字段已对齐，UNION ALL 合并（比多表 FULL JOIN 少 shuffle）
   SELECT * FROM src_tenant_pay_method

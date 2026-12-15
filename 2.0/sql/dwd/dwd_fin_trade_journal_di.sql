@@ -6,6 +6,7 @@
 -- 上游：ods_fin_trade_journal_di
 -- 业务规则 / 修正：
 --   · 收支方向带符号：daction=0 收入为正，1 支出为负（旧财务平衡脚本 IF(daction=0, dmoney, 0) 规则）；金额分 → 元
+--   · 同一张流水表的金额列都是分（dmoney / lmoney / frozen_money / available_money / trade_limit_money 同为整数分），*_amt 统一 ÷100 转元，不能一半分一半元
 -- ================================================================================================
 INSERT OVERWRITE TABLE dwd.dwd_fin_trade_journal_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
 SELECT
@@ -22,9 +23,9 @@ SELECT
     CAST(aid AS BIGINT)                                          AS supplier_id,  -- 供应商ID（租户ID）
     dmoney,                                                                       -- 本次记录金额
     lmoney,                                                                       -- 本次结束后剩余金额
-    CAST(frozen_money AS DECIMAL(18,6))                          AS frozen_amt,   -- 本次记录冻结金额
-    CAST(frozen_remain_money AS DECIMAL(18,6))                   AS frozen_remain_amt,  -- 冻结余额
-    CAST(trade_limit_money AS BIGINT)                            AS trade_limit_amt,  -- 交易限定金额
+    CAST(frozen_money AS DECIMAL(18,6)) / 100                    AS frozen_amt,   -- 本次记录冻结金额
+    CAST(frozen_remain_money AS DECIMAL(18,6)) / 100             AS frozen_remain_amt,  -- 冻结余额
+    CAST(trade_limit_money AS DECIMAL(18,6)) / 100               AS trade_limit_amt,  -- 交易限定金额
     trade_limit_type,                                                             -- 交易限定金额类型
     trade_limit_total,                                                            -- 累计交易限定金额
     orderid                                                      AS order_no,     -- 订单号
@@ -52,8 +53,8 @@ SELECT
     sequence,                                                                     -- 交易序列（确保同rectime下的顺序）
     total_trade,                                                                  -- 总金额交易
     available_trade,                                                              -- 可用金额交易
-    CAST(available_money AS BIGINT)                              AS available_amt,  -- 可用交易金额
-    CAST(available_remain_money AS BIGINT)                       AS available_remain_amt,  -- 可用金额余额
+    CAST(available_money AS DECIMAL(18,6)) / 100                 AS available_amt,  -- 可用交易金额
+    CAST(available_remain_money AS DECIMAL(18,6)) / 100          AS available_remain_amt,  -- 可用金额余额
     available_trade_type,                                                         -- 可用金额交易类型
     frozen_trade,                                                                 -- 冻结金额交易
     frozen_trade_type,                                                            -- 冻结金额交易类型

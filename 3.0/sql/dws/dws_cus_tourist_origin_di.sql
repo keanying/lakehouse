@@ -1,8 +1,9 @@
 -- dws.dws_cus_tourist_origin_di  游客客源画像日汇总
 -- 粒度：travel_date × seller_tenant_id × sku_id × origin_province_code × origin_city_code × age_band_code × gender_type
 -- 来源：dwd_ord_ticket_person_di, dwd_ord_verify_di, dwd_ord_ticket_di
--- 生成方式：Spark SQL / Hive；字段 19 个：直接翻译 6 · 规则翻译 13 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 11 个：直接翻译 2 · 规则翻译 5 · 待确认 8
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -27,10 +28,10 @@ src_verify AS (                                   -- 来源「核销明细（权
   SELECT
     seller_tenant_id AS seller_tenant_id,         -- 卖家租户ID
     sku_id AS sku_id,                             -- SKU ID
-    CAST(NULL AS STRING) AS origin_province_code,  -- 客源省份编码：此来源不产出，补空
-    CAST(NULL AS STRING) AS origin_city_code,     -- 客源城市编码：此来源不产出，补空
-    CAST(NULL AS STRING) AS age_band_code,        -- 年龄段：此来源不产出，补空
-    CAST(NULL AS STRING) AS gender_type,          -- 性别：此来源不产出，补空
+    CAST(NULL AS STRING) AS origin_province_code ,  -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS origin_city_code ,    -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS age_band_code ,       -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS gender_type ,         -- 待确认：来源无此粒度键，补空
     NULL AS tourist_qty,                          -- 游客人数：此来源不产出，补空
     COUNT(CASE WHEN verify_result_type = 'SUCCESS' THEN verify_no END) AS verify_person_qty,  -- 核销人次（入园人次）
     NULL AS person_linked_qty,                    -- 已关联会员的游客数：此来源不产出，补空
@@ -44,10 +45,10 @@ src_ticket AS (                                   -- 来源「票明细（出票
   SELECT
     seller_tenant_id AS seller_tenant_id,         -- 卖家租户ID
     sku_id AS sku_id,                             -- SKU ID
-    CAST(NULL AS STRING) AS origin_province_code,  -- 客源省份编码：此来源不产出，补空
-    CAST(NULL AS STRING) AS origin_city_code,     -- 客源城市编码：此来源不产出，补空
-    CAST(NULL AS STRING) AS age_band_code,        -- 年龄段：此来源不产出，补空
-    CAST(NULL AS STRING) AS gender_type,          -- 性别：此来源不产出，补空
+    CAST(NULL AS STRING) AS origin_province_code ,  -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS origin_city_code ,    -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS age_band_code ,       -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS gender_type ,         -- 待确认：来源无此粒度键，补空
     NULL AS tourist_qty,                          -- 游客人数：此来源不产出，补空
     NULL AS verify_person_qty,                    -- 核销人次（入园人次）：此来源不产出，补空
     NULL AS person_linked_qty,                    -- 已关联会员的游客数：此来源不产出，补空

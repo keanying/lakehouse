@@ -17,7 +17,7 @@ inventory_pool_latest AS (                                                      
          pool_type, sku_id, tenant_id, total_quantity, update_time
   FROM inventory_pool_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 shared_pool_dim AS (                                                              -- 「共享库存配额维度」当日数据，只取用到的列
   SELECT shared_pool_no, source_pool_no

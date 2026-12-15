@@ -17,7 +17,7 @@ risk_event_latest AS (                                   -- 「风控事件」�
          subject_id, tenant_id, update_time
   FROM risk_event_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                       -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                            -- 剔除源库已删除的记录
 ),
 risk_rule_dim AS (                                       -- 「风控规则维度」当日数据，只取用到的列
   SELECT dimension_type, risk_rule_id, rule_type

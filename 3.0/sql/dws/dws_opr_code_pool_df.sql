@@ -1,8 +1,9 @@
 -- dws.dws_opr_code_pool_df  码池使用快照
 -- 粒度：travel_date × tenant_id × code_pool_id × pool_type
 -- 来源：dim_opr_code_pool_df, dwd_ord_ticket_credential_di
--- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 3 · 规则翻译 6 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 8 个：直接翻译 2 · 规则翻译 5 · 待确认 1
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总；快照/累计表：增量来源取截至统计日的全部分区
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -24,7 +25,7 @@ src_ticket_credential AS (                              -- 来源「凭证发码
   SELECT
     tenant_id AS tenant_id,                             -- 租户ID
     code_pool_id AS code_pool_id,                       -- 码池ID
-    CAST(NULL AS STRING) AS pool_type,                  -- 码池类型：此来源不产出，补空
+    CAST(NULL AS STRING) AS pool_type ,                 -- 待确认：来源无此粒度键，补空
     NULL AS code_capacity_qty,                          -- 码池容量：此来源不产出，补空
     NULL AS code_allocated_qty,                         -- 已分配码数：此来源不产出，补空
     NULL AS code_recycled_qty,                          -- 回收复用码数：此来源不产出，补空

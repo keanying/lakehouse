@@ -69,38 +69,40 @@ SELECT   -- SELECT
     )                                    AS merchant_tenant_id,                   -- 本方商户租户ID（账户主体）
     IF(                                                                           -- 冻结事件（解冻流水）｜冻结事件（解冻流水：核销 / 退款）
         a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-        fz.release_event_type,
+        COALESCE(fz.release_event_type, fz2.release_event_type),
         NULL
-    )                           AS frozen_event_type,                             -- 冻结事件（解冻流水）
-    IF(                                                                           -- 归属报表；未命中规则 = 待归类
-        a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-        COALESCE(r.report_code, 'UNCLASSIFIED'),
-        NULL
-    )         AS report_code,                                                     -- 归属
-    IF(                                                                           -- 费用类型；未命中规则显示流水类型
-        a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-        COALESCE(r.fee_type_name, f.flow_type),
-        NULL
-    )          AS fee_type_name,                                                  -- 费用类型
+    ) AS frozen_event_type,                                                       -- 冻结事件（解冻流水）
+    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), COALESCE(IF(                -- 归属报表；未命中规则 = 待归类
+        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
+        r1.report_code,                                                           -- 归属
+        r0.report_code                                                            -- 归属
+    ), 'UNCLASSIFIED'), NULL)         AS report_code,                             -- 归属
+    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), COALESCE(IF(                -- 费用类型；未命中规则显示流水类型
+        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
+        r1.fee_type_name,                                                         -- 费用类型
+        r0.fee_type_name                                                          -- 费用类型
+    ), f.flow_type), NULL)          AS fee_type_name,                             -- 费用类型
     IF(                                                                           -- 收支方向（明细筛选）
         a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
         IF(f.amount >= 0, '流入', '支出'),
         NULL
     )                AS direction_name,                                           -- 收支方向（明细筛选）
-    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR')                              -- 计入余额报表的流入（元）｜计入余额报表的流入
-        AND r.report_code IN ('BALANCE', 'EXPENSE')   -- 按报表归属过滤
-          AND f.amount > 0, CAST(f.amount AS DECIMAL(18,6)) / 100, IF(   -- 过滤条件
-        a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-        0,
-        NULL
-    ))  AS balance_in_amt,                                                        -- 计入余额报表的流入（元）
-    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR')                              -- 计入余额报表的流出
-        AND r.report_code IN ('BALANCE', 'EXPENSE')   -- 按报表归属过滤
-          AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,6)) / 100, IF(   -- 过滤条件
-        a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
-        0,
-        NULL
-    )) AS balance_out_amt,                                                        -- 计入余额报表的流出
+    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR') AND IF(                      -- 计入余额报表的流入（元）｜计入余额报表的流入
+        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
+        r1.report_code,                                                           -- 归属
+        r0.report_code                                                            -- 归属
+    ) IN ('BALANCE',
+    'EXPENSE') AND f.amount > 0, CAST(f.amount AS DECIMAL(18,6)) / 100, IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
+    0,
+    NULL))  AS balance_in_amt,                                                    -- 计入余额报表的流入（元）
+    IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR') AND IF(                      -- 计入余额报表的流出
+        COALESCE(r1.spec_qty, -1) >= COALESCE(r0.spec_qty, -1),
+        r1.report_code,                                                           -- 归属
+        r0.report_code                                                            -- 归属
+    ) IN ('BALANCE',
+    'EXPENSE') AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,6)) / 100, IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
+    0,
+    NULL)) AS balance_out_amt,                                                    -- 计入余额报表的流出
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR'), CASE WHEN f.flow_type IN (
         'RECHARGE',
         'WITHDRAW',
@@ -129,12 +131,40 @@ SELECT   -- SELECT
 FROM ods_fin_fund_flow_rt f   -- 读「资金流水 binlog 流」
 LEFT JOIN dim_fin_account_lookup FOR SYSTEM_TIME AS OF f.proc_time AS a           -- 关联账户维度（维表查找）：全部账户都保留，同离线
   ON a.account_no = f.account_no                                                  -- 按 account_no 关联
-LEFT JOIN dwd_fin_frozen_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS fz        -- 解冻流水关联冻结记录，取冻结原因（核销 / 退款）
-  ON f.flow_type = 'UNFREEZE' AND fz.account_no = f.account_no AND fz.frozen_no = f.related_no  -- 按 account_no、related_no→frozen_no 关联
-LEFT JOIN dim_fin_report_rule_first_lookup FOR SYSTEM_TIME AS OF f.proc_time AS r  -- 规则视图：每个（流水类型, 方向, 冻结事件）已按具体程度取第一条
-  ON r.flow_type = f.flow_type                                                    -- 按 flow_type 关联
-    AND r.direction_type = IF(f.amount >= 0, 'IN', 'OUT')   -- 过滤条件
-    AND r.frozen_event_type = COALESCE(fz.release_event_type, '')   -- 过滤条件
+LEFT JOIN dwd_fin_frozen_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS fz        -- 解冻流水关联冻结记录，取冻结原因（核销 / 退款）；同离线只认已释放的冻结
+  ON f.flow_type = 'UNFREEZE'                                                     -- 按 account_no、related_no→frozen_no 关联
+    AND fz.account_no = f.account_no   -- 关联条件
+    AND fz.frozen_no = f.related_no   -- 关联条件
+    AND fz.frozen_status = 'RELEASED'   -- 按状态过滤
+LEFT JOIN dwd_fin_frozen_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS fz2       -- 同离线的兜底：related_no 填的是票号时按（账户, 票号）找冻结记录
+  ON f.flow_type = 'UNFREEZE'                                                     -- 按 account_no、related_no→ticket_no 关联
+    AND fz2.account_no = f.account_no   -- 关联条件
+    AND fz2.ticket_no = f.related_no   -- 关联条件
+    AND fz2.frozen_status = 'RELEASED'   -- 按状态过滤
+-- 规则视图 dim_fin_report_rule_first（建在规则表所在库，JDBC lookup 表指向它）：把离线「命中多条取最具体」预先算好，
+-- 每个（流水类型, 费用项, 方向, 冻结事件）组合只留一条，方向 / 冻结事件展开成具体值：
+--   CREATE VIEW dim_fin_report_rule_first AS
+--   SELECT flow_type, fee_item_code, direction_type, frozen_event_type, report_code, fee_type_name, spec_qty FROM (
+--     SELECT r.flow_type, r.fee_item_code, d.v AS direction_type, e.v AS frozen_event_type, r.report_code, r.fee_type_name,
+--            IF(r.frozen_event_type <> '', 4, 0) + IF(r.direction_type <> '', 2, 0) + IF(r.fee_item_code <> '', 1, 0) AS spec_qty,   -- 具体程度，同离线排序
+--            ROW_NUMBER() OVER (PARTITION BY r.flow_type, r.fee_item_code, d.v, e.v
+--                               ORDER BY (r.frozen_event_type <> '') DESC, (r.direction_type <> '') DESC) AS rn
+--     FROM dim_fin_report_rule_f r
+--     JOIN (SELECT 'IN' AS v UNION ALL SELECT 'OUT') d ON r.direction_type IN ('', d.v)
+--     JOIN (SELECT '' AS v UNION ALL SELECT 'VERIFY' UNION ALL SELECT 'REFUND') e ON r.frozen_event_type IN ('', e.v)
+--     WHERE r.source_type = 'FUND_FLOW'
+--   ) z WHERE rn = 1;
+-- 按具体费用项查一条（r1）、按费用项 = '' 的通用规则查一条（r0），取 spec_qty 大的：与离线「带冻结事件 > 带方向 > 带费用项」完全一致
+LEFT JOIN dim_fin_report_rule_first_lookup FOR SYSTEM_TIME AS OF f.proc_time AS r1   -- 关联上一步 dim_fin_report_rule_first_lookup（左关联：没匹配上也保留）
+  ON r1.flow_type = f.flow_type                                                   -- 按 flow_type 关联
+    AND r1.fee_item_code = COALESCE(f.fee_item, '')   -- 过滤条件
+    AND r1.direction_type = IF(f.amount >= 0, 'IN', 'OUT')   -- 过滤条件
+ AND r1.frozen_event_type = COALESCE(fz.release_event_type, fz2.release_event_type, '')   -- 过滤条件
+LEFT JOIN dim_fin_report_rule_first_lookup FOR SYSTEM_TIME AS OF f.proc_time AS r0   -- 关联上一步 dim_fin_report_rule_first_lookup（左关联：没匹配上也保留）
+  ON r0.flow_type = f.flow_type                                                   -- 按 flow_type 关联
+    AND r0.fee_item_code = ''   -- 过滤条件
+    AND r0.direction_type = IF(f.amount >= 0, 'IN', 'OUT')   -- 过滤条件
+ AND r0.frozen_event_type = COALESCE(fz.release_event_type, fz2.release_event_type, '')   -- 过滤条件
 LEFT JOIN dwd_fin_payment_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS pi       -- 入账流水关联支付单，取付款方（交易对手）
   ON f.amount >= 0 AND pi.batch_no = f.payment_batch_no AND pi.payee_account_no = f.account_no  -- 按 payment_batch_no→batch_no、account_no→payee_account_no 关联
 LEFT JOIN dwd_fin_payment_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS po       -- 出账流水关联支付单，取收款方（交易对手）

@@ -78,8 +78,8 @@ def tk_ods(cols, main, key='ticket_no'):
   ) t
   JOIN (
         {latest('ods_ord_order_di', ['order_no'] + [c if c != 'play_date' else 'sale_dims' for c in cols if c in ('order_group_no', 'seller_tenant_id', 'sku_id', 'play_date')])}
-  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'DELETE'
-  WHERE t.rn = 1 AND t.binlog_op_type <> 'DELETE'"""
+  ) o ON o.order_no = t.order_no AND o.rn = 1 AND o.binlog_op_type <> 'D'
+  WHERE t.rn = 1 AND t.binlog_op_type <> 'D'"""
 
 
 TK_WHY = '票 → 子单属性直接取 ODS（近 400 天按主键取最新），不再经由 DWD 票明细'
@@ -98,21 +98,21 @@ def apply(etl):
   ) o
   LEFT JOIN (
         {latest('ods_ord_order_group_di', ['order_group_no', 'channel_id', 'buyer_customer_id'])}
-  ) g ON g.order_group_no = o.order_group_no AND g.rn = 1 AND g.binlog_op_type <> 'DELETE'
+  ) g ON g.order_group_no = o.order_group_no AND g.rn = 1 AND g.binlog_op_type <> 'D'
   LEFT JOIN (SELECT sku_id, spu_id FROM dim.dim_prd_sku_zip WHERE travel_date = {B} AND end_date = '9999-12-31') s
     ON s.sku_id = o.sku_id
-  WHERE o.rn = 1 AND o.binlog_op_type <> 'DELETE'""", '子单属性直接取 ODS 子单 + 聚合单（近 400 天按主键取最新），不再经由 DWD 子单明细')
+  WHERE o.rn = 1 AND o.binlog_op_type <> 'D'""", '子单属性直接取 ODS 子单 + 聚合单（近 400 天按主键取最新），不再经由 DWD 子单明细')
     cte(etl, 'dwd_ord_ticket_di', 'verify_dtl', f"""  SELECT ticket_no, MIN(create_time) AS first_verify_time
   FROM ods.ods_ord_verify_record_di
   WHERE {W}
-    AND verify_result = 'SUCCESS' AND binlog_op_type <> 'DELETE'
+    AND verify_result = 'SUCCESS' AND binlog_op_type <> 'D'
   GROUP BY ticket_no""", '首次核销时间直接取 ODS 核销记录（断开 票 → 核销 → 票 的循环）')
 
     # 支付明细：卖家取 ODS 聚合单，SKU 取 ODS 票 + 子单；顺手修正本级利润的运算优先级
     cte(etl, 'dwd_fin_payment_di', 'order_group_dtl', f"""  SELECT order_group_no, MAX(seller_tenant_id) AS seller_tenant_id
   FROM ods.ods_ord_order_group_di
   WHERE {W}
-    AND binlog_op_type <> 'DELETE' AND order_group_no IN (SELECT order_group_no FROM payment_record_latest)
+    AND binlog_op_type <> 'D' AND order_group_no IN (SELECT order_group_no FROM payment_record_latest)
   GROUP BY order_group_no""", '卖家直接取 ODS 聚合单（近 400 天），不再经由 DWD 聚合单')
     cte(etl, 'dwd_fin_payment_di', 'ticket_dtl', tk_ods(['ticket_no', 'sku_id'], 'payment_record_latest'), TK_WHY)
     sub(etl, 'dwd_fin_payment_di', 'ROUND(payment_record_latest.amount - payment_record_latest.settle_amount /100, 6)',
@@ -126,19 +126,19 @@ def apply(etl):
          MAX(pay_direction) AS pay_direction_type, MAX(pay_method) AS pay_method_type
   FROM ods.ods_fin_payment_record_di
   WHERE {W}
-    AND binlog_op_type <> 'DELETE' AND payment_no IN (SELECT payment_no FROM refund_detail_latest)
+    AND binlog_op_type <> 'D' AND payment_no IN (SELECT payment_no FROM refund_detail_latest)
   GROUP BY payment_no""", '原支付记录直接取 ODS（近 400 天），不再经由 DWD 支付明细')
     # 退款票：票属性、退款前票状态、退款完成时间都直接取 ODS
     cte(etl, 'dwd_ord_refund_ticket_di', 'ticket', tk_ods(['ticket_no', 'seller_tenant_id', 'sku_id', 'play_date'], 'it'), TK_WHY)
     cte(etl, 'dwd_ord_refund_ticket_di', 'st', f"""    SELECT it.refund_no, it.ticket_no, MAX_BY(l.ticket_status, l.binlog_time) AS before_status
     FROM it
     JOIN (SELECT ticket_no, ticket_status, binlog_time FROM ods.ods_ord_ticket_di
-          WHERE {W} AND binlog_op_type <> 'DELETE') l
+          WHERE {W} AND binlog_op_type <> 'D') l
       ON l.ticket_no = it.ticket_no AND l.binlog_time < it.create_time
     GROUP BY it.refund_no, it.ticket_no""", '退款申请前最后一次票状态：直接取 ODS 票的变更记录')
     cte(etl, 'dwd_ord_refund_ticket_di', 'fin', f"""    SELECT refund_no, MAX(binlog_time) AS finish_time
     FROM ods.ods_ord_refund_order_di
-    WHERE travel_date = {B} AND refund_status = 'COMPLETED' AND binlog_op_type <> 'DELETE'
+    WHERE travel_date = {B} AND refund_status = 'COMPLETED' AND binlog_op_type <> 'D'
     GROUP BY refund_no""", '退款完成时间：直接取 ODS 退款单变为 COMPLETED 的时间')
 
     # ---------------- DWD 一跳：读枢纽表以外的同层表改读 ODS ----------------
@@ -148,12 +148,12 @@ def apply(etl):
   FROM (
         {latest('ods_ord_person_entitlement_binding_di', ['ticket_no', 'entitlement_no', 'binding_type', 'person_id'])}
   ) b
-  WHERE rn = 1 AND binlog_op_type <> 'DELETE'
+  WHERE rn = 1 AND binlog_op_type <> 'D'
   GROUP BY ticket_no, entitlement_no""", '每张票每个权益的绑定人数：直接取 ODS 人-权益绑定')
     cte(etl, 'dwd_fin_resource_batch_di', 'purchase_flow', f"""  SELECT flow_no, MAX(related_no) AS related_no
   FROM ods.ods_fin_fund_flow_di
   WHERE {W}
-    AND flow_type = 'RESOURCE' AND binlog_op_type <> 'DELETE'
+    AND flow_type = 'RESOURCE' AND binlog_op_type <> 'D'
   GROUP BY flow_no""", '购买流水 → 订购单号：直接取 ODS 资金流水')
 
     # ---------------- DIM：只读 ODS 与码表 ----------------

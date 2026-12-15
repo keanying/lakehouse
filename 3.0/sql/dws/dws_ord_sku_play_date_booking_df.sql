@@ -1,8 +1,9 @@
 -- dws.dws_ord_sku_play_date_booking_df  SKU×游玩日 预订存量快照
 -- 粒度：travel_date（快照日）× sku_id × play_date × time_slot_code
 -- 来源：dwd_ord_order_di, dwd_ord_refund_ticket_di, dwd_ord_verify_di, dwd_inv_pool_snapshot_df
--- 生成方式：Spark SQL / Hive；字段 12 个：直接翻译 3 · 规则翻译 9 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 2 · 规则翻译 4 · 待确认 3
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总；快照/累计表：增量来源取截至统计日的全部分区
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -26,7 +27,7 @@ src_refund_ticket AS (                                                     -- �
   SELECT
     sku_id AS sku_id,                                                      -- SKU ID
     play_date AS play_date,                                                -- 游玩日期
-    CAST(NULL AS STRING) AS time_slot_code,                                -- 游玩时段：此来源不产出，补空
+    CAST(NULL AS STRING) AS time_slot_code ,                               -- 待确认：来源无此粒度键，补空
     NULL AS pay_ticket_qty,                                                -- 支付票数：此来源不产出，补空
     COUNT(DISTINCT CASE WHEN refund_status = 'COMPLETED' THEN ticket_no END) AS refund_ticket_qty,  -- 退款票数｜口径：退款完成的票
     NULL AS verify_ticket_qty,                                             -- 核销票数：此来源不产出，补空
@@ -40,7 +41,7 @@ src_verify AS (                                                            -- �
   SELECT
     sku_id AS sku_id,                                                      -- SKU ID
     play_date AS play_date,                                                -- 游玩日期
-    CAST(NULL AS STRING) AS time_slot_code,                                -- 游玩时段：此来源不产出，补空
+    CAST(NULL AS STRING) AS time_slot_code ,                               -- 待确认：来源无此粒度键，补空
     NULL AS pay_ticket_qty,                                                -- 支付票数：此来源不产出，补空
     NULL AS refund_ticket_qty,                                             -- 退款票数：此来源不产出，补空
     COUNT(DISTINCT CASE WHEN verify_result_type='SUCCESS' THEN ticket_no END) AS verify_ticket_qty,  -- 核销票数
@@ -56,7 +57,7 @@ src_pool_snapshot AS (                                                     -- �
   SELECT
     sku_id AS sku_id,                                                      -- SKU ID
     play_date AS play_date,                                                -- 游玩日期
-    CAST(NULL AS STRING) AS time_slot_code,                                -- 游玩时段：此来源不产出，补空
+    CAST(NULL AS STRING) AS time_slot_code ,                               -- 待确认：来源无此粒度键，补空
     NULL AS pay_ticket_qty,                                                -- 支付票数：此来源不产出，补空
     NULL AS refund_ticket_qty,                                             -- 退款票数：此来源不产出，补空
     NULL AS verify_ticket_qty,                                             -- 核销票数：此来源不产出，补空

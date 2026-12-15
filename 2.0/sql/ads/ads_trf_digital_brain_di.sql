@@ -26,10 +26,10 @@ FROM (
     -- 交易：直接读 DWS 供应商×票×日（与景区经营概览 ADS 同源同口径，不再读 ADS，链路少一层）；STACK 每组 = (指标名, 指标说明, 值)
     SELECT scenic_id, 'trade' AS data_domain,                                     -- 指标域编码
            STACK(4,
-               'order_ticket_qty', '预订票数（张）', CAST(SUM(order_ticket_qty) AS DECIMAL(20,4)),
-               'order_sale_amt', '预订金额（元）', CAST(SUM(order_sale_amt) AS DECIMAL(20,4)),
-               'verify_ticket_qty', '核销票数（张）', CAST(SUM(verify_ticket_qty) AS DECIMAL(20,4)),
-               'cancel_ticket_qty', '取消票数（张）', CAST(SUM(cancel_ticket_qty) AS DECIMAL(20,4))
+               'order_ticket_qty', '预订票数（张）', CAST(SUM(order_ticket_qty) AS DECIMAL(24,6)),
+               'order_sale_amt', '预订金额（元）', CAST(SUM(order_sale_amt) AS DECIMAL(24,6)),
+               'verify_ticket_qty', '核销票数（张）', CAST(SUM(verify_ticket_qty) AS DECIMAL(24,6)),
+               'cancel_ticket_qty', '取消票数（张）', CAST(SUM(cancel_ticket_qty) AS DECIMAL(24,6))
            ) AS (target_name, target_desc, data_value)
     FROM dws.dws_ord_supplier_ticket_di WHERE travel_date = '${bizdate}'
     GROUP BY scenic_id                                                            -- 按粒度键汇总
@@ -37,9 +37,9 @@ FROM (
     -- 客流：直接读 DWS 小时表。在园峰值 = 景区各小时在园人数（全部闸机组合计）的最大值
     SELECT scenic_id, 'flow',
            STACK(3,
-               'enter_qty', '入园人次（人）', CAST(SUM(enter_qty) AS DECIMAL(20,4)),
-               'exit_qty', '离园人次（人）', CAST(SUM(exit_qty) AS DECIMAL(20,4)),
-               'in_park_qty', '在园峰值人数（人）', CAST(MAX(park_qty) AS DECIMAL(20,4))
+               'enter_qty', '入园人次（人）', CAST(SUM(enter_qty) AS DECIMAL(24,6)),
+               'exit_qty', '离园人次（人）', CAST(SUM(exit_qty) AS DECIMAL(24,6)),
+               'in_park_qty', '在园峰值人数（人）', CAST(MAX(park_qty) AS DECIMAL(24,6))
            ) AS (target_name, target_desc, data_value)
     FROM (
         -- 景区 × 小时：在园 = 截至该小时景区累计净入园（各组合的累计在园先还原成小时增量，再按景区累加）

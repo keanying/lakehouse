@@ -1,8 +1,9 @@
 -- dws.dws_cus_tenant_growth_di  商户×注册渠道 游客增长日汇总
 -- 粒度：travel_date × tenant_id × register_channel_id
 -- 来源：dwd_cus_customer_register_di, dwd_cus_credential_register_di, dim_cus_customer_zip, dws_cus_customer_lifetime_df, dwd_cus_identity_bind_di
--- 生成方式：Spark SQL / Hive；字段 14 个：直接翻译 3 · 规则翻译 11 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 12 个：直接翻译 2 · 规则翻译 8 · 待确认 2
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -50,7 +51,7 @@ src_customer AS (                                           -- 来源「游客�
 src_credential_register AS (                                -- 来源「个人凭证注册明细」按粒度键预聚合
   SELECT
     register_tenant_id AS tenant_id,                        -- 租户ID
-    CAST(NULL AS BIGINT) AS register_channel_id,            -- 注册渠道ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS register_channel_id ,           -- 待确认：来源无此粒度键，补空
     NULL AS new_customer_qty,                               -- 新注册游客数：此来源不产出，补空
     NULL AS certified_customer_qty,                         -- 新增实名认证游客数：此来源不产出，补空
     COUNT(CASE WHEN credential_type='FACE' THEN credential_no END) AS face_register_qty,  -- 人脸注册数
@@ -67,7 +68,7 @@ src_credential_register AS (                                -- 来源「个人�
 src_customer_lifetime AS (                                  -- 来源「游客累计至今汇总」按粒度键预聚合
   SELECT
     seller_tenant_id AS tenant_id,                          -- 租户ID
-    CAST(NULL AS BIGINT) AS register_channel_id,            -- 注册渠道ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS register_channel_id ,           -- 待确认：来源无此粒度键，补空
     NULL AS new_customer_qty,                               -- 新注册游客数：此来源不产出，补空
     NULL AS certified_customer_qty,                         -- 新增实名认证游客数：此来源不产出，补空
     NULL AS face_register_qty,                              -- 人脸注册数：此来源不产出，补空

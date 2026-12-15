@@ -1,8 +1,9 @@
 -- dws.dws_opr_notify_di  通知发送日汇总
 -- 粒度：travel_date × tenant_id × notify_channel_type × template_code
 -- 来源：dwd_opr_notify_di, dwd_fin_resource_batch_di
--- 生成方式：Spark SQL / Hive；字段 10 个：直接翻译 3 · 规则翻译 7 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 8 个：直接翻译 1 · 规则翻译 5 · 待确认 2
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -23,8 +24,8 @@ src_notify AS (                                           -- 来源「通知发�
 src_resource_batch AS (                                   -- 来源「资源包购买/消耗明细」按粒度键预聚合
   SELECT
     tenant_id AS tenant_id,                               -- 租户ID
-    CAST(NULL AS STRING) AS notify_channel_type,          -- 通知渠道：此来源不产出，补空
-    CAST(NULL AS STRING) AS template_code,                -- 通知模板编码：此来源不产出，补空
+    CAST(NULL AS STRING) AS notify_channel_type ,         -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS template_code ,               -- 待确认：来源无此粒度键，补空
     NULL AS notify_send_qty,                              -- 通知发送数：此来源不产出，补空
     NULL AS notify_success_qty,                           -- 通知成功数：此来源不产出，补空
     NULL AS sms_send_qty,                                 -- 短信发送数：此来源不产出，补空

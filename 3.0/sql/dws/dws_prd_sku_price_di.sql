@@ -1,8 +1,9 @@
 -- dws.dws_prd_sku_price_di  SKU×渠道 价格日汇总
 -- 粒度：travel_date × sku_id × price_channel_code
 -- 来源：dwd_prd_sku_price_calendar_df, dwd_prd_price_point_log_di, dwd_ord_order_di, dwd_prd_sku_version_di
--- 生成方式：Spark SQL / Hive；字段 11 个：直接翻译 2 · 规则翻译 9 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 9 个：直接翻译 1 · 规则翻译 6 · 待确认 2
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -35,7 +36,7 @@ src_price_point_log AS (                        -- 来源「价格点变更明�
 src_order AS (                                  -- 来源「子单明细」按粒度键预聚合
   SELECT
     sku_id AS sku_id,                           -- SKU ID
-    CAST(NULL AS STRING) AS price_channel_code,  -- 价格渠道编码：此来源不产出，补空
+    CAST(NULL AS STRING) AS price_channel_code ,  -- 待确认：来源无此粒度键，补空
     NULL AS list_price_amt,                     -- 生效标价：此来源不产出，补空
     NULL AS price_change_qty,                   -- 调价次数：此来源不产出，补空
     SUM(CASE WHEN DATE_FORMAT(pay_time, 'yyyyMMdd') = '${bizdate}' THEN unit_price_amt*buy_ticket_qty END) AS pay_amt,  -- 支付金额（GMV）
@@ -48,7 +49,7 @@ src_order AS (                                  -- 来源「子单明细」按�
 src_sku_version AS (                            -- 来源「SKU版本变更明细」按粒度键预聚合
   SELECT
     sku_id AS sku_id,                           -- SKU ID
-    CAST(NULL AS STRING) AS price_channel_code,  -- 价格渠道编码：此来源不产出，补空
+    CAST(NULL AS STRING) AS price_channel_code ,  -- 待确认：来源无此粒度键，补空
     NULL AS list_price_amt,                     -- 生效标价：此来源不产出，补空
     NULL AS price_change_qty,                   -- 调价次数：此来源不产出，补空
     NULL AS pay_amt,                            -- 支付金额（GMV）：此来源不产出，补空

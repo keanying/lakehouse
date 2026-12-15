@@ -1,8 +1,9 @@
 -- dws.dws_ord_tenant_ticket_stock_df  商户×SKU 票状态存量快照
 -- 粒度：travel_date × seller_tenant_id × sku_id × ticket_status × valid_end_date
 -- 来源：dwd_ord_ticket_di, dwd_ord_status_log_di
--- 生成方式：Spark SQL / Hive；字段 21 个：直接翻译 4 · 规则翻译 17 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 13 个：直接翻译 2 · 规则翻译 5 · 待确认 8
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总；快照/累计表：增量来源取截至统计日的全部分区
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -33,8 +34,8 @@ src_ticket_status_log AS (                                                     -
   SELECT
     seller_tenant_id AS seller_tenant_id,                                      -- 卖家租户ID
     sku_id AS sku_id,                                                          -- SKU ID
-    CAST(NULL AS STRING) AS ticket_status,                                     -- 票状态：此来源不产出，补空
-    CAST(NULL AS STRING) AS valid_end_date,                                    -- 有效期截止日期：此来源不产出，补空
+    CAST(NULL AS STRING) AS ticket_status ,                                    -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS valid_end_date ,                                   -- 待确认：来源无此粒度键，补空
     NULL AS ticket_stock_qty,                                                  -- 票存量：此来源不产出，补空
     NULL AS unverified_ticket_qty,                                             -- 未核销在途票数：此来源不产出，补空
     NULL AS unverified_amt,                                                    -- 未核销在途金额（预收）：此来源不产出，补空
@@ -52,8 +53,8 @@ src_ticket_person AS (                                                         -
   SELECT
     seller_tenant_id AS seller_tenant_id,                                      -- 卖家租户ID
     sku_id AS sku_id,                                                          -- SKU ID
-    CAST(NULL AS STRING) AS ticket_status,                                     -- 票状态：此来源不产出，补空
-    CAST(NULL AS STRING) AS valid_end_date,                                    -- 有效期截止日期：此来源不产出，补空
+    CAST(NULL AS STRING) AS ticket_status ,                                    -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS valid_end_date ,                                   -- 待确认：来源无此粒度键，补空
     NULL AS ticket_stock_qty,                                                  -- 票存量：此来源不产出，补空
     NULL AS unverified_ticket_qty,                                             -- 未核销在途票数：此来源不产出，补空
     NULL AS unverified_amt,                                                    -- 未核销在途金额（预收）：此来源不产出，补空
@@ -73,8 +74,8 @@ src_order AS (                                                                 -
   SELECT
     seller_tenant_id AS seller_tenant_id,                                      -- 卖家租户ID
     sku_id AS sku_id,                                                          -- SKU ID
-    CAST(NULL AS STRING) AS ticket_status,                                     -- 票状态：此来源不产出，补空
-    CAST(NULL AS STRING) AS valid_end_date,                                    -- 有效期截止日期：此来源不产出，补空
+    CAST(NULL AS STRING) AS ticket_status ,                                    -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS valid_end_date ,                                   -- 待确认：来源无此粒度键，补空
     NULL AS ticket_stock_qty,                                                  -- 票存量：此来源不产出，补空
     NULL AS unverified_ticket_qty,                                             -- 未核销在途票数：此来源不产出，补空
     NULL AS unverified_amt,                                                    -- 未核销在途金额（预收）：此来源不产出，补空
@@ -94,8 +95,8 @@ src_verify AS (                                                                -
   SELECT
     seller_tenant_id AS seller_tenant_id,                                      -- 卖家租户ID
     sku_id AS sku_id,                                                          -- SKU ID
-    CAST(NULL AS STRING) AS ticket_status,                                     -- 票状态：此来源不产出，补空
-    CAST(NULL AS STRING) AS valid_end_date,                                    -- 有效期截止日期：此来源不产出，补空
+    CAST(NULL AS STRING) AS ticket_status ,                                    -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS valid_end_date ,                                   -- 待确认：来源无此粒度键，补空
     NULL AS ticket_stock_qty,                                                  -- 票存量：此来源不产出，补空
     NULL AS unverified_ticket_qty,                                             -- 未核销在途票数：此来源不产出，补空
     NULL AS unverified_amt,                                                    -- 未核销在途金额（预收）：此来源不产出，补空

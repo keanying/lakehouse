@@ -22,7 +22,8 @@ WITH tk0 AS (                                                                   
         spu_id,                                                                   -- 产品(SPU)ID
         sku_id,                                                                   -- SKU ID
         unit_price_amt,   -- 单价（元）
-        travel_date FROM dwd.dwd_ord_ticket_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「票明细（出票）」；分区裁剪：只扫近 400 天
+        travel_date FROM dwd.dwd_ord_ticket_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「票明细（出票）」；过滤条件
+            AND '${bizdate}'   -- 过滤条件
     ) t0
 ),
 tk AS (                                                                           -- 聚合单内按单价占比（全 0 元时均分），用于把按聚合单的支付分摊到票
@@ -32,25 +33,48 @@ tk AS (                                                                         
     FROM tk0 WHERE rn = 1   -- 读上一步 tk0（票明细按票号取最新一版）；每个键只留最新一版
 ),
 pay0 AS (                                                                         -- 支付记录：同理按支付单号取最新一版（退款后状态变更会再出现一次）
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn,  -- 同一主键多次变更，按 binlog 时间倒序编号
+    SELECT p0.*, ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY travel_date DESC) AS rn,  -- 去重序号（1 = 最新）
            MIN(IF(                                                                -- 首次以已支付出现的分区
                pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED'),
                travel_date,                                                       -- 数据日期
                NULL
            )) OVER (PARTITION BY payment_no) AS paid_dt
-    FROM (SELECT * FROM dwd.dwd_fin_payment_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')) p0   -- 读子查询结果
+    FROM (   -- 读子查询结果
+        SELECT payment_no,                                                        -- 本方这一侧的支付记录号
+        order_group_no,                                                           -- 业务订单号
+        ticket_no,                                                                -- 票号
+        pay_direction_type,   -- 资金方向
+        pay_method_type,   -- 支付方式
+        pay_amt,   -- 支付金额（GMV）
+        pay_time,   -- 支付时间
+        pay_status,   -- 支付状态
+        payee_tenant_id,                                                          -- 收款方
+        payer_tenant_id,                                                          -- 付款方
+        travel_date FROM dwd.dwd_fin_payment_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「支付明细」；过滤条件
+            AND '${bizdate}'   -- 过滤条件
+    ) p0
 ),
-pay AS (                                                                          -- 支付记录落到票（近 400 天：退款 / 核销要回找原支付）
+pay1 AS (                                                                         -- 支付记录落到票（近 400 天：退款 / 核销要回找原支付）；按权重分摊并保留 6 位
     SELECT p.payment_no,                                                          -- 本方这一侧的支付记录号
            p.order_group_no,                                                      -- 业务订单号
            COALESCE(NULLIF(p.ticket_no, ''), t.ticket_no) AS ticket_no,           -- 票号
            p.pay_direction_type,   -- 资金方向
            p.pay_method_type,   -- 支付方式
-           CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,6)) AS amt,  -- 分摊后金额（元）
+           p.pay_amt, CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,6)) AS a0,   -- a0
            p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
     FROM pay0 p   -- 读上一步 pay0（支付记录按支付单号取最新一版）
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no   -- 关联上一步 tk（票 + 聚合单内分摊权重）（左关联：没匹配上也保留）
     WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')   -- 每个键只留最新一版；按状态过滤
+),
+pay AS (                                                                          -- 尾差：分摊四舍五入的差额（如 100 元分 3 张票 = 33.333333 × 3 差 0.000001）记到票号最大的一张，各票合计 = 支付金额
+    SELECT payment_no, order_group_no, ticket_no, pay_direction_type, pay_method_type,   -- 关联支付记录号（退款来源）、归属聚合单号、票号、资金方向、支付方式
+           a0 + IF(                                                               -- 分摊后金额（元）
+               ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY ticket_no DESC) = 1,  -- 同一主键多次变更，按 binlog 时间倒序编号
+               pay_amt - SUM(a0) OVER (PARTITION BY payment_no),
+               0
+           ) AS amt,                                                              -- 分摊后金额（元）
+           pay_time, paid_dt, payee_tenant_id, payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
+    FROM pay1   -- 读上一步 pay1
 ),
 side AS (                                                                         -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4：三对收付维度分开取）
     SELECT merchant_tenant_id, ticket_no,   -- 本方商户租户ID（账户主体）、票号
@@ -102,14 +126,15 @@ dims AS (                                                                       
     FROM side s   -- 读上一步 side（本方 × 票 的收侧 / 付侧支付信息）
     LEFT JOIN tk t ON t.ticket_no = s.ticket_no   -- 关联上一步 tk（票 + 聚合单内分摊权重）（左关联：没匹配上也保留）
     LEFT JOIN (SELECT order_group_no, MAX(channel_type) AS channel_type, MAX(operator_type) AS operator_type, MAX(operator_id) AS operator_id   -- 关联子查询（左关联：没匹配上也保留）
-               FROM dwd.dwd_ord_order_group_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「聚合单明细」；分区裁剪：只扫近 400 天
-                   GROUP BY order_group_no) g ON g.order_group_no = s.order_group_no  -- 按粒度键汇总
+               FROM dwd.dwd_ord_order_group_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「聚合单明细」；过滤条件
+                   AND '${bizdate}' GROUP BY order_group_no) g ON g.order_group_no = s.order_group_no   -- 过滤条件
     LEFT JOIN (                                                                   -- 关联「结算时点配置」按键聚合｜按收款当天：配置改了只影响之后的新订单（5.8）
         SELECT travel_date,                                                       -- 数据日期
         tenant_id,   -- 租户ID
         pay_method_type,   -- 支付方式
         settle_timing_type FROM dim.dim_fin_settle_timing_df   -- 读「结算时点配置」
-            WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 分区裁剪：只扫近 400 天
+            WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 过滤条件
+              AND '${bizdate}'   -- 过滤条件
     ) st
            ON st.tenant_id = s.merchant_tenant_id                                 -- 按 merchant_tenant_id→tenant_id 关联｜按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
              AND st.pay_method_type = s.receive_pay_method_type   -- 关联条件
@@ -121,16 +146,18 @@ dims AS (                                                                       
     ) sn
            ON sn.tenant_id = s.merchant_tenant_id AND sn.pay_method_type = s.receive_pay_method_type  -- 按 merchant_tenant_id→tenant_id、receive_pay_method_type→pay_method_type 关联
 ),
-ref AS (                                                                          -- 当日成功的退款明细落到票（按退款完成时间，不按明细所在分区）：按退款单票金额占比分摊；售后补偿不纳入（需求第十章 4）
+ref0 AS (                                                                         -- 当日成功的退款明细落到被退的票（按退款完成时间，不按明细所在分区）；售后补偿不纳入（需求第十章 4）
+    -- 权重与收款分摊一致（这张票当初分到的支付金额占比）：整单全退时每张票冲减额 = 当初收到的额，在途正好归零，不留 0.00000x 的残差
     SELECT r.refund_detail_no,   -- 退款明细号
            r.finish_time,   -- 退款完成时间
+           r.refund_amt,   -- 退款金额
            p.ticket_no,                                                           -- 票号
            p.pay_direction_type,   -- 资金方向
            p.payee_tenant_id,                                                     -- 收款方
            p.payer_tenant_id,                                                     -- 付款方
-           CAST(r.refund_amt * COALESCE(rt.refund_amt / NULLIF(SUM(rt.refund_amt) OVER (PARTITION BY r.refund_detail_no), 0),
+           CAST(r.refund_amt * COALESCE(p.amt / NULLIF(SUM(p.amt) OVER (PARTITION BY r.refund_detail_no), 0),
                                         1.0 / COUNT(*) OVER (PARTITION BY r.refund_detail_no)) AS DECIMAL(18,
-                                        6)) AS amt                                -- 分摊后金额（元）
+                                        6)) AS a0
     FROM (   -- 读子查询结果
         SELECT DISTINCT refund_detail_no,   -- 退款明细号
         refund_no,   -- 退款单号
@@ -138,22 +165,37 @@ ref AS (                                                                        
         refund_amt,   -- 退款金额
         finish_time FROM dwd.dwd_fin_refund_payment_di   -- 读「退款资金明细」
             WHERE travel_date = '${bizdate}'                                      -- 只取当日分区
-              AND (DATE_FORMAT(finish_time, 'yyyyMMdd') = '${bizdate}' OR (DATE_FORMAT(finish_time, 'yyyyMMdd') = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')   -- 过滤条件
-                  AND refund_detail_no NOT IN (SELECT refund_detail_no   -- 排除子查询里已有的键
-                      FROM dwd.dwd_fin_refund_payment_di WHERE travel_date = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')
-                          AND refund_detail_status = 'SUCCESS')))   -- 按状态过滤
+              AND (DATE_FORMAT(finish_time, 'yyyyMMdd') BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 过滤条件
+                  AND '${bizdate}'   -- 过滤条件
+                    AND refund_detail_no IS NOT NULL   -- 只取有值的行
+                    AND refund_detail_no NOT IN (SELECT source_no   -- 排除子查询里已有的键
+                        FROM dwd.dwd_fin_merchant_order_fund_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')
+                            AND '${bizdate}'   -- 过滤条件
+                              AND travel_date < '${bizdate}'   -- 过滤条件
+                              AND source_type = 'REFUND'   -- 过滤条件
+                              AND source_no IS NOT NULL))   -- 只取有值的行
               AND refund_detail_status = 'SUCCESS'   -- 按状态过滤
     ) r
     JOIN (                                                                        -- 关联「退款票明细」按键聚合
         SELECT refund_no,   -- 退款单号
         ticket_no,                                                                -- 票号
         MAX(refund_amt) AS refund_amt FROM dwd.dwd_ord_refund_ticket_di   -- 读「退款票明细」
-            WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 分区裁剪：只扫近 400 天
+            WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 过滤条件
+              AND '${bizdate}'   -- 过滤条件
               AND refund_type = 'ORDER_REFUND' GROUP BY refund_no,   -- 过滤条件
         ticket_no                                                                 -- 票号
     ) rt
       ON rt.refund_no = r.refund_no                                               -- 按 refund_no 关联
     JOIN pay p ON p.payment_no = r.payment_no AND p.ticket_no = rt.ticket_no   -- 关联上一步 pay（支付记录落到票）（内关联：只保留匹配上的）
+),
+ref AS (                                                                          -- 尾差记到票号最大的一张：各票冲减合计 = 退款金额
+    SELECT refund_detail_no, finish_time, ticket_no, pay_direction_type, payee_tenant_id, payer_tenant_id,   -- 退款明细号、退款完成时间、票号、资金方向、收款方、付款方
+           a0 + IF(                                                               -- 分摊后金额（元）
+               ROW_NUMBER() OVER (PARTITION BY refund_detail_no ORDER BY ticket_no DESC) = 1,  -- 同一主键多次变更，按 binlog 时间倒序编号
+               refund_amt - SUM(a0) OVER (PARTITION BY refund_detail_no),
+               0
+           ) AS amt                                                               -- 分摊后金额（元）
+    FROM ref0   -- 读上一步 ref0
 ),
 ev AS (                                                                           -- 当日资金动作（本方视角）：side IN = 收侧，OUT = 付侧
     SELECT 'PAYMENT' AS source_type,                                              -- 来源
@@ -188,10 +230,15 @@ verify AS (                                                                     
            MIN(release_time) AS release_time,                                     -- 解冻时间
            MIN(frozen_no) AS frozen_no                                            -- 冻结记录编号
     FROM dwd.dwd_fin_frozen_di WHERE travel_date = '${bizdate}'   -- 读「冻结/解冻明细」；只取当日分区
-        AND (DATE_FORMAT(release_time, 'yyyyMMdd') = '${bizdate}' OR (DATE_FORMAT(release_time, 'yyyyMMdd') = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')   -- 过滤条件
-            AND frozen_no NOT IN (SELECT frozen_no FROM dwd.dwd_fin_frozen_di   -- 排除子查询里已有的键
-                WHERE travel_date = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')   -- 只取昨日分区
-                  AND frozen_status = 'RELEASED')))   -- 按状态过滤
+        AND (DATE_FORMAT(release_time, 'yyyyMMdd') BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 过滤条件
+            AND '${bizdate}'   -- 过滤条件
+              AND ticket_no IS NOT NULL   -- 只取有值的行
+              AND ticket_no NOT IN (SELECT ticket_no FROM dwd.dwd_fin_merchant_order_fund_di   -- 排除子查询里已有的键
+                  WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 过滤条件
+                    AND '${bizdate}'   -- 过滤条件
+                    AND travel_date < '${bizdate}'   -- 过滤条件
+                    AND source_type = 'VERIFY'   -- 过滤条件
+                    AND ticket_no IS NOT NULL))   -- 只取有值的行
           AND frozen_status = 'RELEASED'   -- 按状态过滤
           AND release_event_type = 'VERIFY'   -- 过滤条件
     GROUP BY ticket_no                                                            -- 按粒度键汇总

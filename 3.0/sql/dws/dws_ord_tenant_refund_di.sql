@@ -1,15 +1,16 @@
 -- dws.dws_ord_tenant_refund_di  商户×SKU 退款日汇总
 -- 粒度：travel_date × seller_tenant_id × sku_id × refund_type × initiator_type × refund_reason_desc
 -- 来源：dwd_ord_refund_di, dwd_ord_refund_ticket_di
--- 生成方式：Spark SQL / Hive；字段 14 个：直接翻译 5 · 规则翻译 9 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 13 个：直接翻译 4 · 规则翻译 8 · 待确认 1
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
 src_refund AS (                                                                   -- 来源「退款单明细」按粒度键预聚合
   SELECT
     seller_tenant_id AS seller_tenant_id,                                         -- 卖家租户ID
-    CAST(NULL AS BIGINT) AS sku_id,                                               -- SKU ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS sku_id ,                                              -- 待确认：来源无此粒度键，补空
     refund_type AS refund_type,                                                   -- 退款类型
     initiator_type AS initiator_type,                                             -- 发起方
     refund_reason_desc AS refund_reason_desc,                                     -- 退款原因

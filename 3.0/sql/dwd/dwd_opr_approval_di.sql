@@ -17,7 +17,7 @@ approval_instance_latest AS (                                                   
          instance_no, instance_status, tenant_id, timeout_at, update_time
   FROM approval_instance_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                                -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                     -- 剔除源库已删除的记录
 ),
 approval_flow_dim AS (                                                            -- 「审批流维度」当日数据，只取用到的列
   SELECT approval_flow_id, flow_name

@@ -361,6 +361,153 @@
 "dws.dws_ord_supplier_order_di.verify_ticket_qty"
 ]
 },
+"1290d1581bcd7b1cc4c533933bb899a6c13ee75a": {
+"account_adjust": [
+"ods.ods_fin_trade_journal_di.account_adjust"
+],
+"account_book_id": [
+"ods.ods_fin_trade_journal_di.account_book_id"
+],
+"account_id": [
+"ods.ods_fin_trade_journal_di.account_id"
+],
+"account_type": [
+"ods.ods_fin_trade_journal_di.account_type"
+],
+"available_amt": [
+"ods.ods_fin_trade_journal_di.available_money"
+],
+"available_remain_amt": [
+"ods.ods_fin_trade_journal_di.available_remain_money"
+],
+"available_trade": [
+"ods.ods_fin_trade_journal_di.available_trade"
+],
+"available_trade_type": [
+"ods.ods_fin_trade_journal_di.available_trade_type"
+],
+"balance_amt": [
+"ods.ods_fin_trade_journal_di.lmoney"
+],
+"channel": [
+"ods.ods_fin_trade_journal_di.channel"
+],
+"customer_id": [
+"ods.ods_fin_trade_journal_di.customer_id"
+],
+"daction": [
+"ods.ods_fin_trade_journal_di.daction"
+],
+"dmoney": [
+"ods.ods_fin_trade_journal_di.dmoney"
+],
+"dtype": [
+"ods.ods_fin_trade_journal_di.dtype"
+],
+"frozen_amt": [
+"ods.ods_fin_trade_journal_di.frozen_money"
+],
+"frozen_remain_amt": [
+"ods.ods_fin_trade_journal_di.frozen_remain_money"
+],
+"frozen_trade": [
+"ods.ods_fin_trade_journal_di.frozen_trade"
+],
+"frozen_trade_type": [
+"ods.ods_fin_trade_journal_di.frozen_trade_type"
+],
+"function_code": [
+"ods.ods_fin_trade_journal_di.function_code"
+],
+"id": [
+"ods.ods_fin_trade_journal_di.id"
+],
+"journal_id": [
+"ods.ods_fin_trade_journal_di.id"
+],
+"last_trade_id": [
+"ods.ods_fin_trade_journal_di.last_trade_id"
+],
+"lmoney": [
+"ods.ods_fin_trade_journal_di.lmoney"
+],
+"member_id": [
+"ods.ods_fin_trade_journal_di.fid"
+],
+"memo": [
+"ods.ods_fin_trade_journal_di.memo"
+],
+"operator_id": [
+"ods.ods_fin_trade_journal_di.opid"
+],
+"order_no": [
+"ods.ods_fin_trade_journal_di.orderid"
+],
+"order_status": [
+"ods.ods_fin_trade_journal_di.status"
+],
+"ptype": [
+"ods.ods_fin_trade_journal_di.ptype"
+],
+"recmonth": [
+"ods.ods_fin_trade_journal_di.recmonth"
+],
+"rectime": [
+"ods.ods_fin_trade_journal_di.rectime"
+],
+"reversal_trade_id": [
+"ods.ods_fin_trade_journal_di.reversal_trade_id"
+],
+"sequence": [
+"ods.ods_fin_trade_journal_di.sequence"
+],
+"settle_mark": [
+"ods.ods_fin_trade_journal_di.settle_mark"
+],
+"subject_code": [
+"ods.ods_fin_trade_journal_di.subject_code"
+],
+"subject_type": [
+"ods.ods_fin_trade_journal_di.subject_type"
+],
+"supplier_id": [
+"ods.ods_fin_trade_journal_di.aid"
+],
+"template_code": [
+"ods.ods_fin_trade_journal_di.template_code"
+],
+"template_item_code": [
+"ods.ods_fin_trade_journal_di.template_item_code"
+],
+"total_trade": [
+"ods.ods_fin_trade_journal_di.total_trade"
+],
+"trade_account_id": [
+"ods.ods_fin_trade_journal_di.trade_account_id"
+],
+"trade_amt": [
+"ods.ods_fin_trade_journal_di.daction",
+"ods.ods_fin_trade_journal_di.dmoney"
+],
+"trade_limit_amt": [
+"ods.ods_fin_trade_journal_di.trade_limit_money"
+],
+"trade_limit_total": [
+"ods.ods_fin_trade_journal_di.trade_limit_total"
+],
+"trade_limit_type": [
+"ods.ods_fin_trade_journal_di.trade_limit_type"
+],
+"trade_no": [
+"ods.ods_fin_trade_journal_di.trade_no"
+],
+"trade_subject_code": [
+"ods.ods_fin_trade_journal_di.trade_subject_code"
+],
+"trade_time": [
+"ods.ods_fin_trade_journal_di.rectime"
+]
+},
 "143afb46a7fa9a7fbb96029dd0f49776582105f7": {
 "etl_time": [
 "dws.dws_opr_retail_di.etl_time"
@@ -622,15 +769,6 @@
 "ticket_id": [
 "dwd.dwd_ord_card_trade_di.ticket_id",
 "dwd.dwd_ord_order_action_di.ticket_id"
-]
-},
-"1c7f7b7e829b5b97d2d3c9cff8d98ae3ab932cdf": {
-"etl_time": [
-"dws.dws_ord_supplier_ticket_di.etl_time"
-],
-"scenic_id": [
-"dws.dws_ord_supplier_ticket_di.scenic_id",
-"dws.dws_trf_scenic_inout_hrs.scenic_id"
 ]
 },
 "1e23dea18b16f71a6db766b9c85b7266e253a437": {
@@ -2651,6 +2789,15 @@
 "ods.ods_trf_device_inout_journal_di.create_time"
 ]
 },
+"9152382e568c9e1534a0a9922e87132a86ea7fa4": {
+"etl_time": [
+"dws.dws_ord_supplier_ticket_di.etl_time"
+],
+"scenic_id": [
+"dws.dws_ord_supplier_ticket_di.scenic_id",
+"dws.dws_trf_scenic_inout_hrs.scenic_id"
+]
+},
 "92a0df0032245a47f8f9c0bdb6aad06ceb0164ab": {
 "area_code": [
 "ods.ods_opr_idcard_city_df.idcard"
@@ -2967,47 +3114,6 @@
 "ods.ods_ord_order_di.code"
 ]
 },
-"95b03feffb391d7d1d7eb7b537b2cea9d257cbef": {
-"etl_time": [
-"ods.ods_cus_scenic_customer_insight_kpi_df.etl_time"
-],
-"item_name": [
-"ods.ods_cus_scenic_customer_insight_basic_profile_df.tag_value",
-"ods.ods_cus_scenic_customer_insight_hot_poi_df.poi_name",
-"ods.ods_cus_scenic_customer_insight_hot_visits_df.poi_name",
-"ods.ods_cus_scenic_customer_insight_kpi_df.metric_name",
-"ods.ods_cus_scenic_customer_insight_source_distribution_df.name",
-"ods.ods_cus_scenic_customer_insight_source_ranking_df.name",
-"ods.ods_cus_scenic_customer_insight_travel_behavior_df.tag_value",
-"ods.ods_cus_scenic_customer_insight_visit_preference_df.preference_object",
-"ods.ods_cus_scenic_customer_insight_wealth_consume_df.tag_value",
-"ods.ods_cus_scenic_customer_insight_work_live_df.name"
-],
-"item_value_qty": [
-"ods.ods_cus_scenic_customer_insight_basic_profile_df.proportion",
-"ods.ods_cus_scenic_customer_insight_hot_poi_df.popularity",
-"ods.ods_cus_scenic_customer_insight_hot_visits_df.popularity",
-"ods.ods_cus_scenic_customer_insight_kpi_df.metric_value",
-"ods.ods_cus_scenic_customer_insight_source_distribution_df.proportion",
-"ods.ods_cus_scenic_customer_insight_source_ranking_df.proportion",
-"ods.ods_cus_scenic_customer_insight_travel_behavior_df.proportion",
-"ods.ods_cus_scenic_customer_insight_visit_preference_df.proportion",
-"ods.ods_cus_scenic_customer_insight_wealth_consume_df.proportion",
-"ods.ods_cus_scenic_customer_insight_work_live_df.proportion"
-],
-"scenic_id": [
-"ods.ods_cus_scenic_customer_insight_basic_profile_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_hot_poi_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_hot_visits_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_kpi_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_source_distribution_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_source_ranking_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_travel_behavior_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_visit_preference_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_wealth_consume_df.scenic_id",
-"ods.ods_cus_scenic_customer_insight_work_live_df.scenic_id"
-]
-},
 "97b90c86783b7fd880b65cb45e47c04d23ddbafd": {
 "advance_day_group": [
 "dwd.dwd_ord_order_di.advance_day_qty"
@@ -3212,6 +3318,47 @@
 ],
 "update_time": [
 "ods.ods_ord_team_order_df.updatetime"
+]
+},
+"9fdd0995e473fecfe50df408f1c7469daed59a28": {
+"etl_time": [
+"ods.ods_cus_scenic_customer_insight_kpi_df.etl_time"
+],
+"item_name": [
+"ods.ods_cus_scenic_customer_insight_basic_profile_df.tag_value",
+"ods.ods_cus_scenic_customer_insight_hot_poi_df.poi_name",
+"ods.ods_cus_scenic_customer_insight_hot_visits_df.poi_name",
+"ods.ods_cus_scenic_customer_insight_kpi_df.metric_name",
+"ods.ods_cus_scenic_customer_insight_source_distribution_df.name",
+"ods.ods_cus_scenic_customer_insight_source_ranking_df.name",
+"ods.ods_cus_scenic_customer_insight_travel_behavior_df.tag_value",
+"ods.ods_cus_scenic_customer_insight_visit_preference_df.preference_object",
+"ods.ods_cus_scenic_customer_insight_wealth_consume_df.tag_value",
+"ods.ods_cus_scenic_customer_insight_work_live_df.name"
+],
+"item_value_qty": [
+"ods.ods_cus_scenic_customer_insight_basic_profile_df.proportion",
+"ods.ods_cus_scenic_customer_insight_hot_poi_df.popularity",
+"ods.ods_cus_scenic_customer_insight_hot_visits_df.popularity",
+"ods.ods_cus_scenic_customer_insight_kpi_df.metric_value",
+"ods.ods_cus_scenic_customer_insight_source_distribution_df.proportion",
+"ods.ods_cus_scenic_customer_insight_source_ranking_df.proportion",
+"ods.ods_cus_scenic_customer_insight_travel_behavior_df.proportion",
+"ods.ods_cus_scenic_customer_insight_visit_preference_df.proportion",
+"ods.ods_cus_scenic_customer_insight_wealth_consume_df.proportion",
+"ods.ods_cus_scenic_customer_insight_work_live_df.proportion"
+],
+"scenic_id": [
+"ods.ods_cus_scenic_customer_insight_basic_profile_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_hot_poi_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_hot_visits_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_kpi_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_source_distribution_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_source_ranking_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_travel_behavior_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_visit_preference_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_wealth_consume_df.scenic_id",
+"ods.ods_cus_scenic_customer_insight_work_live_df.scenic_id"
 ]
 },
 "a02afcd5d97cc5361fd1712e49291c407c2f7fac": {
@@ -3600,153 +3747,6 @@
 ],
 "verify_sale_discount_amt": [
 "ods.ods_ord_report_dwm_common_di.verify_sale_discount_price"
-]
-},
-"ad48dac789b5b455fa046aa4b80723e3b32b9b62": {
-"account_adjust": [
-"ods.ods_fin_trade_journal_di.account_adjust"
-],
-"account_book_id": [
-"ods.ods_fin_trade_journal_di.account_book_id"
-],
-"account_id": [
-"ods.ods_fin_trade_journal_di.account_id"
-],
-"account_type": [
-"ods.ods_fin_trade_journal_di.account_type"
-],
-"available_amt": [
-"ods.ods_fin_trade_journal_di.available_money"
-],
-"available_remain_amt": [
-"ods.ods_fin_trade_journal_di.available_remain_money"
-],
-"available_trade": [
-"ods.ods_fin_trade_journal_di.available_trade"
-],
-"available_trade_type": [
-"ods.ods_fin_trade_journal_di.available_trade_type"
-],
-"balance_amt": [
-"ods.ods_fin_trade_journal_di.lmoney"
-],
-"channel": [
-"ods.ods_fin_trade_journal_di.channel"
-],
-"customer_id": [
-"ods.ods_fin_trade_journal_di.customer_id"
-],
-"daction": [
-"ods.ods_fin_trade_journal_di.daction"
-],
-"dmoney": [
-"ods.ods_fin_trade_journal_di.dmoney"
-],
-"dtype": [
-"ods.ods_fin_trade_journal_di.dtype"
-],
-"frozen_amt": [
-"ods.ods_fin_trade_journal_di.frozen_money"
-],
-"frozen_remain_amt": [
-"ods.ods_fin_trade_journal_di.frozen_remain_money"
-],
-"frozen_trade": [
-"ods.ods_fin_trade_journal_di.frozen_trade"
-],
-"frozen_trade_type": [
-"ods.ods_fin_trade_journal_di.frozen_trade_type"
-],
-"function_code": [
-"ods.ods_fin_trade_journal_di.function_code"
-],
-"id": [
-"ods.ods_fin_trade_journal_di.id"
-],
-"journal_id": [
-"ods.ods_fin_trade_journal_di.id"
-],
-"last_trade_id": [
-"ods.ods_fin_trade_journal_di.last_trade_id"
-],
-"lmoney": [
-"ods.ods_fin_trade_journal_di.lmoney"
-],
-"member_id": [
-"ods.ods_fin_trade_journal_di.fid"
-],
-"memo": [
-"ods.ods_fin_trade_journal_di.memo"
-],
-"operator_id": [
-"ods.ods_fin_trade_journal_di.opid"
-],
-"order_no": [
-"ods.ods_fin_trade_journal_di.orderid"
-],
-"order_status": [
-"ods.ods_fin_trade_journal_di.status"
-],
-"ptype": [
-"ods.ods_fin_trade_journal_di.ptype"
-],
-"recmonth": [
-"ods.ods_fin_trade_journal_di.recmonth"
-],
-"rectime": [
-"ods.ods_fin_trade_journal_di.rectime"
-],
-"reversal_trade_id": [
-"ods.ods_fin_trade_journal_di.reversal_trade_id"
-],
-"sequence": [
-"ods.ods_fin_trade_journal_di.sequence"
-],
-"settle_mark": [
-"ods.ods_fin_trade_journal_di.settle_mark"
-],
-"subject_code": [
-"ods.ods_fin_trade_journal_di.subject_code"
-],
-"subject_type": [
-"ods.ods_fin_trade_journal_di.subject_type"
-],
-"supplier_id": [
-"ods.ods_fin_trade_journal_di.aid"
-],
-"template_code": [
-"ods.ods_fin_trade_journal_di.template_code"
-],
-"template_item_code": [
-"ods.ods_fin_trade_journal_di.template_item_code"
-],
-"total_trade": [
-"ods.ods_fin_trade_journal_di.total_trade"
-],
-"trade_account_id": [
-"ods.ods_fin_trade_journal_di.trade_account_id"
-],
-"trade_amt": [
-"ods.ods_fin_trade_journal_di.daction",
-"ods.ods_fin_trade_journal_di.dmoney"
-],
-"trade_limit_amt": [
-"ods.ods_fin_trade_journal_di.trade_limit_money"
-],
-"trade_limit_total": [
-"ods.ods_fin_trade_journal_di.trade_limit_total"
-],
-"trade_limit_type": [
-"ods.ods_fin_trade_journal_di.trade_limit_type"
-],
-"trade_no": [
-"ods.ods_fin_trade_journal_di.trade_no"
-],
-"trade_subject_code": [
-"ods.ods_fin_trade_journal_di.trade_subject_code"
-],
-"trade_time": [
-"ods.ods_fin_trade_journal_di.rectime"
 ]
 },
 "ae98a0415112bd385aaefb7715785d335c9f85fb": {

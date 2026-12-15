@@ -43,7 +43,7 @@ package_subscription_latest AS (                              -- 「套餐订购
          MAX_BY(expire_at, start_at) AS expire_at             -- 过期时间
   FROM package_subscription_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                            -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                 -- 剔除源库已删除的记录
         AND subscription_status = 'ACTIVE'
           AND TO_DATE(start_at) <= '${bizdate_dash}'
           AND TO_DATE(expire_at) >= '${bizdate_dash}'

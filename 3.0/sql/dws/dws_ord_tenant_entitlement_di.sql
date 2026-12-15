@@ -1,8 +1,9 @@
 -- dws.dws_ord_tenant_entitlement_di  商户×权益类型 权益使用日汇总
 -- 粒度：travel_date × seller_tenant_id × sku_id × entitlement_type × binding_type
 -- 来源：dwd_ord_entitlement_di + dwd_ord_status_log_di + dwd_ord_ticket_di
--- 生成方式：Spark SQL / Hive；字段 16 个：直接翻译 4 · 规则翻译 12 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 11 个：直接翻译 2 · 规则翻译 4 · 待确认 5
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
@@ -11,7 +12,7 @@ src_entitlement AS (                                                  -- 来源�
     seller_tenant_id AS seller_tenant_id,                             -- 卖家租户ID
     sku_id AS sku_id,                                                 -- SKU ID
     entitlement_type AS entitlement_type,                             -- 权益类型
-    CAST(NULL AS STRING) AS binding_type,                             -- 绑定方式：此来源不产出，补空
+    CAST(NULL AS STRING) AS binding_type ,                            -- 待确认：来源无此粒度键，补空
     COUNT(entitlement_no) AS entitlement_issue_qty,                   -- 发放权益数
     SUM(used_qty) AS entitlement_used_qty,                            -- 权益已用次数
     SUM(max_qty) AS entitlement_total_qty,                            -- 权益可用总次数｜口径：计次 / 选择型权益的最大可用次数合计
@@ -27,8 +28,8 @@ src_ticket_status_log AS (                                            -- 来源�
   SELECT
     seller_tenant_id AS seller_tenant_id,                             -- 卖家租户ID
     sku_id AS sku_id,                                                 -- SKU ID
-    CAST(NULL AS STRING) AS entitlement_type,                         -- 权益类型：此来源不产出，补空
-    CAST(NULL AS STRING) AS binding_type,                             -- 绑定方式：此来源不产出，补空
+    CAST(NULL AS STRING) AS entitlement_type ,                        -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS binding_type ,                            -- 待确认：来源无此粒度键，补空
     NULL AS entitlement_issue_qty,                                    -- 发放权益数：此来源不产出，补空
     NULL AS entitlement_used_qty,                                     -- 权益已用次数：此来源不产出，补空
     NULL AS entitlement_total_qty,                                    -- 权益可用总次数：此来源不产出，补空
@@ -49,8 +50,8 @@ src_ticket AS (                                                       -- 来源�
   SELECT
     seller_tenant_id AS seller_tenant_id,                             -- 卖家租户ID
     sku_id AS sku_id,                                                 -- SKU ID
-    CAST(NULL AS STRING) AS entitlement_type,                         -- 权益类型：此来源不产出，补空
-    CAST(NULL AS STRING) AS binding_type,                             -- 绑定方式：此来源不产出，补空
+    CAST(NULL AS STRING) AS entitlement_type ,                        -- 待确认：来源无此粒度键，补空
+    CAST(NULL AS STRING) AS binding_type ,                            -- 待确认：来源无此粒度键，补空
     NULL AS entitlement_issue_qty,                                    -- 发放权益数：此来源不产出，补空
     NULL AS entitlement_used_qty,                                     -- 权益已用次数：此来源不产出，补空
     NULL AS entitlement_total_qty,                                    -- 权益可用总次数：此来源不产出，补空

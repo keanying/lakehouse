@@ -17,7 +17,7 @@ package_subscription_latest AS (                                         -- 「�
          subscription_type, tenant_id, update_time
   FROM package_subscription_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                                       -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                            -- 剔除源库已删除的记录
 ),
 package_src AS (                                                         -- 「套餐包」当日数据，只取用到的列
   SELECT duration_days, id, package_name, package_price

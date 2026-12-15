@@ -1,14 +1,15 @@
 -- dws.dws_cus_customer_trade_di  游客×商户 交易日汇总
 -- 粒度：travel_date × buyer_customer_id × seller_tenant_id
 -- 来源：dwd_ord_order_di, dwd_ord_refund_ticket_di, dwd_ord_verify_di
--- 生成方式：Spark SQL / Hive；字段 10 个：直接翻译 2 · 规则翻译 8 · 待确认 0
+-- 生成方式：Spark SQL / Hive；字段 7 个：直接翻译 1 · 规则翻译 5 · 待确认 3
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总
+-- 标「待确认」的字段：加工说明是业务描述，这里给出近似写法，上线前需人工核对
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
 WITH
 src_order_status_log AS (                         -- 来源「子单状态流转明细」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS buyer_customer_id,    -- 买家游客ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS buyer_customer_id ,   -- 待确认：来源无此粒度键，补空
     seller_tenant_id AS seller_tenant_id,         -- 卖家租户ID
     COUNT(DISTINCT CASE WHEN after_status='PAID' THEN order_no END) AS pay_order_qty,  -- 支付子单数
     NULL AS pay_ticket_qty,                       -- 支付票数：此来源不产出，补空
@@ -34,7 +35,7 @@ src_order AS (                                    -- 来源「子单明细」按
 ),
 src_refund_ticket AS (                            -- 来源「退款票明细」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS buyer_customer_id,    -- 买家游客ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS buyer_customer_id ,   -- 待确认：来源无此粒度键，补空
     seller_tenant_id AS seller_tenant_id,         -- 卖家租户ID
     NULL AS pay_order_qty,                        -- 支付子单数：此来源不产出，补空
     NULL AS pay_ticket_qty,                       -- 支付票数：此来源不产出，补空
@@ -47,7 +48,7 @@ src_refund_ticket AS (                            -- 来源「退款票明细」
 ),
 src_verify AS (                                   -- 来源「核销明细（权益级）」按粒度键预聚合
   SELECT
-    CAST(NULL AS BIGINT) AS buyer_customer_id,    -- 买家游客ID：此来源不产出，补空
+    CAST(NULL AS BIGINT) AS buyer_customer_id ,   -- 待确认：来源无此粒度键，补空
     seller_tenant_id AS seller_tenant_id,         -- 卖家租户ID
     NULL AS pay_order_qty,                        -- 支付子单数：此来源不产出，补空
     NULL AS pay_ticket_qty,                       -- 支付票数：此来源不产出，补空

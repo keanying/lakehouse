@@ -17,7 +17,7 @@ SELECT /*+ LOOKUP(
   a.frozen_no                                                  AS frozen_no,      -- 冻结记录编号
   a.account_no                                                 AS account_no,     -- 归属账户编号
   a.ticket_no                                                  AS ticket_no,      -- 关联票号（票级冻结）
-  ROUND(a.amount / 100, 6)                                     AS freeze_amt,     -- 冻结金额（元）= 利润/采购款/全款
+  ROUND(CAST(a.amount AS DECIMAL(18,6)) / 100, 6)                                     AS freeze_amt,  -- 冻结金额（元）= 利润/采购款/全款
   a.freeze_type                                                AS freeze_type,    -- 冻结类型
   a.frozen_status                                              AS frozen_status,  -- 状态
   a.frozen_event                                               AS release_event_type,  -- 冻结事件

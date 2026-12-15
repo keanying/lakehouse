@@ -17,7 +17,7 @@ ticket_latest AS (                                                             -
          update_time, valid_end, valid_start   -- 更新时间、有效期终止（毫秒精度）、有效期起始
   FROM ticket_rn   -- 读上一步 ticket_rn
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                             -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                  -- 剔除源库已删除的记录
 ),
 order_dtl AS (                                                                 -- 子单属性直接取 ODS 子单 + 聚合单（近 400 天按主键取最新），不再经由 DWD 子单明细
   SELECT o.order_no, o.order_group_no, o.seller_tenant_id, o.sku_id, s.spu_id,   -- 子单号、归属聚合单号、卖家租户ID、SKU ID、产品(SPU)ID
@@ -43,16 +43,16 @@ order_dtl AS (                                                                 -
                binlog_op_type,   -- 变更类型
                ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn  -- 去重序号（1 = 最新）
         FROM ods.ods_ord_order_group_di WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「聚合单」；分区裁剪：只扫近 400 天
-  ) g ON g.order_group_no = o.order_group_no AND g.rn = 1 AND g.binlog_op_type <> 'DELETE'  -- 剔除源库已删除的记录
+  ) g ON g.order_group_no = o.order_group_no AND g.rn = 1 AND g.binlog_op_type <> 'D'  -- 剔除源库已删除的记录
   LEFT JOIN (SELECT sku_id, spu_id FROM dim.dim_prd_sku_zip WHERE travel_date = '${bizdate}' AND end_date = '9999-12-31') s  -- 关联「SKU维度」按键聚合
     ON s.sku_id = o.sku_id                                                     -- 按 sku_id 关联
-  WHERE o.rn = 1 AND o.binlog_op_type <> 'DELETE'                              -- 剔除源库已删除的记录
+  WHERE o.rn = 1 AND o.binlog_op_type <> 'D'                                   -- 剔除源库已删除的记录
 ),
 verify_dtl AS (                                                                -- 首次核销时间直接取 ODS 核销记录（断开 票 → 核销 → 票 的循环）
   SELECT ticket_no, MIN(create_time) AS first_verify_time                      -- 首次核销时间
   FROM ods.ods_ord_verify_record_di   -- 读「核销记录」
   WHERE travel_date >= DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 分区裁剪：只扫近 400 天
-    AND verify_result = 'SUCCESS' AND binlog_op_type <> 'DELETE'               -- 剔除源库已删除的记录
+    AND verify_result = 'SUCCESS' AND binlog_op_type <> 'D'                    -- 剔除源库已删除的记录
   GROUP BY ticket_no                                                           -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区

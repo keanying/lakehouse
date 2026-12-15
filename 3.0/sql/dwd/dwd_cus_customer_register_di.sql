@@ -17,7 +17,7 @@ customer_latest AS (                                           -- 「C端游客�
          register_source, register_tenant_id, update_time
   FROM customer_rn
   WHERE rn = 1
-    AND binlog_op_type <> 'DELETE'                             -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                  -- 剔除源库已删除的记录
 ),
 channel_dim AS (                                               -- 「渠道/接入端维度」当日数据，只取用到的列
   SELECT channel_code, channel_id

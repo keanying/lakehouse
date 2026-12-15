@@ -21,7 +21,7 @@ order_group_latest AS (                                                         
          tenant_id, total_amount, update_time   -- 租户ID、总金额（分）、更新时间
   FROM order_group_rn   -- 读上一步 order_group_rn
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                              -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                   -- 剔除源库已删除的记录
 ),
 payment_record_rn AS (                                                          -- 「支付记录」当日增量，同一主键按 binlog 时间倒序编号
   SELECT id, order_group_no, pay_time, pay_direction, pay_status, binlog_op_type,   -- 主键ID、归属聚合单号、支付时间、资金方向、支付状态、变更类型
@@ -34,7 +34,7 @@ payment_record_latest AS (                                                      
          MIN(CASE WHEN pay_direction = 'INBOUND' AND pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED') THEN pay_time END) AS first_pay_time  -- 首次支付成功时间
   FROM payment_record_rn   -- 读上一步 payment_record_rn
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                              -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                   -- 剔除源库已删除的记录
       GROUP BY order_group_no                                                   -- 按粒度键汇总
 ),
 order_rn AS (                                                                   -- 「子单」当日增量，同一主键按 binlog 时间倒序编号
@@ -47,7 +47,7 @@ order_latest AS (                                                               
   SELECT order_group_no, SUM(quantity) AS order_ticket_qty                      -- 聚合单内购买票数合计
   FROM order_rn   -- 读上一步 order_rn
   WHERE rn = 1   -- 每个键只留最新一版
-    AND binlog_op_type <> 'DELETE'                                              -- 剔除源库已删除的记录
+    AND binlog_op_type <> 'D'                                                   -- 剔除源库已删除的记录
       GROUP BY order_group_no                                                   -- 按粒度键汇总
 ),
 order_count AS (                                                                -- 「子单」按 order_group_no 预聚合
