@@ -33,7 +33,7 @@ prev AS (   -- 昨日在途快照
     SELECT * FROM dws.dws_fin_merchant_unsettled_df WHERE travel_date = DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 1), 'yyyyMMdd')   -- 读「预收预付在途快照」；只取昨日分区
 )
 INSERT OVERWRITE TABLE dws.dws_fin_merchant_unsettled_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
     COALESCE(n.merchant_tenant_id, p.merchant_tenant_id)            AS merchant_tenant_id,  -- 本方商户租户ID
     COALESCE(n.report_code, p.report_code)                          AS report_code,  -- 报表
     COALESCE(n.ticket_no, p.ticket_no)                              AS ticket_no,  -- 票号

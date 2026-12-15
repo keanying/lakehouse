@@ -6,19 +6,19 @@ SQL 由 templates/finsql.js 按界面状态动态拼装（StarRocks 方言，参
 from supplement.fin_report import DIMS, MEAS
 PLAIN_COL = {m[0] + '_amt': m[4] for m in MEAS}   # 报表列 → 一句话口径（MEAS：列前缀, 报表, 列, 中文名, 口径）
 
-DOC = '《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）· 业务原型 v1.0 · 今日实时、T+1 离线同步覆盖；报表服务直接查 StarRocks 明细服务表 + 日终快照，汇总 / 明细都现场算，不为报表定制 ADS'
+DOC = '《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）· 业务原型 v1.0 · 今日实时、T+1 离线同步覆盖；报表服务直接查 StarRocks 明细服务表 + 日终快照，汇总 / 明细都现场算，不为报表定制 ADS；维表查 StarRocks 维表服务副本，不读 Hive 外表'
 
 # 订单报表的维度（原型「统计维度」芯片）：列, 界面名, 适用侧, 名称翻译
 DIM_UI = [
-    ('spu_id', '产品', '共用', ('hive_catalog.dim.dim_prd_spu_zip', 'spu_id', 'spu_name')),
-    ('sku_id', '票种', '共用', ('hive_catalog.dim.dim_prd_sku_zip', 'sku_id', 'sku_name')),
+    ('spu_id', '产品', '共用', ('dim.dim_prd_spu_zip', 'spu_id', 'spu_name')),
+    ('sku_id', '票种', '共用', ('dim.dim_prd_sku_zip', 'sku_id', 'sku_name')),
     ('channel_type', '下单渠道', '共用', None),
-    ('seller_staff_id', '售票员', '共用', ('hive_catalog.dim.dim_sup_staff_zip', 'staff_id', 'staff_name')),
+    ('seller_staff_id', '售票员', '共用', ('dim.dim_sup_staff_zip', 'staff_id', 'staff_name')),
     ('sale_point_code', '售票站点', '共用', None),
-    ('payer_tenant_id', '付款方（分销商）', '收侧', ('hive_catalog.dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name')),
+    ('payer_tenant_id', '付款方（分销商）', '收侧', ('dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name')),
     ('sale_unit_price_amt', '卖出单价', '收侧', None),
     ('receive_pay_method_type', '收款支付方式', '收侧', None),
-    ('payee_tenant_id', '收款方（供应商）', '付侧', ('hive_catalog.dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name')),
+    ('payee_tenant_id', '收款方（供应商）', '付侧', ('dim.dim_sup_tenant_zip', 'tenant_id', 'tenant_name')),
     ('buy_unit_price_amt', '买入单价', '付侧', None),
     ('pay_pay_method_type', '付款支付方式', '付侧', None),
 ]
@@ -41,7 +41,7 @@ BDET_OFF, BDET_RT = 'dwd.dwd_fin_fund_flow_di', 'dwd.dwd_fin_fund_flow_rt'   # �
 PARAMS = [(':mid', '本方商户租户ID（登录商户，服务端注入，不接受前端传）'),
           (':d1 / :d2', '统计周期首日 / 末日，yyyyMMdd'),
           (':grain', "时间粒度：'day' 按日 / 'month' 按月（需求 7.6：只有这两档，切换不改变查询区间）"),
-          (':dim_dt', '维表分区（前置查询）：本次用到的维表在数据就绪登记表 dim.dim_opr_data_ready_f 里共同的最近 READY 日期；任一维表从未登记则报错'),
+          (':dt_<维表>', '维表分区（前置查询，如 :dt_dim_prd_spu_zip）：本次用到的每张分区维表，在数据就绪登记表 dim.dim_opr_data_ready_f 里各自最近 READY 的日期（维表服务副本只保留最近 3 个就绪分区，不取共同日期）；任一维表从未登记则报错'),
           (':snap_dt', '期初起点快照日（前置查询）：快照表在登记表里早于 :d1 的最近 READY 日期；重跑中（STALE）/ 已过保留期的日期不在登记里，自动退回更早的并回放明细'),
           (':b1 / :b2', '下钻桶首日 / 末日：按日 = 该日；不按日期 / 合计行 = :d1 / :d2；按月 = 前置查询从日期维度表取 :r_date 所在自然月在周期内的首末日（取不到即报错）'),
           (':ds_dt', '下钻起点快照日（前置查询）：期初 = 早于 :b1、期末 = 不晚于 :b2 的最近 READY 快照日'),
@@ -116,7 +116,7 @@ INTERACT = [
      'SQL 不算小计 / 合计，只回汇总明细；前端按维度顺序逐层汇总：期间值相加；期初 / 期末是时点值，汇总掉日期的层只取首桶期初、末桶期末（不跨天相加；首 / 末桶取 SQL 回传的 first_bkt / last_bkt，来自日期维度表）；毛利率等比率用汇总后的值重算；超过 5000 行不回传（截断后小计会错），提示减少维度',
      'finsql.js subtotals()：前端汇总参考实现（对数测试同一份）'),
     ('维度无值', '界面显示「—」',
-     '保持为空，不归入「其他」（4.5）；名称按维表当前版本翻译；下钻用 <=> 匹配空值', "COALESCE(名称, '—')"),
+     '保持为空，不归入「其他」（4.5）；名称按维表当前版本翻译（查 StarRocks 维表服务副本，每张维表取自己在登记表里最近 READY 的分区 :dt_<维表>，不读 Hive 外表）；下钻用 <=> 匹配空值', "COALESCE(名称, '—')"),
     ('单日查询', '开始日 = 结束日', '日期降为筛选条件、不占维度层（4.5 日期特例）：期初 = 前一天日终，期末 = 当天日终', 'bkt 不进 SELECT'),
     ('行数预警', '选维度时预估行数，> 1000 行提示减少维度（4.5）', '同一套取数，只数去重后的维度组合', 'SELECT COUNT(*) FROM (SELECT DISTINCT 维度…)'),
     ('点列头排序', '金额 / 维度列可排序', '汇总明细全量回传（≤ 5000 行），排序、分页都在前端做：同一层级内排序，小计行跟在组后（原型 20 条 / 页）', 'ORDER BY g_维度1, 维度1, g_维度2, 维度2 …'),

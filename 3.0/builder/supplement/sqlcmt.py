@@ -130,6 +130,8 @@ def enrich(sql, t, D, gcm):
             u = st.upper()
             if depth_e > 0 and not re.match(r'(AND|OR|WHERE)\b', u):
                 pass                                                   # 表达式续行：由表达式所在行说明
+            elif u in ('SELECT', 'SELECT DISTINCT'):
+                pass                                                   # 单独一行的 SELECT：列由下面各行说明
             elif re.match(r'(?:LEFT |RIGHT |FULL |INNER |CROSS )?(?:OUTER )?JOIN\b', u):
                 m = re.search(r'JOIN\s*(\(?)\s*([\w.]+)?', st)
                 kind = '全关联：两边没匹配上都保留' if u.startswith('FULL') else '左关联：没匹配上也保留' if u.startswith('LEFT') else '交叉展开' if u.startswith('CROSS') else '内关联：只保留匹配上的'
@@ -141,6 +143,8 @@ def enrich(sql, t, D, gcm):
                 m = re.match(r'FROM\s+(\(?)\s*([\w.]+)?', st)
                 if m and m.group(1) == '(':
                     new = '读子查询结果'
+                elif m and m.group(2) and m.group(2).upper() == 'VALUES':
+                    new = '内嵌数据行（逐行列出）'
                 elif m and m.group(2):
                     w = re.search(r'\bWHERE\b(.*)', st)
                     new = '读' + _tbl(m.group(2), D) + ('；' + _where(w.group(1).strip()) if w else '')

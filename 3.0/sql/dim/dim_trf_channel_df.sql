@@ -24,7 +24,7 @@ api_key_src AS (                                              -- 「API密钥」
   WHERE travel_date = '${bizdate}'                            -- 只取当日分区
 )
 INSERT OVERWRITE TABLE dim.dim_trf_channel_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   channel_src.id                        AS channel_id,        -- 接入端/渠道ID（源表主键 id）
   channel_src.channel_code              AS channel_code,      -- 渠道唯一编码
   channel_src.channel_name              AS channel_name,      -- 渠道展示名

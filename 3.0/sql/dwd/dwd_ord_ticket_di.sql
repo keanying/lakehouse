@@ -56,7 +56,7 @@ verify_dtl AS (                                                                -
   GROUP BY ticket_no                                                           -- 按粒度键汇总
 )
 INSERT OVERWRITE TABLE dwd.dwd_ord_ticket_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   ticket_latest.id                                       AS ticket_id,         -- 票ID（源表主键 id）
   ticket_latest.ticket_no                                AS ticket_no,         -- 票号
   ticket_latest.order_no                                 AS order_no,          -- 归属子单号

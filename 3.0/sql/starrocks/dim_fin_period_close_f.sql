@@ -30,7 +30,7 @@ FROM (
     SELECT '${period_code}' AS period_code,                          -- 会计期间
            MIN(date_no) AS period_start_date,                        -- 期间首日 yyyyMMdd
            MAX(date_no) AS period_end_date                           -- 期间末日 yyyyMMdd｜期间首末日取日期维度表
-    FROM hive_catalog.dim.dim_opr_date_f
+    FROM dim.dim_opr_date_f
     WHERE REPLACE(LEFT(month_start_date, 7), '-', '') = '${period_code}'
 ) p
 CROSS JOIN (

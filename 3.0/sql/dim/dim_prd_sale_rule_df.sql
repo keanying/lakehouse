@@ -16,7 +16,7 @@ sale_rule_src AS (                                       -- 「售卖规则」�
   WHERE travel_date = '${bizdate}'                       -- 只取当日分区
 )
 INSERT OVERWRITE TABLE dim.dim_prd_sale_rule_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   sale_rule_item_src.id          AS sale_rule_item_id,   -- 售卖条件项ID（源表主键 id）
   sale_rule_item_src.rule_id     AS rule_id,             -- 归属售卖规则ID
   sale_rule_item_src.rule_type   AS rule_type,           -- 条件类型

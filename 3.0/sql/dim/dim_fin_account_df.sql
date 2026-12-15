@@ -16,7 +16,7 @@ tenant_cur AS (                              -- 商户名称直接取 ODS 租户
   WHERE travel_date = '${bizdate}'           -- 只取当日分区
 )
 INSERT OVERWRITE TABLE dim.dim_fin_account_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT   -- SELECT
+SELECT
   account_src.id           AS account_id,    -- 统一账户ID（源表主键 id）
   account_src.account_no   AS account_no,    -- 账户编号
   account_src.subject_id   AS subject_id,    -- 主体ID（商户/分销商/平台）
