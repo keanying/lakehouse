@@ -22,8 +22,8 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS counterparty_member_id,  -- 交易对方用户ID：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS order_no,     -- 订单号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS serial_no,    -- 流水号：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS operation_amt,  -- 操作金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS balance_amt,  -- 操作后余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS operation_amt,  -- 操作金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS balance_amt,  -- 操作后余额（元）：此源表无此字段，置空
     CAST(operator_id AS BIGINT)                                  AS operator_id,  -- 操作人ID
     record_time                                                  AS operation_time,  -- 操作时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
@@ -44,8 +44,8 @@ SELECT
     CAST(NULL AS BIGINT)                                         AS counterparty_member_id,  -- 交易对方用户ID：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS order_no,     -- 订单号：此源表无此字段，置空
     CAST(NULL AS STRING)                                         AS serial_no,    -- 流水号：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS operation_amt,  -- 操作金额（元）：此源表无此字段，置空
-    CAST(NULL AS DECIMAL(18,2))                                  AS balance_amt,  -- 操作后余额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS operation_amt,  -- 操作金额（元）：此源表无此字段，置空
+    CAST(NULL AS DECIMAL(18,6))                                  AS balance_amt,  -- 操作后余额（元）：此源表无此字段，置空
     CAST(NULL AS BIGINT)                                         AS operator_id,  -- 操作人ID：此源表无此字段，置空
     FROM_UNIXTIME(update_time)                                   AS operation_time,  -- 操作时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
@@ -66,8 +66,8 @@ SELECT
     CAST(trad_member_id AS BIGINT)                               AS counterparty_member_id,  -- 交易对方用户ID
     ordernum                                                     AS order_no,     -- 订单号
     serial_num                                                   AS serial_no,    -- 流水号
-    CAST(money AS DECIMAL(18,2)) / 100                           AS operation_amt,  -- 操作金额（元）
-    CAST(balance AS DECIMAL(18,2)) / 100                         AS balance_amt,  -- 操作后余额（元）
+    CAST(money AS DECIMAL(18,6)) / 100                           AS operation_amt,  -- 操作金额（元）
+    CAST(balance AS DECIMAL(18,6)) / 100                         AS balance_amt,  -- 操作后余额（元）
     CAST(opid AS BIGINT)                                         AS operator_id,  -- 操作人ID
     FROM_UNIXTIME(add_time)                                      AS operation_time,  -- 操作时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间

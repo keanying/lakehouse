@@ -89,7 +89,7 @@ SELECT  /*+ BROADCAST(channel_dim) */
   GET_JSON_OBJECT(order_latest.sale_dims, '$.date')            AS play_date,      -- 游玩日期
   GET_JSON_OBJECT(order_latest.sale_dims, '$.timeSlot')        AS time_slot_code,  -- 游玩时段
   GET_JSON_OBJECT(order_latest.sale_dims, '$.seatZone')        AS seat_zone_code,  -- 座位区域
-  ROUND(order_latest.unit_price * order_latest.quantity /100, 2) AS order_amt,    -- 子单金额（元）= 单价 × 购买数量
+  ROUND(order_latest.unit_price * order_latest.quantity /100, 6) AS order_amt,    -- 子单金额（元）= 单价 × 购买数量
   sku_hist.cost_price_amt                                      AS cost_price_amt,  -- 下单时 SKU 成本价（元）
   DATE_FORMAT(order_latest.create_time, 'yyyyMMdd')            AS order_date,     -- 下单日期
   CASE WHEN order_latest.order_status IN ('PAID', 'PARTIALLY_VERIFIED', 'FULLY_VERIFIED', 'REFUNDED')  -- 支付成功时间：已支付过（含核销、退款后）才有值

@@ -20,8 +20,8 @@ SELECT
     CAST(priority AS INT)                                        AS priority,     -- 优先级（越大越优先）
     CAST(repeatable AS INT)                                      AS repeatable,   -- 是否可多条记录
     CAST(refund_expires AS BIGINT)                               AS refund_expire_hour_qty,  -- 退款期限（小时）
-    CAST(refund_limit AS DECIMAL(18,2)) / 100                    AS refund_limit_amt,  -- 退款上限（元）
-    CAST(remaining_limit AS DECIMAL(18,2)) / 100                 AS remaining_limit_amt,  -- 余额上限（元）
+    CAST(refund_limit AS DECIMAL(18,6)) / 100                    AS refund_limit_amt,  -- 退款上限（元）
+    CAST(remaining_limit AS DECIMAL(18,6)) / 100                 AS remaining_limit_amt,  -- 余额上限（元）
     CAST(third_party AS INT)                                     AS third_party_flag,  -- 是否第三方支付
     CAST(trade_type AS INT)                                      AS trade_type,   -- 交易类型
     ext                                                          AS ext_rule,     -- 扩展规则

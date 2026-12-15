@@ -20,8 +20,8 @@ src AS (                                                                        
     distribution_relation_src.parent_relation_id                 AS parent_relation_id,  -- 上级分销关系ID（4级采购链）
     distribution_relation_src.distribution_mode                  AS distribution_mode_type,  -- 分销模式
     distribution_relation_src.payment_mode                       AS payment_mode_type,  -- 支付模式
-    ROUND(distribution_relation_src.credit_limit / 100, 2)       AS credit_limit_amt,  -- 授信额度
-    ROUND(distribution_relation_src.credit_used / 100, 2)        AS credit_used_amt,  -- 已用授信（元）
+    ROUND(distribution_relation_src.credit_limit / 100, 6)       AS credit_limit_amt,  -- 授信额度
+    ROUND(distribution_relation_src.credit_used / 100, 6)        AS credit_used_amt,  -- 已用授信（元）
     distribution_relation_src.relation_status                    AS relation_status,  -- 状态
     distribution_relation_src.create_time                        AS create_time,  -- 创建时间
     distribution_relation_src.update_time                        AS update_time,  -- 更新时间
@@ -47,7 +47,7 @@ src AS (                                                                        
         WHEN 3 THEN distribution_relation_src.distributor_tenant_id
         WHEN 4 THEN p1.distributor_tenant_id
     END AS level4_tenant_id,                                                      -- 4 级分销商租户ID
-    ROUND((distribution_relation_src.credit_limit - distribution_relation_src.credit_used) / 100, 2) AS credit_available_amt  -- 剩余授信额度
+    ROUND((distribution_relation_src.credit_limit - distribution_relation_src.credit_used) / 100, 6) AS credit_available_amt  -- 剩余授信额度
   FROM distribution_relation_src
       LEFT JOIN distribution_relation_src p1 ON p1.id = distribution_relation_src.parent_relation_id  -- 上一级关系
       LEFT JOIN distribution_relation_src p2 ON p2.id = p1.parent_relation_id

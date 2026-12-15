@@ -440,10 +440,10 @@ proc('dwd_mkt_order_tag_di', '订单营销标签', '1行=1张订单×1个营销�
 METRICS = [
     ('L301', 'aio_trade_qty', '一卡通交易笔数', 'ord', '原子指标', '统计日一卡通有效交易笔数（卡操作全计；消费取已支付；退款取成功）',
      '一卡通交易笔数 = COUNT(流水)', '笔', 'BIGINT', 'dwd_ord_card_trade_di', 'operation1~10_num'),
-    ('L302', 'aio_trade_amt', '一卡通交易金额', 'ord', '原子指标', '统计日一卡通有效交易金额，退款为负', '一卡通交易金额 = SUM(交易金额)', '元', 'DECIMAL(18,2)',
+    ('L302', 'aio_trade_amt', '一卡通交易金额', 'ord', '原子指标', '统计日一卡通有效交易金额，退款为负', '一卡通交易金额 = SUM(交易金额)', '元', 'DECIMAL(18,6)',
      'dwd_ord_card_trade_di', 'operation1~10_money'),
-    ('L303', 'aio_principal_amt', '一卡通本金发生额', 'ord', '原子指标', '统计日卡本金发生额，退款为负', '本金发生额 = SUM(本金)', '元', 'DECIMAL(18,2)', 'dwd_ord_card_trade_di', 'physical_principal'),
-    ('L304', 'aio_bonus_amt', '一卡通奖励金发生额', 'ord', '原子指标', '统计日卡奖励金发生额，退款为负', '奖励金发生额 = SUM(奖励金)', '元', 'DECIMAL(18,2)', 'dwd_ord_card_trade_di', 'physical_bonus'),
+    ('L303', 'aio_principal_amt', '一卡通本金发生额', 'ord', '原子指标', '统计日卡本金发生额，退款为负', '本金发生额 = SUM(本金)', '元', 'DECIMAL(18,6)', 'dwd_ord_card_trade_di', 'physical_principal'),
+    ('L304', 'aio_bonus_amt', '一卡通奖励金发生额', 'ord', '原子指标', '统计日卡奖励金发生额，退款为负', '奖励金发生额 = SUM(奖励金)', '元', 'DECIMAL(18,6)', 'dwd_ord_card_trade_di', 'physical_bonus'),
 ]
 DIMS = {'trade_source': ('STRING', '流水来源：CARD_OP / PAY / REFUND / IC_ORDER'), 'trade_type': ('STRING', '一卡通交易类型：1-充值 2-工本费 3-押金 … / CONSUME / REFUND / IC_CARD_BUY'),
         'aio_pay_type': ('INT', '一卡通支付方式：1-现金 2-支付宝 …')}

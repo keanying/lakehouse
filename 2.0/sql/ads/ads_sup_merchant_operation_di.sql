@@ -84,19 +84,19 @@ FROM (
         CAST(-1 AS BIGINT)                                           AS ticket_id,  -- 票ID：此来源不区分，取 -1（不适用）
         CAST(0 AS BIGINT)                                            AS order_order_qty,  -- 预订订单数（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS order_ticket_qty,  -- 预订票数（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_sale_amt,  -- 预订金额（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS order_cost_amt,  -- 预订成本金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_sale_amt,  -- 预订金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS order_cost_amt,  -- 预订成本金额（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_order_qty,  -- 支付订单数（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS pay_ticket_qty,  -- 支付票数（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS pay_sale_amt,  -- 支付金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS pay_sale_amt,  -- 支付金额（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_order_qty,  -- 验证订单数（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS verify_ticket_qty,  -- 验证票数（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_sale_amt,  -- 验证金额（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS verify_cost_amt,  -- 验证成本金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_sale_amt,  -- 验证金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS verify_cost_amt,  -- 验证成本金额（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_order_qty,  -- 取消订单数（日）：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS cancel_ticket_qty,  -- 取消票数（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_sale_amt,  -- 取消金额（日）：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS cancel_cost_amt,  -- 取消成本金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_sale_amt,  -- 取消金额（日）：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS cancel_cost_amt,  -- 取消成本金额（日）：此来源不产出，补0
         SUM(new_distributor_qty)                                     AS new_distributor_qty,  -- 新增分销商数（日）
         SUM(distributor_total_qty)                                   AS distributor_total_qty,  -- 分销商总数（日快照）
         SUM(onshelf_product_qty)                                     AS onshelf_product_qty  -- 在售产品数（日快照）

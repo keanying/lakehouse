@@ -17,7 +17,7 @@ SELECT
     CAST(parking_no AS STRING)                                   AS parking_lot_code,  -- 停车场编码
     'IN'                                                         AS inout_type,   -- 出入类型
     in_time                                                      AS inout_time,   -- 出入时间
-    CAST(0 AS DECIMAL(18,2))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
+    CAST(0 AS DECIMAL(18,6))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -69,7 +69,7 @@ SELECT
     CAST(parking_no AS STRING)                                   AS parking_lot_code,  -- 停车场编码
     'OUT'                                                        AS inout_type,   -- 出入类型
     out_time                                                     AS inout_time,   -- 出入时间
-    CAST(pay_charge AS DECIMAL(18,2)) / 100                      AS fee_amt,      -- 费用金额
+    CAST(pay_charge AS DECIMAL(18,6)) / 100                      AS fee_amt,      -- 费用金额
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -121,7 +121,7 @@ SELECT
     CAST(entry_name AS STRING)                                   AS parking_lot_code,  -- 停车场编码
     'IN'                                                         AS inout_type,   -- 出入类型
     entry_time                                                   AS inout_time,   -- 出入时间
-    CAST(0 AS DECIMAL(18,2))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
+    CAST(0 AS DECIMAL(18,6))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -173,7 +173,7 @@ SELECT
     CAST(entry_name AS STRING)                                   AS parking_lot_code,  -- 停车场编码
     'OUT'                                                        AS inout_type,   -- 出入类型
     exit_time                                                    AS inout_time,   -- 出入时间
-    CAST(pay_charge AS DECIMAL(18,2)) / 100                      AS fee_amt,      -- 费用金额
+    CAST(pay_charge AS DECIMAL(18,6)) / 100                      AS fee_amt,      -- 费用金额
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -225,7 +225,7 @@ SELECT
     CAST(cap_place AS STRING)                                    AS parking_lot_code,  -- 停车场编码
     'IN'                                                         AS inout_type,   -- 出入类型
     cap_time                                                     AS inout_time,   -- 出入时间
-    CAST(0 AS DECIMAL(18,2))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
+    CAST(0 AS DECIMAL(18,6))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -277,7 +277,7 @@ SELECT
     CAST(cap_place AS STRING)                                    AS parking_lot_code,  -- 停车场编码
     'OUT'                                                        AS inout_type,   -- 出入类型
     cap_time                                                     AS inout_time,   -- 出入时间
-    CAST(0 AS DECIMAL(18,2))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
+    CAST(0 AS DECIMAL(18,6))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -329,7 +329,7 @@ SELECT
     CAST(park_code AS STRING)                                    AS parking_lot_code,  -- 停车场编码
     'IN'                                                         AS inout_type,   -- 出入类型
     enter_time                                                   AS inout_time,   -- 出入时间
-    CAST(0 AS DECIMAL(18,2))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
+    CAST(0 AS DECIMAL(18,6))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -381,7 +381,7 @@ SELECT
     CAST(park_code AS STRING)                                    AS parking_lot_code,  -- 停车场编码
     'OUT'                                                        AS inout_type,   -- 出入类型
     exit_time                                                    AS inout_time,   -- 出入时间
-    CAST(paid_amount AS DECIMAL(18,2)) / 100                     AS fee_amt,      -- 费用金额
+    CAST(paid_amount AS DECIMAL(18,6)) / 100                     AS fee_amt,      -- 费用金额
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -433,7 +433,7 @@ SELECT
     CAST(park_key AS STRING)                                     AS parking_lot_code,  -- 停车场编码
     'IN'                                                         AS inout_type,   -- 出入类型
     enter_time                                                   AS inout_time,   -- 出入时间
-    CAST(0 AS DECIMAL(18,2))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
+    CAST(0 AS DECIMAL(18,6))                                     AS fee_amt,      -- 费用金额：此源表无此字段，置空
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID
@@ -485,7 +485,7 @@ SELECT
     CAST(park_key AS STRING)                                     AS parking_lot_code,  -- 停车场编码
     'OUT'                                                        AS inout_type,   -- 出入类型
     out_time                                                     AS inout_time,   -- 出入时间
-    CAST(total_amount AS DECIMAL(18,2)) / 100                    AS fee_amt,      -- 费用金额
+    CAST(total_amount AS DECIMAL(18,6)) / 100                    AS fee_amt,      -- 费用金额
     id,                                                                           -- 自增ID
     con_sys_bind,                                                                 -- 绑定ID
     member_id,                                                                    -- 供应商ID

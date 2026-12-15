@@ -54,7 +54,7 @@ FROM (
         CAST(-1 AS BIGINT)                                           AS card_product_id,  -- 年卡产品ID：此来源不区分，取 -1（不适用）
         COALESCE(ticket_id, CAST(-1 AS BIGINT))                      AS ticket_id,  -- 票ID
         CAST(0 AS BIGINT)                                            AS card_sale_qty,  -- 年卡售卡数：此来源不产出，补0
-        CAST(0 AS DECIMAL(18,2))                                     AS card_sale_amt,  -- 年卡售卡金额：此来源不产出，补0
+        CAST(0 AS DECIMAL(18,6))                                     AS card_sale_amt,  -- 年卡售卡金额：此来源不产出，补0
         CAST(0 AS BIGINT)                                            AS card_active_qty,  -- 年卡激活数：此来源不产出，补0
         SUM(annual_card_flag)                                        AS card_verify_qty  -- 年卡核销次数
     FROM dwd.dwd_ord_order_action_di

@@ -14,8 +14,8 @@ SELECT
   a.parent_relation_id                          AS parent_relation_id,            -- 上级分销关系ID（4级采购链）
   a.distribution_mode                           AS distribution_mode_type,        -- 分销模式
   a.payment_mode                                AS payment_mode_type,             -- 支付模式
-  ROUND(a.credit_limit / 100, 2)                AS credit_limit_amt,              -- 授信额度
-  ROUND(a.credit_used / 100, 2)                 AS credit_used_amt,               -- 已用授信（元）
+  ROUND(a.credit_limit / 100, 6)                AS credit_limit_amt,              -- 授信额度
+  ROUND(a.credit_used / 100, 6)                 AS credit_used_amt,               -- 已用授信（元）
   a.relation_status                             AS relation_status,               -- 状态
   a.create_time                                 AS create_time,                   -- 创建时间
   a.update_time                                 AS update_time,                   -- 更新时间
@@ -41,7 +41,7 @@ SELECT
       WHEN 3 THEN a.distributor_tenant_id
       WHEN 4 THEN p1.distributor_tenant_id
   END AS level4_tenant_id,                                                        -- 4 级分销商租户ID
-  ROUND(a.credit_limit - a.credit_used /100, 2) AS credit_available_amt,          -- 剩余授信额度
+  ROUND((a.credit_limit - a.credit_used) / 100, 6) AS credit_available_amt,       -- 剩余授信额度
   CURRENT_TIMESTAMP                             AS event_time                     -- 事件时间（binlog 时间）
 FROM ods.ods_trf_distribution_relation_rt a                                       -- 主表「分销关系 binlog 流」
 LEFT JOIN ods.ods_trf_distribution_relation_rt p1 ON p1.id = a.parent_relation_id  -- 上一级关系（CDC 表常规关联，随变更更新）

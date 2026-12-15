@@ -74,7 +74,7 @@ def ddl_col(lds, ltb, c):
 
 def guess_type(n):
     """标准化后新增字段的类型：按命名规范的后缀推断"""
-    for pat, ty in ((r'_amt$', 'DECIMAL(18,2)'), (r'_(qty|pv)$', 'BIGINT'), (r'_rate$', 'DECIMAL(20,6)'), (r'_(flag|level|hour)$|^stat_hour$', 'INT'), (r'_id$', 'BIGINT')):
+    for pat, ty in ((r'_amt$', 'DECIMAL(18,6)'), (r'_(qty|pv)$', 'BIGINT'), (r'_rate$', 'DECIMAL(20,6)'), (r'_(flag|level|hour)$|^stat_hour$', 'INT'), (r'_id$', 'BIGINT')):
         if re.search(pat, n):
             return ty
     return 'STRING'
@@ -401,8 +401,8 @@ def build():
             c = rules.id_comment(f[4], str(f[7] or ''))
             if c:
                 f[7] = c
-    for f in fields:                                   # 价格精度：单价类字段 DECIMAL(18,6)（ODS 保持源库类型）
-        if f[0] != 'ODS' and rules.is_price(f[1], f[4]) and str(f[5]).upper().startswith('DECIMAL'):
+    for f in fields:                                   # 金额精度：和钱相关字段统一 DECIMAL(18,6)（ODS 保持源库类型）
+        if f[0] != 'ODS' and str(f[5]).upper().startswith('DECIMAL') and rules.is_price(f[1], f[4], f[7]):
             f[5] = rules.PRICE
     return nodes, C, tables, fields, rows, logical, ods_of_source
 
@@ -985,7 +985,7 @@ def main():
     for t_, e_ in etl.items():
         if e_.get('kind') != 'di' and e_.get('sql'):
             e_['sql'] = etl_gen.annotate(sqlfmt.fmt(e_['sql']), t_, D_)
-    pcols = collections.defaultdict(set)               # 每张表的价格列：加工逻辑里的 DECIMAL(18,2) 同步改为 (18,6)
+    pcols = collections.defaultdict(set)               # 每张表的金额列：加工逻辑里的 DECIMAL(18,2)、ROUND(…, 2) 同步改为 6 位
     for f in fields:
         if f[5] == rules.PRICE:
             pcols[f[1].split('.')[-1]].add(f[4])

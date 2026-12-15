@@ -17,7 +17,7 @@ SELECT
     coupon_code,                                                                  -- 券码（多张逗号分隔）
     CAST(status AS INT)                                          AS use_status,   -- 状态
     CAST(SIZE(SPLIT(coupon_code, ',')) AS BIGINT)                AS coupon_qty,   -- 用券张数
-    CAST(all_use_coupon_money AS DECIMAL(18,2)) / 100            AS deduct_amt,   -- 抵扣金额（元）
+    CAST(all_use_coupon_money AS DECIMAL(18,6)) / 100            AS deduct_amt,   -- 抵扣金额（元）
     FROM_UNIXTIME(use_time)                                      AS use_time,     -- 使用时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM ods.ods_mkt_coupon_use_log_df

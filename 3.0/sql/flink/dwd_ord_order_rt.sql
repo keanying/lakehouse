@@ -5,7 +5,7 @@
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
 INSERT INTO dwd.dwd_ord_order_rt                                                  -- 写入 StarRocks 目标表
-SELECT
+SELECT   -- SELECT
   DATE_FORMAT(a.create_time, 'yyyyMMdd')                       AS travel_date,    -- 数据日期
   a.id                                                         AS order_id,       -- 子单ID（源表主键 id）
   a.order_no                                                   AS order_no,       -- 子单号
@@ -36,7 +36,7 @@ SELECT
   GET_JSON_OBJECT(a.sale_dims, '$.date')                       AS play_date,      -- 游玩日期
   GET_JSON_OBJECT(a.sale_dims, '$.timeSlot')                   AS time_slot_code,  -- 游玩时段
   GET_JSON_OBJECT(a.sale_dims, '$.seatZone')                   AS seat_zone_code,  -- 座位区域
-  ROUND(a.unit_price * a.quantity /100, 2)                     AS order_amt,      -- 子单金额（元）= 单价 × 购买数量
+  ROUND(a.unit_price * a.quantity /100, 6)                     AS order_amt,      -- 子单金额（元）= 单价 × 购买数量
   j4.cost_price_amt                                            AS cost_price_amt,  -- 下单时 SKU 成本价（元）
   DATE_FORMAT(a.create_time, 'yyyyMMdd')                       AS order_date,     -- 下单日期
   CASE WHEN a.order_status = 'PAID' THEN a.binlog_time END     AS pay_time,       -- 支付成功时间

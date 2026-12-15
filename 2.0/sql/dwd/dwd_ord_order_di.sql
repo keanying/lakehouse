@@ -177,12 +177,12 @@ SELECT /*+ BROADCAST(t, s, mb, ms, ph, ic) */
              b.p_sale_price_amt, CAST(b.unit_price_fen AS DECIMAL(18,6)) / 100) AS sale_price_amt,  -- 实际售价
     COALESCE(CAST(COALESCE(b.first_cost_money, b.aprice) AS DECIMAL(18,6)) / 100,
              b.p_cost_price_amt) AS cost_price_amt,                               -- 结算（供应）单价（元）
-    CAST(b.totalmoney AS DECIMAL(18,2)) / 100                        AS order_amt,  -- 订单金额（元）
+    CAST(b.totalmoney AS DECIMAL(18,6)) / 100                        AS order_amt,  -- 订单金额（元）
     -- 已支付金额：未支付（2）或 取消（3）/ 撤销（6）/ 删除（9）为 0
     IF(
         b.pay_status = 2 OR b.status IN (3, 6, 9),
         0,
-        CAST(b.unit_price_fen * b.tnum AS DECIMAL(18,2)) / 100
+        CAST(b.unit_price_fen * b.tnum AS DECIMAL(18,6)) / 100
     ) AS pay_amt,                                                                 -- 订单支付金额（元）
     IF(b.onsale = 1, 1, 0)                                           AS use_coupon_flag,  -- 是否使用优惠
     IF(b.unioncheck = 1, 1, 0)                                       AS non_refundable_flag,  -- 是否不可退可提现

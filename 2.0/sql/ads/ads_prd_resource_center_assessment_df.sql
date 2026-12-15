@@ -267,11 +267,11 @@ kv AS (                                                                         
     SELECT booking_month,                                                         -- 考核月份（yyyy-MM）
            province,                                                              -- 省
            kpi,
-           CAST(COUNT(DISTINCT obj_id) AS DECIMAL(18,2)) AS v FROM k GROUP BY booking_month,
+           CAST(COUNT(DISTINCT obj_id) AS DECIMAL(18,6)) AS v FROM k GROUP BY booking_month,
            province,                                                              -- 省
            kpi
     UNION ALL
-    SELECT booking_month, province, kpi, CAST(ROUND(v, 2) AS DECIMAL(18,2)) FROM amt
+    SELECT booking_month, province, kpi, CAST(ROUND(v, 6) AS DECIMAL(18,6)) FROM amt
 )
 INSERT OVERWRITE TABLE ads.ads_prd_resource_center_assessment_df                  -- 整表覆盖写入
 SELECT /*+ BROADCAST(a) */
@@ -293,10 +293,10 @@ SELECT /*+ BROADCAST(a) */
     CAST(SUM(IF(k.kpi = '新增订单≥10产品数', k.v, 0)) AS BIGINT) AS land_active_10_num,  -- 新增激活产品数（第 10 单）
     CAST(SUM(IF(k.kpi = '新增激活采购商数', k.v, 0)) AS BIGINT) AS active_purchase_num,   -- 新增激活采购商数
     CAST(SUM(IF(k.kpi = '交易采购商数', k.v, 0)) AS BIGINT) AS trade_purchase_num,      -- 交易采购商数
-    CAST(SUM(IF(k.kpi = 'GMV', k.v, 0)) AS DECIMAL(18,2)) AS order_pay_amount,    -- GMV
-    CAST(SUM(IF(k.kpi = '断连GMV', k.v, 0)) AS DECIMAL(18,2)) AS cutchain_pay_amount,  -- 断连 GMV
-    CAST(SUM(IF(k.kpi = 'GMV-采购商', k.v, 0)) AS DECIMAL(18,2)) AS order_pay_cg_amount,  -- 采购商 GMV
-    CAST(SUM(IF(k.kpi = '断连GMV-采购商', k.v, 0)) AS DECIMAL(18,2)) AS cutchain_pay_cg_amount,  -- 采购商断连 GMV
+    CAST(SUM(IF(k.kpi = 'GMV', k.v, 0)) AS DECIMAL(18,6)) AS order_pay_amount,    -- GMV
+    CAST(SUM(IF(k.kpi = '断连GMV', k.v, 0)) AS DECIMAL(18,6)) AS cutchain_pay_amount,  -- 断连 GMV
+    CAST(SUM(IF(k.kpi = 'GMV-采购商', k.v, 0)) AS DECIMAL(18,6)) AS order_pay_cg_amount,  -- 采购商 GMV
+    CAST(SUM(IF(k.kpi = '断连GMV-采购商', k.v, 0)) AS DECIMAL(18,6)) AS cutchain_pay_cg_amount,  -- 采购商断连 GMV
     CAST(SUM(IF(k.kpi = '新增唯一产品数（部门考核）', k.v, 0)) AS BIGINT) AS land_num_depart,  -- 新增唯一产品数
     CAST(SUM(IF(k.kpi = '新增唯一产品数（部门考核）-直签', k.v, 0)) AS BIGINT) AS land_num_depart_direct,  -- 新增唯一产品数-直签
     CAST(SUM(IF(k.kpi = '新增唯一产品数（部门考核）-第三方', k.v, 0)) AS BIGINT) AS land_num_depart_third,  -- 新增唯一产品数-第三方
@@ -308,7 +308,7 @@ SELECT /*+ BROADCAST(a) */
     CAST(SUM(IF(k.kpi = '新增标杆旅行社供货商数', k.v, 0)) AS BIGINT) AS noland_num_750,     -- 新增标杆旅行社供货商数
     CAST(SUM(IF(k.kpi = '新增标杆采购商数', k.v, 0)) AS BIGINT) AS purchase_account_10,   -- 新增标杆采购商数
     CAST(SUM(IF(k.kpi = '累计交易超过10单采购商数', k.v, 0)) AS BIGINT) AS purchase_account_10_add,  -- 累计交易超过 10 单的采购商数
-    CAST(SUM(IF(k.kpi = '利润', k.v, 0)) AS DECIMAL(18,2)) AS profit,               -- 利润
+    CAST(SUM(IF(k.kpi = '利润', k.v, 0)) AS DECIMAL(18,6)) AS profit,               -- 利润
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM kv k
 LEFT JOIN area a ON a.province = k.province

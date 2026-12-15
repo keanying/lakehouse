@@ -115,9 +115,9 @@ def apply(etl):
     AND binlog_op_type <> 'DELETE' AND order_group_no IN (SELECT order_group_no FROM payment_record_latest)
   GROUP BY order_group_no""", '卖家直接取 ODS 聚合单（近 400 天），不再经由 DWD 聚合单')
     cte(etl, 'dwd_fin_payment_di', 'ticket_dtl', tk_ods(['ticket_no', 'sku_id'], 'payment_record_latest'), TK_WHY)
-    sub(etl, 'dwd_fin_payment_di', 'ROUND(payment_record_latest.amount - payment_record_latest.settle_amount /100, 2)',
-        'ROUND((payment_record_latest.amount - payment_record_latest.settle_amount) / 100, 2)')
-    sub(etl, 'dwd_fin_payment_rt', 'ROUND(a.amount - a.settle_amount /100, 2)', 'ROUND((a.amount - a.settle_amount) / 100, 2)')
+    sub(etl, 'dwd_fin_payment_di', 'ROUND(payment_record_latest.amount - payment_record_latest.settle_amount /100, 6)',
+        'ROUND((payment_record_latest.amount - payment_record_latest.settle_amount) / 100, 6)')
+    sub(etl, 'dwd_fin_payment_rt', 'ROUND(a.amount - a.settle_amount /100, 6)', 'ROUND((a.amount - a.settle_amount) / 100, 6)')
     # 冻结明细、权益明细：票属性直接取 ODS
     cte(etl, 'dwd_fin_frozen_di', 'ticket_dtl', tk_ods(['ticket_no', 'sku_id'], 'frozen_record_latest'), TK_WHY)
     cte(etl, 'dwd_ord_entitlement_di', 'ticket_dtl', tk_ods(['ticket_no', 'order_no', 'seller_tenant_id', 'sku_id'], 'entitlement_latest'), TK_WHY)

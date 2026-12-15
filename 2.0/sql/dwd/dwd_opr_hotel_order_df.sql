@@ -32,10 +32,10 @@ SELECT
     rmno                                                         AS room_no,      -- 房号
     CAST(rmnum AS BIGINT)                                        AS room_qty,     -- 房数
     CAST(DATEDIFF(TO_DATE(dep), TO_DATE(arr)) AS BIGINT)         AS night_qty,    -- 入住晚数 = 离日 − 到日
-    CAST(real_rate AS DECIMAL(18,2))                             AS room_rate_amt,  -- 房价（元 / 间夜）
-    CAST(charge AS DECIMAL(18,2))                                AS charge_amt,   -- 消费合计（元）
-    CAST(pay AS DECIMAL(18,2))                                   AS pay_amt,      -- 付款合计（元）
-    CAST(deposit AS DECIMAL(18,2))                               AS deposit_amt,  -- 预付款（元）
+    CAST(real_rate AS DECIMAL(18,6))                             AS room_rate_amt,  -- 房价（元 / 间夜）
+    CAST(charge AS DECIMAL(18,6))                                AS charge_amt,   -- 消费合计（元）
+    CAST(pay AS DECIMAL(18,6))                                   AS pay_amt,      -- 付款合计（元）
+    CAST(deposit AS DECIMAL(18,6))                               AS deposit_amt,  -- 预付款（元）
     CAST(adult AS BIGINT)                                        AS adult_qty,    -- 成人数
     CAST(children AS BIGINT)                                     AS child_qty,    -- 儿童数
     TO_DATE(arr)                                                 AS arrive_date,  -- 到店日期

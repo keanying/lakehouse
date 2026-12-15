@@ -378,7 +378,7 @@ class RowGen:
         if not rest:
             return base, 'auto', ''
         if re.fullmatch(r'[÷/]\s*100(\s*转元)?', rest):
-            return f'ROUND({base} / 100, 2)', 'auto', ''
+            return f'ROUND({base} / 100, 6)', 'auto', ''   # 分转元：金额统一保留 6 位
         # 时长：「A / B − C」里 / 表示「或」，如 revoked_at / expires_at - create_time
         tm = re.fullmatch(r'\s*/\s*(\w+)\s*[-−]\s*(\w+)\s*', rest)
         if tm and all(re.search(r'(_at|_time)$', x) for x in (c, tm.group(1), tm.group(2))):
@@ -398,7 +398,7 @@ class RowGen:
                 l_, r_ = arith.rsplit('/', 1)
                 arith = f'{l_.strip()} / NULLIF({r_.strip()}, 0)'
             elif re.search(r'/\s*100\b', arith):
-                arith = f'ROUND({arith}, 2)'
+                arith = f'ROUND({arith}, 6)'
             return arith, 'rule', ''
         m = re.search(r'取\s*([A-Z][A-Z_]+)\s*$', rest)
         if m and s != self.t:
@@ -446,7 +446,7 @@ class RowGen:
         if m:
             e = f"GET_JSON_OBJECT({base}, '{root}.{m.group(1)}')"
             if re.search(r'÷\s*100|/\s*100', rest):
-                e = f'ROUND(CAST({e} AS DECIMAL(18,2)) / 100, 2)'
+                e = f'ROUND(CAST({e} AS DECIMAL(18,6)) / 100, 6)'
             return e, 'rule', ''
         if '取日期' in rest:
             return (f"DATE_FORMAT({base}, 'yyyyMMdd')" if not self.flink else f"DATE_FORMAT({base}, 'yyyyMMdd')"), 'rule', ''

@@ -35,7 +35,7 @@ SELECT  /*+ BROADCAST(invoice_config_dim) */
   invoice_order_latest.invoice_subject                AS invoice_subject_type,  -- 开票主体
   invoice_order_latest.order_group_no                 AS order_group_no,        -- 关联订单号（商户给游客开票）
   invoice_order_latest.fee_item                       AS fee_item_code,         -- 费用项（平台给商户开票时）
-  ROUND(invoice_order_latest.invoice_amount / 100, 2) AS invoice_amt,           -- 开票金额（元）
+  ROUND(invoice_order_latest.invoice_amount / 100, 6) AS invoice_amt,           -- 开票金额（元）
   invoice_order_latest.invoice_config_id              AS invoice_config_id,     -- 发票配置ID
   invoice_order_latest.invoice_status                 AS invoice_status,        -- 状态
   invoice_order_latest.invoice_file_url               AS invoice_file_url_desc,  -- 发票文件URL-开票成功后存OSS

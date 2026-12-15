@@ -69,14 +69,14 @@ SELECT /*+ BROADCAST(tv) */
     v.inserttime                                                     AS action_time,  -- 操作时间（核销行即验证时间）
     v.tnum                                                           AS ticket_qty,  -- 本次操作票数
     v.left_num                                                       AS left_ticket_qty,  -- 操作后剩余票数
-    CAST(v.tnum * o.sale_price_amt AS DECIMAL(18,2))                 AS sale_amt,  -- 本次操作金额（元）= 票数 × 售价
-    CAST(v.tnum * o.cost_price_amt AS DECIMAL(18,2))                 AS cost_amt,  -- 本次操作成本（元）= 票数 × 结算价
+    CAST(v.tnum * o.sale_price_amt AS DECIMAL(18,6))                 AS sale_amt,  -- 本次操作金额（元）= 票数 × 售价
+    CAST(v.tnum * o.cost_price_amt AS DECIMAL(18,6))                 AS cost_amt,  -- 本次操作成本（元）= 票数 × 结算价
     -- 待确认：售后金额旧系统取业务库报表 report_checked 预计算，明细里只有扩展报文；键名 refund_money / service_money（分）上线前与业务库核对
-    IF(v.action = 38, CAST(v.refund_money AS DECIMAL(18,2)) / 100, 0)   AS refund_amt,  -- 退回金额
-    IF(v.action = 38, CAST(v.service_money AS DECIMAL(18,2)) / 100, 0)  AS service_fee_amt,  -- 手续费收入
+    IF(v.action = 38, CAST(v.refund_money AS DECIMAL(18,6)) / 100, 0)   AS refund_amt,  -- 退回金额
+    IF(v.action = 38, CAST(v.service_money AS DECIMAL(18,6)) / 100, 0)  AS service_fee_amt,  -- 手续费收入
     v.verify_qty                                                     AS verify_ticket_qty,  -- 核销票数（仅 VERIFY 行）
-    CAST(v.verify_qty * o.sale_price_amt AS DECIMAL(18,2))           AS verify_sale_amt,  -- 核销金额
-    CAST(v.verify_qty * o.cost_price_amt AS DECIMAL(18,2))           AS verify_cost_amt,  -- 核销成本
+    CAST(v.verify_qty * o.sale_price_amt AS DECIMAL(18,6))           AS verify_sale_amt,  -- 核销金额
+    CAST(v.verify_qty * o.cost_price_amt AS DECIMAL(18,6))           AS verify_cost_amt,  -- 核销成本
     CASE WHEN v.action NOT IN (5, 33) THEN NULL
          WHEN v.card_no IS NOT NULL THEN 'ANNUAL_CARD'
          WHEN v.action = 33 THEN 'OTA_CALLBACK'                                   -- 外部平台回传验证

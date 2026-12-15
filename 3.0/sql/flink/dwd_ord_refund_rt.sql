@@ -18,7 +18,7 @@ SELECT /*+ LOOKUP(
   a.order_group_no                                             AS order_group_no,  -- 归属聚合单号
   a.refund_type                                                AS refund_type,    -- 退款类型
   a.refund_reason                                              AS refund_reason_desc,  -- 退款原因
-  ROUND(a.refund_amount / 100, 2)                              AS refund_amt,     -- 退款总金额（元）
+  ROUND(a.refund_amount / 100, 6)                              AS refund_amt,     -- 退款总金额（元）
   a.refund_status                                              AS refund_status,  -- 状态
   a.initiator_type                                             AS initiator_type,  -- 发起方
   a.initiator_id                                               AS initiator_id,   -- 发起方ID

@@ -20,7 +20,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -43,7 +43,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -66,7 +66,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -88,7 +88,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -111,7 +111,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -137,7 +137,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -160,7 +160,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -186,7 +186,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (
@@ -209,7 +209,7 @@ SELECT
     CAST(order_mode AS INT)                                      AS order_mode,   -- 下单渠道
     order_role,                                                                   -- 主子单
     CAST(origin_ticket_qty AS BIGINT)                            AS ticket_qty,   -- 下单票数
-    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,2))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
+    CAST(origin_ticket_qty * sale_price_amt AS DECIMAL(18,6))    AS sale_amt,     -- 下单金额（元）= 票数 × 销售单价
     order_time,                                                                   -- 下单时间
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time           -- ETL 加载时间
 FROM (

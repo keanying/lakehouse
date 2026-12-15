@@ -36,7 +36,7 @@ SELECT  /*+ BROADCAST(account_dim, bank_card_dim) */
   withdraw_order_latest.withdraw_no                            AS withdraw_no,   -- 提现单号
   withdraw_order_latest.account_no                             AS account_no,    -- 提现账户编号
   withdraw_order_latest.subject_id                             AS subject_id,    -- 提现主体ID（商户/分销商）
-  ROUND(withdraw_order_latest.withdraw_amount / 100, 2)        AS withdraw_amt,  -- 提现金额（元）
+  ROUND(withdraw_order_latest.withdraw_amount / 100, 6)        AS withdraw_amt,  -- 提现金额（元）
   withdraw_order_latest.bank_card_id                           AS bank_card_id,  -- 提现银行卡ID
   withdraw_order_latest.withdraw_status                        AS withdraw_status,  -- 状态
   withdraw_order_latest.approval_no                            AS approval_no,   -- 审批实例号
