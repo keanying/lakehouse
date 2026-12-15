@@ -12,6 +12,10 @@ LIMIT = 110
 HEAD = re.compile(r'^(SELECT DISTINCT |SELECT |GROUP BY |PARTITION BY |ORDER BY |DISTRIBUTE BY |CLUSTER BY |VALUES |PARTITION \(|COALESCE\()', re.I)
 
 
+_LIT = r"(?:'(?:[^']|'')*'|-?\d+(?:\.\d+)?|NULL|TRUE|FALSE)"
+VROW = re.compile(rf"^\(\s*{_LIT}(?:\s*,\s*{_LIT})*\s*\),?$", re.I)   # VALUES 数据行：括号里全是字面量
+
+
 def _split_comment(line):
     """代码 / 行尾注释（引号外第一个 --）"""
     q = None
@@ -73,7 +77,7 @@ def _fmt_once(line, _d=0):
             return [line]
     ind = code[:len(code) - len(code.lstrip())]
     body = code.strip()
-    if re.match(r"^'[^']*',", body):          # STACK / VALUES 的一行 = 一组值，保持整行便于对照
+    if re.match(r"^'[^']*',", body) or VROW.match(body):   # STACK / VALUES 的一行 = 一组值（数据行），保持整行便于对照
         return [line]
     # 1) 条件：顶层 AND / OR 前换行
     m = re.match(r'^(WHERE |HAVING |AND |ON |OR )(.*)$', body, re.I)

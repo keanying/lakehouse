@@ -132,6 +132,12 @@ for nm, rows in (('dwd.dwd_fin_merchant_order_fund', dwd), ('dwd.dwd_fin_fund_fl
 load('dws.dws_fin_merchant_unsettled_df', uns)
 load('dws.dws_fin_account_balance_df', asnap)
 load('hive_catalog.dim.dim_fin_account_df', acct)
+# 日期维度：与线上同结构的用到的列（date_no / month_start_date），覆盖样例周期所在年份；枚举码表：样例里码值就是中文原值，建空表（查不到原样显示）
+import datetime as _dt
+_d0 = _dt.date(2025, 1, 1)
+load('hive_catalog.dim.dim_opr_date_f', [dict(date_no=(_d0 + _dt.timedelta(i)).strftime('%Y%m%d'), month_start_date=(_d0 + _dt.timedelta(i)).replace(day=1).isoformat())
+                                         for i in range(365 * 3)])
+con.execute("CREATE TABLE hive_catalog.dim.dim_opr_dict_f (dict_type_code VARCHAR, dict_code VARCHAR, dict_name VARCHAR, scope_type VARCHAR, dict_status VARCHAR)")
 for t, k, n, kind in (('dim_prd_spu_zip', 'spu_id', 'spu_name', 'spu'), ('dim_prd_sku_zip', 'sku_id', 'sku_name', 'sku'),
                       ('dim_sup_staff_zip', 'staff_id', 'staff_name', 'staff'), ('dim_sup_tenant_zip', 'tenant_id', 'tenant_name', 'tenant')):
     rows = [dict(**{k: i, n: nmv}, travel_date=FIXED, end_date='9999-12-31') for nmv, i in ids[kind].items()]
