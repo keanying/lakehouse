@@ -178,6 +178,7 @@ def add(meta, st, info):
     i = len(reqs)
     reqs.append(dict(id=i, meta=meta, st=st))
     ctx[i] = info
+SKIP_PRICE = []
 for ci, c in enumerate(P['cases']):
     if 'detail' in c:
         rk = REP[c['k']]; meta = META[rk]
@@ -203,6 +204,9 @@ for ci, c in enumerate(P['cases']):
                     kind = {'spu_id': 'spu', 'sku_id': 'sku', 'seller_staff_id': 'staff', 'payer_tenant_id': 'tenant', 'payee_tenant_id': 'tenant'}.get(col)
                     F[col] = gid(kind, fv) if kind else fv
             add(meta, dict(mid=MID, dimDt=FIXED, d1='20261120', d2='20261124', view='detail', filters=F, dims=[]), ('detail', ci, di))
+        continue
+    if any(l in ('卖出单价', '买入单价') for l in c['dims']):
+        SKIP_PRICE.append(ci)          # 单价已移出汇总维度（只在明细展示，防 ROLLUP 分组爆炸），原型这类交互不再对数
         continue
     rk = REP[c['k']]; meta = META[rk]
     st = st_of(c, rk)
@@ -452,6 +456,7 @@ for (rk, dims, rg, view), out in X_OUT.items():
     if rk != 'unclassified' and cn and cn[0]['est_rows'] != n0:
         res['行数预估 ≠ 实际行数'].append(f'{rk} {dims} {rg}: {cn[0]["est_rows"]} / {n0}')
 stat['x_reports'] = len(X_OUT)
+stat['skip_price_dim_cases'] = len(SKIP_PRICE)
 json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), ensure_ascii=False, indent=1)
 print(dict(stat))
 for k, v in res.items():

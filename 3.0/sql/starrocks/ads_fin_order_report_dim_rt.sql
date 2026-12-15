@@ -10,24 +10,22 @@
 -- ================================================================================================
 -- ① 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
 --    期初 / 期末是时点值：今日余额从本表昨日分区起算，不依赖离线是否已跑完
-SUBMIT TASK ads_fin_order_report_dim_rt_task
-SCHEDULE EVERY (INTERVAL 1 MINUTE)
+SUBMIT TASK ads_fin_order_report_dim_rt_task   -- StarRocks 定时任务（实时服务表重算）
+SCHEDULE EVERY (INTERVAL 1 MINUTE)   -- 每分钟执行一次
 PROPERTIES ("session.dynamic_overwrite" = "true")  -- 动态覆盖：只替换本次结果涉及的日分区，历史分区不动（StarRocks ≥ 3.4；低版本改为按分区名覆盖）
-AS
-INSERT OVERWRITE ads.ads_fin_order_report_dim_rt (
+AS   -- 任务内容
+INSERT OVERWRITE ads.ads_fin_order_report_dim_rt (   -- 写入目标表（列清单与离线表一致）
        merchant_tenant_id,       -- 本方商户租户ID
        report_code,              -- 报表
        spu_id,                   -- 产品(SPU)ID
        sku_id,                   -- SKU ID
        channel_type,             -- 下单渠道（维度）
        seller_staff_id,          -- 售票员
-       sale_point_code,          -- 售票站点
+       sale_point_code,          -- 售票站点（维度）。待确认
        payer_tenant_id,          -- 付款方
        payer_type,               -- 付款方类型
        payee_tenant_id,          -- 收款方
        payee_type,               -- 收款方类型
-       sale_unit_price_amt,      -- 卖出单价
-       buy_unit_price_amt,       -- 买入单价
        receive_pay_method_type,  -- 收款支付方式
        pay_pay_method_type,      -- 付款支付方式
        in_amt,                   -- 本期收 / 本期付
@@ -48,13 +46,11 @@ WITH d AS (                      -- 处理窗口内各日、各维度组合的�
            sku_id,               -- SKU ID
            channel_type,         -- 下单渠道（维度）
            seller_staff_id,      -- 售票员
-           sale_point_code,      -- 售票站点
+           sale_point_code,      -- 售票站点（维度）。待确认
            payer_tenant_id,      -- 付款方
            payer_type,           -- 付款方类型
            payee_tenant_id,      -- 收款方
            payee_type,           -- 收款方类型
-           sale_unit_price_amt,  -- 卖出单价
-           buy_unit_price_amt,   -- 买入单价
            receive_pay_method_type,  -- 收款支付方式
            pay_pay_method_type,  -- 付款支付方式
            SUM(IF(measure_code IN ('RECEIVE', 'PAY'), event_amt, 0))          AS in_amt,  -- 本期收 / 本期付
@@ -64,7 +60,7 @@ WITH d AS (                      -- 处理窗口内各日、各维度组合的�
            SUM(IF(report_code IN ('ADV_RECEIPT', 'ADV_PAYMENT'), balance_effect_amt, 0)) AS chg_amt,  -- 变动金额（元）｜预收 / 预付余额当日变动
            SUM(ticket_net_qty)                                                AS net_ticket_qty,  -- 净票数（预收 / 预付）｜净票数（售 − 退）
            SUM(confirm_ticket_qty)                                            AS confirm_ticket_qty  -- 核销票数（确认收入 / 确认成本）｜核销票数
-    FROM dwd.dwd_fin_merchant_order_fund_rt
+    FROM dwd.dwd_fin_merchant_order_fund_rt   -- 读「商户订单资金明细（服务表：今日实时 + 历史 T+1 覆盖）」
     WHERE travel_date >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d')  -- 只处理今日（零点后 10 分钟内含昨日收尾）
     GROUP BY travel_date,        -- 按粒度键汇总
              merchant_tenant_id,  -- 本方商户租户ID
@@ -73,19 +69,17 @@ WITH d AS (                      -- 处理窗口内各日、各维度组合的�
              sku_id,             -- SKU ID
              channel_type,       -- 下单渠道（维度）
              seller_staff_id,    -- 售票员
-             sale_point_code,    -- 售票站点
+             sale_point_code,    -- 售票站点（维度）。待确认
              payer_tenant_id,    -- 付款方
              payer_type,         -- 付款方类型
              payee_tenant_id,    -- 收款方
              payee_type,         -- 收款方类型
-             sale_unit_price_amt,  -- 卖出单价
-             buy_unit_price_amt,  -- 买入单价
              receive_pay_method_type,  -- 收款支付方式
              pay_pay_method_type  -- 付款支付方式
 ),
 dd AS (                          -- 要出的日期：今日（零点后 10 分钟内另含昨日）
     SELECT DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d') AS travel_date  -- 数据日期
-    UNION
+    UNION   -- 上下两段按列对齐合并（去重）
     SELECT DATE_FORMAT(NOW(), '%Y%m%d')
 ),
 y AS (                           -- 余额起点：本表窗口首日前一天的日终余额
@@ -95,21 +89,19 @@ y AS (                           -- 余额起点：本表窗口首日前一天�
            sku_id,               -- SKU ID
            channel_type,         -- 下单渠道（维度）
            seller_staff_id,      -- 售票员
-           sale_point_code,      -- 售票站点
+           sale_point_code,      -- 售票站点（维度）。待确认
            payer_tenant_id,      -- 付款方
            payer_type,           -- 付款方类型
            payee_tenant_id,      -- 收款方
            payee_type,           -- 收款方类型
-           sale_unit_price_amt,  -- 卖出单价
-           buy_unit_price_amt,   -- 买入单价
            receive_pay_method_type,  -- 收款支付方式
            pay_pay_method_type,  -- 付款支付方式
            close_amt             -- 期末预收 / 期末预付（日终时点值）
-    FROM ads.ads_fin_order_report_dim_rt
-    WHERE travel_date = DATE_FORMAT(DATE_SUB(DATE_SUB(NOW(), INTERVAL 10 MINUTE), INTERVAL 1 DAY), '%Y%m%d')
-      AND close_amt <> 0
+    FROM ads.ads_fin_order_report_dim_rt   -- 读「订单报表多维汇总（服务表）」
+    WHERE travel_date = DATE_FORMAT(DATE_SUB(DATE_SUB(NOW(), INTERVAL 10 MINUTE), INTERVAL 1 DAY), '%Y%m%d')   -- 只处理今日（零点后 10 分钟内含昨日收尾）
+      AND close_amt <> 0   -- 过滤条件
 ),
-u AS (
+u AS (   -- 各部分对齐后合并
     SELECT travel_date,          -- 数据日期
            merchant_tenant_id,   -- 本方商户租户ID
            report_code,          -- 报表
@@ -117,13 +109,11 @@ u AS (
            sku_id,               -- SKU ID
            channel_type,         -- 下单渠道（维度）
            seller_staff_id,      -- 售票员
-           sale_point_code,      -- 售票站点
+           sale_point_code,      -- 售票站点（维度）。待确认
            payer_tenant_id,      -- 付款方
            payer_type,           -- 付款方类型
            payee_tenant_id,      -- 收款方
            payee_type,           -- 收款方类型
-           sale_unit_price_amt,  -- 卖出单价
-           buy_unit_price_amt,   -- 买入单价
            receive_pay_method_type,  -- 收款支付方式
            pay_pay_method_type,  -- 付款支付方式
            in_amt,               -- 本期收 / 本期付
@@ -131,7 +121,7 @@ u AS (
            trans_amt,            -- 转实收 / 转实付
            confirm_amt,          -- 履约收入 / 成本结算
            CAST(0 AS DECIMAL(18,2)) AS close_amt, net_ticket_qty, confirm_ticket_qty
-    FROM d
+    FROM d   -- 读上一步 d（当日期间值与余额变动）
     UNION ALL                    -- 日终余额 = 起点余额 + 截至当天的累计变动
     SELECT dd.travel_date,       -- 数据日期
            merchant_tenant_id,   -- 本方商户租户ID
@@ -140,24 +130,22 @@ u AS (
            sku_id,               -- SKU ID
            channel_type,         -- 下单渠道（维度）
            seller_staff_id,      -- 售票员
-           sale_point_code,      -- 售票站点
+           sale_point_code,      -- 售票站点（维度）。待确认
            payer_tenant_id,      -- 付款方
            payer_type,           -- 付款方类型
            payee_tenant_id,      -- 收款方
            payee_type,           -- 收款方类型
-           sale_unit_price_amt,  -- 卖出单价
-           buy_unit_price_amt,   -- 买入单价
            receive_pay_method_type,  -- 收款支付方式
            pay_pay_method_type,  -- 付款支付方式
-           0,
-           0,
-           0,
-           0,
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0,   -- 本段不产出该列：补 0 / 补空对齐
            close_amt,            -- 期末预收 / 期末预付（日终时点值）
-           0,
-           0
-    FROM y CROSS JOIN dd
-    UNION ALL
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0   -- 本段不产出该列：补 0 / 补空对齐
+    FROM y CROSS JOIN dd   -- 读上一步 y（余额起点 / 期初）
+    UNION ALL   -- 上下两段按列对齐合并
     SELECT dd.travel_date,       -- 数据日期
            merchant_tenant_id,   -- 本方商户租户ID
            report_code,          -- 报表
@@ -165,23 +153,21 @@ u AS (
            sku_id,               -- SKU ID
            channel_type,         -- 下单渠道（维度）
            seller_staff_id,      -- 售票员
-           sale_point_code,      -- 售票站点
+           sale_point_code,      -- 售票站点（维度）。待确认
            payer_tenant_id,      -- 付款方
            payer_type,           -- 付款方类型
            payee_tenant_id,      -- 收款方
            payee_type,           -- 收款方类型
-           sale_unit_price_amt,  -- 卖出单价
-           buy_unit_price_amt,   -- 买入单价
            receive_pay_method_type,  -- 收款支付方式
            pay_pay_method_type,  -- 付款支付方式
-           0,
-           0,
-           0,
-           0,
-           d.chg_amt,
-           0,
-           0
-    FROM d JOIN dd ON d.travel_date <= dd.travel_date
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           d.chg_amt,   -- 余额当日变动
+           0,   -- 本段不产出该列：补 0 / 补空对齐
+           0   -- 本段不产出该列：补 0 / 补空对齐
+    FROM d JOIN dd ON d.travel_date <= dd.travel_date   -- 读上一步 d（当日期间值与余额变动）
 ),
 res AS (                         -- 结果列与离线 ads_fin_order_report_dim_di 同名同义
     SELECT travel_date,          -- 数据日期
@@ -191,13 +177,11 @@ res AS (                         -- 结果列与离线 ads_fin_order_report_dim_
            sku_id,               -- SKU ID
            channel_type,         -- 下单渠道（维度）
            seller_staff_id,      -- 售票员
-           sale_point_code,      -- 售票站点
+           sale_point_code,      -- 售票站点（维度）。待确认
            payer_tenant_id,      -- 付款方
            payer_type,           -- 付款方类型
            payee_tenant_id,      -- 收款方
            payee_type,           -- 收款方类型
-           sale_unit_price_amt,  -- 卖出单价
-           buy_unit_price_amt,   -- 买入单价
            receive_pay_method_type,  -- 收款支付方式
            pay_pay_method_type,  -- 付款支付方式
            SUM(in_amt) AS in_amt,  -- 本期收 / 本期付
@@ -208,7 +192,7 @@ res AS (                         -- 结果列与离线 ads_fin_order_report_dim_
            SUM(net_ticket_qty) AS net_ticket_qty,  -- 净票数（预收 / 预付）
            SUM(confirm_ticket_qty) AS confirm_ticket_qty,  -- 核销票数（确认收入 / 确认成本）
            DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS etl_time  -- ETL 加载时间｜本次重算时间（页面「数据截至」）
-    FROM u
+    FROM u   -- 读上一步 u（各部分对齐后合并）
     GROUP BY travel_date,        -- 按粒度键汇总
              merchant_tenant_id,  -- 本方商户租户ID
              report_code,        -- 报表
@@ -216,16 +200,14 @@ res AS (                         -- 结果列与离线 ads_fin_order_report_dim_
              sku_id,             -- SKU ID
              channel_type,       -- 下单渠道（维度）
              seller_staff_id,    -- 售票员
-             sale_point_code,    -- 售票站点
+             sale_point_code,    -- 售票站点（维度）。待确认
              payer_tenant_id,    -- 付款方
              payer_type,         -- 付款方类型
              payee_tenant_id,    -- 收款方
              payee_type,         -- 收款方类型
-             sale_unit_price_amt,  -- 卖出单价
-             buy_unit_price_amt,  -- 买入单价
              receive_pay_method_type,  -- 收款支付方式
              pay_pay_method_type  -- 付款支付方式
-    HAVING SUM(ABS(in_amt)) + SUM(ABS(out_amt)) + SUM(ABS(trans_amt)) + SUM(ABS(confirm_amt)) + ABS(SUM(close_amt)) > 0
+    HAVING SUM(ABS(in_amt)) + SUM(ABS(out_amt)) + SUM(ABS(trans_amt)) + SUM(ABS(confirm_amt)) + ABS(SUM(close_amt)) > 0   -- 去掉各列全为 0 的组合
 )
 SELECT merchant_tenant_id,       -- 本方商户租户ID
        report_code,              -- 报表
@@ -233,13 +215,11 @@ SELECT merchant_tenant_id,       -- 本方商户租户ID
        sku_id,                   -- SKU ID
        channel_type,             -- 下单渠道（维度）
        seller_staff_id,          -- 售票员
-       sale_point_code,          -- 售票站点
+       sale_point_code,          -- 售票站点（维度）。待确认
        payer_tenant_id,          -- 付款方
        payer_type,               -- 付款方类型
        payee_tenant_id,          -- 收款方
        payee_type,               -- 收款方类型
-       sale_unit_price_amt,      -- 卖出单价
-       buy_unit_price_amt,       -- 买入单价
        receive_pay_method_type,  -- 收款支付方式
        pay_pay_method_type,      -- 付款支付方式
        in_amt,                   -- 本期收 / 本期付
@@ -251,25 +231,23 @@ SELECT merchant_tenant_id,       -- 本方商户租户ID
        confirm_ticket_qty,       -- 核销票数（确认收入 / 确认成本）
        travel_date,              -- 数据日期
        etl_time                  -- ETL 加载时间｜按离线表字段顺序输出（两表结构完全一致）
-FROM res;
+FROM res;   -- 读上一步 res（结果（列名与离线一致））
 
 -- ② 离线 T+1 同步覆盖：离线 ads.ads_fin_order_report_dim_di 当日分区跑完且质检通过后执行（离线调度的下游节点）
 --    覆盖前先做实时 / 离线对账（差异记日志告警，以离线为准），再整体替换该日分区；今日之后的实时重算从覆盖后的结果起算
-SET dynamic_overwrite = true;
-INSERT OVERWRITE ads.ads_fin_order_report_dim_rt (
+SET dynamic_overwrite = true;   -- 动态覆盖：只替换结果涉及的日分区
+INSERT OVERWRITE ads.ads_fin_order_report_dim_rt (   -- 写入目标表（列清单与离线表一致）
        merchant_tenant_id,       -- 本方商户租户ID
        report_code,              -- 报表
        spu_id,                   -- 产品(SPU)ID
        sku_id,                   -- SKU ID
        channel_type,             -- 下单渠道（维度）
        seller_staff_id,          -- 售票员
-       sale_point_code,          -- 售票站点
+       sale_point_code,          -- 售票站点（维度）。待确认
        payer_tenant_id,          -- 付款方
        payer_type,               -- 付款方类型
        payee_tenant_id,          -- 收款方
        payee_type,               -- 收款方类型
-       sale_unit_price_amt,      -- 卖出单价
-       buy_unit_price_amt,       -- 买入单价
        receive_pay_method_type,  -- 收款支付方式
        pay_pay_method_type,      -- 付款支付方式
        in_amt,                   -- 本期收 / 本期付
@@ -288,13 +266,11 @@ SELECT merchant_tenant_id,       -- 本方商户租户ID
        sku_id,                   -- SKU ID
        channel_type,             -- 下单渠道（维度）
        seller_staff_id,          -- 售票员
-       sale_point_code,          -- 售票站点
+       sale_point_code,          -- 售票站点（维度）。待确认
        payer_tenant_id,          -- 付款方
        payer_type,               -- 付款方类型
        payee_tenant_id,          -- 收款方
        payee_type,               -- 收款方类型
-       sale_unit_price_amt,      -- 卖出单价
-       buy_unit_price_amt,       -- 买入单价
        receive_pay_method_type,  -- 收款支付方式
        pay_pay_method_type,      -- 付款支付方式
        in_amt,                   -- 本期收 / 本期付
@@ -306,5 +282,5 @@ SELECT merchant_tenant_id,       -- 本方商户租户ID
        confirm_ticket_qty,       -- 核销票数（确认收入 / 确认成本）
        travel_date,              -- 数据日期
        etl_time                  -- ETL 加载时间
-FROM hive_catalog.ads.ads_fin_order_report_dim_di
+FROM hive_catalog.ads.ads_fin_order_report_dim_di   -- 读Hive 外表「订单报表多维汇总（日）」
 WHERE travel_date = '${bizdate}';  -- 只取当日分区

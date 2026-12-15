@@ -9,11 +9,11 @@
 -- ================================================================================================
 -- ① 实时：每分钟重算处理窗口（今日；零点后 10 分钟内含昨日收尾），只覆盖结果里出现的 travel_date 分区
 --    商户级总数 = 两张服务表今日分区按商户相加
-SUBMIT TASK ads_fin_merchant_report_rt_task
-SCHEDULE EVERY (INTERVAL 1 MINUTE)
+SUBMIT TASK ads_fin_merchant_report_rt_task   -- StarRocks 定时任务（实时服务表重算）
+SCHEDULE EVERY (INTERVAL 1 MINUTE)   -- 每分钟执行一次
 PROPERTIES ("session.dynamic_overwrite" = "true")                      -- 动态覆盖：只替换本次结果涉及的日分区，历史分区不动（StarRocks ≥ 3.4；低版本改为按分区名覆盖）
-AS
-INSERT OVERWRITE ads.ads_fin_merchant_report_rt (
+AS   -- 任务内容
+INSERT OVERWRITE ads.ads_fin_merchant_report_rt (   -- 写入目标表（列清单与离线表一致）
        merchant_tenant_id,                                             -- 本方商户租户ID
        adv_receipt_open_amt,                                           -- 期初预收（日快照）
        adv_receipt_receive_amt,                                        -- 本期收（日）
@@ -41,7 +41,7 @@ INSERT OVERWRITE ads.ads_fin_merchant_report_rt (
        etl_time                                                        -- ETL 加载时间
 )
 WITH o AS (                                                            -- 订单报表各列：今日
-    SELECT travel_date, merchant_tenant_id,
+    SELECT travel_date, merchant_tenant_id,   -- 数据日期分区、本方商户租户ID
            SUM(IF(report_code = 'ADV_RECEIPT', close_amt, 0)) AS adv_receipt_close_amt,  -- 期末预收（日快照）｜期末预收
            SUM(IF(report_code = 'ADV_RECEIPT', in_amt, 0))    AS adv_receipt_receive_amt,  -- 本期收（日）｜本期收
            SUM(IF(report_code = 'ADV_RECEIPT', out_amt, 0))   AS adv_receipt_refund_amt,  -- 本期退（日）｜本期退
@@ -53,8 +53,8 @@ WITH o AS (                                                            -- 订单
            SUM(IF(report_code = 'REVENUE', confirm_amt, 0))   AS revenue_confirm_amt,  -- 履约收入（日）｜确认收入
            SUM(IF(report_code = 'COST', confirm_amt, 0))      AS cost_confirm_amt,  -- 成本结算（日）｜确认成本
            SUM(IF(report_code = 'ADV_RECEIPT', net_ticket_qty, 0)) AS net_ticket_qty  -- 净票数（日）｜净票数
-    FROM ads.ads_fin_order_report_dim_rt
-    WHERE travel_date >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d')
+    FROM ads.ads_fin_order_report_dim_rt   -- 读「订单报表多维汇总（服务表）」
+    WHERE travel_date >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d')   -- 只处理今日（零点后 10 分钟内含昨日收尾）
     GROUP BY travel_date, merchant_tenant_id                           -- 按粒度键汇总
 ),
 y AS (                                                                 -- 期初 = 前一日期末（服务表前一日分区）
@@ -62,9 +62,9 @@ y AS (                                                                 -- 期初
            merchant_tenant_id,                                         -- 本方商户租户ID
            SUM(IF(report_code = 'ADV_RECEIPT', close_amt, 0)) AS adv_receipt_open_amt,  -- 期初预收（日快照）｜期初预收
            SUM(IF(report_code = 'ADV_PAYMENT', close_amt, 0)) AS adv_payment_open_amt  -- 期初预付（日快照）｜期初预付
-    FROM ads.ads_fin_order_report_dim_rt
-    WHERE travel_date >= DATE_FORMAT(DATE_SUB(DATE_SUB(NOW(), INTERVAL 10 MINUTE), INTERVAL 1 DAY), '%Y%m%d')
-      AND travel_date < DATE_FORMAT(NOW(), '%Y%m%d')
+    FROM ads.ads_fin_order_report_dim_rt   -- 读「订单报表多维汇总（服务表）」
+    WHERE travel_date >= DATE_FORMAT(DATE_SUB(DATE_SUB(NOW(), INTERVAL 10 MINUTE), INTERVAL 1 DAY), '%Y%m%d')   -- 只处理今日（零点后 10 分钟内含昨日收尾）
+      AND travel_date < DATE_FORMAT(NOW(), '%Y%m%d')   -- 过滤条件
     GROUP BY travel_date, merchant_tenant_id                           -- 按粒度键汇总
 ),
 b AS (                                                                 -- 余额报表各列：今日
@@ -79,16 +79,16 @@ b AS (                                                                 -- 余额
            SUM(expense_income_amt) AS expense_income_amt,              -- 费用收入（日）
            SUM(expense_out_amt) AS expense_out_amt,                    -- 费用支出（日）
            SUM(unclassified_flow_qty) AS unclassified_flow_qty         -- 待归类流水笔数（日）
-    FROM ads.ads_fin_balance_report_rt
-    WHERE travel_date >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d')
+    FROM ads.ads_fin_balance_report_rt   -- 读「余额报表（服务表 · 日 × 账本）」
+    WHERE travel_date >= DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 MINUTE), '%Y%m%d')   -- 只处理今日（零点后 10 分钟内含昨日收尾）
     GROUP BY travel_date, merchant_tenant_id                           -- 按粒度键汇总
 ),
 k AS (                                                                 -- 当天出现过的商户
-    SELECT travel_date, merchant_tenant_id FROM o
-    UNION
-    SELECT travel_date, merchant_tenant_id FROM y
-    UNION
-    SELECT travel_date, merchant_tenant_id FROM b
+    SELECT travel_date, merchant_tenant_id FROM o   -- 读上一步 o（订单报表各列）
+    UNION   -- 上下两段按列对齐合并（去重）
+    SELECT travel_date, merchant_tenant_id FROM y   -- 读上一步 y（余额起点 / 期初）
+    UNION   -- 上下两段按列对齐合并（去重）
+    SELECT travel_date, merchant_tenant_id FROM b   -- 读上一步 b（余额报表各列）
 ),
 res AS (                                                               -- 结果列与离线 ads_fin_merchant_report_di 同名同义
     SELECT k.travel_date,                                              -- 数据日期
@@ -116,10 +116,10 @@ res AS (                                                               -- 结果
            COALESCE(b.expense_out_amt, 0) AS expense_out_amt,          -- 费用支出（日）
            COALESCE(b.unclassified_flow_qty, 0) AS unclassified_flow_qty,  -- 待归类流水笔数（日）
            DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s') AS etl_time         -- ETL 加载时间
-    FROM k
-    LEFT JOIN o ON o.travel_date = k.travel_date AND o.merchant_tenant_id = k.merchant_tenant_id
-    LEFT JOIN y ON y.travel_date = k.travel_date AND y.merchant_tenant_id = k.merchant_tenant_id
-    LEFT JOIN b ON b.travel_date = k.travel_date AND b.merchant_tenant_id = k.merchant_tenant_id
+    FROM k   -- 读上一步 k（当天出现过的商户）
+    LEFT JOIN o ON o.travel_date = k.travel_date AND o.merchant_tenant_id = k.merchant_tenant_id   -- 关联上一步 o（订单报表各列）（左关联：没匹配上也保留）
+    LEFT JOIN y ON y.travel_date = k.travel_date AND y.merchant_tenant_id = k.merchant_tenant_id   -- 关联上一步 y（余额起点 / 期初）（左关联：没匹配上也保留）
+    LEFT JOIN b ON b.travel_date = k.travel_date AND b.merchant_tenant_id = k.merchant_tenant_id   -- 关联上一步 b（余额报表各列）（左关联：没匹配上也保留）
 )
 SELECT merchant_tenant_id,                                             -- 本方商户租户ID
        adv_receipt_open_amt,                                           -- 期初预收（日快照）
@@ -146,12 +146,12 @@ SELECT merchant_tenant_id,                                             -- 本方
        unclassified_flow_qty,                                          -- 待归类流水笔数（日）
        travel_date,                                                    -- 数据日期
        etl_time                                                        -- ETL 加载时间｜按离线表字段顺序输出（两表结构完全一致）
-FROM res;
+FROM res;   -- 读上一步 res（结果（列名与离线一致））
 
 -- ② 离线 T+1 同步覆盖：离线 ads.ads_fin_merchant_report_di 当日分区跑完且质检通过后执行（离线调度的下游节点）
 --    覆盖前先做实时 / 离线对账（差异记日志告警，以离线为准），再整体替换该日分区；今日之后的实时重算从覆盖后的结果起算
-SET dynamic_overwrite = true;
-INSERT OVERWRITE ads.ads_fin_merchant_report_rt (
+SET dynamic_overwrite = true;   -- 动态覆盖：只替换结果涉及的日分区
+INSERT OVERWRITE ads.ads_fin_merchant_report_rt (   -- 写入目标表（列清单与离线表一致）
        merchant_tenant_id,                                             -- 本方商户租户ID
        adv_receipt_open_amt,                                           -- 期初预收（日快照）
        adv_receipt_receive_amt,                                        -- 本期收（日）
@@ -203,5 +203,5 @@ SELECT merchant_tenant_id,                                             -- 本方
        unclassified_flow_qty,                                          -- 待归类流水笔数（日）
        travel_date,                                                    -- 数据日期
        etl_time                                                        -- ETL 加载时间
-FROM hive_catalog.ads.ads_fin_merchant_report_di
+FROM hive_catalog.ads.ads_fin_merchant_report_di   -- 读Hive 外表「商户财务报表总览（日）」
 WHERE travel_date = '${bizdate}';                                      -- 只取当日分区

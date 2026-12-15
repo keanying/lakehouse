@@ -53,7 +53,8 @@ LINE = {
                                  "今日新开拉链版本认证状态变为已认证"),
     },
     'dws_fin_account_balance_df': {
-        'opening_balance_amt': ("MIN_BY(balance_before_amt, flow_id)", "当日第一笔流水的变动前余额（按流水主键自增顺序）"),
+        'opening_balance_amt': ("COALESCE(MIN_BY(balance_before_amt, IF(travel_date = '${bizdate}', flow_id, NULL)), MAX_BY(balance_after_amt, flow_id))",
+                                "当日第一笔流水的变动前余额（按流水主键自增顺序；来源取累计分区，只在当日分区里取第一笔）；当日无流水时期初 = 期末（最近一笔的变动后余额）"),
         'closing_balance_amt': ("MAX_BY(balance_after_amt, flow_id)", "当日最后一笔流水的变动后余额"),
     },
     'dws_fin_account_flow_di': {

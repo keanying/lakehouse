@@ -41,30 +41,33 @@ PARAMS = [(':mid', '本方商户租户ID（登录商户，服务端注入，不�
           (':page_size / :offset', '明细分页（原型 20 条 / 页）')]
 
 
+# 单价只进明细、不进汇总维度：近乎连续值（按聚合单分摊后的卖出单价尤甚），放进 ROLLUP 会让分组成倍膨胀；ADS 多维表粒度同样不含单价
+NO_SUM = {'sale_unit_price_amt', 'buy_unit_price_amt'}
 DIFF_DIMS = ['spu_id', 'sku_id', 'payer_tenant_id', 'payee_tenant_id']   # 4.3「未结转」列：日期、产品、票种、付款方、收款方
-PROFIT_DIMS = [d[0] for d in DIM_UI]                                  # 4.3「毛利」列：订单维度收付两侧全开
-R_IN = SIDE_DIMS['收侧']
-R_OUT = SIDE_DIMS['付侧']
+PROFIT_DIMS = [d[0] for d in DIM_UI if d[0] not in NO_SUM]                                # 4.3「毛利」列：订单维度收付两侧全开
+R_IN = [d for d in SIDE_DIMS['收侧'] if d not in NO_SUM]      # 汇总可选维度
+R_OUT = [d for d in SIDE_DIMS['付侧'] if d not in NO_SUM]
+R_IN_DET, R_OUT_DET = SIDE_DIMS['收侧'], SIDE_DIMS['付侧']     # 明细固定列（含单价）
 # 列：(界面列名, 类型 open/close/sum, 表达式, 说明)
 REPORTS = [
     ('订单报表', [
-        dict(k='receipt', name='预收报表', phase='一期', code='ADV_RECEIPT', side='收侧', dims=R_IN, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
+        dict(k='receipt', name='预收报表', phase='一期', code='ADV_RECEIPT', side='收侧', dims=R_IN, det_dims=R_IN_DET, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="本期收 = 'RECEIVE'，本期退 = 'REFUND'，转实收 = 'TO_REVENUE'",
              cols=[('adv_receipt_open_amt', 'open', '', '期初预收（时点值）'), ('adv_receipt_receive_amt', 'sum', 'in_amt', '本期收'),
                    ('adv_receipt_refund_amt', 'sum', '-out_amt', '本期退（界面带负号）'), ('adv_receipt_to_revenue_amt', 'sum', '-trans_amt', '转实收（界面带负号，原型 −240.00 标红）'),
                    ('adv_receipt_close_amt', 'close', '', '期末预收（时点值）= 期初 + 收 − 退 − 转实收')],
              ui=['期初预收', '本期收', '本期退', '转实收', '期末预收']),
-        dict(k='payment', name='预付报表', phase='一期', code='ADV_PAYMENT', side='付侧', dims=R_OUT, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
+        dict(k='payment', name='预付报表', phase='一期', code='ADV_PAYMENT', side='付侧', dims=R_OUT, det_dims=R_OUT_DET, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="本期付 = 'PAY'，本期退回 = 'RETURN'，转实付 = 'TO_COST'",
              cols=[('adv_payment_open_amt', 'open', '', '期初预付（时点值）'), ('adv_payment_pay_amt', 'sum', 'in_amt', '本期付'),
                    ('adv_payment_return_amt', 'sum', '-out_amt', '本期退回（界面带负号）'), ('adv_payment_to_cost_amt', 'sum', '-trans_amt', '转实付（界面带负号）'),
                    ('adv_payment_close_amt', 'close', '', '期末预付（时点值）')],
              ui=['期初预付', '本期付', '本期退回', '转实付', '期末预付']),
-        dict(k='revenue', name='确认收入报表', phase='一期', code='REVENUE', side='收侧', dims=R_IN, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
+        dict(k='revenue', name='确认收入报表', phase='一期', code='REVENUE', side='收侧', dims=R_IN, det_dims=R_IN_DET, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="履约收入 = 'CONFIRM'",
              cols=[('revenue_confirm_amt', 'sum', 'confirm_amt', '履约收入（总额法，按实收单价 × 核销数量）')],
              ui=['履约收入']),
-        dict(k='cost', name='确认成本报表', phase='一期', code='COST', side='付侧', dims=R_OUT, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
+        dict(k='cost', name='确认成本报表', phase='一期', code='COST', side='付侧', dims=R_OUT, det_dims=R_OUT_DET, ads=('ads_fin_order_report_dim_di', 'ads_fin_order_report_dim_rt'),
              det=('dwd_fin_merchant_order_fund_di', 'dwd_fin_merchant_order_fund_rt'), drill="成本结算 = 'CONFIRM'",
              cols=[('cost_confirm_amt', 'sum', 'confirm_amt', '成本结算（按买入单价）')],
              ui=['成本结算']),
@@ -96,7 +99,7 @@ INTERACT = [
      '把每天落到时间桶（与周期取交集）：期间值桶内相加；期初 = 桶首日前一天日终，期末 = 桶末日日终——时点值不跨天相加（5.7）',
      "bkt = GREATEST(DATE_TRUNC(:grain, 日期), :d1)"),
     ('统计维度', '芯片增删、拖动排序、「+ 添加维度」',
-     '所选维度与顺序 = SELECT 列与 ROLLUP 顺序；预收 / 确认收入只开放收侧维度（付款方、卖出单价、收款支付方式），预付 / 确认成本只开放付侧（收款方、买入单价、付款支付方式）（4.3、4.4）。列名按白名单拼，不接受前端传任意列名',
+     '所选维度与顺序 = SELECT 列与 ROLLUP 顺序；预收 / 确认收入只开放收侧维度（付款方、收款支付方式），预付 / 确认成本只开放付侧（收款方、付款支付方式）（4.3、4.4）；卖出 / 买入单价近乎连续值，不做汇总维度（防分组爆炸），只在明细页展示。列名按白名单拼，不接受前端传任意列名',
      'GROUP BY ROLLUP(维度1, 维度2, …)，日期也是一个维度、位置随界面'),
     ('不选「日期」', '去掉日期芯片',
      '整个统计周期一行：期初 = 周期首日前一天、期末 = 周期末日（与合计行同一取法）', 'bkt 不进 SELECT / ROLLUP'),
@@ -362,12 +365,12 @@ def meta(rep):
     k = rep['k']
     typ = 'order' if 'code' in rep else {'balance': 'balance', 'expense': 'expense', 'diff': 'diff', 'profit': 'profit'}.get(k, 'unclassified')
     di = {}
-    for d in rep['dims']:
+    for d in dict.fromkeys(list(rep['dims']) + list(rep.get('det_dims', []))):
         if d in DUI:
             di[d] = dict(n=DUI[d][1], nm=list(DUI[d][3]) if DUI[d][3] else None, zero=ZERO.get(d))
         else:
             di[d] = dict(n=DIMLAB[d], nm=None, zero=None)
-    m = dict(k=k, name=rep['name'], type=typ, code=rep.get('code', ''), dims=list(rep['dims']), dimInfo=di,
+    m = dict(k=k, name=rep['name'], type=typ, code=rep.get('code', ''), dims=list(rep['dims']), detDims=list(rep.get('det_dims') or rep['dims']), dimInfo=di,
              ads=['ads.' + x for x in rep['ads'][:2] if x], det=list(rep.get('det') or []))
     if typ == 'order':
         side = 0 if rep['side'] == '收侧' else 1
@@ -413,4 +416,4 @@ def build(data2, etl):
                               off=sorted(off), rt=sorted(rt - off), fl=field_paths(data2, rep), meta=meta(rep)))
         out.append(dict(g=grp, items=items))
     return dict(doc=DOC, params=PARAMS, interact=INTERACT, prod=PROD, reports=out,
-                dims=[dict(c=d[0], n=d[1], side=d[2]) for d in DIM_UI], tables=sorted(allt))
+                dims=[dict(c=d[0], n=d[1] + ('（仅明细）' if d[0] in NO_SUM else ''), side=d[2]) for d in DIM_UI], tables=sorted(allt))

@@ -42,7 +42,7 @@ DIM_FIELDS = [
     ('sku_id', 'BIGINT', '外键', 'SKU ID，关联 dim_prd_sku_zip（维度：票种）', 'dwd_ord_ticket_di.sku_id', 'dwd.dwd_ord_ticket_di.sku_id'),
     ('channel_type', 'STRING', '维度属性', '下单渠道（维度）：MP-小程序，OFFLINE-窗口，H5，API-OTA，PC-后台代下；界面按「小程序 / 窗口 / H5 / OTA」显示', 'dwd_ord_order_group_di.channel_type', 'dwd.dwd_ord_order_group_di.channel_type'),
     ('seller_staff_id', 'BIGINT', '外键', '售票员（维度：订单操作人，operator_type=TENANT_STAFF 时为员工ID；游客自助下单为空，界面显示「—」），关联 dim_sup_staff_zip', "dwd_ord_order_group_di：IF(operator_type='TENANT_STAFF', operator_id, NULL)", 'dwd.dwd_ord_order_group_di.operator_id'),
-    ('sale_point_code', 'STRING', '外键', '售票站点（维度）。业务库订单上暂无站点字段，补齐前为空', '待业务库补字段', ''),
+    ('sale_point_code', 'STRING', '外键', '售票站点（维度）。待确认：业务库订单上暂无站点字段，补齐前统一记 UNSET（界面显示「未区分站点」）', '待业务库补字段；暂为常量 UNSET', ''),
     ('payer_tenant_id', 'BIGINT', '外键', '付款方（收侧维度：把钱付给本方的一方）：下级分销商为其租户ID，散客为 0', '支付记录：本方为收款方时的付款方；游客直付为 0', 'dwd.dwd_fin_payment_di.payer_tenant_id'),
     ('payer_type', 'STRING', '状态类型', '付款方类型：DISTRIBUTOR-分销商，CUSTOMER-散客（「没有分销商、自己直接买」，不是空值）', 'OUTBOUND→DISTRIBUTOR，INBOUND→CUSTOMER', 'dwd.dwd_fin_payment_di.pay_direction_type'),
     ('payee_tenant_id', 'BIGINT', '外键', '收款方（付侧维度：本方把钱付给的一方，即上级供应商）；自营票为 0', '支付记录：本方为采购付款方时的收款方；无采购付款为 0', 'dwd.dwd_fin_payment_di.payee_tenant_id'),
@@ -54,6 +54,11 @@ DIM_FIELDS = [
 ]
 DIMS = [x[0] for x in DIM_FIELDS]
 DIMSTR = ' × '.join(DIMS)
+# ADS 多维汇总表的粒度不含单价：单价（尤其按聚合单分摊后的卖出单价）近乎连续值，放进粒度会让组合数成倍膨胀，
+# 报表服务现场 ROLLUP 时分组爆炸；单价只在明细（DWD 订单资金明细 / DWS 在途快照按票）保留，明细页固定列照常展示
+ADS_DIM_FIELDS = [x for x in DIM_FIELDS if not x[0].endswith('_unit_price_amt')]
+ADS_DIMS = [x[0] for x in ADS_DIM_FIELDS]
+ADS_DIMSTR = ' × '.join(ADS_DIMS)
 FACT_FIELDS = [
     ('fund_event_id', 'STRING', '主键', '资金动作ID = 来源单号:票号:本方商户:报表:列', 'CONCAT_WS(:, source_no, ticket_no, merchant_tenant_id, report_code, measure_code)', 'dwd.dwd_fin_payment_di.payment_no、dwd.dwd_fin_refund_payment_di.refund_detail_no、dwd.dwd_fin_frozen_di.frozen_no'),
     ('event_time', 'STRING', '时间', '交易时间（明细「交易时间」列）：收 / 付 = 支付时间，退 / 退回 = 退款到账时间，结算 = 核销解冻时间（支付即结算为支付时间）', '见加工逻辑', 'dwd.dwd_fin_payment_di.pay_time、dwd.dwd_fin_refund_payment_di.finish_time、dwd.dwd_fin_frozen_di.release_time'),
@@ -102,7 +107,7 @@ t('DIM', 'dim.dim_fin_settle_timing_df', '结算时点配置', '1行=1个商户 
       ('tenant_id', 'BIGINT', '主键', '商户租户ID', 'ods_fin_merchant_payment_config_df.tenant_id', 'ods.ods_fin_merchant_payment_config_df.tenant_id'),
       ('pay_method_type', 'STRING', '主键', '支付方式：BALANCE / WECHAT / ALIPAY / CREDIT / OFFLINE / ZERO_FEE', '待业务库补字段', ''),
       ('settle_timing_type', 'STRING', '状态类型', '结算时点：PAY-支付即结算，VERIFY-核销即结算；缺省 VERIFY', '待业务库补字段；缺省 VERIFY', ''),
-      ('valid_start_time', 'STRING', '时间', '配置生效时间：只影响生效之后的订单，历史订单按原时点（需求 5.8）', '待业务库补字段', ''),
+      ('valid_start_time', 'STRING', '时间', '配置生效时间：只影响生效之后的订单，历史订单按原时点（需求 5.8）。待确认：业务库无该字段，暂取收款配置最早创建时间', 'ods_fin_merchant_payment_config_df.create_time（MIN）', 'ods.ods_fin_merchant_payment_config_df.create_time'),
       TD[0], TD[1]])
 
 # ---- DWD
@@ -201,12 +206,12 @@ OR_SRC = {'in_amt': '预收 adv_receipt_receive_amt / 预付 adv_payment_pay_amt
           'net_ticket_qty': '预收 sale_ticket_qty − refund_ticket_qty / 预付 buy_ticket_qty − return_ticket_qty',
           'confirm_ticket_qty': '确认收入 revenue_ticket_qty / 确认成本 cost_ticket_qty'}
 ORD_FIELDS = ([('merchant_tenant_id', 'BIGINT', '粒度键', '本方商户租户ID，关联 dim_sup_tenant_zip', 'dws 各表 merchant_tenant_id', 'dws.dws_fin_merchant_order_fund_di.merchant_tenant_id')] + OR_COLS
-              + [(n, ty, '粒度键', cm, f'dws_fin_merchant_order_fund_di.{n}、dws_fin_merchant_unsettled_df.{n}', f'dws.dws_fin_merchant_order_fund_di.{n}') for n, ty, _, cm, _, _ in DIM_FIELDS]
+              + [(n, ty, '粒度键', cm, f'dws_fin_merchant_order_fund_di.{n}、dws_fin_merchant_unsettled_df.{n}', f'dws.dws_fin_merchant_order_fund_di.{n}') for n, ty, _, cm, _, _ in ADS_DIM_FIELDS]
               + [(f, 'BIGINT' if f.endswith('_qty') else 'DECIMAL(18,2)', '指标', f"{cn}：{kou}，单位：{'张' if f.endswith('_qty') else '元'}",
                   'dws_fin_merchant_unsettled_df.unsettled_amt' if f == 'close_amt' else 'dws_fin_merchant_order_fund_di 按报表展开：' + OR_SRC[f],
                   '、'.join(('dws.dws_fin_merchant_unsettled_df.' if f == 'close_amt' else 'dws.dws_fin_merchant_order_fund_di.') + x
                             for x in re.findall(r'[a-z_]+', OR_SRC[f]))) for f, cn, kou in OR_MEAS])
-t('ADS', 'ads.ads_fin_order_report_dim_di', '订单报表多维汇总（日）', 'travel_date × merchant_tenant_id × report_code × ' + DIMSTR, '天级增量', 'travel_date（YYYYMMDD）',
+t('ADS', 'ads.ads_fin_order_report_dim_di', '订单报表多维汇总（日）', 'travel_date × merchant_tenant_id × report_code × ' + ADS_DIMSTR, '天级增量', 'travel_date（YYYYMMDD）',
   'dws_fin_merchant_order_fund_di（期间值）+ dws_fin_merchant_unsettled_df（日终余额）',
   '预收 / 预付 / 确认收入 / 确认成本四张报表「汇总」页的 T+1 定版；每日跑完同步到服务表 ads_fin_order_report_dim_rt 覆盖该日分区，报表服务按所选维度现场聚合',
   'dws_fin_merchant_order_fund_di、dws_fin_merchant_unsettled_df', 'ads_fin_order_report_dim_rt',
@@ -326,7 +331,7 @@ t('DWD（实时）', 'dwd.dwd_fin_balance_detail_rt', '商户余额明细（服�
   'ods_fin_fund_flow_rt + lookup dim_fin_account_df / dim_fin_report_rule_f / dwd_fin_frozen_rt / dwd_fin_payment_rt', '同离线 dwd_fin_balance_detail_di',
   'ods_fin_fund_flow_rt、dim_fin_account_df、dim_fin_report_rule_f、dwd_fin_frozen_rt、dwd_fin_payment_rt', 'ads_fin_balance_report_rt、ads_fin_expense_report_rt',
   RT_NOTE + '；实时只写今日新增流水；T+1 离线 dwd_fin_balance_detail_di 跑完后同步覆盖该日分区。余额明细页与下钻只查本表', '@copy:dwd.dwd_fin_balance_detail_di')
-t('ADS（实时）', 'ads.ads_fin_order_report_dim_rt', '订单报表多维汇总（服务表）', 'travel_date × merchant_tenant_id × report_code × ' + DIMSTR, '实时（后缀待定）', 'StarRocks 按 travel_date 日分区：今日分区实时每分钟重算覆盖；历史分区由离线 T+1 同步覆盖（与离线同样长期保留）',
+t('ADS（实时）', 'ads.ads_fin_order_report_dim_rt', '订单报表多维汇总（服务表）', 'travel_date × merchant_tenant_id × report_code × ' + ADS_DIMSTR, '实时（后缀待定）', 'StarRocks 按 travel_date 日分区：今日分区实时每分钟重算覆盖；历史分区由离线 T+1 同步覆盖（与离线同样长期保留）',
   'dwd_fin_merchant_order_fund_rt（今日发生）+ 本表昨日分区（日终余额起点）；离线 ads_fin_order_report_dim_di（T+1 覆盖）', '同 ads_fin_order_report_dim_di',
   'dwd_fin_merchant_order_fund_rt、ads_fin_order_report_dim_di', 'ads_fin_merchant_report_rt',
   '今日：期间值取实时明细；今日日终余额 = 本表昨日 close_amt + 今日余额影响。T+1 离线跑完后同步覆盖该日分区，报表服务只查本表；'
@@ -457,9 +462,9 @@ SELECT
     c.tenant_id,
     m.pay_method_type,
     'VERIFY'                                                         AS settle_timing_type,     -- 待确认：业务库补 settle_timing 后改为 COALESCE(c.settle_timing, 'VERIFY')
-    CAST(NULL AS STRING)                                             AS valid_start_time,       -- 待确认：同上
+    CAST(c.create_time AS STRING)                                    AS valid_start_time,       -- 待确认：业务库无「生效时间」字段，暂取该商户收款配置的最早创建时间；补 settle_timing 后改为该字段的变更时间
     {NOW} AS etl_time
-FROM (SELECT DISTINCT tenant_id FROM ods.ods_fin_merchant_payment_config_df WHERE {P}) c
+FROM (SELECT tenant_id, MIN(create_time) AS create_time FROM ods.ods_fin_merchant_payment_config_df WHERE {P} GROUP BY tenant_id) c
 CROSS JOIN (SELECT pay_method_type FROM VALUES ('BALANCE'), ('WECHAT'), ('ALIPAY'), ('CREDIT'), ('OFFLINE'), ('ZERO_FEE') AS v(pay_method_type)) m;
 """)
 
@@ -550,7 +555,7 @@ side AS (   -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4�
 dims AS (   -- 订单维度：产品 / 票种取票，下单渠道 / 售票员取聚合单
     SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,
            IF(g.operator_type = 'TENANT_STAFF', g.operator_id, NULL)   AS seller_staff_id,
-           CAST(NULL AS STRING)                                         AS sale_point_code,   /* 源端缺口：业务库订单无售票站点 */
+           'UNSET'                                                      AS sale_point_code,   /* 待确认：业务库 t_order_group / t_order 无售票站点字段；补齐前统一记 UNSET（界面显示「未区分站点」），不留空 */
            IF(s.out_payment_no IS NULL, 'SELF', 'SUPPLIER')             AS payee_type,
            COALESCE(st.settle_timing_type, sn.settle_timing_type, 'VERIFY') AS settle_timing_type   -- 收款当天的配置；缺当天快照取最新；业务库补字段前缺省 VERIFY（待确认事项）
     FROM side s
@@ -830,7 +835,7 @@ SELECT
     p.order_group_no,
     p.pay_method                                                     AS pay_method_type,
     p.pay_direction                                                  AS pay_direction_type,
-    IF(d.refund_detail_status = 'SUCCESS', CAST(d.binlog_time AS STRING), CAST(NULL AS STRING)) AS finish_time,
+    IF(d.refund_detail_status = 'SUCCESS', CAST(d.binlog_time AS STRING), CAST(NULL AS STRING)) AS finish_time,   -- 退款到账时间：只有明细状态为 SUCCESS 才有值；处理中 / 失败的退款没有到账时间，置 NULL 属正常（下游只取 SUCCESS）
     d.proc_time                                                      AS event_time
 FROM ods_ord_refund_detail_rt d
 LEFT JOIN pft_payment.t_payment_record FOR SYSTEM_TIME AS OF d.proc_time AS p   -- 原支付可能在两天前（实时支付表已过期），查业务库只读从库
@@ -902,10 +907,10 @@ STACK = """STACK(4,
     ) AS (report_code, in_amt, out_amt, trans_amt, confirm_amt, net_ticket_qty, confirm_ticket_qty)"""
 ETL['ads_fin_order_report_dim_di'] = ('hive', hdr('ads.ads_fin_order_report_dim_di', '订单报表多维汇总（日）',
     ['期间值：日汇总按报表展开成通用列（in / out / trans / confirm），一行一个报表 × 维度组合', '日终余额 close_amt：在途快照按维度组合汇总，没有当日发生的组合也保留（期初 / 期末要用）',
-     '只保留有发生额或有余额的组合'],
-    ['日汇总、快照各扫一个分区，UNION ALL 后按维度汇总']) + f"""
+     '只保留有发生额或有余额的组合', '粒度不含卖出 / 买入单价（近乎连续值，放进粒度会让组合数成倍膨胀），单价只在明细页展示'],
+    ['日汇总、快照各扫一个分区，UNION ALL 后按维度汇总；单价移出粒度后行数明显下降，报表服务现场 ROLLUP 的输入同步变小']) + f"""
 WITH p AS (   -- 期间值：按报表展开
-    SELECT merchant_tenant_id, {', '.join(DIMS)},
+    SELECT merchant_tenant_id, {', '.join(ADS_DIMS)},
            {STACK}
     FROM (   -- 该报表不适用的列补 0（STACK 各行类型须一致）
         SELECT *, CAST(0 AS DECIMAL(18,2)) AS z_amt, CAST(0 AS BIGINT) AS z_qty
@@ -914,23 +919,23 @@ WITH p AS (   -- 期间值：按报表展开
     ) s
 ),
 c AS (        -- 日终余额：在途快照按维度组合汇总
-    SELECT merchant_tenant_id, report_code, {', '.join(DIMS)}, SUM(unsettled_amt) AS close_amt
+    SELECT merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, SUM(unsettled_amt) AS close_amt
     FROM dws.dws_fin_merchant_unsettled_df
     WHERE {P}
-    GROUP BY merchant_tenant_id, report_code, {', '.join(DIMS)}
+    GROUP BY merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}
 ),
 u AS (
-    SELECT merchant_tenant_id, report_code, {', '.join(DIMS)}, in_amt, out_amt, trans_amt, confirm_amt, CAST(0 AS DECIMAL(18,2)) AS close_amt, net_ticket_qty, confirm_ticket_qty FROM p
+    SELECT merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, in_amt, out_amt, trans_amt, confirm_amt, CAST(0 AS DECIMAL(18,2)) AS close_amt, net_ticket_qty, confirm_ticket_qty FROM p
     UNION ALL
-    SELECT merchant_tenant_id, report_code, {', '.join(DIMS)}, 0, 0, 0, 0, close_amt, 0, 0 FROM c
+    SELECT merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, 0, 0, 0, 0, close_amt, 0, 0 FROM c
 )
 INSERT OVERWRITE TABLE ads.ads_fin_order_report_dim_di PARTITION (travel_date = '${{bizdate}}')
-SELECT merchant_tenant_id, report_code, {', '.join(DIMS)},
+SELECT merchant_tenant_id, report_code, {', '.join(ADS_DIMS)},
        SUM(in_amt) AS in_amt, SUM(out_amt) AS out_amt, SUM(trans_amt) AS trans_amt, SUM(confirm_amt) AS confirm_amt, SUM(close_amt) AS close_amt,
        SUM(net_ticket_qty) AS net_ticket_qty, SUM(confirm_ticket_qty) AS confirm_ticket_qty,
        {NOW} AS etl_time
 FROM u
-GROUP BY merchant_tenant_id, report_code, {', '.join(DIMS)}
+GROUP BY merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}
 HAVING SUM(ABS(in_amt)) + SUM(ABS(out_amt)) + SUM(ABS(trans_amt)) + SUM(ABS(confirm_amt)) + ABS(SUM(close_amt)) > 0;
 """)
 ETL['ads_fin_order_report_dim_rt'] = ('starrocks', hdr('ads.ads_fin_order_report_dim_rt', '订单报表多维汇总（服务表）',
@@ -938,7 +943,7 @@ ETL['ads_fin_order_report_dim_rt'] = ('starrocks', hdr('ads.ads_fin_order_report
      '今日日终余额 = 本表昨日分区的 close_amt（离线已覆盖则为 T+1 定版，否则为实时当时算的值）+ 今日余额影响',
      '只保留有发生额或有余额的组合'],
     ['StarRocks 定时任务 1 分钟一次；只扫今日明细分区 + 本表昨日一个分区']) + rt_task('ads.ads_fin_order_report_dim_rt', 'ads.ads_fin_order_report_dim_di', f"""WITH d AS (   -- 处理窗口内各日、各维度组合的期间值与余额变动
-    SELECT travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)},
+    SELECT travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)},
            SUM(IF(measure_code IN ('RECEIVE', 'PAY'), event_amt, 0))          AS in_amt,   -- 本期收 / 本期付
            SUM(IF(measure_code IN ('REFUND', 'RETURN'), event_amt, 0))        AS out_amt,   -- 本期退 / 本期退回
            SUM(IF(measure_code IN ('TO_REVENUE', 'TO_COST'), event_amt, 0))   AS trans_amt,   -- 转实收 / 转实付
@@ -948,7 +953,7 @@ ETL['ads_fin_order_report_dim_rt'] = ('starrocks', hdr('ads.ads_fin_order_report
            SUM(confirm_ticket_qty)                                            AS confirm_ticket_qty   -- 核销票数
     FROM dwd.dwd_fin_merchant_order_fund_rt
     WHERE travel_date >= {RT_START}   -- 只处理今日（零点后 10 分钟内含昨日收尾）
-    GROUP BY travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)}
+    GROUP BY travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}
 ),
 dd AS (       -- 要出的日期：今日（零点后 10 分钟内另含昨日）
     SELECT {RT_START} AS travel_date
@@ -956,21 +961,21 @@ dd AS (       -- 要出的日期：今日（零点后 10 分钟内另含昨日�
     SELECT {RT_TODAY}
 ),
 y AS (        -- 余额起点：本表窗口首日前一天的日终余额
-    SELECT merchant_tenant_id, report_code, {', '.join(DIMS)}, close_amt
+    SELECT merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, close_amt
     FROM ads.ads_fin_order_report_dim_rt
     WHERE travel_date = {RT_PREV} AND close_amt <> 0
 ),
 u AS (
-    SELECT travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)}, in_amt, out_amt, trans_amt, confirm_amt,
+    SELECT travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, in_amt, out_amt, trans_amt, confirm_amt,
            CAST(0 AS DECIMAL(18,2)) AS close_amt, net_ticket_qty, confirm_ticket_qty
     FROM d
     UNION ALL   -- 日终余额 = 起点余额 + 截至当天的累计变动
-    SELECT dd.travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)}, 0, 0, 0, 0, close_amt, 0, 0
+    SELECT dd.travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, 0, 0, 0, 0, close_amt, 0, 0
     FROM y CROSS JOIN dd
     UNION ALL
-    SELECT dd.travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)}, 0, 0, 0, 0, d.chg_amt, 0, 0
+    SELECT dd.travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}, 0, 0, 0, 0, d.chg_amt, 0, 0
     FROM d JOIN dd ON d.travel_date <= dd.travel_date
-)""", f"""SELECT travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)},
+)""", f"""SELECT travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)},
        SUM(in_amt) AS in_amt,
        SUM(out_amt) AS out_amt,
        SUM(trans_amt) AS trans_amt,
@@ -980,7 +985,7 @@ u AS (
        SUM(confirm_ticket_qty) AS confirm_ticket_qty,
        {RT_NOW} AS etl_time   -- 本次重算时间（页面「数据截至」）
 FROM u
-GROUP BY travel_date, merchant_tenant_id, report_code, {', '.join(DIMS)}
+GROUP BY travel_date, merchant_tenant_id, report_code, {', '.join(ADS_DIMS)}
 HAVING SUM(ABS(in_amt)) + SUM(ABS(out_amt)) + SUM(ABS(trans_amt)) + SUM(ABS(confirm_amt)) + ABS(SUM(close_amt)) > 0""",
     '期初 / 期末是时点值：今日余额从本表昨日分区起算，不依赖离线是否已跑完'))
 ETL['ads_fin_balance_report_di'] = ('hive', hdr('ads.ads_fin_balance_report_di', '余额报表（日 × 账本）',
@@ -1263,7 +1268,7 @@ TODO = [
     ('财务报表', '需求 7.1「明细来源为同一份资金流水」：授信订单不产生资金流水，按 3.1 又须下单即计入预收',
      '订单四张表以支付记录 / 退款明细 / 核销解冻为来源（同一份规则，7.3 成立），资金流水只用于余额与费用收支', '订单报表明细的「业务流水号」为支付流水号 / 退款明细号 / 冻结记录号'),
     ('财务报表', '订单上没有「售票站点」；需求「卖出单价 = receipt_price」在 3.0 子单表中不存在（只有 unit_price），评审口头提出订单表没有买入价快照',
-     '售票站点请研发补字段；卖出 / 买入单价取本方两侧支付记录金额（按票分摊），能区分分销链每一级的价格', '维度「售票站点」暂为空'),
+     '售票站点请研发补字段；卖出 / 买入单价取本方两侧支付记录金额（按票分摊），能区分分销链每一级的价格', '维度「售票站点」暂统一记 UNSET（界面显示「未区分站点」）'),
     ('财务报表', '余额报表要求「可用余额」，资金流水 balance_before / after 只有一个余额，是否为可用余额未定义',
      '请研发确认；质量规则「快照余额连续」「余额闭合」会暴露此问题', '期初 / 期末余额'),
     ('财务报表', '支付记录 settle_amount 注释「INBOUND = 售价」与架构文档「利润 = amount − settle_amount」矛盾',

@@ -4,9 +4,9 @@
 -- 生成方式：Spark SQL / Hive；字段 13 个：直接翻译 3 · 规则翻译 10 · 待确认 0
 -- 来源先按粒度键预聚合
 
-WITH
+WITH   -- WITH
 src_tenant_pay_method AS (                                                        -- 来源「商户×支付方式 收付款日汇总」按粒度键预聚合
-  SELECT
+  SELECT   -- SELECT
     tenant_id AS tenant_id,                                                       -- 租户ID
     SUM(CASE WHEN pay_method_type = 'WECHAT' THEN inbound_pay_amt END) AS wechat_inbound_pay_amt,  -- 微信收款金额（日）
     SUM(CASE WHEN pay_method_type = 'ALIPAY' THEN inbound_pay_amt END) AS alipay_inbound_pay_amt,  -- 支付宝收款金额（日）
@@ -24,7 +24,7 @@ src_tenant_pay_method AS (                                                      
   GROUP BY tenant_id                                                              -- 按粒度键汇总
 ),
 merged AS (                                                                       -- 按粒度键汇总，计算派生指标
-  SELECT
+  SELECT   -- SELECT
     u.tenant_id,                                                                  -- 租户ID
     u.wechat_inbound_pay_amt,                                                     -- 微信收款金额（日）
     u.alipay_inbound_pay_amt,                                                     -- 支付宝收款金额（日）
@@ -38,15 +38,15 @@ merged AS (                                                                     
     u.offline_pay_record_qty,                                                     -- 线下收款支付笔数（日）
     u.zero_fee_order_qty,                                                         -- 0元单数（日）
     CURRENT_TIMESTAMP() AS etl_time                                               -- ETL 加载时间
-  FROM src_tenant_pay_method u
+  FROM src_tenant_pay_method u   -- 读上一步 src_tenant_pay_method
 ),
 tenant_cur AS (                                                                   -- 「租户（商户/供应商/分销商）维度」当前有效版本，只取名称类字段
-  SELECT tenant_id, tenant_name
-  FROM dim.dim_sup_tenant_zip
+  SELECT tenant_id, tenant_name   -- 租户ID、租户名称
+  FROM dim.dim_sup_tenant_zip   -- 读「租户（商户/供应商/分销商）维度」
   WHERE travel_date = '${bizdate}' AND end_date = '9999-12-31'                    -- 取当日分区里的拉链当前有效版本
 )
 INSERT OVERWRITE TABLE ads.ads_fin_pay_method_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT
+SELECT   -- SELECT
   merged.tenant_id,                                                               -- 租户ID
   tenant_cur.tenant_name AS tenant_name,                                          -- 租户名称
   merged.wechat_inbound_pay_amt,                                                  -- 微信收款金额（日）
@@ -61,6 +61,6 @@ SELECT
   merged.offline_pay_record_qty,                                                  -- 线下收款支付笔数（日）
   merged.zero_fee_order_qty,                                                      -- 0元单数（日）
   merged.etl_time                                                                 -- ETL 加载时间
-FROM merged
+FROM merged   -- 读上一步 merged
 LEFT JOIN tenant_cur                                                              -- 关联「租户（商户/供应商/分销商）维度」，补 tenant_name
   ON tenant_cur.tenant_id = merged.tenant_id;                                     -- 按 tenant_id 关联

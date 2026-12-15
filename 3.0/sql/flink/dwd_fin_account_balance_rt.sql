@@ -5,7 +5,7 @@
 -- 源表 ods.*_rt 为 Flink CDC 表（含 proc_time AS PROCTIME()），目标表在 StarRocks catalog 中
 
 INSERT INTO dwd.dwd_fin_account_balance_rt                                      -- 写入 StarRocks 目标表
-SELECT
+SELECT   -- SELECT
   DATE_FORMAT(a.binlog_time, 'yyyyMMdd')                AS travel_date,         -- 数据日期
   a.id                                                  AS account_id,          -- 统一账户ID（源表主键 id）
   a.account_no                                          AS account_no,          -- 账户编号
@@ -18,4 +18,4 @@ SELECT
   a.update_time                                         AS update_time,         -- 更新时间
   ROUND(a.available_balance + a.frozen_balance /100, 2) AS total_balance_amt,   -- 账户总余额
   CURRENT_TIMESTAMP                                     AS event_time           -- 事件时间（binlog 时间）
-FROM ods.ods_fin_account_rt a;
+FROM ods.ods_fin_account_rt a;   -- 读「账户 binlog 流」

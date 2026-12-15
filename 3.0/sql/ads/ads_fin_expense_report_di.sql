@@ -16,6 +16,6 @@ SELECT merchant_tenant_id,                                                      
        SUM(fund_out_amt)                                             AS expense_out_amt,  -- 费用支出
        SUM(fund_flow_qty)                                            AS expense_flow_qty,  -- 费用流水笔数
        DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time        -- ETL 加载时间
-FROM dws.dws_fin_merchant_balance_di
+FROM dws.dws_fin_merchant_balance_di   -- 读「商户余额与费用日汇总」
 WHERE travel_date = '${bizdate}' AND report_code = 'EXPENSE'                      -- 只取当日分区，并按条件过滤
 GROUP BY merchant_tenant_id, flow_type;                                           -- 按粒度键汇总

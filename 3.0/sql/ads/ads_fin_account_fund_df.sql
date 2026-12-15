@@ -5,9 +5,9 @@
 -- 多来源：每个来源先按粒度键预聚合，UNION ALL 后再汇总；快照/累计表：增量来源取截至统计日的全部分区
 -- 补 0 / 补空列：多来源 UNION ALL 时，某来源不产出的指标补 0 或空，外层按粒度 SUM 后即为各来源之和，不影响结果
 
-WITH
+WITH   -- WITH
 src_account_balance AS (                            -- 来源「账户余额日快照」按粒度键预聚合
-  SELECT
+  SELECT   -- SELECT
     account_no AS account_no,                       -- 账户编号
     SUM(available_balance_amt) AS available_balance_amt,  -- 可用余额（日快照）
     SUM(frozen_balance_amt) AS frozen_balance_amt,  -- 冻结余额（日快照）
@@ -21,7 +21,7 @@ src_account_balance AS (                            -- 来源「账户余额日�
   GROUP BY account_no                               -- 按粒度键汇总
 ),
 src_distributor_credit AS (                         -- 来源「分销关系授信快照」按粒度键预聚合
-  SELECT
+  SELECT   -- SELECT
     CAST(NULL AS STRING) AS account_no,             -- 账户编号：此来源不产出，补空
     NULL AS available_balance_amt,                  -- 可用余额（日快照）：此来源不产出，补空
     NULL AS frozen_balance_amt,                     -- 冻结余额（日快照）：此来源不产出，补空
@@ -34,7 +34,7 @@ src_distributor_credit AS (                         -- 来源「分销关系授�
   WHERE s.travel_date = '${bizdate}'                -- 只取当日分区
 ),
 src_account_flow AS (                               -- 来源「账户×流水类型 资金日汇总」按粒度键预聚合
-  SELECT
+  SELECT   -- SELECT
     account_no AS account_no,                       -- 账户编号
     NULL AS available_balance_amt,                  -- 可用余额（日快照）：此来源不产出，补空
     NULL AS frozen_balance_amt,                     -- 冻结余额（日快照）：此来源不产出，补空
@@ -48,14 +48,14 @@ src_account_flow AS (                               -- 来源「账户×流水�
   GROUP BY account_no                               -- 按粒度键汇总
 ),
 all_src AS (                                        -- 各来源字段已对齐，UNION ALL 合并（比多表 FULL JOIN 少 shuffle）
-  SELECT * FROM src_account_balance
-  UNION ALL
-  SELECT * FROM src_distributor_credit
-  UNION ALL
-  SELECT * FROM src_account_flow
+  SELECT * FROM src_account_balance   -- 读上一步 src_account_balance
+  UNION ALL   -- 上下两段按列对齐合并
+  SELECT * FROM src_distributor_credit   -- 读上一步 src_distributor_credit
+  UNION ALL   -- 上下两段按列对齐合并
+  SELECT * FROM src_account_flow   -- 读上一步 src_account_flow
 )
 INSERT OVERWRITE TABLE ads.ads_fin_account_fund_df PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT
+SELECT   -- SELECT
   u.account_no,                                     -- 账户编号
   SUM(u.available_balance_amt) AS available_balance_amt,  -- 可用余额（日快照）
   SUM(u.frozen_balance_amt) AS frozen_balance_amt,  -- 冻结余额（日快照）
@@ -65,5 +65,5 @@ SELECT
   SUM(u.withdraw_success_amt) AS withdraw_success_amt,  -- 提现成功金额（日）
   SUM(u.withdraw_fail_qty) AS withdraw_fail_qty,    -- 提现失败笔数（日）
   CURRENT_TIMESTAMP() AS etl_time                   -- ETL 加载时间
-FROM all_src u
+FROM all_src u   -- 读上一步 all_src（各来源合并）
 GROUP BY u.account_no;                              -- 按粒度键汇总

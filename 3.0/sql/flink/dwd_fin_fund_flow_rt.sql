@@ -9,7 +9,7 @@
 -- ================================================================================================
 
 INSERT INTO sr_dwd_fin_fund_flow_rt                                               -- 写入 StarRocks 目标表｜服务表列与离线 dwd_fin_fund_flow_di 完全一致（同名、同序）
-SELECT
+SELECT   -- SELECT
     q.flow_id,                                                                    -- 资金流水ID（源表主键 id）
     q.flow_no,                                                                    -- 流水号
     q.account_no,                                                                 -- 归属账户编号
@@ -40,8 +40,8 @@ SELECT
     q.biz_order_no,                                                               -- 业务订单号
     q.etl_time,                                                                   -- ETL 加载时间
     q.travel_date                                                                 -- 数据日期
-FROM (
-SELECT
+FROM (   -- 读子查询结果
+SELECT   -- SELECT
     DATE_FORMAT(f.create_time, 'yyyyMMdd')                           AS travel_date,  -- 数据日期 = 流水发生日
     f.id                                                             AS flow_id,  -- 资金流水ID（源表主键 id）｜审批流ID｜资金流水ID（源表主键）
     f.flow_no,                                                                    -- 业务流水号｜流水号
@@ -88,15 +88,15 @@ SELECT
         NULL
     )                AS direction_name,                                           -- 收支方向（明细筛选）
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR')                              -- 计入余额报表的流入（元）｜计入余额报表的流入
-        AND r.report_code IN ('BALANCE', 'EXPENSE')
-          AND f.amount > 0, CAST(f.amount AS DECIMAL(18,2)) / 100, IF(
+        AND r.report_code IN ('BALANCE', 'EXPENSE')   -- 按报表归属过滤
+          AND f.amount > 0, CAST(f.amount AS DECIMAL(18,2)) / 100, IF(   -- 过滤条件
         a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
         0,
         NULL
     ))  AS balance_in_amt,                                                        -- 计入余额报表的流入（元）
     IF(a.account_type IN ('MERCHANT', 'DISTRIBUTOR')                              -- 计入余额报表的流出
-        AND r.report_code IN ('BALANCE', 'EXPENSE')
-          AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,2)) / 100, IF(
+        AND r.report_code IN ('BALANCE', 'EXPENSE')   -- 按报表归属过滤
+          AND f.amount < 0, -CAST(f.amount AS DECIMAL(18,2)) / 100, IF(   -- 过滤条件
         a.account_type IN ('MERCHANT', 'DISTRIBUTOR'),
         0,
         NULL
@@ -126,15 +126,15 @@ SELECT
         NULL
     )  AS biz_order_no,                                                           -- 业务订单号
     DATE_FORMAT(CURRENT_TIMESTAMP, 'yyyy-MM-dd HH:mm:ss')            AS etl_time  -- ETL 加载时间｜写入时间（与离线 etl_time 同格式）
-FROM ods_fin_fund_flow_rt f
+FROM ods_fin_fund_flow_rt f   -- 读「资金流水 binlog 流」
 LEFT JOIN dim_fin_account_lookup FOR SYSTEM_TIME AS OF f.proc_time AS a           -- 关联账户维度（维表查找）：全部账户都保留，同离线
   ON a.account_no = f.account_no                                                  -- 按 account_no 关联
 LEFT JOIN dwd_fin_frozen_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS fz        -- 解冻流水关联冻结记录，取冻结原因（核销 / 退款）
   ON f.flow_type = 'UNFREEZE' AND fz.account_no = f.account_no AND fz.frozen_no = f.related_no  -- 按 account_no、related_no→frozen_no 关联
 LEFT JOIN dim_fin_report_rule_first_lookup FOR SYSTEM_TIME AS OF f.proc_time AS r  -- 规则视图：每个（流水类型, 方向, 冻结事件）已按具体程度取第一条
   ON r.flow_type = f.flow_type                                                    -- 按 flow_type 关联
-    AND r.direction_type = IF(f.amount >= 0, 'IN', 'OUT')
-    AND r.frozen_event_type = COALESCE(fz.release_event_type, '')
+    AND r.direction_type = IF(f.amount >= 0, 'IN', 'OUT')   -- 过滤条件
+    AND r.frozen_event_type = COALESCE(fz.release_event_type, '')   -- 过滤条件
 LEFT JOIN dwd_fin_payment_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS pi       -- 入账流水关联支付单，取付款方（交易对手）
   ON f.amount >= 0 AND pi.batch_no = f.payment_batch_no AND pi.payee_account_no = f.account_no  -- 按 payment_batch_no→batch_no、account_no→payee_account_no 关联
 LEFT JOIN dwd_fin_payment_rt_lookup FOR SYSTEM_TIME AS OF f.proc_time AS po       -- 出账流水关联支付单，取收款方（交易对手）

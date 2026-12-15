@@ -9,13 +9,13 @@
 -- ================================================================================================
 
 INSERT OVERWRITE TABLE dws.dws_fin_merchant_order_fund_di PARTITION (travel_date = '${bizdate}')  -- 写入当日分区
-SELECT
+SELECT   -- SELECT
     merchant_tenant_id,                                                       -- 本方商户租户ID
     spu_id,                                                                   -- 产品(SPU)ID
     sku_id,                                                                   -- SKU ID
     channel_type,                                                             -- 下单渠道（维度）
     seller_staff_id,                                                          -- 售票员
-    sale_point_code,                                                          -- 售票站点
+    sale_point_code,                                                          -- 售票站点（维度）。待确认
     payer_tenant_id,                                                          -- 付款方
     payer_type,                                                               -- 付款方类型
     payee_tenant_id,                                                          -- 收款方
@@ -51,14 +51,14 @@ SELECT
     SUM(IF(report_code='REVENUE', confirm_ticket_qty, 0)) AS revenue_ticket_qty,  -- 确认收入票数
     SUM(IF(report_code='COST', confirm_ticket_qty, 0)) AS cost_ticket_qty,    -- 确认成本票数
     DATE_FORMAT(CURRENT_TIMESTAMP(), 'yyyy-MM-dd HH:mm:ss') AS etl_time       -- ETL 加载时间
-FROM dwd.dwd_fin_merchant_order_fund_di
+FROM dwd.dwd_fin_merchant_order_fund_di   -- 读「商户订单资金明细（订单报表事实）」
 WHERE travel_date = '${bizdate}'                                              -- 只取当日分区
 GROUP BY merchant_tenant_id,                                                  -- 按粒度键汇总
          spu_id,                                                              -- 产品(SPU)ID
          sku_id,                                                              -- SKU ID
          channel_type,                                                        -- 下单渠道（维度）
          seller_staff_id,                                                     -- 售票员
-         sale_point_code,                                                     -- 售票站点
+         sale_point_code,                                                     -- 售票站点（维度）。待确认
          payer_tenant_id,                                                     -- 付款方
          payer_type,                                                          -- 付款方类型
          payee_tenant_id,                                                     -- 收款方

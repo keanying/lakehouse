@@ -2,6 +2,7 @@
 """从 Excel 生成单文件静态页面 dist/index.html，并输出核对报告 docs/核对报告.md
 用法: pip install openpyxl && python3 build.py [Excel路径]
 """
+import re
 import sys, json, datetime, pathlib
 
 ROOT = pathlib.Path(__file__).parent            # 3.0/builder：构建代码
@@ -92,6 +93,16 @@ def main():
     for t, e in etl.items():
         if e.get('sql'):
             e['sql'] = etl_gen.annotate(sqlfmt.fmt(e['sql']), t, D2)
+    # 财务报表链路（ads_fin_* 及其上游闭包，不含 ODS）：仍没注释的行按结构补注释（读哪张表、关联 / 过滤条件、汇总、占位列等）
+    from supplement import sqlcmt
+    chain, todo = set(), [t for t in etl if t.startswith('ads_fin_')]
+    while todo:
+        t = todo.pop()
+        if t in chain or t.startswith('ods_') or t not in D2.t:
+            continue
+        chain.add(t)
+        todo += [x.strip().split('.')[-1] for x in re.split(r'[、,，]', D2.t[t]['up']) if x.strip()]
+    print('  sqlcmt: 财务链路', len(chain), '张表补注释', sqlcmt.apply(etl, sorted(chain), D2), '行')
     pcols = precision.fix_types(data2)        # 改名后的字典：每张表的价格列，加工逻辑里的 DECIMAL(18,2) 同步改为 (18,6)
     for t, e in etl.items():
         e['sql'] = precision.fix_sql(e.get('sql'), pcols.get(t, set()))

@@ -28,9 +28,9 @@ SELECT /*+ LOOKUP(
     t.ticket_status,                                                              -- 票状态
     CAST(t.create_time AS STRING)                                    AS issue_time,  -- 出票时间
     t.proc_time                                                      AS event_time  -- 处理时间
-FROM ods_ord_ticket_rt t
+FROM ods_ord_ticket_rt t   -- 读「票 binlog 流」
 LEFT JOIN pft_order.t_order FOR SYSTEM_TIME AS OF t.proc_time AS o                -- 关联「业务库 t_order」｜子单：聚合单号、卖家、SKU、单价（业务库只读从库 JDBC 维表）
   ON o.order_no = t.order_no                                                      -- 按 order_no 关联
 LEFT JOIN dim_prd_sku_lookup FOR SYSTEM_TIME AS OF t.proc_time AS s               -- SKU 维表取 SPU
   ON s.sku_id = o.sku_id                                                          -- 按 sku_id 关联
-WHERE t.op_type <> 'D';
+WHERE t.op_type <> 'D';   -- 过滤条件
