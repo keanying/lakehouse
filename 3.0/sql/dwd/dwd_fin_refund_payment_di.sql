@@ -6,14 +6,14 @@
 
 WITH   -- WITH
 refund_detail_rn AS (                                                             -- 「退款明细（按支付记录）」当日增量，同一主键按 binlog 时间倒序编号
-  SELECT binlog_time, create_time, id, payment_no, refund_amount, refund_channel, refund_detail_no,   -- binlog 变更时间、创建时间、主键ID、关联支付记录号（退款来源）、退款总金额（分）、退款渠道、退款明细号
+  SELECT binlog_time, create_time, id, payment_no, refund_amount, refund_channel, refund_detail_no,   -- binlog 变更时间、创建时间、主键ID、支付流水号、退款总金额（分）、退款渠道、退款明细号
          refund_detail_status, refund_no, refund_transaction_no, tenant_id, update_time, binlog_op_type,   -- 明细状态、退款单号、支付中心返回的退款流水号、租户ID、更新时间、变更类型
          ROW_NUMBER() OVER (PARTITION BY id ORDER BY binlog_time DESC) AS rn      -- 去重序号（1 = 最新）
   FROM ods.ods_ord_refund_detail_di   -- 读「退款明细（按支付记录）」
   WHERE travel_date = '${bizdate}'                                                -- 只取当日分区
 ),
 refund_detail_latest AS (                                                         -- 「退款明细（按支付记录）」每个主键只保留最新一条，剔除已删除记录
-  SELECT binlog_time, create_time, id, payment_no, refund_amount, refund_channel, refund_detail_no,   -- binlog 变更时间、创建时间、主键ID、关联支付记录号（退款来源）、退款总金额（分）、退款渠道、退款明细号
+  SELECT binlog_time, create_time, id, payment_no, refund_amount, refund_channel, refund_detail_no,   -- binlog 变更时间、创建时间、主键ID、支付流水号、退款总金额（分）、退款渠道、退款明细号
          refund_detail_status, refund_no, refund_transaction_no, tenant_id, update_time   -- 明细状态、退款单号、支付中心返回的退款流水号、租户ID、更新时间
   FROM refund_detail_rn   -- 读上一步 refund_detail_rn
   WHERE rn = 1   -- 每个键只留最新一版

@@ -14,7 +14,7 @@
 -- ================================================================================================
 -- ① 日常：资金动作落发生日（迟到的按首次出现日），写 adjust_batch_no = NONE 分区
 WITH tk0 AS (                                                            -- 票：增量表同一张票每次变更都会在变更日分区再出现一次，先按票号取最新一版（否则分摊权重被摊薄、关联翻倍）
-    SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,   -- 票号、子单号、归属聚合单号、产品(SPU)ID、SKU ID、单价（元）
+    SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,   -- 票号、子单号、归属聚合单号、产品(SPU)ID、SKU ID、票分摊单价（元）
            ROW_NUMBER() OVER (PARTITION BY ticket_no ORDER BY travel_date DESC) AS rn  -- 去重序号（1 = 最新）
     FROM (   -- 读子查询结果
         SELECT ticket_no,                                                -- 票号
@@ -22,7 +22,7 @@ WITH tk0 AS (                                                            -- 票�
         order_group_no,                                                  -- 业务订单号
         spu_id,                                                          -- 产品(SPU)ID
         sku_id,                                                          -- SKU ID
-        unit_price_amt,   -- 单价（元）
+        unit_price_amt,   -- 票分摊单价（元）
         travel_date FROM dwd.dwd_ord_ticket_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「票明细（出票）」；过滤条件
             AND '${bizdate}'   -- 过滤条件
     ) t0
@@ -62,19 +62,19 @@ pay1 AS (                                                                -- 支�
            p.pay_direction_type,   -- 资金方向
            p.pay_method_type,   -- 支付方式
            p.pay_amt, CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,6)) AS a0,   -- a0
-           p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
+           p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id   -- 支付时间、首次支付成功日、收款方租户ID、付款方租户ID
     FROM pay0 p   -- 读上一步 pay0（支付记录按支付单号取最新一版）
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no   -- 关联上一步 tk（票 + 聚合单内分摊权重）（左关联：没匹配上也保留）
     WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')   -- 每个键只留最新一版；按状态过滤
 ),
 pay AS (                                                                 -- 尾差：分摊四舍五入的差额（如 100 元分 3 张票 = 33.333333 × 3 差 0.000001）记到票号最大的一张，各票合计 = 支付金额
-    SELECT payment_no, order_group_no, ticket_no, pay_direction_type, pay_method_type,   -- 关联支付记录号（退款来源）、归属聚合单号、票号、资金方向、支付方式
+    SELECT payment_no, order_group_no, ticket_no, pay_direction_type, pay_method_type,   -- 支付流水号、归属聚合单号、票号、资金方向、支付方式
            a0 + IF(                                                      -- 分摊后金额（元）
                ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY ticket_no DESC) = 1,  -- 同一主键多次变更，按 binlog 时间倒序编号
                pay_amt - SUM(a0) OVER (PARTITION BY payment_no),
                0
            ) AS amt,                                                     -- 分摊后金额（元）
-           pay_time, paid_dt, payee_tenant_id, payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
+           pay_time, paid_dt, payee_tenant_id, payer_tenant_id   -- 支付时间、首次支付成功日、收款方租户ID、付款方租户ID
     FROM pay1   -- 读上一步 pay1
 ),
 side AS (                                                                -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4：三对收付维度分开取）
@@ -118,7 +118,7 @@ side AS (                                                                -- (本
     GROUP BY merchant_tenant_id, ticket_no                               -- 按粒度键汇总
 ),
 dims AS (                                                                -- 订单维度：产品 / 票种取票，下单渠道 / 售票员取聚合单
-    SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,   -- 全部列、子单号、产品(SPU)ID、SKU ID、渠道类型
+    SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,   -- 全部列、子单号、产品(SPU)ID、SKU ID、入口渠道类型
            IF(g.operator_type = 'TENANT_STAFF', g.operator_id, NULL)   AS seller_staff_id,  -- 售票员
            'UNSET'                                                      AS sale_point_code,  -- 售票站点（维度）。待确认
            /* 待确认：业务库 t_order_group / t_order 无售票站点字段；补齐前统一记 UNSET（界面显示「未区分站点」），不留空 */
@@ -190,7 +190,7 @@ ref0 AS (                                                                -- 当�
     JOIN pay p ON p.payment_no = r.payment_no AND p.ticket_no = rt.ticket_no   -- 关联上一步 pay（支付记录落到票）（内关联：只保留匹配上的）
 ),
 ref AS (                                                                 -- 尾差记到票号最大的一张：各票冲减合计 = 退款金额
-    SELECT refund_detail_no, finish_time, ticket_no, pay_direction_type, payee_tenant_id, payer_tenant_id,   -- 退款明细号、退款完成时间、票号、资金方向、收款方、付款方
+    SELECT refund_detail_no, finish_time, ticket_no, pay_direction_type, payee_tenant_id, payer_tenant_id,   -- 退款明细号、退款完成时间、票号、资金方向、收款方租户ID、付款方租户ID
            a0 + IF(                                                      -- 分摊后金额（元）
                ROW_NUMBER() OVER (PARTITION BY refund_detail_no ORDER BY ticket_no DESC) = 1,  -- 同一主键多次变更，按 binlog 时间倒序编号
                refund_amt - SUM(a0) OVER (PARTITION BY refund_detail_no),
@@ -308,7 +308,7 @@ SELECT /*+ BROADCAST(rl) */   -- BROADCAST 提示：小表广播到各节点，�
     d.order_group_no,                                                    -- 业务订单号
     d.order_no,                                                          -- 关联订单号
     r.ticket_no,                                                         -- 票号
-    d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,   -- 产品(SPU)ID、SKU ID、渠道类型、售票员、售票站点（维度）。待确认
+    d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,   -- 产品(SPU)ID、SKU ID、入口渠道类型、售票员、售票站点（维度）。待确认
     d.payer_tenant_id                                                AS payer_tenant_id,  -- 付款方｜散客已置 0；没有收侧支付（如只买未卖）保持空，界面「—」
     d.payer_type,                                                        -- 付款方类型
     COALESCE(d.payee_tenant_id, 0)                                   AS payee_tenant_id,  -- 收款方
@@ -336,7 +336,7 @@ JOIN (SELECT * FROM dim.dim_fin_report_rule_f WHERE source_type IN (     -- 关�
 --    参数：${bizdate} = 被更正的已关账日期（同一重述单按日期从早到晚逐日执行）；${post_date} = 过账日（当前未关账、尚未跑日调度的日期，一般 = 今天）；${restate_no} = 重述单号
 --    前置校验（调度 guard 节点）：${bizdate} 已关账、${post_date} 未关账且未登记就绪；结果在过账日的日调度后随快照 / 服务表生效（次日可见）
 WITH tk0 AS (                                                            -- 票：增量表同一张票每次变更都会在变更日分区再出现一次，先按票号取最新一版（否则分摊权重被摊薄、关联翻倍）
-    SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,   -- 票号、子单号、归属聚合单号、产品(SPU)ID、SKU ID、单价（元）
+    SELECT ticket_no, order_no, order_group_no, spu_id, sku_id, unit_price_amt,   -- 票号、子单号、归属聚合单号、产品(SPU)ID、SKU ID、票分摊单价（元）
            ROW_NUMBER() OVER (PARTITION BY ticket_no ORDER BY travel_date DESC) AS rn  -- 去重序号（1 = 最新）
     FROM (   -- 读子查询结果
         SELECT ticket_no,                                                -- 票号
@@ -344,7 +344,7 @@ WITH tk0 AS (                                                            -- 票�
         order_group_no,                                                  -- 业务订单号
         spu_id,                                                          -- 产品(SPU)ID
         sku_id,                                                          -- SKU ID
-        unit_price_amt,   -- 单价（元）
+        unit_price_amt,   -- 票分摊单价（元）
         travel_date FROM dwd.dwd_ord_ticket_di WHERE travel_date BETWEEN DATE_FORMAT(DATE_SUB(TO_DATE('${bizdate}', 'yyyyMMdd'), 400), 'yyyyMMdd')   -- 读「票明细（出票）」；过滤条件
             AND '${bizdate}'   -- 过滤条件
     ) t0
@@ -384,19 +384,19 @@ pay1 AS (                                                                -- 支�
            p.pay_direction_type,   -- 资金方向
            p.pay_method_type,   -- 支付方式
            p.pay_amt, CAST(p.pay_amt * IF(p.ticket_no = '', t.w, 1) AS DECIMAL(18,6)) AS a0,   -- a0
-           p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
+           p.pay_time, p.paid_dt, p.payee_tenant_id, p.payer_tenant_id   -- 支付时间、首次支付成功日、收款方租户ID、付款方租户ID
     FROM pay0 p   -- 读上一步 pay0（支付记录按支付单号取最新一版）
     LEFT JOIN tk t ON p.ticket_no = '' AND t.order_group_no = p.order_group_no   -- 关联上一步 tk（票 + 聚合单内分摊权重）（左关联：没匹配上也保留）
     WHERE p.rn = 1 AND p.pay_status IN ('PAID', 'PARTIAL_REFUNDED', 'REFUNDED')   -- 每个键只留最新一版；按状态过滤
 ),
 pay AS (                                                                 -- 尾差：分摊四舍五入的差额（如 100 元分 3 张票 = 33.333333 × 3 差 0.000001）记到票号最大的一张，各票合计 = 支付金额
-    SELECT payment_no, order_group_no, ticket_no, pay_direction_type, pay_method_type,   -- 关联支付记录号（退款来源）、归属聚合单号、票号、资金方向、支付方式
+    SELECT payment_no, order_group_no, ticket_no, pay_direction_type, pay_method_type,   -- 支付流水号、归属聚合单号、票号、资金方向、支付方式
            a0 + IF(                                                      -- 分摊后金额（元）
                ROW_NUMBER() OVER (PARTITION BY payment_no ORDER BY ticket_no DESC) = 1,  -- 同一主键多次变更，按 binlog 时间倒序编号
                pay_amt - SUM(a0) OVER (PARTITION BY payment_no),
                0
            ) AS amt,                                                     -- 分摊后金额（元）
-           pay_time, paid_dt, payee_tenant_id, payer_tenant_id   -- 支付时间、首次支付成功日、收款方、付款方
+           pay_time, paid_dt, payee_tenant_id, payer_tenant_id   -- 支付时间、首次支付成功日、收款方租户ID、付款方租户ID
     FROM pay1   -- 读上一步 pay1
 ),
 side AS (                                                                -- (本方商户, 票) → 收侧 / 付侧支付信息（需求 4.4：三对收付维度分开取）
@@ -440,7 +440,7 @@ side AS (                                                                -- (本
     GROUP BY merchant_tenant_id, ticket_no                               -- 按粒度键汇总
 ),
 dims AS (                                                                -- 订单维度：产品 / 票种取票，下单渠道 / 售票员取聚合单
-    SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,   -- 全部列、子单号、产品(SPU)ID、SKU ID、渠道类型
+    SELECT s.*, t.order_no, t.spu_id, t.sku_id, g.channel_type,   -- 全部列、子单号、产品(SPU)ID、SKU ID、入口渠道类型
            IF(g.operator_type = 'TENANT_STAFF', g.operator_id, NULL)   AS seller_staff_id,  -- 售票员
            'UNSET'                                                      AS sale_point_code,  -- 售票站点（维度）。待确认
            /* 待确认：业务库 t_order_group / t_order 无售票站点字段；补齐前统一记 UNSET（界面显示「未区分站点」），不留空 */
@@ -512,7 +512,7 @@ ref0 AS (                                                                -- 当�
     JOIN pay p ON p.payment_no = r.payment_no AND p.ticket_no = rt.ticket_no   -- 关联上一步 pay（支付记录落到票）（内关联：只保留匹配上的）
 ),
 ref AS (                                                                 -- 尾差记到票号最大的一张：各票冲减合计 = 退款金额
-    SELECT refund_detail_no, finish_time, ticket_no, pay_direction_type, payee_tenant_id, payer_tenant_id,   -- 退款明细号、退款完成时间、票号、资金方向、收款方、付款方
+    SELECT refund_detail_no, finish_time, ticket_no, pay_direction_type, payee_tenant_id, payer_tenant_id,   -- 退款明细号、退款完成时间、票号、资金方向、收款方租户ID、付款方租户ID
            a0 + IF(                                                      -- 分摊后金额（元）
                ROW_NUMBER() OVER (PARTITION BY refund_detail_no ORDER BY ticket_no DESC) = 1,  -- 同一主键多次变更，按 binlog 时间倒序编号
                refund_amt - SUM(a0) OVER (PARTITION BY refund_detail_no),
@@ -630,7 +630,7 @@ rc AS (                                                                  -- 重�
     d.order_group_no,                                                    -- 业务订单号
     d.order_no,                                                          -- 关联订单号
     r.ticket_no,                                                         -- 票号
-    d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,   -- 产品(SPU)ID、SKU ID、渠道类型、售票员、售票站点（维度）。待确认
+    d.spu_id, d.sku_id, d.channel_type, d.seller_staff_id, d.sale_point_code,   -- 产品(SPU)ID、SKU ID、入口渠道类型、售票员、售票站点（维度）。待确认
     d.payer_tenant_id                                                AS payer_tenant_id,  -- 付款方｜散客已置 0；没有收侧支付（如只买未卖）保持空，界面「—」
     d.payer_type,                                                        -- 付款方类型
     COALESCE(d.payee_tenant_id, 0)                                   AS payee_tenant_id,  -- 收款方

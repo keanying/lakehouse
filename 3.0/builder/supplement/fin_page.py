@@ -3,7 +3,8 @@
 依据《3.0 通用财务报表 · 需求说明》v1.0、《口径说明》2026-11-24 版与业务原型（商户后台 · 财务 · 报表中心）。
 SQL 由 templates/finsql.js 按界面状态动态拼装（StarRocks 方言，参数 :name 占位；维度列名只能取下表 DIM_UI 里的白名单）。本文件只产出报表元数据（meta）。
 """
-from supplement.fin_report import DIMS, MEAS
+from supplement.fin_report import DIMS, MEAS, RULES, report_col_rows
+SIGN = {(r[6], r[7]): r[9] for r in RULES}   # (报表, 归属列编码) → 余额方向（归属规则 sign_qty）
 PLAIN_COL = {m[0] + '_amt': m[4] for m in MEAS}   # 报表列 → 一句话口径（MEAS：列前缀, 报表, 列, 中文名, 口径）
 
 DOC = '《3.0 通用财务报表 · 需求说明》v1.0（2026-11-24）· 业务原型 v1.0 · 今日实时、T+1 离线同步覆盖；报表服务直接查 StarRocks 明细服务表 + 日终快照，汇总 / 明细都现场算，不为报表定制 ADS；维表查 StarRocks 维表服务副本，不读 Hive 外表'
@@ -57,29 +58,17 @@ PROFIT_DIMS = [d[0] for d in DIM_UI if d[0] not in NO_SUM]                      
 R_IN = [d for d in SIDE_DIMS['收侧'] if d not in NO_SUM]      # 汇总可选维度
 R_OUT = [d for d in SIDE_DIMS['付侧'] if d not in NO_SUM]
 R_IN_DET, R_OUT_DET = SIDE_DIMS['收侧'], SIDE_DIMS['付侧']     # 明细固定列（含单价）
-# 列：(界面列名, 类型 open/close/sum, 表达式, 说明)
+# 订单报表的列不在这里写：来自报表列定义表 dim_fin_report_column_f（fin_report.REPORT_COLS 是它的维护源），报表服务运行时查同一张表
 REPORTS = [
     ('订单报表', [
         dict(k='receipt', name='预收报表', phase='一期', code='ADV_RECEIPT', side='收侧', dims=R_IN, det_dims=R_IN_DET, src=[FACT, SNAP],
-             det=FACT, drill="本期收 = 'RECEIVE'，本期退 = 'REFUND'，转实收 = 'TO_REVENUE'",
-             cols=[('adv_receipt_open_amt', 'open', '', '期初预收（时点值）'), ('adv_receipt_receive_amt', 'sum', 'in_amt', '本期收'),
-                   ('adv_receipt_refund_amt', 'sum', '-out_amt', '本期退（界面带负号）'), ('adv_receipt_to_revenue_amt', 'sum', '-trans_amt', '转实收（界面带负号，原型 −240.00 标红）'),
-                   ('adv_receipt_close_amt', 'close', '', '期末预收（时点值）= 期初 + 收 − 退 − 转实收')],
-             ui=['期初预收', '本期收', '本期退', '转实收', '期末预收']),
+             det=FACT),
         dict(k='payment', name='预付报表', phase='一期', code='ADV_PAYMENT', side='付侧', dims=R_OUT, det_dims=R_OUT_DET, src=[FACT, SNAP],
-             det=FACT, drill="本期付 = 'PAY'，本期退回 = 'RETURN'，转实付 = 'TO_COST'",
-             cols=[('adv_payment_open_amt', 'open', '', '期初预付（时点值）'), ('adv_payment_pay_amt', 'sum', 'in_amt', '本期付'),
-                   ('adv_payment_return_amt', 'sum', '-out_amt', '本期退回（界面带负号）'), ('adv_payment_to_cost_amt', 'sum', '-trans_amt', '转实付（界面带负号）'),
-                   ('adv_payment_close_amt', 'close', '', '期末预付（时点值）')],
-             ui=['期初预付', '本期付', '本期退回', '转实付', '期末预付']),
+             det=FACT),
         dict(k='revenue', name='确认收入报表', phase='一期', code='REVENUE', side='收侧', dims=R_IN, det_dims=R_IN_DET, src=[FACT],
-             det=FACT, drill="履约收入 = 'CONFIRM'",
-             cols=[('revenue_confirm_amt', 'sum', 'confirm_amt', '履约收入（总额法，按实收单价 × 核销数量）')],
-             ui=['履约收入']),
+             det=FACT),
         dict(k='cost', name='确认成本报表', phase='一期', code='COST', side='付侧', dims=R_OUT, det_dims=R_OUT_DET, src=[FACT],
-             det=FACT, drill="成本结算 = 'CONFIRM'",
-             cols=[('cost_confirm_amt', 'sum', 'confirm_amt', '成本结算（按买入单价）')],
-             ui=['成本结算']),
+             det=FACT),
     ]),
     ('资金报表', [
         dict(k='balance', name='余额报表', phase='一期', dims=['account_no'], src=[FLOW, ASNAP, ADIM],
@@ -98,6 +87,10 @@ REPORTS = [
              ui=['交易时间', '流水号', '账本', '流水类型', '费用项', '变动金额']),
     ]),
 ]
+for _g, _rs in REPORTS:          # 订单报表的界面列 = 列定义表里的列（按顺序）
+    for _r in _rs:
+        if 'code' in _r:
+            _r['ui'] = list(dict.fromkeys(x['column_name'] for x in report_col_rows(_r['code'])))
 
 # 交互 → 取数（订单报表通用；余额等在各自说明里补差异）
 INTERACT = [
@@ -107,6 +100,11 @@ INTERACT = [
     ('时间粒度', '按日 / 按月',
      '把每天落到时间桶（与周期取交集）：期间值桶内相加；期初 = 桶首日前一天日终，期末 = 桶末日日终——时点值不跨天相加（5.7）',
      "日期维度表 cal：bkt = 按日 date_no / 按月 GREATEST(month_start_date, :d1)"),
+    ('报表列', '各报表的列名、列顺序（4.3）',
+     '列定义取自报表列定义表 dim_fin_report_column_f（人工维护，改列不发版，7.4）：每列 = 若干归属列编码，列值 = 这些编码的余额影响 balance_effect_amt 合计，'
+     '正负号只由归属规则 sign_qty 决定，所以「期初 + 各期间列 = 期末」天然成立；质检保证每个编码恰好挂在一列（漏挂 / 重复挂都阻断）。'
+     '报表服务按报表取一次列定义，按该表 MAX(etl_time) 缓存（sync 节点完成后刷新）；列编码作为字段名拼进 SQL，服务端按白名单格式校验，不合法则整张报表拒绝出数',
+     'finsql.js colQuery(报表) → 查列定义表 → colsFrom(行) → 拼汇总 / 下钻；期间列 = SUM(IF(measure_code IN (列的编码), balance_effect_amt, 0))'),
     ('统计维度', '芯片增删、拖动排序、「+ 添加维度」',
      '所选维度 = 汇总明细的分组键，顺序 = 前端出小计的层次；预收 / 确认收入只开放收侧维度（付款方、收款支付方式），预付 / 确认成本只开放付侧（收款方、付款支付方式）（4.3、4.4）；卖出 / 买入单价近乎连续值，不做汇总维度（防分组爆炸），只在明细页展示。列名按白名单拼，不接受前端传任意列名',
      'GROUP BY 时间桶, 维度1, 维度2, …（不做 ROLLUP，日期也是一个维度、位置随界面）'),
@@ -151,7 +149,7 @@ DERIVED = {'订单毛利': ('确认收入 − 确认成本', ['确认收入', '�
            '费用收支净额': ('费用收入 − 费用支出', ['费用收入', '费用支出']), '净利': ('订单毛利 + 费用收支净额（收 − 支）', ['确认收入', '确认成本', '费用收入', '费用支出']),
            '净利率': ('净利 ÷ 确认收入', ['确认收入', '确认成本', '费用收入', '费用支出']), '未结转差额': ('期末预收 − 期末预付', ['期末预收', '期末预付'])}
 # 汇总分析的原子列：从订单多维汇总按 report_code 取（维度才能按 4.3 拆）
-ORDM = {'确认收入': ('REVENUE', 'confirm_amt', '收侧'), '确认成本': ('COST', 'confirm_amt', '付侧'),
+ORDM = {'确认收入': ('REVENUE', 'balance_effect_amt', '收侧'), '确认成本': ('COST', 'balance_effect_amt', '付侧'),
         '期末预收': ('ADV_RECEIPT', 'close_amt', '收侧'), '期末预付': ('ADV_PAYMENT', 'close_amt', '付侧')}
 
 
@@ -251,28 +249,31 @@ def field_paths(data2, rep):
     def atom(x):          # 派生列的组成项 → 起点（表, 列, 侧）+ 该项的取数说明
         if x in ORDM and rep['k'] in ('diff', 'profit'):
             code, col, sd = ORDM[x]
-            return ((SN, 'unsettled_amt', sd) if col == 'close_amt' else (FD, 'event_amt', sd)), f"report_code = '{code}'"
+            return ((SN, 'unsettled_amt', sd) if col == 'close_amt' else (FD, 'balance_effect_amt', sd)), f"report_code = '{code}'"
         if x in FLOWM:
             t, c, w = FLOWM[x]
             return (t, c), w
         return None, ''
-    cols = {c[3].split('（')[0]: c for c in rep.get('cols', [])}
-    drill = dict(re.findall(r"(\S+?) = '(\w+)'", rep.get('drill', '')))
+    cols = {}
+    for x in (report_col_rows(rep['code']) if 'code' in rep else []):   # 列名 → (列编码, 类型, 归属列编码…)：取自报表列定义表
+        c = cols.setdefault(x['column_name'], [x['column_code'], x['column_type'], []])
+        if x['measure_code']:
+            c[2].append(x['measure_code'])
     for lab in rep['ui']:
-        if lab in cols:                                          # 订单报表：明细按 report_code + measure_code 取 event_amt；时点值 = 快照 + 累计变动
-            n, kind, ads_col, _ = cols[lab]
+        if lab in cols:                                          # 订单报表：明细按 report_code + 列定义里的 measure_code 取 balance_effect_amt；时点值 = 快照 + 累计变动
+            n, kind, mcs = cols[lab]
             w = f"report_code = '{rep['code']}'"
-            if kind in ('open', 'close'):
-                note = w + '；' + ('期初 = 在途快照（:snap_dt 日终）+ 之后到桶首日前的 balance_effect_amt 累计' if kind == 'open' else '期末 = 在途快照 + 截至桶末日的 balance_effect_amt 累计') + '（时点值，不跨天相加）'
+            inl = ', '.join(f"'{m}'" for m in mcs)
+            if kind in ('OPEN', 'CLOSE'):
+                note = w + '；' + ('期初 = 在途快照（:snap_dt 日终）+ 之后到桶首日前的 balance_effect_amt 累计' if kind == 'OPEN' else '期末 = 在途快照 + 截至桶末日的 balance_effect_amt 累计') + '（时点值，不跨天相加）'
                 hops = trace([(SN, 'unsettled_amt')], notes={SN: note})
             else:
-                mc = MC[ads_col.lstrip('-')][0 if rep.get('side') == '收侧' else 1]
-                hops = trace([(FD, 'event_amt')], notes={FD: w + f"，measure_code = '{mc}'，SUM(event_amt)" + ('；界面取负号' if ads_col.startswith('-') else '')})
-            fl[lab] = dict(k='m', hops=hops, drill=(f"点金额下钻 → 明细 {rep['det'][0]}，measure_code = '{drill[lab]}'" if lab in drill else
-                                                     '点期初 / 期末 → 在途清单（某天日终还挂着的票）' if kind in ('open', 'close') else ''))
+                hops = trace([(FD, 'balance_effect_amt')], notes={FD: w + f"，measure_code IN ({inl})（列定义表），SUM(balance_effect_amt)；正负号 = 归属规则 sign_qty"})
+            fl[lab] = dict(k='m', hops=hops, drill=(f"点金额下钻 → 明细 {rep['det'][0]}，measure_code IN ({inl})" if kind == 'PERIOD' else
+                                                     '点期初 / 期末 → 在途清单（某天日终还挂着的票）'))
         elif lab in ORDM and rep['k'] in ('diff', 'profit'):
             a, w = atom(lab)
-            fl[lab] = dict(k='m', hops=trace([a], notes={a[0]: w + ('；期末 = 快照 + 截至桶末日的 balance_effect_amt 累计（时点值）' if a[0] == SN else "，measure_code = 'CONFIRM'，SUM(event_amt)")}, side=a[2]), drill='')
+            fl[lab] = dict(k='m', hops=trace([a], notes={a[0]: w + ('；期末 = 快照 + 截至桶末日的 balance_effect_amt 累计（时点值）' if a[0] == SN else "，measure_code 取列定义表里该报表的期间列编码，SUM(balance_effect_amt)")}, side=a[2]), drill='')
         elif lab in DERIVED:
             calc, parts = DERIVED[lab]
             at = [atom(x) for x in parts]
@@ -322,13 +323,13 @@ def field_paths(data2, rep):
             desc = PLAIN.get((rep['k'], lab)) or PLAIN[lab]
         elif v['k'] == 'c':
             desc = f"{lab} = {v['calc']}，查询时现场算"
-        elif lab in cols and cols[lab][1] in ('open', 'close'):
+        elif lab in cols and cols[lab][1] in ('OPEN', 'CLOSE'):
             what = '已卖出、还没核销也没退款的金额' if side_cn == '预收' else '已采购付款、还没核销也没退回的金额'
-            desc = ('统计周期开始前一天结束时' if cols[lab][1] == 'open' else '统计周期最后一天结束时') + '，' + what + '（时点值，不能跨天相加）'
+            desc = ('统计周期开始前一天结束时' if cols[lab][1] == 'OPEN' else '统计周期最后一天结束时') + '，' + what + '（时点值，不能跨天相加）'
         elif lab in cols:
             desc = PLAIN_COL.get(cols[lab][0]) or plain(body[0][0]['t'], body[0][0]['f'][0])
-            if cols[lab][2].startswith('-'):
-                desc += '；报表上显示为负数'
+            if all(SIGN.get((rep['code'], m), 1) < 0 for m in cols[lab][2]):
+                desc += '；报表上显示为负数（归属规则方向为减少）'
         else:
             dwd = next((x for hp in body for x in hp if x['l'] == 'DWD'), None)
             desc = plain(dwd['t'], dwd['f'][0]) if (v['k'] == 'd' and dwd) else (plain(body[0][0]['t'], body[0][0]['f'][0]) if body else '')
@@ -362,7 +363,7 @@ def field_paths(data2, rep):
             q += f"\n-- 名称：LEFT JOIN {tr['t']} 取 {tr['f'][0]}，无值显示「—」"
         dm = re.search(r"measure_code = '(\w+)'", v.get('drill') or '')
         dq = (f"{rep['det'][0]} WHERE measure_code = '{dm.group(1)}'" if dm else
-              '在途清单：见「查询 SQL → 期初 / 期末下钻」' if lab in cols and cols[lab][1] in ('open', 'close') else '')
+              '在途清单：见「查询 SQL → 期初 / 期末下钻」' if lab in cols and cols[lab][1] in ('OPEN', 'CLOSE') else '')
         dp = ('在报表上点这个金额，能看到组成它的每一笔明细' if dm else
               '在报表上点这个金额，能看到当时还没核销的每一张票' if dq else '')
         mg = []
@@ -378,7 +379,6 @@ def field_paths(data2, rep):
     return fl
 
 
-MC = {'in_amt': ('RECEIVE', 'PAY'), 'out_amt': ('REFUND', 'RETURN'), 'trans_amt': ('TO_REVENUE', 'TO_COST'), 'confirm_amt': ('CONFIRM', 'CONFIRM')}
 ZERO = {'payer_tenant_id': '散客', 'payee_tenant_id': '自营'}
 
 
@@ -394,10 +394,11 @@ def meta(rep):
             di[d] = dict(n=DIMLAB[d], nm=None, zero=None)
     m = dict(k=k, name=rep['name'], type=typ, code=rep.get('code', ''), dims=list(rep['dims']), detDims=list(rep.get('det_dims') or rep['dims']), dimInfo=di,
              det=list(rep.get('det') or []))
+    # 列定义行（= 报表服务查 dim.dim_fin_report_column_f 的结果）：finsql.js colsFrom() 转成列，页面与线上同一套转换
     if typ == 'order':
-        side = 0 if rep['side'] == '收侧' else 1
-        m['cols'] = [dict(n=n, kind=kd, expr=e, label=lb.split('（')[0],
-                          mc=[MC[e.lstrip('-')][side]] if kd == 'sum' else []) for n, kd, e, lb in rep['cols']]
+        m['colRows'] = report_col_rows(rep['code'])
+    elif typ == 'profit':          # 毛利：确认收入 / 确认成本 = 两张报表各自期间列的合计
+        m['colRows'] = report_col_rows('REVENUE') + report_col_rows('COST')
     return m
 
 

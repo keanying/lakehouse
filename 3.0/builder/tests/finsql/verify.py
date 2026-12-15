@@ -272,6 +272,23 @@ def resolve(reqs, tag):
     json.dump(list(done.values()), open(os.path.join(OUT, f'{tag}.json'), 'w'), ensure_ascii=False)
     return list(done.values())
 
+# 报表列定义：与线上同一张表 dim.dim_fin_report_column_f（维护源 fin_report.REPORT_COLS）。元数据里的列定义行换成「按 finsql.colQuery 查这张表」的结果，
+# 与报表服务同一条取数路径（查表 → colsFrom 转列）；另放一行停用的列，必须被过滤掉
+from supplement.fin_report import REPORT_COLS
+load('dim.dim_fin_report_column_f', [dict(report_code=r[0], column_code=r[1], measure_code=r[4], column_name=r[2], column_type=r[3], sort_no=r[5], column_desc=r[6],
+                                          column_status='ACTIVE') for r in REPORT_COLS]
+     + [dict(report_code='ADV_RECEIPT', column_code='adv_receipt_old_amt', measure_code='RECEIVE', column_name='已停用的列', column_type='PERIOD', sort_no=9,
+             column_desc='停用', column_status='INACTIVE')])
+_FQ = os.path.join(H, '../../templates/finsql.js')
+COLROWS = 0
+for _m in META.values():
+    if 'colRows' in _m:
+        _q = subprocess.run(['node', '-e', 'process.stdout.write(require(process.argv[1]).colQuery(JSON.parse(process.argv[2])))', _FQ,
+                             json.dumps(sorted({x['report_code'] for x in _m['colRows']}))], capture_output=True, text=True, check=True).stdout
+        _rows = run(_q)
+        assert [(x['report_code'], x['column_code'], x['measure_code']) for x in _rows] == [(x['report_code'], x['column_code'], x['measure_code']) for x in sorted(_m['colRows'], key=lambda y: (y['report_code'], y['sort_no'], y['column_code'], y['measure_code']))], _m['k']
+        _m['colRows'] = _rows
+        COLROWS += len(_rows)
 SQ = {x['id']: x for x in resolve(reqs, 'sqls')}
 num = lambda v: round(float(v or 0), 2)
 def nm(v):
@@ -529,6 +546,7 @@ for (rk, dims, rg, view), out in X_OUT.items():
     if rk != 'unclassified' and cn and cn[0]['est_rows'] != n0:
         res['行数预估 ≠ 实际行数'].append(f'{rk} {dims} {rg}: {cn[0]["est_rows"]} / {n0}')
 stat['x_reports'] = len(X_OUT)
+stat['col_rows'] = COLROWS   # 从列定义表查到的列定义行（各报表元数据合计）
 stat['skip_price_dim_cases'] = len(SKIP_PRICE)
 for k, v in sorted(PREP_N.items()):
     stat['prep_' + k.replace(',', '_')] = v   # 前置查询实际执行次数

@@ -13,7 +13,7 @@ INSERT INTO sr_dwd_fin_refund_payment_rt                                        
 SELECT
     DATE_FORMAT(d.update_time, 'yyyyMMdd')                           AS travel_date,  -- 数据日期｜变更日：今天成功的退款都在今天分区（发起可能在几天前）
     d.id                                                             AS refund_detail_id,  -- 退款明细
-    d.refund_detail_no, d.refund_no, d.payment_no,   -- 退款明细号、退款单号、关联支付记录号（退款来源）
+    d.refund_detail_no, d.refund_no, d.payment_no,   -- 退款明细号、退款单号、支付流水号
     CAST(d.refund_amount AS DECIMAL(18,6)) / 100                     AS refund_amt,  -- 本次退款金额
     d.refund_channel                                                 AS refund_channel_type,  -- 退款渠道
     d.refund_transaction_no,                                                      -- 支付中心返回的退款流水号

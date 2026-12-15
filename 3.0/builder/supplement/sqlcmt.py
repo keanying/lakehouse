@@ -64,6 +64,8 @@ def _where(c):
 def _where1(c):
     s = re.sub(r'^(WHERE|AND|OR|ON)\s+', '', c.strip(), flags=re.I)
     s0 = c.strip()
+    if re.search(r"orig_travel_date < .*INTERVAL 10 MINUTE", s):
+        return '原业务日期早于本次重算窗口 = 之前已记过账（窗口内的行正在重算，不算）'
     if re.search(r"INTERVAL 10 MINUTE", s):
         return '只处理今日（零点后 10 分钟内含昨日收尾）'
     m = re.search(r'INTERVAL (\d+) DAY', s) or re.search(r"TO_DATE\('\$\{bizdate\}', 'yyyyMMdd'\), (\d+)\)", s)
