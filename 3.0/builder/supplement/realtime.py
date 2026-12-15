@@ -20,10 +20,7 @@ PART = 'StarRocks 按 travel_date 日分区，只保留今日 + 昨日（昨日�
 OFFLINE = {
     'dws_ord_tenant_sku_trade_rt': 'dws_ord_tenant_sku_channel_trade_di',
     'dws_ord_verify_point_flow_rt': 'dws_ord_verify_point_flow_hrs',
-    'dws_fin_account_fund_rt': 'dws_fin_account_balance_df',
-    'ads_fin_account_fund_rt': 'ads_fin_account_fund_df',
     'dwd_trf_distribution_credit_rt': 'dim_trf_distribution_relation_zip',
-    'dwd_fin_account_balance_rt': 'dwd_fin_account_balance_df',
     'dwd_opr_code_pool_rt': 'dim_opr_code_pool_df',
     'ads_ord_realtime_sales_rt': 'ads_ord_tenant_trade_overview_di',
     'ads_ord_channel_sales_rt': 'ads_ord_channel_sales_structure_di',

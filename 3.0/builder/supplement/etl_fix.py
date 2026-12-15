@@ -696,7 +696,6 @@ RAW.update({
     'dwd_trf_distribution_credit_rt': [("ROUND(a.credit_limit - a.credit_used /100, 6)", "ROUND((a.credit_limit - a.credit_used) / 100, 6)")],
     'dwd_fin_account_balance_df': [("ROUND(account_src.available_balance + account_src.frozen_balance /100, 6)",
                                     "ROUND((account_src.available_balance + account_src.frozen_balance) / 100, 6)")],
-    'dwd_fin_account_balance_rt': [("ROUND(a.available_balance + a.frozen_balance /100, 6)", "ROUND((a.available_balance + a.frozen_balance) / 100, 6)")],
     'dwd_ord_refund_di': [("GET_JSON_OBJECT(refund_order_latest.refund_items, '$[0].ticketNos')",
                            "SIZE(FLATTEN(FROM_JSON(refund_order_latest.refund_items, 'array<struct<orderNo:string,ticketNos:array<string>,amount:bigint>>').ticketNos))")],
     'dwd_ord_refund_rt': [("GET_JSON_OBJECT(a.refund_items, '$[0].ticketNos')",
