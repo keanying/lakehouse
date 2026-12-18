@@ -229,5 +229,5 @@ __marimo__/
 # 业务库 DDL 补齐工具的临时 / 备份文件
 2.0/input/*.tmp
 2.0/input/*.bak
-*.iml
 *.xml
+*.iml
