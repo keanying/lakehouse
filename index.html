@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数仓字典</title>
+<style>
+:root{--bg:#eef0ec;--card:#fff;--text:#1f2937;--sub:#667085;--line:#e4e7ec;--accent:#9fcf1c;--accent-soft:#eaf6c8;--rail:#111}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 16px}
+.wrap{width:100%;max-width:880px}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo{width:36px;height:36px;border-radius:50%;border:4px solid var(--accent);border-right-color:transparent;flex:none}
+h1{font-size:22px;margin:0;font-weight:700}
+.hd p{margin:2px 0 0;color:var(--sub);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+a.card{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
+a.card:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,24,40,.08);transform:translateY(-2px)}
+.ver{display:flex;align-items:baseline;gap:10px}
+.ver b{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.5px}
+.ver span{font-size:15px;font-weight:600}
+.tag{align-self:flex-start;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:#3f6212}
+.tag.g{background:#f2f4f7;color:#475467}
+.foot{margin-top:22px;color:#98a2b3;font-size:12px;text-align:center}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f24;--text:#e6e8eb;--sub:#a0a7b4;--line:#2b2f36;--accent-soft:#2b3a12}
+.tag.g{background:#2b2f36;color:#c3c8d0}.tag{color:#cdef8a}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><div class="logo"></div><div><h1>数仓字典</h1><p>选择要查看的数仓版本</p></div></div>
+  <div class="grid">
+    <a class="card" href="3.0/dist/index.html">
+      <div class="ver"><b>3.0</b><span>PFT3.0 数仓字典</span></div>
+      <span class="tag">新系统 · 改造版</span>
+    </a>
+    <a class="card" href="2.0/dist/index.html">
+      <div class="ver"><b>2.0</b><span>PFT2.0 数仓字典</span></div>
+      <span class="tag g">旧系统 · DataWorks</span>
+    </a>
+  </div>
+  <div class="foot">各版本页面由对应目录的 build.py 生成：3.0/builder/build.py、2.0/builder/build.py</div>
+</div>
+</body>
+</html>

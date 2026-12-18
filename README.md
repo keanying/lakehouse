@@ -1,45 +1,57 @@
 # lakehouse
 
-PFT3.0 数仓（文旅票务）资料与数仓字典展示页。
+PFT3.0 数仓（文旅票务）资料与数仓字典展示页。按版本分目录：`3.0/`（PFT3.0 新系统）、`2.0/`（客户现有 DataWorks 旧数仓）。
+
+## 统一入口
+
+根目录 `index.html`：双击打开，点卡片进入 3.0 或 2.0 字典页；两个字典页左上角 logo 可返回入口。
 
 ## 打开字典页
 
-`dw-dict/dist/index.html` 是单文件静态页，双击用浏览器打开即可，也可以放到任意静态服务器。
+`3.0/dist/index.html` 是单文件静态页，双击用浏览器打开即可，也可以放到任意静态服务器。
 
 | 模块 | 内容 |
 |---|---|
 | 总览 | 分层、业务域分布与前缀、修饰词；核对结论入口与两个 Excel 下载 |
 | 表清单 / 字段 | 已按改造后的字典展示：ADS 保持日粒度，按周期写死的指标列合并为日字段（762 列 → 326 列；比率存分子分母、去重存位图）；6 张 DWS 补去重位图列；新增时间表 dim_opr_period_f 和节假日区间表，日期维表补 7 个字段。表清单最前面是「业务库」（85 张 MySQL 原始表，ODS 的上游：字段、主键/唯一键、原始 DDL，并与 ODS 表互相链接）；表清单可「只看改造」；「字段」是全部分层表字段的唯一入口（粒度键黄色标出，可按分层 / 类别筛选） |
 | 指标口径 | ① 口径字典（217 个口径：公式、来源、落地表、跨区间聚合方式、ADS 指标数）→ ② ADS 指标清单 → ③ 业务指标（ADS 指标 × 统计周期，26,523 条，每条带取数 SQL）；页签说明在「!」图标上悬停查看 |
-| ADS 指标体系 | ADS 只存日数据，查询时关联时间表按统计周期汇总：当日、本周/上周、本月/上月、本季/上季、本半年/上半年度、本年/上年度、近7/30/90日、近半年、近1年、节假日、自定义区间；派生出本期值、日均、上期值、环比、去年同期值、同比、周同比、占比。含方案、时间表、派生方式、基础指标、日粒度 DDL 与查询模板，完整清单导出为 `dw-dict/dist/ADS指标体系.xlsx` |
+| ADS 指标体系 | ADS 只存日数据，查询时关联时间表按统计周期汇总：当日、本周/上周、本月/上月、本季/上季、本半年/上半年度、本年/上年度、近7/30/90日、近半年、近1年、节假日、自定义区间；派生出本期值、日均、上期值、环比、去年同期值、同比、周同比、占比。含方案、时间表、派生方式、基础指标、日粒度 DDL 与查询模板，完整清单导出为 `3.0/dist/ADS指标体系.xlsx` |
 | 表详情 ·「加工逻辑」 | 每张 DWD / DIM / DWS / ADS 表（含实时）的加工 SQL，按字段清单的「加工 / 来源」「上游字段」生成；标注直接翻译 / 规则翻译 / 待确认字段数，可一键定位待确认行 |
 | 调度与治理 | 调度工作流、质量规则、总线矩阵、待确认事项（客户「质量体检」页并入核对报告逐条复核） |
-| 核对报告 | 对客户交付字典的自动核对结果（同时输出 [`docs/核对报告.md`](docs/核对报告.md)），逐条复核客户「质量体检」自评；「改造版复核」用同一套规则核对改造后的字典，列出仍需客户决定的项 |
+| 核对报告 | 对客户交付字典的自动核对结果（同时输出 [`3.0/docs/核对报告.md`](3.0/docs/核对报告.md)），逐条复核客户「质量体检」自评；「改造版复核」用同一套规则核对改造后的字典，列出仍需客户决定的项 |
 
-## 客户现有 DataWorks 治理（dataworks/）
+## 客户现有 DataWorks 治理（2.0/）
 
-客户旧系统（`DATAWORKS.zip`，1,498 个节点，已按 `dataworks/exclude.txt` 排除全网舆情链路）的现状诊断与按 PFT3.0 标准重构的统一数仓：`dataworks/docs/问题清单.md`（31 类问题）、`dataworks/dist/index.html`（标准化数仓字典页，含旧表 → 标准表映射）。详见 [`dataworks/README.md`](dataworks/README.md)。
+客户旧系统（`2.0/input/DATAWORKS.zip`，1,498 个节点，已按 `2.0/input/exclude.txt` 排除全网舆情链路）的现状诊断与按 PFT3.0 标准重构的统一数仓：`2.0/docs/问题清单.md`（31 类问题）、`2.0/dist/index.html`（标准化数仓字典页，含旧表 → 标准表映射）。详见 [`2.0/README.md`](2.0/README.md)。
 
 ## 目录
 
+两个版本采用同一套工程结构：`input/` 输入（只读）→ `builder/` 构建代码 → `dist/`、`sql/`、`docs/` 产物；`tools/` 放独立工具。
+
 ```
-dw-dict/
-  data/      客户交付的 Excel（PFT3.0_数仓分层表清单与指标字典.xlsx）
-  src/       页面模板（客户原版基础上扩展）
-  build.py   读 Excel → 生成 dist/index.html、dist/*_改造版.xlsx（改造后的完整字典，改动行标黄）、dist/ADS指标体系.xlsx 与 docs/核对报告.md
-  checks.py  核对规则（命名规范、源库 DDL 对照、血缘/口径/ADS 交叉校验、指标聚合方式分类）
-  etl_gen.py    加工逻辑生成（DWD/DIM 行级加工与拉链、DWS/ADS 多来源汇总、实时 Flink / StarRocks）
-  ads_model.py  ADS 指标体系生成（统计周期、派生方式、业务指标清单、改造后 DDL/ETL、Excel 导出）
-  source_tables.py  业务库原始表（从 docs/source/pft-arch-02-database.md 解析，ODS 的上游）
-  dist/      构建产物
-sql/                离线加工脚本（路径与调度工作流「执行」列一致，如 sql/dwd/dwd_ord_order_di.sql）
-  dwd/ dim/ dws/ ads/  Spark SQL / Hive，INSERT OVERWRITE … PARTITION (travel_date='${bizdate}')
-  flink/            实时 DWD / DWS：Flink SQL（CDC 源 → StarRocks，维表 Lookup Join，1 分钟窗口）
-  starrocks/        实时 ADS：StarRocks 异步物化视图（每分钟刷新）
-docs/
-  规范/       数仓命名规范
-  source/    业务系统设计文档（HLD、数据库 DDL、核心模型、应用架构、价格模型）
-  核对报告.md  构建时生成
+index.html            统一入口（进入 3.0 / 2.0 字典页）
+3.0/                  PFT3.0 新系统
+  input/              客户交付的 Excel（PFT3.0_数仓分层表清单与指标字典.xlsx）
+  builder/            构建代码：python3 3.0/builder/build.py
+    build.py          读 Excel → 生成 dist/、sql/、docs/核对报告.md
+    checks.py         核对规则（命名规范、源库 DDL 对照、血缘/口径/ADS 交叉校验、指标聚合方式分类）
+    etl_gen.py        加工逻辑生成（DWD/DIM 行级加工与拉链、DWS/ADS 多来源汇总、实时 Flink / StarRocks）
+    ads_model.py      ADS 指标体系生成（统计周期、派生方式、业务指标清单、改造后 DDL/ETL、Excel 导出）
+    source_tables.py  业务库原始表（从 docs/source/pft-arch-02-database.md 解析，ODS 的上游）
+    sqlfmt.py         SQL 排版与注释
+    supplement/       生成时的补充与调整（财务报表、口径修正、粒度合并、价格精度、实时范围）
+    templates/        页面模板（客户原版基础上扩展；2.0 页面共用）
+  dist/               构建产物：index.html、*_改造版.xlsx、ADS指标体系.xlsx
+  sql/                加工脚本（dwd/ dim/ dws/ ads/：Spark SQL；flink/：实时 DWD / DWS；starrocks/：实时 ADS 物化视图）
+  docs/               standards/ 数仓命名规范、数据流规范；source/ 业务系统设计文档；核对报告.md（构建时生成）
+  tools/dim_date/     日期维表与节假日区间生成脚本
+2.0/                  客户现有 DataWorks 旧数仓（结构同上，详见 2.0/README.md）
+  input/              DATAWORKS.zip 导出包、业务库 DDL、排除范围
+  builder/            诊断（audit.py）与标准化重构（build.py）；config/ 码表配置、cache/ 旧口径缓存
+  dist/               标准化字典页与 Excel；audit/ 诊断明细 CSV
+  sql/                标准化加工逻辑
+  docs/               问题清单、行业报告取数方案
+  tools/              ddl_tool 业务库 DDL 补齐、report_demo 行业报告演示稿
 ```
 
 ## 更新数据
@@ -49,12 +61,16 @@ pip install openpyxl
 ```
 
 ```bash
-python3 dw-dict/build.py
+python3 3.0/builder/build.py
+```
+
+```bash
+python3 2.0/builder/build.py
 ```
 
 换新版 Excel 时把文件路径作为参数传入；工作表名和表头需与现有 Excel 一致。核对针对客户原版 Excel 运行，页面与改造版 Excel 展示改造后的结果，每次构建都会重新生成。
 
-## 改造版字典（dist/*_改造版.xlsx）
+## 改造版字典（3.0/dist/*_改造版.xlsx）
 
 在客户原 Excel 基础上的改动，改动行标黄，第一页「改造说明」逐表列出：
 
@@ -68,30 +84,30 @@ python3 dw-dict/build.py
 
 用同一套核对规则复核改造版：原版 11 类问题，改造版剩 3 类（两份设计文档字段不一致、1 个字段命名、时间字段用 STRING），都需要客户决定，未擅自修改。
 
-## 日期维表数据（scripts/dim_date）
+## 日期维表数据（3.0/tools/dim_date）
 
-`scripts/dim_date/gen_dim_opr_date_f.py` 生成 `dim.dim_opr_date_f`（1 行 = 1 天）和 `dim.dim_opr_holiday_period_f`（节假日放假区间）的数据，只用 Python 标准库：
+`3.0/tools/dim_date/gen_dim_opr_date_f.py` 生成 `dim.dim_opr_date_f`（1 行 = 1 天）和 `dim.dim_opr_holiday_period_f`（节假日放假区间）的数据，只用 Python 标准库：
 
 ```bash
-python3 scripts/dim_date/gen_dim_opr_date_f.py
+python3 3.0/tools/dim_date/gen_dim_opr_date_f.py
 ```
 
 ```bash
-python3 scripts/dim_date/gen_dim_opr_date_f.py --start 2023-01-01 --end 2028-12-31 --out scripts/dim_date/output
+python3 3.0/tools/dim_date/gen_dim_opr_date_f.py --start 2023-01-01 --end 2028-12-31 --out 3.0/tools/dim_date/output
 ```
 
 - 默认范围：今年往前 3 年的 1 月 1 日 ~ 往后 2 年的 12 月 31 日（当前为 2023-01-01 ~ 2028-12-31，2,192 天）；
-- 输出 `output/` 下 CSV 和 Spark SQL（`INSERT OVERWRITE … FROM VALUES`，与 `sql/dim/dim_opr_date_f.sql`、`sql/dim/dim_opr_holiday_period_f.sql` 相同，年调度直接执行）；
+- 输出 `output/` 下 CSV 和 Spark SQL（`INSERT OVERWRITE … FROM VALUES`，与 `3.0/sql/dim/dim_opr_date_f.sql`、`3.0/sql/dim/dim_opr_holiday_period_f.sql` 相同，年调度直接执行）；
 - 节假日：国务院办公厅 2022–2027 年放假安排（放假区间含相连周末、调休上班日）；未公布的年份（目前 2028）按《全国年节及纪念日放假办法》估算法定假日（逢周末顺延补休，不含调休上班），国务院每年 11 月前后公布次年安排后补进脚本 `HOLIDAYS` 重跑；
 - 农历：内置香港天文台《公历与农历日期对照表》2019–2036 年每个农历月初一，逐日与天文台对照表核对一致；
 - 同比对齐日：假期内取去年同一假期第 N 天，其余取 364 天前（同星期）；
 - 寒暑假、旺淡季是运营配置，默认规则（暑假 7–8 月；寒假 = 春节前 21 天 ~ 正月十五；法定节假日与暑假为旺季，11–3 月其余日期为淡季）在脚本 `vacation_type()` / `season_type()` 里，按实际业务修改。
 
-字典页的「区间解析演示」和 `sql/dim/` 下的两个脚本都从这个脚本取数据，节假日只维护一处。
+字典页的「区间解析演示」和 `3.0/sql/dim/` 下的两个脚本都从这个脚本取数据，节假日只维护一处。
 
 ## 加工逻辑说明
 
-`sql/` 下 177 个脚本由 `dw-dict/etl_gen.py` 生成（日期维表与节假日区间由上面的脚本生成），同一份字典每次生成结果一致，每个文件开头写明粒度、来源和字段翻译情况：
+`3.0/sql/` 下的脚本由 `3.0/builder/etl_gen.py` 生成（日期维表与节假日区间由上面的脚本生成），同一份字典每次生成结果一致，每个文件开头写明粒度、来源和字段翻译情况：
 
 - **直接翻译**：加工说明是「表.字段 / 改名 / ÷100 / 按键关联」，原样转成 SQL；
 - **规则翻译**：前后差（LAG）、JSON 展开、状态变更时间、聚合 where 条件、修饰词条件（如 渠道类型=小程序 → `channel_type='MP'`）等；

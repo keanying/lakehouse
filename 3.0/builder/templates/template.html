@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFT3.0 数仓字典</title>
+<style>
+:root{--bg:#f3f4ef;--panel:#fff;--line:#e3e6ec;--line2:#eef0f4;--text:#1b2233;--sub:#4b5568;--muted:#7b8497;--brand:#2f3a12;--brand-soft:#eef7cf;
+--SRC:#475467;--ODS:#7a5af8;--DWD:#0e9384;--DIM:#d9770a;--DWS:#3a5bd9;--ADS:#d92d78;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--brand);cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}
+.app{display:flex;height:100vh}
+/* 左侧极简导航：黑色竖向胶囊，仅图标 */
+.app{padding:14px;gap:14px;background:#e9ebe4}
+.rail{width:56px;flex:none;background:#000;border-radius:28px;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:10px}
+.rail .lg{width:30px;height:30px;border-radius:50%;border:3px solid #c6ef4e;border-top-color:transparent;margin:2px 0 14px}
+.rail a{width:38px;height:38px;border-radius:50%;color:#8a8f98;display:grid;place-items:center;position:relative;text-decoration:none}
+.rail a span{display:none;position:absolute;left:50px;background:#000;color:#fff;padding:3px 10px;border-radius:6px;font-size:12px;white-space:nowrap;z-index:30}
+.rail a:hover span{display:block}
+.rail a svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rail a:hover{color:#fff;background:#1c1c1c}
+.rail a.on{background:#eaecdf;color:#000}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg);border-radius:22px;overflow:hidden}
+.top{height:52px;flex:none;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px}
+.top h1{margin:0;font-size:16px;font-weight:650}
+.top .desc{color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rtmw{display:flex;align-items:center;gap:8px;flex:none}#rtmw .lb{color:var(--muted);font-size:12px}
+#rtmw .seg button b{font-weight:600;font-family:var(--mono);font-size:11.5px}
+.tp{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 5px;border-radius:3px;line-height:16px;background:#eef0f5;color:#667085;margin-right:6px}
+.tp.t0{background:#fff1de;color:#b54708}
+.view{flex:1;min-height:0;padding:14px 20px 16px;display:flex;flex-direction:column;overflow:hidden}
+.view.scroll{overflow:auto}
+/* 工具栏 */
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:10px}
+.bar .grow{flex:1}
+.inp{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#fff;outline:none;min-width:240px}
+.inp:focus,.sel:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.sel{height:30px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:200px;outline:none}
+.sel.act{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.btn{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--brand);color:var(--brand)}
+.btn:disabled{opacity:.4;cursor:default;border-color:var(--line);color:inherit}
+.btn.pri{background:#000;border-color:#000;color:#c6ef4e}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+/* 表清单工具栏：搜索 + 分段筛选 + 重置 */
+.tbar{gap:8px 12px}
+.srch{position:relative;display:flex;align-items:center}
+.srch svg{position:absolute;left:9px;width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}
+.srch .inp{padding:0 26px 0 29px;min-width:230px;width:250px;height:30px}
+.srch .x{position:absolute;right:5px;width:20px;height:20px;border:0;border-radius:50%;background:#e9ebf0;color:var(--sub);cursor:pointer;display:none;line-height:20px;padding:0;font-size:13px}
+.srch.has .x{display:block}.srch .x:hover{background:#d5d9e2;color:#000}
+.seg{display:inline-flex;align-items:center;gap:2px;padding:2px;background:#eceee6;border-radius:8px}
+.seg button{height:26px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:var(--sub);cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.seg button:hover{background:#fff;color:#000}
+.seg button.on{background:#000;color:#c6ef4e}
+.seg button i{font-style:normal;font-size:11px;opacity:.6}
+.seg button .dot{width:7px;height:7px;border-radius:2px;flex:none}
+.seg button.zero{opacity:.4}
+.vsep{width:1px;height:20px;background:var(--line)}
+.tgl{height:30px;padding:0 11px;border:1px dashed #c9cdd6;border-radius:8px;background:#fff;color:var(--sub);cursor:pointer;font-size:12.5px;display:inline-flex;align-items:center;gap:5px}
+.tgl:hover{border-color:#b54708;color:#b54708}
+.tgl.on{border-style:solid;border-color:#f0b46b;background:#fff4e5;color:#b54708}
+.tgl i{font-style:normal;font-size:11px;opacity:.7}
+.tbar .sel{height:30px;border-radius:8px}
+.rst{height:30px;padding:0 10px;border:0;background:transparent;color:var(--brand);cursor:pointer;font-size:12.5px;border-radius:6px;display:none}
+.rst.show{display:inline-block}.rst:hover{background:var(--brand-soft)}
+.cnt b{color:var(--text);font-weight:600}
+.chip.zero{opacity:.45}
+table.tl{table-layout:fixed;width:100%}
+.tl .row1{min-width:0}
+.tl .row1 .tl-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .row1 .pill{flex-shrink:0}
+.chip{height:26px;padding:0 11px;border:1px solid var(--line);border-radius:13px;background:#fff;cursor:pointer;color:var(--sub);font-size:12.5px}
+.chip:hover{border-color:var(--brand)}
+.chip.on{background:#000;border-color:#000;color:#c6ef4e}
+.chip i{font-style:normal;opacity:.6;margin-left:4px;font-size:11.5px}
+.cnt{color:var(--muted);font-size:12px;white-space:nowrap}
+/* 表格 */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px rgba(20,30,60,.04)}
+.tw{flex:1;min-height:0;overflow:auto;border-radius:10px}
+table.t{border-collapse:separate;border-spacing:0;width:100%}
+.t th{position:sticky;top:0;z-index:2;background:#f5f6f9;text-align:left;font-weight:600;font-size:12px;color:var(--sub);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+.t th:hover{color:var(--brand)}
+.t td{padding:8px 12px;border-bottom:1px solid var(--line2);vertical-align:top;font-size:12.5px;background:#fff}
+.t tbody tr:hover td{background:#f5f8ff}
+.t tbody tr.sel td{background:var(--brand-soft)}
+.t tbody tr.gk td{background:#fff6d9}.t tbody tr.gk:hover td{background:#ffefc0}.t tbody tr.gk td:first-child{box-shadow:inset 3px 0 0 #f0b429}
+.mc.gk{background:#fff6d9;border-color:#f3d27a}.mc.gk:hover{background:#ffefc0}
+.gk-mark{background:#fff0c2;color:#8a5a00;border-radius:4px;padding:0 6px}
+.t tbody tr{cursor:pointer}
+.t.wide{width:max-content;min-width:100%}
+.t.wide th:first-child,.t.wide td:first-child{position:sticky;left:0;z-index:1;box-shadow:inset -1px 0 0 var(--line)}
+.t.wide th:first-child{z-index:3}
+.c-s{white-space:nowrap}
+.c-n{white-space:nowrap;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.c-id{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.c-m{min-width:140px;max-width:220px}
+.c-l{min-width:260px;max-width:440px}
+.c-fill{min-width:200px}
+.c-cm{min-width:120px;max-width:200px}
+.c-kou{min-width:200px}
+.kou{color:#3d4a12}
+.c-src{width:22%;font-size:12px;color:var(--sub);word-break:break-all}
+.c-src .cl{display:-webkit-box}
+.c-xl{min-width:320px;max-width:520px}
+.cl{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.6}
+.c-s .cl,.c-id .cl{display:block;overflow:visible}
+.t td.c-id .cl{max-width:360px;overflow:hidden;text-overflow:ellipsis}
+mark{background:#ffe98a;padding:0 1px;border-radius:2px}
+.tag{display:inline-block;min-width:38px;text-align:center;padding:0 7px;border-radius:4px;font-size:11.5px;font-weight:600;color:#fff;line-height:19px;background:#98a2b3}
+.tag.rt{outline:1.5px dashed rgba(0,0,0,.25);outline-offset:-3px}
+.pill{display:inline-block;padding:0 7px;border-radius:4px;font-size:12px;line-height:19px;background:#eef0f5;color:var(--sub);white-space:nowrap}
+.pill.g{background:#e6f6ec;color:#067647}.pill.o{background:#fff1de;color:#b54708}.pill.b{background:#e8eeff;color:#2d4bc0}.pill.p{background:#f3eaff;color:#6941c6}.pill.r{background:#fdecec;color:#b42318}
+.pager{display:flex;justify-content:center;align-items:center;gap:10px;padding-top:10px;color:var(--muted)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+/* 总览 */
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.lc{padding:14px 16px;border-top:3px solid var(--c);cursor:pointer;transition:.15s}
+.lc:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,30,60,.1)}
+.lc .k{font-weight:700;color:var(--c);font-size:12px;letter-spacing:.5px}
+.lc .n{font-size:30px;font-weight:700;line-height:1.2}
+.lc .n small{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+.lc .d{color:var(--sub);font-size:12px;margin-top:2px}
+.lc .x{color:var(--muted);font-size:12px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+.sec{padding:14px 16px}
+.sec h3{margin:0 0 10px;font-size:14px}
+.sec h3 small{color:var(--muted);font-weight:400;margin-left:6px}
+.bars{display:grid;gap:7px}
+.brow{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;font-size:12.5px;cursor:pointer}
+.brow:hover .bt{filter:brightness(.92)}
+.bk{color:var(--sub);white-space:nowrap}
+.bg{height:16px;background:#eff1f6;border-radius:4px;overflow:hidden;display:flex}
+.bt{height:100%;background:var(--brand)}
+.bn{text-align:right;color:var(--muted)}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.qk{padding:14px 16px;cursor:pointer}
+.qk:hover{border-color:var(--brand)}
+.qk b{display:block;font-size:14px}.qk span{color:var(--muted);font-size:12px}
+.qk em{display:block;font-style:normal;font-size:22px;font-weight:700;margin-top:4px}
+/* 分层汇总 */
+.layers{display:grid;gap:10px;margin-bottom:14px}
+.lrow{display:grid;grid-template-columns:90px 130px 70px 1fr 220px;gap:14px;align-items:center;padding:12px 16px;border-left:4px solid var(--c);cursor:pointer}
+.lrow:hover{background:#f8faff}
+.lrow .n{font-size:22px;font-weight:700}
+.lrow .nm{font-weight:600}
+.glos{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+.glos table{width:100%;border-collapse:collapse}
+.glos td{padding:7px 4px;border-bottom:1px solid var(--line2);vertical-align:top}
+.glos td:first-child{width:38%;font-family:var(--mono);font-size:12px;color:var(--sub)}
+/* 表清单 split */
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,340px) minmax(0,1fr);gap:14px}
+.tw:focus,.tw *:focus{outline:none}
+.tl td{padding:7px 10px}
+.tl .row1{display:flex;align-items:center;gap:8px}
+.tl .row1 .tag{flex:none;min-width:34px;font-size:10.5px;line-height:17px}
+.pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane .tw{flex:1}
+.tl-name{font-family:var(--mono);font-size:12px;word-break:break-all}
+.tl-cn{color:var(--sub);font-size:12px}
+.det{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.dh{padding:14px 18px 0;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;font-size:15px;font-family:var(--mono);word-break:break-all;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dh .cn{color:var(--sub);margin:2px 0 8px}
+.tabs{display:flex;gap:2px}
+.tabs a{padding:8px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;text-decoration:none;cursor:pointer}
+.tabs a.on{color:#000;border-color:#9fcf1c;font-weight:600}
+.tabs a:hover{color:var(--brand)}
+.db{flex:1;min-height:0;overflow:auto;padding:12px 14px}
+.db.flex{display:flex;flex-direction:column;overflow:hidden}
+.kv{display:grid;grid-template-columns:96px 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.kv>div{padding:8px 12px;border-bottom:1px solid var(--line2);white-space:pre-wrap;overflow-wrap:anywhere}
+.kv>.k{background:#f6f7fa;color:var(--muted)}
+.kv>div:nth-last-child(-n+2){border-bottom:0}
+.links a{display:inline-block;margin:0 10px 3px 0;font-family:var(--mono);font-size:12px}
+.sub{font-size:12px;color:var(--muted);margin:0 0 6px}
+pre.code{margin:0;flex:1;min-height:0;overflow:auto;background:#0f1729;color:#d6e0ff;border-radius:8px;padding:14px 16px;font:12px/1.65 var(--mono);tab-size:2}
+pre.code .fn{color:#c3a6ff}pre.code .vr{color:#ffb4a2}pre.code .todo{display:inline-block;min-width:100%;background:rgba(255,190,60,.13);box-shadow:inset 3px 0 0 #f3b46b}pre.code .todo.cur{background:rgba(255,190,60,.32)}
+pre.code .kw{color:#9db4ff}pre.code .ty{color:#7fe0c3}pre.code .cm{color:#8f9bb8}pre.code .st{color:#f6c177}
+.dtool{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+/* 指标卡片 */
+.sep{width:1px;height:22px;background:var(--line)}
+.mono-s{font-family:var(--mono);font-size:11.5px;color:var(--sub)}
+.mcards{display:grid;gap:8px}
+.mc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;background:#fff}
+.mc:hover{border-color:#9fcf1c;background:#fbfdf3}
+.mh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mh .grow{flex:1}
+.mh b{font-size:13px}
+.mk{margin:6px 0 4px;color:var(--text);line-height:1.6}
+.ml{display:flex;gap:8px;font-size:12px;color:var(--muted)}
+.ml span{flex:none;color:var(--muted)}
+.ml code{font-family:var(--mono);color:var(--sub);overflow-wrap:anywhere}
+/* 悬浮提示 */
+.qd{position:relative;flex:none}
+.qd summary{list-style:none;cursor:pointer;font-size:12px;color:var(--sub);padding:4px 8px;border-radius:6px;user-select:none}
+.qd summary::-webkit-details-marker{display:none}.qd summary:after{content:' ▾';font-size:10px}
+.qd summary:hover,.qd[open] summary{color:var(--text);background:#f2f4f7}
+.qd .pop{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(660px,calc(100vw - 120px));max-height:70vh;overflow:auto;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(20,30,60,.14);font-size:12.5px;line-height:1.7;color:var(--sub)}
+.tip{position:fixed;z-index:50;max-width:440px;padding:10px 12px;background:#1b2027;color:#eef1f5;border-radius:8px;font-size:12.5px;line-height:1.65;box-shadow:0 8px 24px rgba(0,0,0,.22);white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+.tip.show{opacity:1;transform:none}
+.tip .th{display:block;font-size:11px;color:#c6ef4e;margin-bottom:4px;letter-spacing:.3px}
+.tip code{font-family:var(--mono)}
+/* 抽屉 */
+.mask{position:fixed;inset:0;background:rgba(15,20,35,.3);z-index:20;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,94vw);background:#fff;z-index:21;transform:translateX(100%);transition:transform .2s;box-shadow:-10px 0 30px rgba(0,0,0,.14);display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer .dh2{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.drawer .dh2 h2{flex:1;margin:0;font-size:15px;line-height:1.4}
+.drawer .dh2 h2 small{display:block;color:var(--muted);font-weight:400;font-family:var(--mono);font-size:12px}
+.drawer .body{flex:1;overflow:auto;padding:14px 18px}
+.drawer pre.code{white-space:pre-wrap;overflow-wrap:anywhere}
+.ov{display:flex;flex-direction:column;gap:12px}
+/* 财务报表：需求原型 → 交互 → 表怎么出 → 查询 SQL */
+.fin{display:grid;grid-template-columns:208px minmax(0,1fr);gap:14px;align-items:start}
+.fin-nav{position:sticky;top:0;padding:8px}
+.fin-nav .fg{font-size:12px;color:var(--muted);margin:12px 10px 4px}.fin-nav .fg:first-child{margin-top:4px}
+.fin-nav a{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;color:var(--text);font-size:13.5px;text-decoration:none}
+.fin-nav a:hover{background:#f4f5f1}.fin-nav a.on{background:var(--brand-soft);color:#1f2a05;font-weight:600}
+.fin-nav a .ph{margin-left:auto;font-size:11px;color:var(--muted)}.fin-nav a .ph.p1{color:#067647}
+.fin-nav .doc{margin:12px 6px 2px;padding-top:10px;border-top:1px solid var(--line2);font-size:11.5px;color:var(--muted);line-height:1.6}
+.fin-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.fs{padding:14px 18px}.fs h3{margin:0 0 10px;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fs h3 .sub2{font-weight:400;color:var(--muted);font-size:12.5px}
+.fhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fhead h2{margin:0 6px 0 0;font-size:18px}
+.fhead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.proto{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 10px;align-items:center;margin-top:10px;padding:10px 12px;border:1px dashed #cfd6e4;border-radius:10px;background:#fafbfd}
+.proto .k{color:var(--muted);font-size:12.5px}
+.proto .chips2{display:flex;gap:6px;flex-wrap:wrap}
+.proto .c{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid #c9d5f5;background:#f1f5ff;color:#2d4bc0;border-radius:5px;font-size:12.5px}
+.proto .c.m{border-color:#d7dbe3;background:#fff;color:var(--text)}.proto .c.off{border-style:dashed;color:var(--muted);background:#fff}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lane{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.lane .lh{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:4px}.lane .ld{font-size:12px;color:var(--sub);line-height:1.65;margin-bottom:8px}
+.lane .lrow{display:grid;grid-template-columns:46px minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px dashed var(--line2);align-items:start}
+.lane .lrow .tl2{display:flex;flex-wrap:wrap;gap:4px 6px}
+.lane .tn{font-family:var(--mono);font-size:12px;padding:1px 6px;border-radius:4px;background:#f4f5f7;color:var(--text);text-decoration:none;white-space:nowrap}
+.lane .tn:hover{background:#e9ecf2;text-decoration:none}.lane .tn.key{background:var(--brand-soft);font-weight:600}
+.it{width:100%;border-collapse:collapse;font-size:12.5px}.it th{text-align:left;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.it td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:top;line-height:1.6}.it td:first-child{font-weight:600;white-space:nowrap}
+.it code{font-family:var(--mono);font-size:11.5px;color:#4b3aa8;background:#f5f3ff;padding:1px 4px;border-radius:3px}
+.ftabs{border-bottom:1px solid var(--line);margin:-2px 0 12px}.ftabs a i{font-style:normal;color:var(--muted);font-size:11.5px;margin-left:3px}
+.lane .lh .lsub{font-weight:400;color:var(--muted);font-size:12px;margin-left:auto}.lane .lh{cursor:help}
+.lane .lrow.up .ltg0{font-size:11px;color:var(--muted);padding-top:2px}.lane .upx{font-size:12px;color:var(--muted);cursor:pointer}.lane .upx:hover{color:var(--brand)}
+.proto .c.pk{cursor:pointer;font:inherit;font-size:12.5px;transition:transform .15s,box-shadow .15s,background .15s}
+.proto .c.pk:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(45,75,192,.18)}
+.proto .c.pk.sel{background:#111;border-color:#111;color:#c6ef4e}.proto .c.m.pk.sel{background:#111;color:#c6ef4e}
+.fp-tip{font-size:12px;color:var(--muted);margin:8px 2px 0}
+.fpath{overflow:hidden;margin-top:10px;border:1px solid #dfe6cf;border-radius:10px;background:#fbfdf6}
+.fph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px dashed #dfe6cf;font-size:13px}
+.fph .fpc{font-family:var(--mono);font-size:12px;color:#4b3aa8}
+.fph .fpx{margin-left:auto;border:0;background:none;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}.fph .fpx:hover{color:#000}
+.frow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:9px 14px;border-top:1px dashed #e4ead6;align-items:start}
+.frow .who{font-size:12px;font-weight:600;border-radius:5px;padding:2px 0;text-align:center;margin-top:1px}
+.r1 .who{background:#fff4e5;color:#b45309}.r2 .who{background:#eef2ff;color:#3730a3}.r3 .who{background:#ecfccb;color:#3f6212}
+.fdesc{font-size:14px;line-height:1.6;color:var(--text)}
+.fsub{font-size:12px;color:var(--muted);margin-top:4px}.fsub code{font-family:var(--mono);font-size:11.5px;color:#4b3aa8}
+.fq{display:flex;align-items:flex-start;gap:8px}.fq code{flex:1;font-family:var(--mono);font-size:12px;color:#1f2937;background:#f6f7fb;border:1px solid var(--line2);border-radius:6px;padding:6px 9px;white-space:pre-wrap;word-break:break-word}
+.fq .btn{height:26px;font-size:12px}
+.fchain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;font-size:13px}
+.fchain .cn2{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.fchain .cn2 .tag{transform:scale(.88)}.fchain .cn2 i{font-style:normal;color:var(--muted)}.fchain a{color:var(--text)}.fchain a:hover{color:var(--brand)}
+.fchain .ar{color:#9aa58a;padding:0 2px}
+.lane .tn.hit{background:#111;color:#c6ef4e}.lane .tn.dim{opacity:.38}
+.fnote{font-size:12px;color:var(--muted);margin-top:8px}
+.qprep{margin:8px 0;border:1px dashed var(--line,#e5e7eb);border-radius:6px;padding:6px 10px}.qprep summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.sqt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.qp{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg2,#fafafa)}
+.qtop,.qrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.qk{color:var(--muted);font-size:12px;min-width:52px}
+.qp input[type=date]{height:28px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font:inherit;font-size:12.5px;background:var(--card,#fff);color:inherit}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.seg button{border:0;background:var(--card,#fff);padding:4px 14px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--sub)}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:#111;color:#fff}
+.qtop .seg:first-child{margin-right:10px}
+.qdims{display:flex;gap:6px;flex-wrap:wrap}.qdim{height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);font:inherit;font-size:12.5px;cursor:pointer;color:var(--sub);display:inline-flex;align-items:center;gap:5px}
+.qdim.on{border-color:#6366f1;background:#eef2ff;color:#3730a3}.qdim b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#6366f1;color:#fff;font-size:10px}
+.qcols{overflow-x:auto}.qcols table{border-collapse:collapse;font-size:12px;white-space:nowrap}.qcols th{padding:6px 10px;border:1px solid var(--line);background:var(--card,#fff);font-weight:500;color:var(--sub)}
+.qcols th.qd{background:#eef2ff;color:#3730a3}.qcols th.qm{cursor:pointer}.qcols th.qm:hover,.qcols th.qm.on{background:#ecfccb;color:#3f6212}.qcols th.qm.x{cursor:default}
+.qsub{font-size:12px;color:var(--muted)}.qsub.warn{color:#dc2626}.qtools{border-top:1px dashed var(--line);padding-top:8px}
+.qdr{margin-top:12px;border:1px solid #d9f99d;border-radius:10px;padding:10px 12px;background:#f7fee7}.qdh{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:13px}
+.qcnt{margin-top:10px}.qcnt summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.prm[hidden]{display:none}.prm{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12px;margin-bottom:10px;color:var(--sub)}.prm code{font-family:var(--mono);color:#4b3aa8}
+@media (max-width:1100px){.fin{grid-template-columns:1fr}.fin-nav{position:static}.lanes{grid-template-columns:1fr}}
+.ov-chg{border:1px solid #f6d4a8;background:#fff8ee;border-radius:10px;padding:10px 14px;color:#6b3a0a;line-height:1.7}
+.ov-chg .hd{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:2px}
+.ov-chg .was{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;padding-top:6px;border-top:1px dashed #f0c999;font-size:12.5px;color:#8a5a2b}
+.ov-chg .was>span:nth-child(odd){color:#b07a45;white-space:nowrap}
+.ov-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ov-f{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:#fff;min-width:0}
+.ov-f .k{font-size:12px;color:var(--muted);margin-bottom:3px}
+.ov-f .v{font-weight:560;overflow-wrap:anywhere;line-height:1.6}
+.ov-f.w2{grid-column:span 2}.ov-f.wa{grid-column:1/-1}
+.ov-f .v .gxx{color:#b6bccb;margin:0 4px;font-weight:400}
+code.fn{white-space:nowrap;font-family:var(--mono);font-size:11.8px;background:#f1f3f6;color:#2b3448;padding:0 4px;border-radius:3px;font-weight:500}
+.ov-sec{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;min-width:0}
+.ov-h{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#f8f9f5;border-bottom:1px solid var(--line2);font-weight:600;font-size:12.5px}
+.ov-h i{font-style:normal;color:var(--muted);font-weight:400}.ov-h .grow{flex:1}.ov-h a{font-weight:400;font-size:12px}
+.ov-b{padding:10px 14px;line-height:1.75;overflow-wrap:anywhere}
+.ov-kr{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
+.ov-kr .pill{justify-self:start}
+.ov-ud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.ov-tl .r{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:1px solid var(--line2);color:inherit;text-decoration:none;min-width:0}
+.ov-tl .r:last-child{border-bottom:0}
+.ov-tl a.r:hover{background:var(--brand-soft);text-decoration:none}
+.ov-tl .nm{font-family:var(--mono);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:60px}
+.ov-tl .cn{color:var(--muted);font-size:12px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;padding-left:8px}
+.ov-tl .r .tag{flex:none;transform:scale(.92)}
+.ov-none{padding:14px;color:var(--muted);font-size:12.5px}
+@media(max-width:1300px){.ov-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-ud{grid-template-columns:1fr}}
+.formula{background:#f6f8ff;border:1px solid #dfe6ff;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 核对报告 */
+.rv-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1.6fr;gap:12px;margin-bottom:14px}
+.rv-k{padding:14px 16px;border-top:3px solid var(--c)}.rv-k b{display:block;font-size:28px;line-height:1.2;color:var(--c)}.rv-k span{color:var(--sub);font-size:12px}
+.rv-meta{padding:12px 16px;color:var(--sub);font-size:12px;line-height:1.8}
+.fd{padding:14px 16px;margin-bottom:10px;border-left:4px solid var(--c,#98a2b3)}
+.fh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fh b{font-size:14px}.fh .grow{flex:1}
+.fdd{margin:8px 0 6px;color:var(--text);line-height:1.75}
+.fs{background:#f6f8f0;border-radius:6px;padding:8px 10px;color:#3d4a12;line-height:1.7}.fs span:not(pre *){font-weight:600;margin-right:8px}
+.fmore{display:inline-block;margin-top:8px;font-size:12.5px}
+.banner{display:flex;align-items:center;gap:14px;padding:12px 16px;margin-bottom:14px;border-left:4px solid #b42318;cursor:pointer}
+.banner:hover{background:#fffafa}.banner b{font-size:14px}.banner .grow{flex:1}
+table.st{width:100%;border-collapse:collapse;font-size:12.5px}
+table.st th{background:#f5f6f9;text-align:left;font-weight:600;color:var(--sub);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.st td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:top;line-height:1.65}
+table.st td.mono{font-family:var(--mono);font-size:12px;white-space:nowrap}
+/* 时间周期方案 */
+.pd{max-width:1180px}
+.pd h2{font-size:17px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}.pd h2:first-child{margin-top:0}
+.pd h2 .no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#000;color:#c6ef4e;font-size:12px}
+.pd p{margin:0 0 10px;color:var(--sub);line-height:1.8}
+.pd .lead{font-size:13.5px;color:var(--text)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.box{padding:14px 16px}.box h4{margin:0 0 6px;font-size:13.5px}.box p{margin:0;font-size:12.5px}
+.box .big{font-size:26px;font-weight:700;line-height:1.2;margin:2px 0 4px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;align-items:stretch;margin:4px 0 8px}
+.fl{position:relative;padding:12px 14px;margin-right:22px;border-top:3px solid var(--c)}
+.fl:not(:last-child)::after{content:'→';position:absolute;right:-19px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px}
+.fl b{display:block;font-size:13px;margin-bottom:4px}.fl span{font-size:12px;color:var(--sub);line-height:1.65;display:block}
+.fl.hi{background:#fbfdf3;border-color:#9fcf1c}
+.side{display:flex;gap:12px;margin-top:4px}.side .box{flex:1}
+.rs{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px}
+.rs .ctl{padding:14px 16px;display:grid;gap:10px;align-content:start}
+.rs label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.rs .sel,.rs .inp{max-width:none;min-width:0;width:100%}
+.rs .out{padding:14px 16px;min-width:0}
+.rng{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.rng div{border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:200px}
+.rng small{display:block;color:var(--muted);font-size:11.5px}.rng b{font-family:var(--mono);font-size:13px}
+.rng .cmp{border-style:dashed;flex:1}
+.cal{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 12px}
+.cal i{width:15px;height:15px;border-radius:3px;background:#eef0f4;display:block}
+.cal i.on{background:#3a5bd9}.cal i.c{background:#f3b46b}.cal i.on.c{background:linear-gradient(135deg,#3a5bd9 50%,#f3b46b 50%)}
+.cal i.h{outline:1.5px solid #d92d78;outline-offset:-1.5px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+pre.code.sm{flex:none;max-height:none}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3a5bd9}
+.t td.c-dot{text-align:center}
+@media(max-width:1100px){.rv-head{grid-template-columns:repeat(2,1fr)}.g2,.g3,.rs{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.fl{margin:0 0 18px}.fl:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-18px;transform:none}.side{flex-direction:column}}
+@media(max-width:1100px){.split{grid-template-columns:1fr}.grid5{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.quick{grid-template-columns:repeat(2,1fr)}.lrow{grid-template-columns:70px 1fr}}
+
+/* 血缘 */
+.lin-pg{display:flex;flex-direction:column;min-height:520px;gap:10px}
+.lg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#667085}
+:is(.lg-bar,.lg-box) .seg{display:inline-flex;border:1px solid #d0d5dd;border-radius:7px;overflow:hidden;background:#fff}
+:is(.lg-bar,.lg-box) .seg button{border:0;border-left:1px solid #e4e7ec;background:none;padding:4px 11px;font-size:12px;cursor:pointer;color:#344054;line-height:18px}
+:is(.lg-bar,.lg-box) .seg button:first-child{border-left:0}:is(.lg-bar,.lg-box) .seg button:hover{background:#f6fbe9;color:#3f6212}
+:is(.lg-bar,.lg-box) .seg i{font-style:normal;padding:4px 8px;border-left:1px solid #e4e7ec;min-width:38px;text-align:center;color:#475467;font-variant-numeric:tabular-nums}
+.lg-box{position:relative;flex:1;min-height:380px;display:flex}
+.lg-wrap{position:relative;flex:1;min-width:0;overflow:hidden;touch-action:none;background:#f8f9fb;border:1px solid #eef0f4;border-radius:10px;cursor:grab;
+  background-image:radial-gradient(#e3e7ee 1px,transparent 1px);background-size:18px 18px}
+.lg-wrap.drag{cursor:grabbing;user-select:none}
+.lg-sz{position:relative;margin:auto;flex:none}
+.lg-in{position:absolute;left:0;top:0;transform-origin:0 0}
+.lg-in svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.lg-in path{fill:none;stroke:#b8c1d1;stroke-width:1.3;transition:stroke .12s,opacity .12s}
+.lg-in path.on{stroke:#65a30d;stroke-width:2.2}
+.lg-in.dim .eg path:not(.on){opacity:.12}.lg-in.dim .gn:not(.on){opacity:.4}
+.lg-ch{position:absolute;top:0;font-size:12px;color:#98a2b3;text-align:center;font-weight:600}
+.lg-tip{position:absolute;left:12px;bottom:8px;font-size:11px;color:#98a2b3;pointer-events:none;white-space:nowrap;padding:0 10px}
+.gn{position:absolute;background:#fff;border:1px solid #dfe3ea;border-radius:9px;box-sizing:border-box;display:flex;flex-direction:column;transition:opacity .12s,border-color .12s,box-shadow .12s;box-shadow:0 1px 3px rgba(16,24,40,.06);user-select:none;overflow:hidden}
+.gn.on{border-color:#84cc16}
+.gn.cur{border-color:#9fcf1c;box-shadow:0 0 0 3px #d9f99d}.gn.cur .gh{background:#eaf6c8}
+.gn.pick{border-color:#4d7c0f;box-shadow:0 0 0 3px #bef264,0 6px 18px rgba(77,124,15,.18)}.gn.pick .gh{background:#eaf6c8}
+.lg-in.dim .gn.pick{opacity:1}
+.gn.nw{animation:lgnw 1.8s ease-out}
+@keyframes lgnw{0%{opacity:0;box-shadow:0 0 0 6px #fde68a}20%{opacity:1;box-shadow:0 0 0 5px #fde68a}100%{box-shadow:0 0 0 0 rgba(253,230,138,0)}}
+.gn.pulse{animation:lgps 1.2s ease-out}
+@keyframes lgps{0%{box-shadow:0 0 0 0 rgba(132,204,22,.7)}100%{box-shadow:0 0 0 16px rgba(132,204,22,0),0 0 0 3px #bef264}}
+.lg-in.anim .eg,.lg-in.anim .ef{opacity:0}.lg-in .eg,.lg-in .ef{transition:opacity .2s}
+.lg-ssel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#475467}.lg-ssel button{font-size:11.5px;padding:2px 8px}
+.gn.dragging{box-shadow:0 10px 26px rgba(16,24,40,.2);z-index:5;transition:none}
+.gh{height:50px;box-sizing:border-box;padding:7px 10px 6px;display:flex;flex-direction:column;justify-content:center;gap:4px;cursor:grab;background:#fafbfc;border-bottom:1px solid #eef0f4;flex:none}
+.gn.xp .gh{cursor:pointer}.gn .fc2.tg{cursor:pointer;padding:0 4px;border-radius:4px}.gn .fc2.tg:hover{background:#eef2f6;color:#475467}
+.gn:not(:has(.gl)) .gh{border-bottom:0}.gh:hover{background:#f6fbe9}.gn.cur .gh:hover{background:#e3f3bb}
+.gn .r1,.gn .r2{display:flex;align-items:center;gap:6px;min-width:0}
+.gn .r1 .tag{flex:none;min-width:30px;font-size:10px;line-height:16px;padding:0 4px}
+.gn .nm{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.gn .cn{font-size:11.5px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.gn .cn b{color:#3f6212;font-weight:600}
+.gn .fc2{flex:none;font-size:11px;color:#98a2b3}.gn .fc2.tg{display:inline-flex;align-items:center;gap:3px}.gn .fc2.tg img{width:13px;height:13px;display:block;opacity:.45}.gn .fc2.tg:hover img{opacity:.8}.gn .fc2.tg.on{background:#eef2f6;color:#344054}.gn .fc2.tg.on img{opacity:.85;border-radius:2px}
+.gn .op{flex:none;display:inline-flex;width:18px;height:18px;cursor:pointer;opacity:.85}.gn .op:hover{opacity:1}.gn .op img{width:18px;height:18px;display:block}
+.gx{flex:none;height:18px;border-radius:9px;background:#f3fbe4;border:1px solid #b5dd5a;color:#4d7c0f;font-size:11px;line-height:16px;padding:0 7px;font-weight:600}
+.gh:hover .gx{background:#e4f5c4}
+.gx.open{background:none;border:0;padding:0;width:18px;display:inline-flex;align-items:center;justify-content:center;opacity:.75}.gh:hover .gx.open{background:none;opacity:1}.gx.open img{width:15px;height:15px;display:block;border-radius:3px}
+.gl{overflow-y:auto;padding:4px 0;flex:1;min-height:0;scrollbar-width:thin}
+.gr{display:flex;align-items:center;gap:8px;height:22px;padding:0 10px;font-size:11.5px;cursor:pointer;border-left:2px solid transparent}
+.gr:hover{background:#f5f8ff}
+.gr .fnm{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#344054}
+.gr .fcn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#98a2b3;font-size:11px}
+.gr.met .fnm{color:#3f6212}.gr.gk .fnm{color:#b54708}
+.gr.fp{background:#f3fbe4;border-left-color:#84cc16}.gr.fs{background:#d9f99d;border-left-color:#4d7c0f}.gr.fs .fnm{font-weight:700}
+.lg-in path.ind{stroke-dasharray:5 4}
+.lg-in path.xe{stroke:#65a30d;stroke-width:1.6;stroke-dasharray:4 4;opacity:.9}
+.lg-zm{position:absolute;right:10px;top:10px;z-index:4;box-shadow:0 1px 4px rgba(16,24,40,.08)}
+.lg-zm button,.lg-zm i{font-size:12px}
+:is(.lg-bar,.lg-box) .seg.lyr button{padding:4px 9px;font-size:11.5px}.lg-bar .seg.lyr button.off{color:#c0c6d0;text-decoration:line-through;background:#f8f9fb}
+.lg-in path.fe{stroke:#65a30d;stroke-width:1.8;opacity:.95}
+.lg-in.fsel .eg path{opacity:.25}
+.lg-fsel{display:inline-flex;align-items:center;gap:6px;background:#f3fbe4;border:1px solid #cde9a0;border-radius:7px;padding:2px 4px 2px 10px;color:#3f6212;max-width:520px;overflow:hidden;white-space:nowrap}
+.lg-fsel b{font-weight:600}
+.lg-fsel button{border:1px solid #cde9a0;background:#fff;border-radius:5px;padding:1px 8px;font-size:12px;cursor:pointer;color:#3f6212}
+.lin-ms{flex:none;max-height:132px;overflow:auto}
+.lin-ms .sub{margin:0 0 6px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fc{display:inline-flex;gap:6px;align-items:center;border:1px solid #e4e7ec;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;background:#fff;color:inherit;text-decoration:none}
+.fc:hover{border-color:#9fcf1c;background:#fbfef3}.fc span{color:#667085}
+.ln-tree,.ln-tree ul{list-style:none;margin:0;padding:0}
+.ln-tree ul{margin-left:14px;padding-left:12px;border-left:1px dashed #cfd6e2}
+.ln-tree li{margin:6px 0}
+.ln-n{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px}
+.ln-n .tag{font-size:10px;line-height:16px;min-width:30px}
+.ln-dot{color:#98a2b3}.ln-c{color:#667085;font-size:12px}
+.ln-p{flex-basis:100%;font-size:11.5px;color:#475467;background:#f8f9fb;border-radius:4px;padding:3px 6px;margin-left:38px}
+.ln-x{font-size:11.5px;color:#98a2b3;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" id="rail"></nav>
+  <div class="main">
+    <div class="top"><h1 id="ttl"></h1><div class="desc" id="dsc"></div><div id="rtmw"></div></div>
+    <div class="view" id="view"></div>
+  </div>
+</div>
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer"><div class="dh2"><h2 id="dt"></h2><button class="btn" id="dx">关闭 ✕</button></div><div class="body" id="dbd"></div></aside>
+<script>const RAW=__DATA__;const CHK=__CHECKS__;const BMETA=__META__;const ADS=__ADS__;const ETL=__ETL__;const FIN=__FIN__;/*__FINSQL__*/const ORIG=__ORIG__;const CHG=ORIG.changed;const LEG=BMETA.mode==='legacy';const LEGACY=__LEGACY__;const SRC=__SRC__;RAW['表清单'].rows.unshift(...SRC.tables);RAW['字段清单'].rows.unshift(...SRC.fields);</script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LAY=['ODS','DWD','DIM','DWS','ADS'];const TLAY=['SRC',...LAY];const LNAME={SRC:'业务库'};
+const base=l=>String(l).replace(/（实时）/,'');
+const isRT=l=>/实时/.test(l);
+const shortN=n=>String(n||'').replace(/^\w+\./,'');
+const ix=(k,name)=>RAW[k].cols.indexOf(name);
+function hl(html,q){if(!q)return html;const re=new RegExp('('+String(q).split(/\s+/).filter(Boolean).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');return html.replace(/(<[^>]+>)|([^<]+)/g,(m,t,x)=>t?t:x.replace(re,'<mark>$1</mark>'))}
+const ltag=l=>`<span class="tag ${isRT(l)?'rt':''}" style="background:var(--${base(l)})" title="${esc(l)}">${base(l)}</span>`;
+
+/* ---------- 数据建模 ---------- */
+const TB=[];const TBM={};
+{const c=RAW['表清单'].cols;const g=n=>c.indexOf(n);
+ RAW['表清单'].rows.forEach(r=>{const o={no:r[g('序号')],layer:r[g('分层')],domain:r[g('业务域')],name:r[g('表名（库.表）')],cn:r[g('表中文名')],grain:r[g('粒度')],suffix:r[g('后缀含义')],part:r[g('分区')],src:r[g('来源')],keys:r[g('度量 / 口径 / 关键字段')],up:r[g('上游表')],down:r[g('下游表')],note:r[g('备注')]};o.short=shortN(o.name);o.b=base(o.layer);o.rt=isRT(o.layer);o.fields=[];if(o.b==='ODS'&&!o.up)o.up=(String(o.src).match(/pft-[\w-]+\.t_\w+/g)||[]).join('、');TB.push(o);TBM[o.short]=o;});}
+{const c=RAW['字段清单'].cols;const g=n=>c.indexOf(n);
+ RAW['字段清单'].rows.forEach(r=>{const t=TBM[shortN(r[g('表名（库.表）')])];if(t)t.fields.push({no:r[g('序号')],n:r[g('字段名')],t:r[g('类型')],k:r[g('字段类别')],c:r[g('字段注释')],s:r[g('加工 / 来源')],u:r[g('上游字段')]});});}
+// 指标口径：DIM/DWD/DWS/ADS 层字段类别为 度量/指标 的字段
+function parseCmt(c){c=String(c||'');let name='',kou=c,unit='';
+  const m=c.match(/^([^：:]{1,40})[：:]([\s\S]+)$/);if(m&&!/[，,；;]/.test(m[1])){name=m[1].trim();kou=m[2].trim();
+    if((name.match(/[（(]/g)||[]).length!==(name.match(/[）)]/g)||[]).length){name=name.split(/[（(]/)[0].trim();kou=c}}   // 冒号在括号里：名称截到括号前
+  const u=kou.match(/[，,]\s*单位[：:]\s*([^，,；;]+)\s*$/);if(u){unit=u[1].trim();kou=kou.slice(0,u.index)}
+  if(!name&&c){const h=c.match(/^([^，,；;：:。（(]{1,24})/);name=h?h[1].trim():c.slice(0,16);
+    if(!unit){const uu=c.match(/^[^，,；;]{0,24}?（(元|个|张|次|人|单|天|分钟|小时|%|家)）/);if(uu)unit=uu[1]}}
+  return{name,kou,unit}}
+const isGK=k=>k==='粒度键';
+const ADSK={},DWSK={};
+{const R=RAW['ADS业务指标'],c=R.cols,a=c.indexOf('ADS表'),f=c.indexOf('字段名'),k=c.indexOf('业务口径'),g=c.indexOf('计算公式');R.rows.forEach(r=>ADSK[shortN(r[a])+'|'+r[f]]={kou:r[k],calc:r[g]})}
+{const R=RAW['DWS口径'],c=R.cols,e=c.indexOf('英文名'),k=c.indexOf('业务口径'),g=c.indexOf('计算公式');R.rows.forEach(r=>DWSK[r[e]]={kou:r[k],calc:r[g]})}
+function caliber(t,f){
+  if(t.b==='ADS'){const x=ADSK[t.short+'|'+f.n];if(x)return x.kou}
+  if(t.b==='DWS'&&f.k==='指标'){const x=DWSK[f.n];if(x)return x.kou}
+  if(f.k==='度量'||f.k==='指标'){const p=parseCmt(f.c);return p.kou+(p.unit?`（单位：${p.unit}）`:'')}
+  return String(f.c||'');
+}
+function shortCmt(f){if(f.k==='度量'||f.k==='指标'){const p=parseCmt(f.c);if(p.name)return p.name}
+  const c=String(f.c||'');const m=c.match(/^[^（(，,：:；;]+/);const s=m?m[0].trim():c;return s.length>=2&&s.length<=24?s:c.slice(0,24)}
+const tokens=s=>String(s||'').split(/[、,，\s;；]+/).map(x=>shortN(x.trim())).filter(Boolean);
+
+/* ---------- DDL ---------- */
+function ddl(t){
+  if(t.b==='SRC')return `-- ${t.name}（${SRC.ddlNote||'MySQL 业务库原始 DDL，摘自 docs/source/pft-arch-02-database.md'}）\n`+SRC.ddl[t.name];
+  {const e=typeof ETL!=='undefined'&&ETL[t.short],src=!e?'':e.kind==='starrocks'?String(e.sql):e.kind==='flink'&&e.sr?String(e.sr.sql):'',i=src.indexOf('CREATE TABLE IF NOT EXISTS '+t.name+' (');   // StarRocks 内表（含 Flink 写入的服务表）：直接用加工逻辑里的建表语句（主键 / 分区 / 分桶 / 排序键 / 属性）
+   if(i>=0)return '-- StarRocks 内表（与「加工逻辑」里的建表语句相同）\n'+src.slice(i,src.indexOf(';',i)+1);
+   const v=src.indexOf('CREATE OR REPLACE VIEW '+t.name+'\n');   // 视图：不落数据，DDL 即视图定义
+   if(v>=0)return '-- StarRocks 视图（不落数据；与「加工逻辑」里的建视图语句相同）\n'+src.slice(v,src.indexOf(';',v)+1);}
+  const q=s=>String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,' ');
+  const parts=t.fields.filter(f=>f.k==='分区'),cols=t.fields.filter(f=>f.k!=='分区');
+  // 字段清单没登记分区字段时，按「表清单·分区」列补出 travel_date（离线 Hive 表）
+  if(!parts.length&&!t.rt&&/travel_date/.test(t.part))parts.push({n:'travel_date',t:'STRING',c:'数据日期，格式 YYYYMMDD'+(/小时/.test(t.part)?'（小时子分区字段名待规范补充）':''),auto:1});
+  const w=Math.max(...cols.map(f=>f.n.length),8),tw=Math.max(...cols.map(f=>String(f.t).length),6);
+  const pad=(s,n)=>s+' '.repeat(Math.max(1,n-s.length+1));
+  let s=`CREATE TABLE IF NOT EXISTS ${t.name} (\n`+cols.map(f=>`  ${pad(f.n,w)}${pad(String(f.t),tw)} COMMENT '${q(f.c)}'`).join(',\n')+`\n)\nCOMMENT '${q(t.cn)}'`;
+  if(parts.length)s+=`\nPARTITIONED BY (\n`+parts.map(f=>`  ${f.n} ${f.t} COMMENT '${q(f.c)}'`).join(',\n')+`\n)`+(parts.some(f=>f.auto)?`\n-- 注：字段清单未登记分区字段，按表清单「分区」列补出`:'');
+  else if(t.part)s+=`\n-- 分区：${t.part}`;
+  s+=t.rt?`\n-- 实时表（Flink 流式写入 StarRocks）：只算今日；动态分区 dynamic_partition.time_unit = DAY、start = -1、end = 1（只保留今日 + 昨日，昨日在离线 T+1 定版后过期）`:`\nSTORED AS ORC`;
+  return s+';';
+}
+const SQLKW=/\b(INSERT OVERWRITE TABLE|INSERT INTO|CREATE MATERIALIZED VIEW IF NOT EXISTS|REFRESH ASYNC EVERY|PARTITION|SELECT|FROM|LEFT JOIN|JOIN|ON|WHERE|AND|OR|GROUP BY|ORDER BY|UNION ALL|WITH|AS|CASE|WHEN|THEN|ELSE|END|IS NOT NULL|IS NULL|NOT|NULL|DISTINCT|OVER|PARTITION BY|INTERVAL|FOR SYSTEM_TIME AS OF|TABLE|DESCRIPTOR|BETWEEN|IN|VALUES)\b/g;
+const SQLFN=/\b(SUM|COUNT|MAX|MIN|AVG|ROUND|NULLIF|COALESCE|CAST|DATE_FORMAT|DATE_SUB|DATE_ADD|DATEDIFF|TO_DATE|TRUNC|ADD_MONTHS|LEAST|GET_JSON_OBJECT|JSON_ARRAY_LENGTH|LAG|ROW_NUMBER|UNIX_TIMESTAMP|CURRENT_TIMESTAMP|MD5|CONCAT_WS|CONCAT|SPLIT|HOUR|BITMAP_UNION|BITMAP_UNION_COUNT|BITMAP_COUNT|TO_BITMAP|TUMBLE|IF|NOW|CURDATE)\b(?=\s*\()/g;
+function sqlHtml(sql){return String(sql).split('\n').map(l=>{
+  const ci=l.indexOf('--');let code=ci>=0?l.slice(0,ci):l,cm=ci>=0?l.slice(ci):'';
+  let h=esc(code).replace(/('(?:[^'\\]|\\.)*')|(\$\{\w+\})/g,(m,a,b)=>a?`\u0001${a}\u0002`:`<span class="vr">${b}</span>`);
+  h=h.split(/(\u0001[^\u0002]*\u0002)/).map(seg=>seg.startsWith('\u0001')?`<span class="st">${seg.slice(1,-1)}</span>`:seg.replace(SQLKW,'<span class="kw">$1</span>').replace(SQLFN,'<span class="fn">$1</span>')).join('');
+  if(cm)h+=`<span class="cm">${esc(cm)}</span>`;
+  return /待确认/.test(l)&&!/^\s*--/.test(l)?`<span class="todo">${h}</span>`:h}).join('\n')}
+function ddlHtml(t){
+  return esc(ddl(t)).replace(/('(?:[^'\\]|\\.)*')/g,'<span class="st">$1</span>').replace(/^(--.*)$/gm,'<span class="cm">$1</span>')
+   .replace(/\b(CREATE TABLE IF NOT EXISTS|COMMENT|PARTITIONED BY|STORED AS|ORC)\b/g,'<span class="kw">$1</span>')
+   .replace(/\b(BIGINT|STRING|INT|DECIMAL\(\d+,\s*\d+\)|DATETIME|TIMESTAMP|DATE|BOOLEAN|DOUBLE|TINYINT|SMALLINT|JSON|TEXT|BITMAP)\b/gi,'<span class="ty">$1</span>');
+}
+function copy(text,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='已复制 ✓';setTimeout(()=>btn.textContent=o,1200)}};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done);else{const a=document.createElement('textarea');a.value=text;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}}
+
+/* ---------- 通用表格 ---------- */
+function colClass(rows,i){
+  const vals=rows.map(r=>r[i]).filter(v=>v!==''&&v!=null).slice(0,300);
+  if(!vals.length)return'c-s';
+  if(vals.every(v=>typeof v==='number'))return'c-n';
+  const L=vals.map(v=>String(v).length).sort((a,b)=>a-b),p=L[Math.floor(L.length*.9)],mx=L[L.length-1];
+  const idish=vals.filter(v=>/^[A-Za-z0-9_.\-]+$/.test(String(v))).length/vals.length>.9;
+  if(idish)return mx<=14?'c-s':'c-id';
+  if(p<=12)return'c-s';if(p<=26)return'c-m';if(p<=70)return'c-l';return'c-xl';
+}
+/* 渲染器：cfg={cols,rows,cls?,cell(i,v,q,row),onRow(row),filters:[colIdx],pageSize,wide,csvName,searchPh,extra} */
+function grid(host,cfg){
+  const st=cfg.state||(cfg.state={});st.q??='';st.f??={};st.sort??=null;st.page??=0;
+  const cls=cfg.cols.map((_,i)=>cfg.cls?.[i]||colClass(cfg.rows,i));
+  const emp=v=>v==null||v===''||v==='—';
+  const show=cfg.cols.map((_,i)=>!cfg.rows.length||!cfg.rows.every(r=>emp(r[i])));     // 整列为空的列不显示（导出 CSV 仍含全部列）
+  const fcols=(cfg.filters||[]).filter(i=>show[i]).map(i=>[i,[...new Set(cfg.rows.map(r=>r[i]).filter(v=>v!==''))].sort()]);
+  host.innerHTML=`<div class="bar">
+    <input class="inp" id="g-q" placeholder="${esc(cfg.searchPh||'搜索…')}" value="${esc(st.q)}">
+    ${fcols.map(([i,v])=>`<select class="sel ${st.f[i]?'act':''}" data-i="${i}"><option value="">${esc(cfg.cols[i])}：全部</option>${v.map(x=>`<option ${st.f[i]==x?'selected':''}>${esc(x)}</option>`).join('')}</select>`).join('')}
+    <button class="btn" id="g-r">重置</button><span class="grow"></span><span class="cnt" id="g-c"></span><button class="btn" id="g-csv">导出 CSV</button></div>
+    ${cfg.extra||''}<div class="card tw"><table class="t ${cfg.wide?'wide':''}"><thead><tr>${cfg.cols.map((c,i)=>!show[i]?'':`<th data-i="${i}" class="${cls[i]==='c-n'?'c-n':''}">${esc(c)}<span class="ar"></span></th>`).join('')}</tr></thead><tbody></tbody></table></div><div class="pager"></div>`;
+  const PS=cfg.pageSize||100;let rows=[];
+  const tb=host.querySelector('tbody'),tw=host.querySelector('.tw');
+  function draw(){
+    const qs=st.q.toLowerCase().split(/\s+/).filter(Boolean);
+    rows=cfg.rows.filter(r=>Object.entries(st.f).every(([i,v])=>!v||String(r[i])===v)&&(!qs.length||qs.every(q=>r.some(v=>String(v).toLowerCase().includes(q)))));
+    if(st.sort){const[i,d]=st.sort;rows=rows.slice().sort((a,b)=>{const x=a[i],y=b[i];return(typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh'))*d})}
+    host.querySelectorAll('th').forEach(th=>th.querySelector('.ar').textContent=st.sort&&st.sort[0]==th.dataset.i?(st.sort[1]>0?' ▲':' ▼'):'');
+    const pages=Math.max(1,Math.ceil(rows.length/PS));st.page=Math.min(st.page,pages-1);
+    const sl=rows.slice(st.page*PS,st.page*PS+PS);
+    tb.innerHTML=sl.length?sl.map((r,k)=>`<tr data-k="${k}" class="${cfg.rowCls?cfg.rowCls(r):''}">${r.map((v,i)=>!show[i]?'':`<td class="${cls[i]}"><div class="cl">${cfg.cell?cfg.cell(i,v,st.q,r):hl(esc(v),st.q)}</div></td>`).join('')}</tr>`).join(''):`<tr><td colspan="${show.filter(Boolean).length}" class="empty">没有匹配的数据</td></tr>`;
+    host.querySelector('#g-c').textContent=`${rows.length} / ${cfg.rows.length} 行`;
+    host.querySelector('.pager').innerHTML=pages>1?`<button class="btn" id="pp" ${st.page?'':'disabled'}>上一页</button><span>第 <b>${st.page+1}</b> / ${pages} 页 · 每页 ${PS} 行</span><button class="btn" id="np" ${st.page<pages-1?'':'disabled'}>下一页</button>`:'';
+    const pp=host.querySelector('#pp');if(pp){pp.onclick=()=>{st.page--;draw();tw.scrollTop=0};host.querySelector('#np').onclick=()=>{st.page++;draw();tw.scrollTop=0}}
+    tb._sl=sl;
+  }
+  let tm;host.querySelector('#g-q').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value.trim();st.page=0;draw()},160)};
+  host.querySelectorAll('select').forEach(s=>s.onchange=()=>{st.f[s.dataset.i]=s.value;s.classList.toggle('act',!!s.value);st.page=0;draw()});
+  host.querySelector('#g-r').onclick=()=>{st.q='';st.f={};st.sort=null;st.page=0;grid(host,cfg)};
+  host.querySelectorAll('th').forEach(th=>th.onclick=()=>{const i=+th.dataset.i;st.sort=st.sort&&st.sort[0]===i?(st.sort[1]>0?[i,-1]:null):[i,1];draw()});
+  host.querySelector('#g-csv').onclick=()=>{const L=r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[L(cfg.cols),...rows.map(L)].join('\n')],{type:'text/csv'}));a.download=(cfg.csvName||'export')+'.csv';a.click()};
+  tb.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){e.stopPropagation();return go('#/tables/'+a.dataset.t)}const tr=e.target.closest('tr[data-k]');if(tr&&cfg.onRow)cfg.onRow(tb._sl[+tr.dataset.k])};
+  draw();return{draw,tw};
+}
+const tlink=(t,q)=>TBM[t]?`<a data-t="${t}">${hl(esc(t),q)}</a>`:hl(esc(t),q);
+
+/* ---------- 血缘 ---------- */
+const LCOL=[['SRC','业务库'],['ODS','ODS'],['DIM','DIM'],['DWD','DWD'],['DWS','DWS'],['ADS','ADS']];
+const isMet=f=>/^(指标|度量)$/.test(f.k);
+const fieldOf=(t,n)=>(TBM[t]?.fields||[]).find(x=>x.n===n);
+/* 字段的上游字段：「上游字段」列（层.表.字段）；ODS 字段取「加工 / 来源」里的业务库字段（库.表.字段） */
+function fieldUps(t,f){
+  const out=[],seen=new Set(),add=(a,b)=>{const k=a+'.'+b;if(TBM[a]&&!seen.has(k)){seen.add(k);out.push([a,b])}};
+  String(f.u||'').split(/[、,，;；\s]+/).forEach(x=>{x=x.trim();const i=x.lastIndexOf('.');if(i>0&&TBM[x.slice(0,i)])return add(x.slice(0,i),x.slice(i+1));   // 表名本身带 . / : 的业务库表
+    const m=x.match(/^(?:\w+\.)?(\w+)\.(\w+)$/);if(m)add(m[1],m[2])});
+  if(!out.length&&TBM[t]?.b==='ODS')(String(f.s||'').match(/[\w-]+\.t_\w+\.\w+/g)||[]).forEach(x=>{const i=x.lastIndexOf('.');add(x.slice(0,i),x.slice(i+1))});
+  if(!out.length&&TBM[t]?.b==='ODS')tokens(TBM[t].up).forEach(u=>{const g=TBM[u]?.b==='SRC'&&TBM[u].fields.find(x=>x.n.toLowerCase()===String(f.n).toLowerCase());if(g)add(u,g.n)});   // ODS 与业务库同名字段
+  return out;
+}
+function srcOf(t,n,acc=new Map(),seen=new Set()){            // 一路追到的业务库字段
+  const k=t+'.'+n;if(seen.has(k))return acc;seen.add(k);
+  if(TBM[t]?.b==='SRC'){acc.set(k,[t,n]);return acc}
+  const f=fieldOf(t,n);if(f)fieldUps(t,f).forEach(([a,b])=>srcOf(a,b,acc,seen));return acc;
+}
+function linTree(t,n,seen,depth){
+  const T=TBM[t],f=fieldOf(t,n),k=t+'.'+n,ups=f?fieldUps(t,f):[];
+  const proc=f&&T.b!=='SRC'&&f.s?`<div class="ln-p">${esc(f.s)}</div>`:'';
+  const node=`<div class="ln-n">${ltag(T.layer)}<a data-t="${esc(t)}" class="mono">${esc(t)}</a><span class="ln-dot">.</span><b class="mono">${esc(n)}</b>${f&&f.c?`<span class="ln-c">${esc(String(f.c).split(/[：:（(]/)[0])}</span>`:''}${proc}</div>`;
+  if(seen.has(k))return`<li class="dup">${node}<span class="ln-x">同上，已在前面展开</span></li>`;
+  seen.add(k);
+  const end=!ups.length&&T.b!=='SRC'?`<span class="ln-x">无上游字段（常量 / 调度参数 / 系统生成）</span>`:'';
+  return`<li>${node}${end}${ups.length&&depth<12?`<ul>${ups.map(([a,b])=>linTree(a,b,seen,depth+1)).join('')}</ul>`:''}</li>`;
+}
+function fieldDrawer(t,f){
+  const src=[...srcOf(t,f.n).values()];
+  drawer(f.n,`${t} · ${f.c?String(f.c).split(/[：:（(]/)[0]:''}`,
+    kvHtml([['类型',esc(f.t)],['类别',catPill(f.k)],['字段注释',esc(f.c)]])+
+    `<div class="sub" style="margin-top:14px">业务库来源字段（${src.length}）</div>`+
+    (src.length?`<div class="links">${src.map(([a,b])=>{const g=fieldOf(a,b);return`<a data-t="${esc(a)}" title="${esc(g?g.c:'')}"><span class="mono">${esc(a)}.<b>${esc(b)}</b></span>${g&&g.c?` <span style="color:#667085">${esc(String(g.c).split(/[：:（(，,]/)[0])}</span>`:''}</a>`}).join('')}</div>`:'<div class="ln-x">未追到业务库字段（本字段由常量、调度参数或系统生成）</div>')+
+    `<div class="sub" style="margin-top:14px">逐层加工（自本字段向上，直到业务库）</div><ul class="ln-tree">${linTree(t,f.n,new Set(),0)}</ul>`);
+}
+/* 表级 + 字段级血缘图。每张表是一张字段卡片（表头 + 字段列表），表之间连线；点字段看它逐层从哪些字段加工来（自动展开到业务库）。
+   布局：按到当前表的最长路径分列；跨级连线在中间列占通道位，从卡片之间的空隙穿过；列内多轮重心排序减少交叉，纵向保序对齐；
+   每条线在卡片左右各占一个接口，按对端高度排开，线与线不在端点汇成一束。卡片可拖动，连线跟随。 */
+const LORD={SRC:0,ODS:1,DIM:2,DWD:3,DWS:4,ADS:5};
+const LG={W:264,HD:50,RH:22,MAXR:8,GX:120,GN:18,GD:12,TOP:20};
+const JUMP='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAFJElEQVR4nOWaTXIaRxTHXyNcFXkjfIKgjcDlRcYbKcnGcALjE1icQMoJDCcwPoHICYRPILxJRdoILZyANsYnCNpIqopN+9fDCPExwCB6PrB/Vc/9jMuafv9+8/p1IyU/OJEIkM//9kL6Xws8LssTs1okK1pnZZqWUqrHvzU1Yzq98eHjx79afB4aCrOO4xQyNzc3r/nhJa11QVZBqa7S0kwpafzTOX3PJ1ZhjvbI538t6H7/ALeEhUEPQepkybt2+++uWMCKACZw0vaNXnW1l0CJqktKVVcVYiUBCDzLir/FDWvFF9EjgFr78qyK/yAU9iByub0DVr0iIhksXqgTFMxXDymYSwvgFrjr6yPcEpYslDrsdE7f4QVmKQGePfvd+fL/FxO8gyUSUxval6dl3EAoLBBe8Ce4GSzpNDYfPy63Ws0e/lwCCbBmwd/RQoTiIhEWCrCmwbsEeR0UNhOv4JngHWw9oWmiMB7i+TJXgNzO7jFDCVtrUiKv/r08a+BOMVOAp7m9w77Wb3G/B3oqlXru1zX6CuB1eOe4Gey7gPNDs905LeKOobApQkj9Kx7UYOzyxILW8gI/cvxeBeY1DqtfYPVPcK2A8p/5ozCafk93dkt9kbqIbGFR0utcnj1hHDItQG7vRFs81fmpbvC216ZELAK1oMxi1MVjTADbq29A8bFnjBKLCByc2Ba38VwUNoQTXkO0folrDbqxJ/O6sThEGM2CoQBe0/MfrlV4QJXzekXmELkISr0nC0p4Zn4Dwtz304/Szxed1aMWgSzYJgu6QwHyud1miNtTDxGKSRIBAcoIUB8KwN6vGcIkUSIQ+J+8mvuMrH4I1X8GyRHB2w0GAuzsVrTIG9woSIwIvAYDAdj+aqL1AW5UJEIEBCi6AoRcAGcRuwgppf5wBSADPon/d3VhE6sIBF/FECD8HWAegUQIo08h+EQIYAgkgvV50hEmRQDmIh/anbOCzIF5njM4mBXMM5MiwAWHpsK8Q1MoZxUuTJMgwMLgDczxmKGEWYPgq1hs26AhUPD5nb0jLXpfLEPwsQoQa/AGGqHyQIBoW2FD7MEbEKDoChDGHjuHRARvMNd1rgBep3WOGzaJCR4uEMBxBTBwG9zlNvhn3LBIUvDk/+A7w3sBdnbrWuQ1bhgkK3i4u64fCuB9WXGMaxWl1OefNjedJAUPV6R/htFshffQbPQYtjBr3CmNO5OIgzdBu9dhAvj3cCyuieWLEZQee8YkUQdv4OA1vKUemxx3g1nuBj/hWoO9dpvb1674EEfw7Htjh64xAQy2iyEPqJJuFZkgjuANLEiRBWmKB/Mbx8sCkx5bmB1Gfn/PO9Ud4ZawSJlcfcOUAAayoKLDaY1bmIPFwui7f4evAIYIGqNIIVDfV5HP/YmwPY6CC3Yjh3GKmQIYIj4khcUVhc+h8HXFh7kCGKgHdW1xV4gagi8TfF1msFAAQ0wXJiuzKHhDIAG8raspIr9ga0GQ4A2BBDAYEW6vr2t6DV6HoMEbAgtwR8Jrgil4h0GDNywtgIFucZ9usYa7hSWFC4IvEXxXluBBAhgQISu6X09CcSQI3yYnCPzf1UCI/biywfT2G+n04WR7uwwrC2BwC+TtbUm0rkTRPpvAqXQV0r0pK2JFgFHcjNDaiPGSv9rkisk2Nh6la6us+CT8zHBAiKyIFKTfL+jB0XcLW5YLlruZ0rq56FrtoYQmwCSeIFmltUOGZPBFK+UowdfSFfOr9IZUqiv4NtI7CN8AzAbMFVCY65sAAAAASUVORK5CYII=';
+const DRILL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAERUlEQVR4Aeyai1HrMBBFk1QSqAQqw1QGlQCV4HePR+t5MdZKciTbkGS0yD+t9h5943A63PjnDuDGO8Dh3gPuPeDGCdyHwNod4Hw+Pz08PLw9Pj72E3s5695h5c9qPQBxCD+dTm/H4/FpRmfHPUF5mbnX7FJzABnCp+I6QaB3rAKiGYAFwjcBUR1ABeGrgqgGoIHwVUBUAZCY3KZCrj2vOkdcBUCT1Yusj8zq1wpNla8CYhEAiR6EK8JOtnUqAjENtgjAzoRPtSwCkQVg58KvApEEwASnGvbQ1RVGUepC7G4hFwAtv9EE5wade5PY0eA97wJQwd/Y8gr7IrkaUgAuPP3FExdA3/fvf0D08h4gAK9/AIArwe0BX19f9IDO9bDjm9/f388fHx9uI7oA0IYD2VHHvwlER8yhARV6PCUBWFE5fJXtHcQgXHG6rW6ayLMB8DCGc9neQBQLRwtWDIBCmCDsoUcsFo4GbDEACmNbgNDq9J4zwRFfyrIA8LYn5WgNECb88/PzOTXB5cSMJhcA+2hZH15XZ72pbQGiVDhfgizmFAgXgAhNl77s79w1QCwVzpcgxT4kHbuv110ABDB4+fkHELwVcp1TbAkI6mWM53Z1a3GJnfvBhTCilgLgraf0jqogWggXFHazywAw0agFU2v+CCI13ohC/oblkxbW+VCWY10/1mxxgym/XiPm/YNEcDIEq6Bjqei3vQAXGK8cx5zadeDmdHUTngMT3+4Q4AEzIGA6T4Jg5ZAl5wf5SqZWwq3ibABWAAiYzpuDaNHiivsiFQOw0kDAdA4IZdHERJm1hzAP9B6Z+4NLaVc339N8MQBzBARZaqLk8SQIiWZp7fVwFGot4apjSEkAjMEQmDumBYEJrQgEvrHgv5pwfDJ88DuodP64AHDAllLlaRFakBaqBgLfWPCvLJq6nFndhONT6z+boiHmqFfdcAHoPsKVjYnzwSlwxqszBwU9Yqb0eCnr6+6M8NGBDohZ2XxyATDe5osdcNoSRA3hh/Ah1nD4M3MB0O1UxHPAvQGEnnNTTo8AeNgVuru3RIuPceCPescLMwcuAJ4PDgahnEcMCFlLHf5kR4TKV0eOcQ3g3q6wRDg+8ac63JQEQGkFxwxPq1QDgVD8kmPUE7MS4SY85dPqygJgDxMwpnNAKIum7B4R9RBuMNn+N6uHq5cZXb1UuHkoAmCFgCArWvOtbG6OcFm1vUGs3kUAzJkgMDSqgpBo9hrNhZuGqwCYkxogbJzLZ3J4MbnljnH5c1MVAFbDEhBsWbHUOFcdWXsDPVeUqgKwmktAsGXFrOxM3kS41dMEgDkvAGFFxpyZXeWPMpbf8Xrtg6YALFhEyHImywPCbUmz8i3zVQCYAEEYVw2E2nWOMRNea4Iz/16+KgALBBDM5Mrp4sPbYM7XFG6xbALAKt9Dfgewh1bYMoZ7D9iS/h7q/vU94FqI/wAAAP//5V8mHAAAAAZJREFUAwDMVHOu1DAYZgAAAABJRU5ErkJggg==';
+const FOLD='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC50lEQVR4AeyaC1LlIBBFozX7Gl2Zz5Wp+7JK73kFlsDLBwKmOzpFD+bxSd+TJhCS++mX//sD8MsDYFqMgH/T9BDsSfmLM8Pnp7ULfD9XQWJp/KJy7KL8wZnh80U6PmRokftlugkgNKCDsoXPXwBxE0IB4ITi4yUDAlEcj695AUC/nunKS06SGM7JDwmAcPWTCmc7kMYkChIAZxM7o+f/999zAAmd7xV/4O9XnQNTNjQlGnMAQ8+81Pn7ND0Gu1uqN1PWDM4MgExYjaAL4NS+6eZtFYD0bEqIf6amIJBXQ/AM4Es8AIK9hXxz5hVAIT5Mb8U8n5PIjz0C6CYeGN4AdBXvDUB38Z4ADBHvBcAw8R4ADBVvHcBw8ZYBPIeVHT5erXWevzZe+M/kNCjxybPAKPFwMQkAx6KNFM85zAOQk2xg8JBTY2q2LZkHoOFwvR/U5JKeDCEdzyYzAEKozzpaWeAPgAQS6sr2pQCS4bKpIzMRIG/Zt+ctzi5TP1WPxJYAyPf+aa3HPwBrhLJybi6Mr72WdXvcYU0EsDZn67p6WroxhbH1DczjlIcz1wAITbpl7gAkb1S6YTi4o5oI4GsRpqiqL0UO1rd6+hoAsTMiYavxsiK2M5m3ANgqhBumiXG+5PAoAIV4LVGrVmhLTvcsGwFgTjzDpqfvXfrqDcCVeAj2BOBOfE8ALsX3AuBWfA8ArsXvBWBSPKJqrPUmeArxgGoB8KrH22SFFxY5Jud5RC5ZCwAeir4+PPYsHjAtAGjHBibf47O8dXnlEYG1AqAt22JV4hUtVfU5yWjbA6DFN/YSYuQAsKWPrm1+GgDOI/zISEhu4DkA8xsYENxpyceUOYCdfdtvnk/hCYBQSIjaV9LmYaEtAUCfgsAwKCpS5tx4r4G2REYBgNITQmDpXohH600AFABBxhucRx0TERh3UC+Gvwi/kw58lowyzQKIVWksi6/D6NCL4fOs8KhvFUCseNbcPYC9F+YTAAD//1+U6f4AAAAGSURBVAMA6MdnkOv67FgAAAAASUVORK5CYII=';
+const linFields=T=>T.fields.filter(f=>!/^(分区|ETL)$/.test(f.k));
+let FDN=null;
+const fdn=()=>{if(FDN)return FDN;FDN=new Map();TB.forEach(T=>T.fields.forEach(f=>fieldUps(T.short,f).forEach(([a,b])=>{const k=a+'.'+b;(FDN.get(k)||FDN.set(k,[]).get(k)).push([T.short,f.n])})));return FDN};
+function linLayout(t){
+  const cur=t.short;
+  if(!TS.lx||TS.lx.k!==cur)TS.lx={k:cur,u:new Set(),d:new Set(),f:null,open:new Map(),v:null,hide:new Set(),sel:null};
+  const ex=TS.lx,nb=(x,k)=>tokens(TBM[x]?.[k]).filter(y=>TBM[y]&&y!==x),U=x=>nb(x,'up'),D=x=>nb(x,'down');
+  const side=new Map([[cur,0]]);
+  const grow=(x,dir)=>(dir<0?U(x):D(x)).forEach(y=>{if(!side.has(y)){side.set(y,dir);if((dir<0?ex.u:ex.d).has(y))grow(y,dir)}});
+  grow(cur,-1);grow(cur,1);
+  // 选中字段：上游字段链路上的表自动加入（一路到业务库）；下游只在已显示的表里标出
+  const FP=new Set();
+  if(ex.f){const s0=ex.f.t+'.'+ex.f.n;FP.add(s0);
+    const wu=(a,n)=>{const f=fieldOf(a,n);if(f)fieldUps(a,f).forEach(([b,m])=>{const k=b+'.'+m;if(!FP.has(k)){FP.add(k);if(!side.has(b))side.set(b,side.get(a)>0?0:-1);wu(b,m)}})};
+    const wd=(a,n)=>(fdn().get(a+'.'+n)||[]).forEach(([b,m])=>{const k=b+'.'+m;if(side.has(b)&&!FP.has(k)){FP.add(k);wd(b,m)}});
+    if(side.has(ex.f.t)){wu(ex.f.t,ex.f.n);wd(ex.f.t,ex.f.n)}else ex.f=null}
+  side.forEach((s,x)=>{if(s===0&&x!==cur)side.set(x,-1)});
+  const all=(x,dir,acc=new Set())=>{(dir<0?U(x):D(x)).forEach(y=>{if(y!==cur&&!acc.has(y)){acc.add(y);all(y,dir,acc)}});return acc};
+  const SU=new Map();side.forEach((_,x)=>SU.set(x,new Set()));
+  side.forEach((_,x)=>{D(x).forEach(y=>{if(side.has(y))SU.get(x).add(y)});U(x).forEach(y=>{if(side.has(y))SU.get(y).add(x)})});
+  const LY=new Set([...side.keys()].map(x=>TBM[x].b));
+  const inFP=x=>{for(const k of FP)if(k.startsWith(x+'.'))return true;return false};
+  // 时效：离线 T+1 只看离线表；实时 T+0 隐藏与实时链路无关的离线表，但实时表依赖的离线表（上游侧，或被实时表直接读）照常显示
+  const modeHide=x=>{const T=TBM[x];if(rtOK(T)||['SRC','DIM'].includes(T.b))return false;if(RTM.v==='0')return true;
+    if(side.get(x)<0)return false;return !D(x).some(y=>(y===cur||side.has(y))&&TBM[y].rt)};
+  const hid=new Set([...side.keys()].filter(x=>x!==cur&&(ex.hide.has(TBM[x].b)||modeHide(x))&&!inFP(x)));
+  const nRT=[...side.keys()].filter(x=>x!==cur&&TBM[x].rt).length;
+  hid.forEach(x=>side.delete(x));
+  const out=new Map(),inn=new Map(),E=[],ek=new Map();
+  side.forEach((_,x)=>{out.set(x,[]);inn.set(x,[])});
+  const edge=(a,b,ind)=>{const k=a+'>'+b;if(a===b)return;const o=ek.get(k);if(o){if(!ind)o.ind=false;return}const e={a,b,ind};ek.set(k,e);E.push(e);out.get(a).push(b);inn.get(b).push(a)};
+  side.forEach((_,a)=>{const seen=new Set(),st=[...SU.get(a)].map(y=>[y,false]).reverse();
+    while(st.length){const[y,ind]=st.pop();if(seen.has(y)&&!(!ind&&!hid.has(y)))continue;seen.add(y);if(hid.has(y))SU.get(y).forEach(z=>{if(z!==a)st.push([z,true])});else edge(a,y,ind)}});
+  // 分列：按到当前表的「最短跳数」——直接上下游都在第 1 列，展开一层多一列（和大多数血缘工具一致）
+  const COL=new Map([[cur,0]]);
+  const bfs=(dir)=>{let q=[cur];while(q.length){const nq=[];q.forEach(a=>(dir>0?out:inn).get(a).forEach(b=>{if(!COL.has(b)&&side.get(b)*dir>0){COL.set(b,COL.get(a)+dir);nq.push(b)}}));q=nq}};
+  bfs(1);bfs(-1);
+  for(let it=0;it<6;it++)side.forEach((s,x)=>{if(COL.has(x))return;const o=out.get(x).filter(y=>COL.has(y)),i=inn.get(x).filter(y=>COL.has(y));
+    if(o.length)COL.set(x,Math.min(...o.map(y=>COL.get(y)))-1);else if(i.length)COL.set(x,Math.max(...i.map(y=>COL.get(y)))+1)});
+  side.forEach((s,x)=>{if(!COL.has(x))COL.set(x,s<0?-1:1)});
+  // 只画相邻两列之间、顺着方向的连线；同列 / 跨列 / 反向的关系收起来，悬停或选中某张表时再虚线画出
+  const X=[];for(let i=E.length-1;i>=0;i--){const e=E[i];if(COL.get(e.b)-COL.get(e.a)!==1){X.push(e);E.splice(i,1)}}
+  for(let i=X.length-1;i>=0;i--){const e=X[i],r=E.find(z=>z.a===e.b&&z.b===e.a);if(r){r.bi=1;X.splice(i,1)}}
+  const N=new Map();side.forEach((s,x)=>{const fs=linFields(TBM[x]),open=ex.open.has(x)?ex.open.get(x):x===cur,
+      rows=open?fs:ex.f?fs.filter(f=>FP.has(x+'.'+f.n)):[],r=Math.min(rows.length,LG.MAXR);
+    N.set(x,{id:x,real:1,col:COL.get(x),L:[],R:[],fs,rows,open,h:LG.HD+(r?r*LG.RH+8:0)})});
+  let di=0;
+  const DM=new Map(),link=(a,b)=>{if(!a.R.includes(b.id))a.R.push(b.id);if(!b.L.includes(a.id))b.L.push(a.id)};
+  E.forEach(e=>{const A=N.get(e.a),B=N.get(e.b);e.via=[];let prev=A;
+    for(let c=A.col+1;c<B.col;c++){const key=(side.get(e.b)>0?'s:'+e.a:'t:'+e.b)+'@'+c;let d=DM.get(key);
+      if(!d){d={id:'~'+(di++),real:0,col:c,L:[],R:[]};DM.set(key,d);N.set(d.id,d)}link(prev,d);e.via.push(d.id);prev=d}
+    if(B.col>A.col)link(prev,B)});
+  const cs=[...new Set([...N.values()].map(n=>n.col))].sort((a,b)=>a-b),cols=new Map(cs.map(c=>[c,[]]));
+  N.forEach(n=>cols.get(n.col).push(n));
+  const key=n=>n.real?(LORD[TBM[n.id].b]??9)*1e3+(TBM[n.id].rt?500:0):5e3;
+  cols.forEach(v=>{v.sort((a,b)=>key(a)-key(b)||String(a.id).localeCompare(b.id));v.forEach((n,i)=>n.i=i)});
+  const bary=(n,ks)=>{let s=0,c=0;ks.forEach(k=>n[k].forEach(id=>{s+=N.get(id).i;c++}));return c?s/c:n.i};
+  for(let it=0;it<6;it++){const seq=it%2?[...cs].reverse():cs,k=it%2?['R']:['L'];
+    seq.forEach(c=>{const v=cols.get(c);v.forEach(n=>n.b=bary(n,k));v.sort((a,b)=>a.b-b.b||a.i-b.i);v.forEach((n,i)=>n.i=i)})}
+  // 纵向：保持顺序与最小间距，尽量对齐相邻节点（以表头高度对齐，连线更平）
+  const h=n=>n.real?n.h:0,gap=(a,b)=>a.real&&b.real?LG.GN:LG.GD,anc=n=>n.real?LG.HD/2:0;
+  cols.forEach(v=>{let y=0;v.forEach((n,i)=>{if(i)y+=gap(v[i-1],n);n.y=y;y+=h(n)})});
+  const place=(v,want)=>{const off=[];let o=0;v.forEach((n,i)=>{if(i)o+=h(v[i-1])+gap(v[i-1],n);off.push(o)});
+    const B=[];v.forEach((n,i)=>{B.push({s:want[i]-off[i],c:1,n:1});while(B.length>1&&B[B.length-2].s/B[B.length-2].c>B[B.length-1].s/B[B.length-1].c){const q=B.pop(),r=B[B.length-1];r.s+=q.s;r.c+=q.c;r.n+=q.n}});
+    let i=0;B.forEach(b=>{const z=b.s/b.c;for(let k=0;k<b.n;k++,i++)v[i].y=z+off[i]})};
+  for(let it=0;it<8;it++){const ks=it===7?['L','R']:it%2?['R']:['L'],seq=it%2?[...cs].reverse():cs;
+    seq.forEach(c=>{const v=cols.get(c);place(v,v.map(n=>{const ids=ks.flatMap(k=>n[k]);return ids.length?ids.reduce((s2,id)=>{const m=N.get(id);return s2+m.y+anc(m)},0)/ids.length-anc(n):n.y}))})}
+  const minY=Math.min(...[...N.values()].map(n=>n.y));
+  cs.forEach((c,i)=>cols.get(c).forEach(n=>{n.x=i*(LG.W+LG.GX)+16;n.y+=LG.TOP-minY}));
+  const maxY=Math.max(...[...N.values()].map(n=>n.y+h(n)));
+  return{cur,ex,side,E,X,N,cs,U,D,FP,LY,nRT,nHid:hid.size,nU:all(cur,-1).size,nD:all(cur,1).size,W:cs.length*(LG.W+LG.GX)-LG.GX+32,H:maxY+24};
+}
+const lgSeg=(x0,y0,x1,y1)=>{const dx=Math.max(24,(x1-x0)/2);return` C${x0+dx},${y0} ${x1-dx},${y1} ${x1},${y1}`};
+function lgRoute(L,e,sy,ty){const A=L.N.get(e.a),B=L.N.get(e.b);let x=A.x+LG.W,yy=sy,d=`M${x},${yy}`;
+  if(B.col<=A.col)return d+lgSeg(x,yy,B.x,ty);
+  e.via.forEach(id=>{const n=L.N.get(id);d+=lgSeg(x,yy,n.x,n.y)+` L${n.x+LG.W},${n.y}`;x=n.x+LG.W;yy=n.y});return d+lgSeg(x,yy,B.x,ty)}
+// 表级连线：接口在表头区域，按对端高度排开
+function linPaths(L){
+  const y=id=>{const n=L.N.get(id);return n.real?n.y+LG.HD/2:n.y},ins=new Map(),outs=new Map();
+  L.E.forEach(e=>{const a=e.via.length?e.via[0]:e.b,b=e.via.length?e.via[e.via.length-1]:e.a;
+    (outs.get(e.a)||outs.set(e.a,[]).get(e.a)).push([e,y(a),a]);(ins.get(e.b)||ins.set(e.b,[]).get(e.b)).push([e,y(b),b])});
+  const port=(m,k)=>m.forEach((v,id)=>{const n=L.N.get(id),hops=[...new Map(v.map(q=>[q[2],q[1]])).entries()].sort((p,q)=>p[1]-q[1]).map(q=>q[0]);
+    const s=Math.min(8,(LG.HD-18)/Math.max(1,hops.length-1));v.forEach(([e,,hop])=>{const i=hops.indexOf(hop);e[k]=n.y+LG.HD/2+(i-(hops.length-1)/2)*s})});
+  port(outs,'sy');port(ins,'ty');
+  return L.E.map(e=>`<path data-a="${esc(e.a)}" data-b="${esc(e.b)}"${e.ind?' class="ind"':''} d="${lgRoute(L,e,e.sy,e.ty)}" marker-end="url(#lgar)"${e.bi?' marker-start="url(#lgar)" data-bi="1"':''}><title>${esc(e.a)} ${e.bi?'⇄':'→'} ${esc(e.b)}${e.bi?'（互为上下游）':''}</title></path>`).join('');
+}
+// 收起的关系（同列 / 跨列 / 反向）：悬停或选中时虚线画出
+function linXPaths(L,x){
+  return L.X.filter(e=>e.a===x||e.b===x).map(e=>{const A=L.N.get(e.a),B=L.N.get(e.b),ay=A.y+LG.HD/2,by=B.y+LG.HD/2;let d;
+    if(B.col>A.col)d=`M${A.x+LG.W},${ay}`+lgSeg(A.x+LG.W,ay,B.x,by);
+    else if(B.col===A.col){const r=A.x+LG.W,o=40+Math.min(60,Math.abs(by-ay)/6);d=`M${r},${ay} C${r+o},${ay} ${r+o},${by} ${r},${by}`}
+    else{const o=50;d=`M${A.x},${ay} C${A.x-o},${ay} ${B.x+LG.W+o},${by} ${B.x+LG.W},${by}`}
+    return`<path class="xe" d="${d}" marker-end="url(#lgar2)"><title>${esc(e.a)} → ${esc(e.b)}</title></path>`}).join('')}
+// 字段级连线：从上游字段行连到下游字段行；行被卡片滚动遮住时贴在列表上 / 下沿
+function linFPaths(L,g){
+  if(!L.ex.f)return'';
+  const rowY=(t,n)=>{const N=L.N.get(t),c=g.querySelector(`.gn[data-g="${CSS.escape(t)}"]`),l=c&&c.querySelector('.gl');const i=N.rows.findIndex(f=>f.n===n);
+    if(!l||i<0)return N.y+LG.HD/2;const top=N.y+LG.HD,y=top+4+i*LG.RH+LG.RH/2-l.scrollTop;return Math.max(top+4,Math.min(N.y+N.h-6,y))};
+  const EM=new Map(L.E.map(e=>[e.a+'>'+e.b,e])),out=[];
+  L.FP.forEach(k=>{const i=k.lastIndexOf('.'),b=k.slice(0,i),fb=k.slice(i+1),f=fieldOf(b,fb);if(!f||!L.N.has(b))return;
+    fieldUps(b,f).forEach(([a,fa])=>{if(!L.FP.has(a+'.'+fa)||!L.N.has(a))return;const e=EM.get(a+'>'+b)||{a,b,via:[]};
+      out.push(`<path class="fe" d="${lgRoute(L,e,rowY(a,fa),rowY(b,fb))}" marker-end="url(#lgar2)"/>`)})});
+  return out.join('');
+}
+function linGraph(L){
+  const{cur,ex,side,U,D}=L;
+  const node=x=>{const T=TBM[x],n=L.N.get(x),s=side.get(x),m=T.fields.filter(isMet).length;
+    let b='';if(s<0){const k=U(x).filter(y=>!side.has(y)).length;b=ex.u.has(x)?`<span class="gx open" title="点击表头收起它的上游"><img src="${FOLD}" alt="收起"></span>`:k?`<span class="gx" title="点击表头展开它的上游 ${k} 张">+${k} 上游</span>`:''}
+    if(s>0){const k=D(x).filter(y=>!side.has(y)).length;b=ex.d.has(x)?`<span class="gx open" title="点击表头收起它的下游"><img src="${FOLD}" alt="收起"></span>`:k?`<span class="gx" title="点击表头展开它的下游 ${k} 张">+${k} 下游</span>`:''}
+    const rows=n.rows.map(f=>{const k=x+'.'+f.n,on=L.FP.has(k),sel=ex.f&&ex.f.t===x&&ex.f.n===f.n;
+      return`<div class="gr${on?' fp':''}${sel?' fs':''}${isMet(f)?' met':''}${isGK(f.k)?' gk':''}" data-f="${esc(f.n)}" title="${esc(f.n+(f.c?' · '+f.c:''))}"><span class="fnm mono">${esc(f.n)}</span><span class="fcn">${esc(String(f.c||'').split(/[：:（(，,]/)[0])}</span></div>`}).join('');
+    return`<div class="gn${x===cur?' cur':''}${b?' xp':''}" data-g="${esc(x)}" style="left:${n.x}px;top:${n.y}px;width:${LG.W}px;height:${n.h}px">
+      <div class="gh"><div class="r1">${ltag(T.layer)}${RTM.v&&!rtOK(T)&&!['SRC','DIM'].includes(T.b)?`<span class="tp" title="实时链路依赖的离线表">T+1</span>`:''}<span class="nm mono" title="${esc(x)}">${esc(x)}</span>${x!==cur?`<a class="op" data-s="${esc(x)}" title="打开这张表"><img src="${JUMP}" alt="打开"></a>`:''}</div>
+      <div class="r2"><span class="cn">${esc(T.cn||'')}${m?` · <b>指标 ${m}</b>`:''}</span><span class="fc2 tg${n.open?' on':''}" title="${n.open?'收起字段':'下钻查看字段'}">${n.fs.length} 字段<img src="${n.open?FOLD:DRILL}" alt="${n.open?'收起':'下钻'}"></span>${b}</div></div>
+      ${rows?`<div class="gl" style="max-height:${LG.MAXR*LG.RH+4}px">${rows}</div>`:''}</div>`};
+  const sf=ex.f?fieldOf(ex.f.t,ex.f.n):null;
+  return`<div class="lg-bar"><span>上游 <b>${L.nU}</b> · 下游 <b>${L.nD}</b> · 显示 ${side.size-1}${L.nHid?` · 隐藏 ${L.nHid}`:''}${L.X.length?` · <span title="同一列之间、跨列或反向的关系不常驻画出；悬停或选中某张表时用虚线显示">另有 ${L.X.length} 条关系已收起</span>`:''}</span>
+      <span class="seg lyr" title="点层名隐藏 / 显示该层；经隐藏表的连接画成虚线">${['SRC','ODS','DIM','DWD','DWS','ADS'].filter(l=>L.LY.has(l)).map(l=>`<button data-h="${l}" class="${ex.hide.has(l)?'off':''}">${l==='SRC'?'业务库':l}</button>`).join('')}</span>
+      <span class="seg">${L.nU?'<button data-a="u">展开全部上游</button>':''}${L.nD?'<button data-a="d">展开全部下游</button>':''}<button data-a="r">收起</button><button data-a="l" title="恢复自动排列（撤销拖动）">重排</button></span>
+      ${ex.f?`<span class="lg-fsel">字段 <b class="mono">${esc(ex.f.t)}.${esc(ex.f.n)}</b>${sf&&sf.c?' '+esc(String(sf.c).split(/[：:（(，,]/)[0]):''}<button data-a="fd">加工说明</button><button data-a="fx" title="取消字段血缘">×</button></span>`:''}
+      <span class="lg-ssel" id="lgsel"></span>
+</div>
+    <div class="lg-box"><span class="seg lg-zm"><button data-z="-" title="缩小">−</button><i id="lgp"></i><button data-z="+" title="放大">＋</button><button data-z="0" title="缩放到能看到全部">全部</button><button data-z="c" title="回到当前表">当前表</button></span><div class="lg-wrap"><div class="lg-in${ex.f?' fsel':''}" style="width:${L.W}px;height:${L.H}px">
+      <svg width="${L.W}" height="${L.H}"><defs><marker id="lgar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:#aab4c5;stroke:none"/></marker>
+        <marker id="lgar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" style="fill:#65a30d;stroke:none"/></marker></defs><g class="eg">${linPaths(L)}</g><g class="ex"></g><g class="ef"></g></svg>
+      ${[...side.keys()].map(node).join('')}</div></div><div class="lg-tip">点表头选中并展开上下游（选中的表位置不动，新加的表闪一下）· 点空白取消选中 · 点「N 字段」旁的下钻图标看字段 · 点字段追溯来源 · 拖卡片调整位置 · 拖空白处 / 滚轮平移 · Ctrl + 滚轮缩放</div></div>`;
+}
+function linFit(pg){if(!pg||!pg.isConnected)return;pg.style.height=Math.max(520,innerHeight-pg.getBoundingClientRect().top-26)+'px'}
+addEventListener('resize',()=>linFit(document.querySelector('.lin-pg')));
+function linBind(t,box){
+  linFit(box.closest('.lin-pg'));
+  // focus：0 居中当前表；-1 展开全部上游 → 看最左；1 → 最右
+  // anc：锚点表。点哪张表就以它为锚：重排后它停在屏幕上原来的位置，新加的表平移进视野并闪一下，原有的表滑到新位置
+  let focus=0,L,anc=null,prev=null;
+  const draw=(f,a)=>{focus=f||0;const ex=TS.lx;anc=null;prev=null;
+    if(L&&ex&&ex.v){prev={v:{...ex.v},P:new Map([...L.N.values()].filter(n=>n.real).map(n=>[n.id,{x:n.x,y:n.y}]))};
+      const N=a&&L.N.get(a);if(N)anc={id:a,sx:ex.v.x+N.x*ex.v.k,sy:ex.v.y+N.y*ex.v.k}}
+    L=linLayout(t);box.innerHTML=linGraph(L);bind()};
+  const bind=()=>{
+    const g=box.querySelector('.lg-in'),ex=TS.lx,w=box.querySelector('.lg-wrap'),eg=g.querySelector('.eg'),ef=g.querySelector('.ef'),svg=g.querySelector('svg');
+    let hov=null,drag=null;
+    // 选中字段：各卡片把链路上的字段滚到可见处
+    if(ex.f)g.querySelectorAll('.gl').forEach(l=>{const r=l.querySelector('.gr.fs')||l.querySelector('.gr.fp');if(r)l.scrollTop=Math.max(0,r.offsetTop-l.clientHeight/2+LG.RH/2)});
+    const redrawF=()=>{ef.innerHTML=linFPaths(L,g)};redrawF();
+    g.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('gl'))redrawF()},true);
+    box.querySelector('.lg-zm').onclick=e=>{const z=e.target.closest('button[data-z]');if(z)zoom({'+':1.2,'-':1/1.2,'0':0,c:'c'}[z.dataset.z])};
+    box.querySelector('.lg-zm').onmousedown=e=>e.stopPropagation();
+    box.querySelector('.lg-bar').onclick=e=>{
+      const hb=e.target.closest('button[data-h]');if(hb){const l=hb.dataset.h;ex.hide.has(l)?ex.hide.delete(l):ex.hide.add(l);return draw(0,ex.sel&&!(ex.hide.has(TBM[ex.sel]?.b))?ex.sel:t.short)}
+      const a=e.target.closest('button[data-a]');if(!a)return;const k=a.dataset.a;
+      if(k==='fd'){const f=fieldOf(ex.f.t,ex.f.n);if(f)fieldDrawer(ex.f.t,f);return}
+      if(k==='fx'){const a=ex.f.t;ex.f=null;return draw(0,a)}
+      if(k==='sc')return center(ex.sel);
+      if(k==='sx')return setSel(null);
+      const walk=(x,kk,acc)=>tokens(TBM[x]?.[kk]).forEach(y=>{if(TBM[y]&&y!==t.short&&!acc.has(y)){acc.add(y);walk(y,kk,acc)}});
+      const all=kk=>{const acc=new Set();walk(t.short,kk,acc);return acc};
+      if(k==='u')all('up').forEach(x=>ex.u.add(x));else if(k==='d')all('down').forEach(x=>ex.d.add(x));else if(k==='r'){ex.u.clear();ex.d.clear();ex.f=null;ex.open.clear();ex.hide.clear();ex.sel=null}draw(k==='u'?-1:k==='d'?1:0)};
+    // 悬停表头高亮整条表级链路
+    const up=new Map(),dn=new Map();L.E.forEach(({a,b})=>{(dn.get(a)||dn.set(a,[]).get(a)).push(b);(up.get(b)||up.set(b,[]).get(b)).push(a)});
+    const reach=(x,m,acc)=>(m.get(x)||[]).forEach(y=>{if(!acc.has(y)){acc.add(y);reach(y,m,acc)}});
+    const xg=g.querySelector('.ex');
+    const hl=x=>{hov=x;xg.innerHTML=x?linXPaths(L,x):'';if(!x){g.classList.remove('dim');g.querySelectorAll('.gn.on,.eg path.on').forEach(z=>z.classList.remove('on'));eg.querySelectorAll('path').forEach(p=>{p.setAttribute('marker-end','url(#lgar)');if(p.dataset.bi)p.setAttribute('marker-start','url(#lgar)')});return}
+      const A=new Set([x]),B=new Set([x]);reach(x,up,A);reach(x,dn,B);g.classList.add('dim');L.X.forEach(e=>{if(e.a===x)B.add(e.b);if(e.b===x)A.add(e.a)});
+      g.querySelectorAll('.gn').forEach(z=>z.classList.toggle('on',A.has(z.dataset.g)||B.has(z.dataset.g)));
+      eg.querySelectorAll('path').forEach(p=>{const on=(A.has(p.dataset.a)&&A.has(p.dataset.b))||(B.has(p.dataset.a)&&B.has(p.dataset.b));p.classList.toggle('on',on);p.setAttribute('marker-end',on?'url(#lgar2)':'url(#lgar)');if(p.dataset.bi)p.setAttribute('marker-start',on?'url(#lgar2)':'url(#lgar)');if(on)eg.appendChild(p)})};
+    // 选中：点过的表一直高亮它的整条上下游链路（悬停其他表时临时切换，移开恢复）
+    const base=()=>!ex.f&&ex.sel&&L.N.has(ex.sel)?ex.sel:null,rest=()=>{const b=base();if(hov!==b)hl(b)};
+    const gc=x=>g.querySelector(`.gn[data-g="${CSS.escape(x)}"]`);
+    const chip=()=>{const s=base();box.querySelector('#lgsel').innerHTML=s?`选中 <b class="mono">${esc(s)}</b><button data-a="sc" title="把选中的表移到画布中间">定位</button><button data-a="sx" title="取消选中">×</button>`:''};
+    const setSel=(x,pulse)=>{ex.sel=x;g.querySelectorAll('.gn.pick').forEach(c=>c.classList.remove('pick'));const c=x&&gc(x);
+      if(c){c.classList.add('pick');if(pulse){c.classList.remove('pulse');c.offsetWidth;c.classList.add('pulse')}}chip();rest()};
+    const center=x=>{const N=L.N.get(x);if(!N)return;const v=ex.v;g.style.transition='transform .3s ease';
+      v.x=w.clientWidth/2-(N.x+LG.W/2)*v.k;v.y=w.clientHeight/2-(N.y+Math.min(N.h,LG.HD+4*LG.RH)/2)*v.k;apply();setTimeout(()=>g.style.transition='',320);setSel(x,1)};
+    g.onmouseover=e=>{if(drag||ex.f)return;const h=e.target.closest('.gh'),n=h&&h.closest('.gn');if(n){if(n.dataset.g!==hov)hl(n.dataset.g)}else rest()};
+    g.onmouseleave=()=>{if(!drag)rest()};
+    // 视图：无限画布（不出滚动条，不限制方向），v = {k 缩放, x, y 平移}；默认适应画布并居中
+    // 默认缩放不低于 70%（看得清字），图大时以当前表为中心、拖动查看其余；「全部」缩放到整图可见
+    const fitV=all=>{const cw=w.clientWidth,ch=w.clientHeight,k=Math.max(all?.15:.7,Math.min(1.1,(cw-40)/L.W,(ch-40)/L.H)),v={k,x:(cw-L.W*k)/2,y:(ch-L.H*k)/2};
+      if(L.W*k>cw-40||L.H*k>ch-40){const c=L.N.get(L.cur),fx=focus<0?16:focus>0?L.W-16:c.x+LG.W/2,ax=focus<0?20:focus>0?cw-20:cw/2;
+        if(L.W*k>cw-40)v.x=ax-fx*k;if(L.H*k>ch-40)v.y=ch/2-(c.y+LG.HD)*k}return v};
+    const apply=()=>{const v=ex.v;g.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.k})`;box.querySelector('#lgp').textContent=Math.round(v.k*100)+'%'};
+    const pz=anc?anc.id:null,nw=prev?[...L.N.values()].filter(n=>n.real&&!prev.P.has(n.id)):[];
+    if(anc&&ex.v){const A=L.N.get(anc.id);
+      if(A){const k=ex.v.k,cw=w.clientWidth,ch=w.clientHeight,P=24,v0={k,x:anc.sx-A.x*k,y:anc.sy-A.y*k},v={...v0};
+        // 新加的表尽量移进视野，但锚点表不出视野
+        if(nw.length){const sh=(lo,hi,alo,ahi,sz,left)=>{let s=hi-lo<=sz-2*P?(lo<P?P-lo:hi>sz-P?sz-P-hi:0):(left?P-lo:sz-P-hi);
+            const a0=P-alo,a1=sz-P-ahi;return a0>a1?a0:Math.max(a0,Math.min(a1,s))};
+          let x0=A.x,x1=A.x+LG.W,y0=A.y,y1=A.y+A.h;nw.forEach(n=>{x0=Math.min(x0,n.x);x1=Math.max(x1,n.x+LG.W);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y+n.h)});
+          const S=(z,o)=>o+z*k;
+          v.x+=sh(S(x0,v0.x),S(x1,v0.x),S(A.x,v0.x),S(A.x+LG.W,v0.x),cw,x0<A.x);
+          v.y+=sh(S(y0,v0.y),S(y1,v0.y),S(A.y,v0.y),S(A.y+Math.min(A.h,LG.HD+4*LG.RH),v0.y),ch,y0<A.y)}
+        // 原有的表从旧位置滑到新位置（FLIP），连线淡入
+        ex.v=v0;apply();const pv=prev.v;g.classList.add('anim');
+        g.querySelectorAll('.gn').forEach(c=>{const o=prev.P.get(c.dataset.g),n=L.N.get(c.dataset.g);if(!o)return;
+          const dx=(pv.x+o.x*pv.k-v0.x)/k-n.x,dy=(pv.y+o.y*pv.k-v0.y)/k-n.y;if(Math.abs(dx)+Math.abs(dy)<1)return;
+          c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`});
+        g.offsetWidth;g.style.transition='transform .3s ease';
+        g.querySelectorAll('.gn').forEach(c=>{if(c.style.transform){c.style.transition='transform .3s ease';c.style.transform=''}});
+        ex.v=v;apply();
+        setTimeout(()=>{g.style.transition='';g.classList.remove('anim');g.querySelectorAll('.gn').forEach(c=>c.style.transition='')},320)}
+    }else ex.v=fitV();
+    if(!anc)apply();
+    if(prev)nw.forEach(n=>{const c=g.querySelector(`.gn[data-g="${CSS.escape(n.id)}"]`);if(c)c.classList.add('nw')});
+    anc=null;prev=null;
+    const zoom=(f,cx,cy)=>{if(!f){ex.v=fitV(true);return apply()}if(f==='c'){focus=0;ex.v=fitV();return apply()}const v=ex.v,k1=Math.max(.2,Math.min(3,v.k*f));cx??=w.clientWidth/2;cy??=w.clientHeight/2;
+      v.x=cx-(cx-v.x)*k1/v.k;v.y=cy-(cy-v.y)*k1/v.k;v.k=k1;apply()};
+    w.onwheel=e=>{const r=w.getBoundingClientRect();
+      if(e.ctrlKey||e.metaKey){e.preventDefault();return zoom(e.deltaY<0?1.1:1/1.1,e.clientX-r.left,e.clientY-r.top)}
+      const l=e.target.closest('.gl');if(l&&l.scrollHeight>l.clientHeight&&!(e.deltaY<0&&l.scrollTop<=0)&&!(e.deltaY>0&&l.scrollTop+l.clientHeight>=l.scrollHeight-1))return;
+      e.preventDefault();const dx=e.shiftKey?e.deltaY:e.deltaX,dy=e.shiftKey?0:e.deltaY;ex.v.x-=dx;ex.v.y-=dy;apply()};
+    // 拖动卡片调整位置（连线跟随）；拖空白处平移；没拖动：点字段 = 字段血缘，点表头 = 展开 / 收起
+    w.onmousedown=e=>{if(e.button||e.target.closest('a.op'))return;const n=e.target.closest('.gn'),x0=e.clientX,y0=e.clientY,k=ex.v.k;
+      if(n){const N=L.N.get(n.dataset.g),nx=N.x,ny=N.y,row=e.target.closest('.gr'),head=e.target.closest('.gh');drag={moved:false};
+        const mv=ev=>{const dx=(ev.clientX-x0)/k,dy=(ev.clientY-y0)/k;if(!drag.moved&&Math.hypot(dx,dy)<4)return;if(!drag.moved){drag.moved=true;n.classList.add('dragging');n.parentNode.appendChild(n);hl(null)}
+          N.x=nx+dx;N.y=ny+dy;n.style.left=N.x+'px';n.style.top=N.y+'px';
+          eg.innerHTML=linPaths(L);redrawF();if(hov)xg.innerHTML=linXPaths(L,hov)};
+        const upf=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',upf);n.classList.remove('dragging');const moved=drag.moved;drag=null;if(moved)return rest();
+          const x=n.dataset.g,s=L.side.get(x);
+          if(e.target.closest('.tg')){ex.open.set(x,!L.N.get(x).open);ex.sel=x;return draw(0,x)}
+          if(row){const f=row.dataset.f;ex.f=ex.f&&ex.f.t===x&&ex.f.n===f?null:{t:x,n:f};ex.sel=x;return draw(0,x)}
+          if(head&&(n.classList.contains('xp')||ex.u.has(x)||ex.d.has(x))){ex.sel=x;
+            if(s<0){ex.u.has(x)?ex.u.delete(x):ex.u.add(x);return draw(0,x)}
+            if(s>0){ex.d.has(x)?ex.d.delete(x):ex.d.add(x);return draw(0,x)}}
+          if(head)setSel(ex.sel===x?null:x,1)};
+        addEventListener('mousemove',mv);addEventListener('mouseup',upf);if(!row)e.preventDefault();return}
+      const l0=ex.v.x,t0=ex.v.y;let mvd=false;w.classList.add('drag');
+      const mv=ev=>{if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>3)mvd=true;ex.v.x=l0+ev.clientX-x0;ex.v.y=t0+ev.clientY-y0;apply()},upf=()=>{w.classList.remove('drag');removeEventListener('mousemove',mv);removeEventListener('mouseup',upf);if(!mvd&&ex.sel&&!e.target.closest('.lg-zm'))setSel(null)};
+      addEventListener('mousemove',mv);addEventListener('mouseup',upf)};
+    g.onclick=e=>{const o=e.target.closest('a.op');if(o){e.preventDefault();go('#/tables/'+o.dataset.s+'/lin')}};
+    setSel(ex.sel&&L.N.has(ex.sel)?ex.sel:null,pz&&pz===ex.sel);
+  };
+  draw();
+}
+
+/* ---------- 抽屉 ---------- */
+function drawer(title,sub,html){$('#dt').innerHTML=esc(title)+(sub?`<small>${esc(sub)}</small>`:'');$('#dbd').innerHTML=html;$('#dbd').scrollTop=0;$('#drawer').classList.add('open');$('#mask').style.display='block'}
+function closeD(){$('#drawer').classList.remove('open');$('#mask').style.display='none'}
+$('#dx').onclick=closeD;$('#mask').onclick=closeD;document.addEventListener('keydown',e=>e.key==='Escape'&&closeD());
+$('#dbd').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(a){closeD();go('#/tables/'+a.dataset.t)}});
+function kvHtml(pairs){return`<div class="kv">${pairs.map(([k,v])=>`<div class="k">${esc(k)}</div><div>${v===''||v==null?'<span style="color:#b6bccb">—</span>':v}</div>`).join('')}</div>`}
+const linksHtml=s=>{const a=tokens(s);return a.length?`<div class="links">${a.map(x=>TBM[x]?`<a data-t="${x}">${esc(x)}</a>`:`<span class="pill">${esc(x)}</span>`).join('')}</div>`:''};
+
+/* ---------- 路由 / 导航 ---------- */
+const ICON={
+ home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5" transform="scale(.9) translate(1.3 -1)"/>',
+ table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+ cols:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+ sigma:'<path d="M18 5H6l6 7-6 7h12"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/>',
+ report:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+ check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'};
+const NAV=[['overview','总览','home'],['tables','表清单','table'],['fields','字段','cols'],['metrics','指标口径','sigma'],['period','ADS 指标体系','clock'],['gov','调度与治理','shield'],['review','核对报告','check']];
+if(!LEG){for(const k of ['fields','metrics'])NAV.splice(NAV.findIndex(n=>n[0]===k),1)}   // 3.0：字段 / 指标口径不单独成页，改在表清单里按血缘查看
+if(FIN)NAV.splice(NAV.findIndex(n=>n[0]==='tables')+1,0,['fin','财务报表','report']);   // 3.0：需求（财务报表）→ 表 → 查询
+const FINSET=new Set(FIN?FIN.tables:[]);
+if(LEG){NAV.splice(NAV.length-1,0,['legacy','旧系统对照','layers']);NAV[NAV.length-1][1]='标准化自检'}
+$('#rail').innerHTML='<a class="lg" href="../../index.html" title="返回入口（切换 2.0 / 3.0）" style="display:block"></a>'+NAV.map(([k,l,i])=>`<a href="#/${k}" data-k="${k}" ><svg viewBox="0 0 24 24">${ICON[i]}</svg><span>${l}</span></a>`).join('');
+const go=h=>{location.hash=h};
+const META={overview:['总览','分层、业务域与核对结论'],tables:['表清单','选表查看概览、血缘、字段与加工逻辑'],fields:['字段清单','全部分层表的字段明细，点表名跳转到表详情'],metrics:['指标口径','① 口径字典 → ② ADS 指标清单 → ③ 业务指标（指标 × 统计周期）'],
+ period:['ADS 指标体系','基础指标 × 统计周期 × 派生方式'],
+ gov:['调度与治理','调度、质量规则、总线矩阵、待确认'],
+ review:['核对报告','字典自动核对结果'],
+ fin:['财务报表','每张报表：原型 · 出表链路 · 查询 SQL']};
+if(LEG){META.overview=['总览',BMETA.desc||''];META.legacy=['旧系统对照','现状问题 · 旧表 → 标准表映射 · 旧节点清单'];META.review=['标准化自检','用 PFT3.0 同一套核对规则检查标准化后的字典']}
+/* 全局时效：离线+实时 / 离线 T+1 / 实时 T+0，选定后存本地，所有页面生效，直到手动切换 */
+const RTN={'':'离线+实时','0':'离线 T+1','1':'实时 T+0'};
+const RTM={k:'pft.rtmode:'+location.pathname,v:'',on:null,
+  set(x){this.v=x;try{localStorage.setItem(this.k,x)}catch(e){}paintRTM();if(this.on)this.on()}};
+try{RTM.v=localStorage.getItem(RTM.k)||''}catch(e){}
+const HASRT=TB.some(t=>t.rt);   // 没有实时表（2.0）时不显示时效开关与逐行 T+n 标记
+const rtOK=t=>!RTM.v||!t||(RTM.v==='1')===!!t.rt;
+function paintRTM(){const w=$('#rtmw');
+  if(!TB.some(t=>t.rt)||!RTM.on){w.innerHTML='';return}   // 只在受时效影响的页面显示
+  const n={'':TB.length,'0':TB.filter(t=>!t.rt).length,'1':TB.filter(t=>t.rt).length};
+  w.innerHTML=`<span class="lb">时效</span><div class="seg" title="全局生效：表清单、血缘、字段清单都按此过滤；选定后会记住">${['','0','1'].map(x=>`<button data-m="${x}" class="${RTM.v===x?'on':''}">${x===''?'离线+实时':x==='0'?'离线 <b>T+1</b>':'实时 <b>T+0</b>'}<i>${n[x]}</i></button>`).join('')}</div>`;
+  w.onclick=e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==RTM.v)RTM.set(b.dataset.m)}}
+function route(){
+  const h=location.hash.replace(/^#\/?/,'');const[p,a,b]=h.split('/');const k=NAV.some(n=>n[0]===p)?p:'overview';
+  document.querySelectorAll('.rail a').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
+  $('#ttl').textContent=META[k][0];$('#dsc').textContent=META[k][1];closeD();RTM.on=null;
+  const v=$('#view');v.className='view'+(['overview','period','review','fin'].includes(k)||(k==='legacy'&&(!a||a==='issues'))?' scroll':'');v.innerHTML='';
+  ({overview:vOverview,fin:vFin,tables:vTables,fields:vFields,metrics:vMetrics,period:vPeriod,gov:vGov,review:vReview,legacy:vLegacy})[k](v,a,b);paintRTM();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- 财务报表：报表 → 出表链路 / 交互 / 查询 SQL ---------- */
+const FNS={tab:'sql',up:0,pick:''};let FIN_ESC=null;
+/* 动效：原生 Web Animations，尊重「减少动态效果」 */
+const RMO=matchMedia('(prefers-reduced-motion: reduce)');
+const EZ='cubic-bezier(.2,.8,.2,1)';
+const anim=(el,kf,o)=>!el||RMO.matches||!el.animate?null:el.animate(kf,Object.assign({duration:240,easing:EZ,fill:'backwards'},o));
+const growIn=(el,o)=>{if(!el)return;const h=el.scrollHeight;anim(el,[{height:'0px',opacity:0},{height:h+'px',opacity:1}],Object.assign({duration:300},o))};
+const growOut=(el,done)=>{const a=el&&anim(el,[{height:el.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:200,fill:'forwards'});if(a)a.onfinish=done;else done()};
+function vFin(v,a){
+  const R=FIN.reports.flatMap(g=>g.items);const cur=R.find(x=>x.k===a)||R[0];if(FNS.k!==cur.k){FNS.k=cur.k;FNS.up=0;FNS.pick=''}
+  const UP=['SRC','ODS','DIM'],CORE=['DWD','DWS','ADS'];
+  const ord=!!cur.code;
+  const pk=()=>{const P=cur.fl[FNS.pick];if(!P)return null;const m=new Map();P.hops.forEach((hp,i)=>hp.forEach(x=>{[x.t,x.t.replace(/_(d[if])$/,'_r_$1')].forEach(t=>{if(!m.has(t))m.set(t,i)})}));return m};
+  const tn=x=>{const m=pk(),o=m&&m.get(x);return`<a class="tn ${cur.ads.includes(x)||cur.det.includes(x)?'key':''}${m?(o!=null?' hit':' dim'):''}"${o!=null?` data-o="${o}"`:''} href="#/tables/${x}/lin" title="${esc(TBM[x].cn||'')}">${esc(x)}</a>`};
+  const lane=ts=>{const by={};ts.forEach(x=>{const T=TBM[x];if(!T)return;(by[T.b]=by[T.b]||[]).push(x)});
+    const row=l=>`<div class="lrow">${ltag(l)}<div class="tl2">${by[l].sort().map(tn).join('')}</div></div>`;
+    const ups=UP.filter(l=>by[l]);
+    return CORE.filter(l=>by[l]).map(row).join('')+(ups.length?(FNS.up?ups.map(row).join(''):`<div class="lrow up"><span class="ltg0">上游</span><div class="tl2"><a class="upx">${ups.map(l=>`${l} ${by[l].length}`).join(' · ')} 张 · 展开</a></div></div>`):'')};
+  const nOff=cur.off.filter(x=>TBM[x]&&TBM[x].b!=='SRC').length,nRt=cur.rt.filter(x=>TBM[x]).length;
+  const dims=FIN.dims.filter(d=>d.side==='共用'||d.side===cur.side),hid=FIN.dims.filter(d=>!(d.side==='共用'||d.side===cur.side));
+  const dimN=ord?['日期',...dims.map(d=>d.n)]:cur.dims.length?['日期',...cur.dims]:[];
+  const chip=(n,m='')=>cur.fl[n]?`<button type="button" class="c ${m} pk${FNS.pick===n?' sel':''}" data-f="${esc(n)}" title="点开看取数路径">${esc(n)}</button>`:`<span class="c ${m}">${esc(n)}</span>`;
+  const wb=s=>esc(s).replace(/_/g,'_<wbr>');
+  const path=()=>{const P=cur.fl[FNS.pick];if(!P)return'';const kind=P.k==='d'?'维度':P.k==='c'?'计算列':'金额 / 数量列';
+    const ads=P.hops[0]&&P.hops[0][0].t;
+    const node=c=>`<span class="cn2">${ltag(c.l)}${c.t.map((t,i)=>TBM[t]?`<a href="#/tables/${t}/lin" title="${esc(t)}">${esc(c.n[i])}</a>`:`<span title="${esc(t)}">${esc(c.n[i])}</span>`).join('<i>、</i>')}</span>`;
+    return`<div class="fpath"><div class="fph"><b>「${esc(FNS.pick)}」</b><span class="pill">${kind}</span><button type="button" class="fpx" title="收起（Esc）">×</button></div>
+      <div class="frow r1"><span class="who">产品</span><div><div class="fdesc">${esc(P.desc||'—')}</div>${P.dp?`<div class="fsub">${esc(P.dp)}</div>`:''}</div></div>
+      <div class="frow r2"><span class="who">开发</span><div><div class="fq"><code>${esc(P.q)}</code><button type="button" class="btn fcq" title="复制">复制</button></div>${P.dq?`<div class="fsub">下钻：<code>${esc(P.dq)}</code></div>`:''}</div></div>
+      <div class="frow r3"><span class="who">数据</span><div><div class="fchain">${(P.chain||[]).map(node).join('<span class="ar">→</span>')}</div>
+        <div class="fsub">从左到右：业务库 → 报表服务查的表${ads&&TBM[ads]?` · <a href="#/tables/${ads}/lin">看完整字段血缘 →</a>`:''}</div></div></div></div>`};
+  /* 报表查询：按原型的选择方式（汇总 / 明细），SQL 现场拼装（templates/finsql.js，与对数测试同一份） */
+  const M=cur.meta,QC=FINSQL.columns(M),QV=FINSQL.views(M);FNS.q=FNS.q||{};
+  const HAS_DET=QV.includes('detail'),LIST=M.type==='unclassified';
+  const Q=FNS.q[cur.k]=FNS.q[cur.k]||{tab:'sum',dims:FINSQL.defaults(M),grain:'day',d1:'2026-11-20',d2:'2026-11-24',filt:[],drill:null,drow:'total',bind:0};
+  const DN=d=>FINSQL.dimName(M,d);
+  const ymd=x=>x.replace(/-/g,'');
+  const QF=FINSQL.detailFilters(M);
+  const base=()=>({grain:Q.grain,d1:ymd(Q.d1),d2:ymd(Q.d2),mid:10001,page:1,size:20});
+  const qOut=st=>{try{const o=FINSQL.build(M,st);return Q.bind?{sql:FINSQL.bind(o.sql,o.params),total:o.total&&FINSQL.bind(o.total,o.params),prep:o.prep.map(x=>Object.assign({},x,{sql:FINSQL.bind(x.sql,o.params)}))}:o}catch(e){return{err:e.message}}};
+  const qMain=()=>{
+    if(Q.tab==='detail'){const F={};Q.filt.forEach(k=>{const f=QF.find(x=>x.k===k);if(!f)return;if(k==='cp'){F.cp_type='DISTRIBUTOR';F.cp_id=f.v}else F[k]=f.v});
+      return qOut(Object.assign(base(),{view:'detail',dims:[],filters:F}))}
+    return qOut(Object.assign(base(),{view:'sum',dims:Q.dims}))};
+  const qDrill=()=>{if(!Q.drill)return null;const c=QC.find(x=>x.n===Q.drill);if(!c)return null;
+    const row=Q.drow==='row'?Object.fromEntries(Q.dims.map(d=>[d,d==='date'?ymd(Q.d1):/_id$/.test(d)?101:'示例值'])):null;
+    return Object.assign({label:c.label},qOut(Object.assign(base(),{view:c.kind==='sum'?'drill':'snap',dims:Q.dims,drill:{col:c.n,row}})))};
+  const qCount=()=>qOut(Object.assign(base(),{view:'count',dims:Q.dims}));
+  const pre=(t,id)=>`<pre class="code"${id?` id="${id}"`:''}>${sqlHtml(t)}</pre>`;
+  /* 前置查询：报表服务先按顺序执行，结果（维表分区 / 快照日 / 下钻桶首末日 / 离线定版至）并入参数，再执行主 SQL */
+  const preps=o=>o.prep&&o.prep.length?`<details class="qprep"><summary>前置查询 ${o.prep.length} 条（先执行，结果并入参数：${esc(o.prep.flatMap(x=>x.out).map(k=>':'+k).join(' '))}）</summary>${o.prep.map((x,i)=>`<div class="fnote">${i+1}. ${esc(x.why)} → ${esc(x.out.map(k=>':'+k).join(' '))}${x.need?'（取不到即报错，不执行主 SQL）':''}</div>${pre(x.sql)}`).join('')}</details>`:'';
+  const qBody=()=>{const o=qMain(),dr=Q.tab==='sum'&&!LIST?qDrill():null,all=['date'].concat(M.dims);
+    const mcols=(cur.ui||[]).map((u,i)=>({u,c:QC[i]}));
+    const head=Q.tab==='sum'?`<tr>${Q.dims.map(d=>`<th class="qd">${esc(DN(d))}</th>`).join('')}${mcols.map(x=>x.c?`<th class="qm${Q.drill===x.c.n?' on':''}" data-c="${x.c.n}" title="点这一列看下钻 SQL">${esc(x.u)}</th>`:`<th class="qm x">${esc(x.u)}</th>`).join('')}</tr>`
+      :`<tr>${FINSQL.detailCols(M).map(c=>`<th>${esc(c)}</th>`).join('')}</tr>`;
+    return`<div class="qp">
+      <div class="qtop"><div class="seg" id="qtab">${LIST?'<button class="on">清单</button>':`<button class="${Q.tab==='sum'?'on':''}" data-t="sum">汇总</button>${HAS_DET?`<button class="${Q.tab==='detail'?'on':''}" data-t="detail">明细</button>`:''}`}</div>
+        <span class="qk">统计周期</span><input type="date" id="qd1" value="${Q.d1}"><span class="qsub">~</span><input type="date" id="qd2" value="${Q.d2}">
+        ${Q.tab==='sum'&&!LIST?`<div class="seg" id="qg"><button class="${Q.grain==='day'?'on':''}" data-g="day">日</button><button class="${Q.grain==='month'?'on':''}" data-g="month">月</button></div>`:''}</div>
+      ${LIST?'':Q.tab==='sum'?`<div class="qrow"><span class="qk">统计维度</span><div class="qdims">${all.map(d=>{const i=Q.dims.indexOf(d);return`<button class="qdim${i>=0?' on':''}" data-d="${d}">${i>=0?`<b>${i+1}</b>`:''}${esc(DN(d))}</button>`}).join('')}</div><span class="qsub" id="qhint">多选，至少 1 个；按点选顺序分组，每层出小计</span></div>`
+        :`<div class="qrow"><span class="qk">筛选</span><div class="qdims">${QF.map(f=>`<button class="qdim${Q.filt.includes(f.k)?' on':''}" data-f="${f.k}">${esc(f.n)}</button>`).join('')}</div><span class="qsub">固定筛选项，点亮 = 带上这个条件；时间固定为统计周期</span></div>`}
+      ${LIST?'':`<div class="qcols"><table><thead>${head}</thead></table></div>`}
+      <div class="qrow qtools"><span class="qsub">${Q.tab==='sum'&&!LIST?(mcols.some(x=>x.c)?'输出 = 所选维度 + 固定汇总列；点汇总列看下钻 SQL':'输出 = 所选维度 + 固定汇总列'):LIST?'异常清单，只有 T+1':'一行 = 一笔业务流水 × 子单；合计另跑、不随翻页'}</span><span style="flex:1"></span>
+        <label class="qsub"><input type="checkbox" id="qbind" ${Q.bind?'checked':''}> 代入示例参数</label><button class="btn" id="fpm">参数</button><button class="btn pri" id="fcp">复制 SQL</button></div></div>
+     <div class="prm" hidden>${FIN.params.map(p=>`<code>${esc(p[0])}</code><span>${esc(p[1])}</span>`).join('')}</div>
+     ${o.err?`<div class="empty" style="color:#dc2626">${esc(o.err)}</div>`:preps(o)+pre(o.sql,'fsq')+(o.total?`<div class="fnote">合计（全量，不随翻页）</div>${pre(o.total)}`:'')}
+     ${dr?`<div class="qdr"><div class="qdh"><b>下钻：点「${esc(dr.label)}」</b><div class="seg" id="qdrow"><button class="${Q.drow==='total'?'on':''}" data-r="total">合计行</button><button class="${Q.drow==='row'?'on':''}" data-r="row">某一行</button></div><span style="flex:1"></span><button class="btn" id="qdx">收起</button></div>
+       ${dr.err?`<div class="empty">${esc(dr.err)}</div>`:preps(dr)+pre(dr.sql)+(dr.total?`<div class="fnote">抽屉合计 = 被点的数</div>${pre(dr.total)}`:'')}</div>`:''}
+     ${Q.tab==='sum'&&!LIST?`<details class="qcnt"><summary>行数预估 SQL（选维度时先跑，> 1000 行提示减少维度）</summary>${(c=>c.err?'':pre(c.sql))(qCount())}</details>`:''}`};
+  const qWire=fb=>{const re=()=>{fb.innerHTML=body();wire()};const sb=fb.querySelector('.qp');if(!sb)return;
+    const on=(sel,fn)=>{const x=sb.querySelector(sel);if(x)x.onclick=fn};
+    on('#qtab',e=>{const b=e.target.closest('button[data-t]');if(b){Q.tab=b.dataset.t;re()}});
+    on('#qg',e=>{const b=e.target.closest('button[data-g]');if(b){Q.grain=b.dataset.g;re()}});
+    on('.qdims',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.d){const d=b.dataset.d,i=Q.dims.indexOf(d);if(i<0)Q.dims.push(d);else if(Q.dims.length>1)Q.dims.splice(i,1);else{const h=sb.querySelector('#qhint');h.textContent='至少保留 1 个维度';h.classList.add('warn');return}}
+      else{const k=b.dataset.f,i=Q.filt.indexOf(k);if(i<0)Q.filt.push(k);else Q.filt.splice(i,1)}re()});
+    on('.qcols thead',e=>{const t=e.target.closest('th[data-c]');if(t){Q.drill=Q.drill===t.dataset.c?null:t.dataset.c;re()}});
+    [['#qd1','d1'],['#qd2','d2']].forEach(([id,k])=>{const x=sb.querySelector(id);if(x)x.onchange=()=>{if(x.value){Q[k]=x.value;if(Q.d1>Q.d2)Q[k==='d1'?'d2':'d1']=x.value;re()}}});
+    sb.querySelector('#qbind').onchange=e=>{Q.bind=e.target.checked?1:0;re()};
+    on('#fcp',e=>{const o=qMain();copy(o.err||(o.prep||[]).map((x,i)=>`-- 前置查询 ${i+1}：${x.why}\n${x.sql};`).concat([o.sql],o.total?[o.total]:[]).join('\n\n'),e.target)});
+    on('#fpm',()=>{const p=fb.querySelector('.prm');p.hidden=!p.hidden;sb.querySelector('#fpm').classList.toggle('on',!p.hidden)});
+    const dx=fb.querySelector('#qdx');if(dx)dx.onclick=()=>{Q.drill=null;re()};
+    const qr=fb.querySelector('#qdrow');if(qr)qr.onclick=e=>{const b=e.target.closest('button[data-r]');if(b){Q.drow=b.dataset.r;re()}}};
+  const tabs=[['sql','报表查询 · 动态 SQL'],['lane',`出表链路 <i>离线 ${nOff} · 实时 ${nRt}</i>`],...(ord?[['ia','交互规则']]:[])];
+  if(!tabs.some(t=>t[0]===FNS.tab))FNS.tab='sql';
+  const body=()=>FNS.tab==='lane'?`<div class="lanes">
+      <div class="lane"><div class="lh" title="${esc(FIN.prod[0][1])}"><span class="tp">T+1</span>离线<span class="lsub">每日凌晨跑批，跑完同步覆盖服务表该日分区</span></div>${lane(cur.off)}</div>
+      <div class="lane"><div class="lh" title="${esc(FIN.prod[1][1])}"><span class="tp t0">T+0</span>实时 · 只算今日<span class="lsub">分钟级重算今日分区；与离线同结构</span></div>${cur.rt.length?lane(cur.rt):'<div class="empty" style="padding:10px 0">没有实时段：只看 T+1</div>'}</div></div>
+      <div class="fnote">高亮 = 报表取数的表（实时侧 *_r_* 与快照被报表服务直接查；离线侧高亮的是 T+1 同步覆盖它们的来源表）；点表名看血缘；鼠标停在段标题上看调度说明</div>`
+   :FNS.tab==='ia'?`<table class="it"><thead><tr><th>交互</th><th>界面</th><th>取数规则</th><th>SQL 要点</th></tr></thead><tbody>${FIN.interact.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td><code>${esc(r[3])}</code></td></tr>`).join('')}</tbody></table>`
+   :qBody();
+  v.innerHTML=`<div class="fin"><aside class="card fin-nav">${FIN.reports.map(g=>`<div class="fg">${esc(g.g)}</div>`+g.items.map(x=>`<a href="#/fin/${x.k}" class="${x.k===cur.k?'on':''}">${esc(x.name)}<span class="ph ${x.phase==='一期'?'p1':''}">${esc(x.phase)}</span></a>`).join('')).join('')}
+    <div class="doc"><a href="#/tables/fin:1" title="${esc(FIN.doc)}">表清单里只看需求表 →</a></div></aside>
+   <div class="fin-main">
+    <section class="card fs"><div class="fhead"><h2>${esc(cur.name)}</h2><span class="pill ${cur.phase==='一期'?'g':''}">${esc(cur.phase)}</span>${cur.code?`<span class="pill mono-s">${esc(cur.code)}</span>`:''}${cur.side?`<span class="pill b">${esc(cur.side)}维度</span>`:''}${cur.k==='unclassified'?'<span class="pill o">只有 T+1</span>':''}</div>
+     <div class="proto"><span class="k">周期</span><div class="chips2"><span class="c m">开始 ~ 结束日期</span><span class="c m">日 / 月</span></div>
+      ${dimN.length?`<span class="k">维度</span><div class="chips2">${dimN.map(chip).join('')}${ord&&hid.length?`<span class="c off" title="${esc(cur.side)}报表不开放：${esc(hid.map(d=>d.n).join('、'))}（4.3、4.4）">另 ${hid.length} 项不开放</span>`:''}</div>`:''}
+      <span class="k">${cur.k==='unclassified'?'清单列':'汇总列'}</span><div class="chips2">${cur.ui.map(n=>chip(n,'m')).join('')}</div>
+      ${cur.view&&cur.view[0]?`<span class="k">分析视图</span><div class="chips2"><a class="c m mono-s" href="#/tables/${esc(cur.view[0])}" title="分析 / BI 只授本视图（不落数据，与报表服务同一份口径）">ads.${esc(cur.view[0])}</a>${cur.view[1]?`<span class="c off">${esc(cur.view[1])}</span>`:''}</div>`:''}
+      <span class="k">页签</span><div class="chips2">${FINSQL.views(M).filter(x=>x!=='count').map(x=>`<span class="c m">${esc(FINSQL.VIEWN[x])}</span>`).join('')}<span class="c m">导出</span></div></div>
+     <div class="fp-tip">点上面任一字段：看它是什么意思、开发怎么查、数据从哪来</div><div id="fpath">${FNS.pick?path():''}</div></section>
+    <section class="card fs"><div class="tabs ftabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${FNS.tab===k?'on':''}">${l}</a>`).join('')}</div><div id="fbody">${body()}</div></section>
+   </div></div>`;
+  const wire=()=>{const fb=$('#fbody');
+    const ux=fb.querySelector('.upx');if(ux)ux.onclick=()=>{FNS.up=1;fb.innerHTML=body();wire();fb.querySelectorAll('.lrow').forEach(r=>{if(/^(SRC|ODS|DIM)$/.test(r.querySelector('.tag')?.textContent||''))growIn(r,{duration:260})});pulse()};
+    qWire(fb)};
+  const pulse=()=>{const hs=[...v.querySelectorAll('#fbody .tn.hit')];hs.forEach(a=>anim(a,[{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,.0)'},{transform:'scale(1.07)',boxShadow:'0 0 0 4px rgba(132,204,22,.35)'},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(132,204,22,0)'}],{duration:520,delay:(+a.dataset.o||0)*110+160,fill:'none'}))};
+  const swapBody=()=>{const fb=$('#fbody');fb.innerHTML=body();wire();anim(fb,[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:200});pulse()};
+  const playPath=box=>{const fp=box&&box.querySelector('.fpath');if(!fp)return;growIn(fp);
+    fp.querySelectorAll('.frow').forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}],{delay:80+i*90,duration:260}));
+    fp.querySelectorAll('.fchain .cn2,.fchain .ar').forEach((el,i)=>anim(el,[{opacity:.15},{opacity:1}],{delay:300+i*70,duration:220}));
+    const cq=fp.querySelector('.fcq');if(cq)cq.onclick=e=>copy(cur.fl[FNS.pick].q,e.target)};
+  const pick=n=>{const box=$('#fpath'),old=box.querySelector('.fpath');const same=FNS.pick===n;FNS.pick=same?'':n;
+    v.querySelectorAll('.proto .pk').forEach(c=>c.classList.toggle('sel',c.dataset.f===FNS.pick));
+    const fill=()=>{box.innerHTML=FNS.pick?path():'';playPath(box);const x=box.querySelector('.fpx');if(x)x.onclick=()=>pick(FNS.pick);if(FNS.tab==='lane'){$('#fbody').innerHTML=body();wire();pulse()}};
+    if(old&&(same||!FNS.pick))growOut(old,fill);else fill()};
+  v.querySelector('.proto').onclick=e=>{const c=e.target.closest('.pk');if(!c)return;anim(c,[{transform:'scale(.92)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:260,fill:'none'});pick(c.dataset.f)};
+  const fx=v.querySelector('.fpx');if(fx)fx.onclick=()=>pick(FNS.pick);
+  if(FIN_ESC)document.removeEventListener('keydown',FIN_ESC);FIN_ESC=e=>{if(e.key==='Escape'&&FNS.pick&&$('#fpath'))pick(FNS.pick)};document.addEventListener('keydown',FIN_ESC);
+  v.querySelector('.ftabs').onclick=e=>{const t=e.target.closest('a[data-k]');if(!t)return;FNS.tab=t.dataset.k;v.querySelectorAll('.ftabs a').forEach(x=>x.classList.toggle('on',x===t));swapBody()};
+  wire();
+  [...v.querySelectorAll('.fin-main>section')].forEach((s,i)=>anim(s,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{delay:i*60,duration:260}));
+  if(FNS.pick){playPath($('#fpath'));pulse()}
+  v.scrollTop=0;
+}
+
+/* ---------- 总览 ---------- */
+const LSUM=RAW['分层汇总'].rows;
+const LINFO=Object.fromEntries(LSUM.filter(r=>LAY.includes(r[0])).map(r=>[r[0],r]));
+function vOverview(v){
+  const cnt=l=>TB.filter(t=>t.b===l);
+  const colors={ODS:'ODS',DWD:'DWD',DIM:'DIM',DWS:'DWS',ADS:'ADS'};
+  const dom={};TB.forEach(t=>{(dom[t.domain]??={})[t.b]=(dom[t.domain][t.b]||0)+1});
+  const dk=Object.keys(dom).sort((a,b)=>Object.values(dom[b]).reduce((x,y)=>x+y,0)-Object.values(dom[a]).reduce((x,y)=>x+y,0));
+  const mx=Math.max(...dk.map(d=>Object.values(dom[d]).reduce((x,y)=>x+y,0)));
+  const nf=TB.reduce((a,t)=>a+t.fields.length,0);
+  const cs=CHK.summary;
+  v.innerHTML=`<div class="card banner" data-go="#/review"><span class="pill r">核对</span><b>${BMETA.dict2Label?'字典核对':'客户交付字典核对'}：高 ${cs['高']} 项 · 中 ${cs['中']} 项 · 低 ${cs['低']} 项</b><span style="color:var(--sub)">${esc(CHK.findings.filter(f=>f.level==='高').map(f=>f.title.split('，')[0]).join('；'))}</span><span class="grow"></span><a>查看核对报告 →</a></div>
+  <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;margin-bottom:14px"><b style="font-size:13px">下载</b>
+    <a class="btn" href="${esc(BMETA.dict2)}" download style="display:inline-flex;align-items:center;text-decoration:none">${esc(BMETA.dict2Label||'改造版字典（Excel，改动行标黄）')}</a>
+    <a class="btn" href="ADS指标体系.xlsx" download style="display:inline-flex;align-items:center;text-decoration:none">ADS 指标体系（Excel）</a>
+    <span style="color:var(--muted);font-size:12px">加工 SQL 在仓库 sql/ 目录，与调度工作流「执行」列路径一致</span></div>
+  <div class="grid5">${LAY.map(l=>{const r=LINFO[l];const all=cnt(l),rt=all.filter(t=>t.rt).length;return`<div class="card lc" style="--c:var(--${l})" data-l="${l}"><div class="k">${l} · ${esc(r[1])}</div><div class="n">${all.length-rt}<small>张离线${rt?` + ${rt} 实时`:''}</small></div><div class="d">${esc(r[3])}</div><div class="x">${esc(r[4])}</div></div>`}).join('')}</div>
+  <div class="two"><div class="card sec"><h3>业务域分布<small>点击域名筛选表清单</small></h3><div class="bars">${dk.map(d=>{const tot=Object.values(dom[d]).reduce((x,y)=>x+y,0);return`<div class="brow" data-d="${d}"><span class="bk" title="${esc(d)}">${esc(domCN(d))}</span><div class="bg" style="width:${tot/mx*100}%">${LAY.filter(l=>dom[d][l]).map(l=>`<div class="bt" style="flex:${dom[d][l]};background:var(--${l})" title="${l} ${dom[d][l]}"></div>`).join('')}</div><span class="bn">${tot} 张</span></div>`}).join('')}</div></div>
+  <div class="card sec"><h3>业务域前缀说明</h3><div class="glos" style="grid-template-columns:1fr">${glossary('业务域前缀')}</div></div></div>
+  <div class="card sec" style="margin-top:14px"><h3>修饰词<small>取值</small></h3><div class="glos" style="grid-template-columns:1fr">${glossary('修饰词')}</div></div>`;
+  if(LEG){const b=v.querySelector('.banner');const L=LEGACY.summary;b.dataset.go='#/legacy';
+    b.innerHTML=`<span class="pill r">旧系统</span><b style="white-space:nowrap">现状问题：高 ${L['高']} · 中 ${L['中']} · 低 ${L['低']}</b><span style="color:var(--sub)">${esc(L.text)}</span><span class="grow"></span><a>查看旧系统对照 →</a>`;
+    const d=b.nextElementSibling;d.innerHTML='<b style="font-size:13px">下载</b>'+BMETA.downloads.map(([h,l])=>`<a class="btn" href="${esc(h)}" download style="display:inline-flex;align-items:center;text-decoration:none">${esc(l)}</a>`).join('')+`<span style="color:var(--muted);font-size:12px">${esc(BMETA.dlNote||'')}</span>`}
+  v.onclick=e=>{const l=e.target.closest('[data-l]');if(l)return go('#/tables/layer:'+l.dataset.l);const d=e.target.closest('[data-d]');if(d)return go('#/tables/domain:'+d.dataset.d);const q=e.target.closest('[data-go]');if(q)go(q.dataset.go)};
+}
+/* 分层汇总里的小词典：以“表头行”(第3列起为空 & 后续行也为空) 切段 */
+function sections(){
+  const out=[];let cur=null;
+  LSUM.forEach(r=>{
+    if(LAY.includes(r[0])||r[0]==='实时链路'||r[0]==='离线合计')return;
+    const isHead=['统计周期','修饰词','业务域前缀'].includes(r[0]);
+    if(isHead){cur={title:r[0],head:[r[0],r[1]],rows:[]};out.push(cur)}else if(cur)cur.rows.push([r[0],r[1]]);
+  });return out;
+}
+/* 业务域：代码 → 中文名（取「分层汇总 · 业务域前缀」，缺省用标准 9 域） */
+const DOMSTD={ord:'订单',fin:'财务',prd:'产品',inv:'库存',cus:'用户',sup:'供应商',trf:'流量渠道',opr:'运营',mkt:'营销',pub:'公共'};
+let _DOMCN=null;
+function domCN(d){
+  if(!d)return'';
+  if(!_DOMCN){_DOMCN={...DOMSTD};const s=sections().find(x=>x.title==='业务域前缀');
+    if(s)s.rows.forEach(([k,v])=>{const c=String(k).replace(/_$/,'').trim(),n=String(v||'').split(/[、，,（(]/)[0].trim();if(c&&n)_DOMCN[c]=n.replace(/^(.{2,4}).*$/,'$1')})}
+  return _DOMCN[d]||d;
+}
+const domLabel=d=>d?`${domCN(d)}`:'';
+function glossary(title){const s=sections().find(x=>x.title===title);if(!s)return'';return`<table>${s.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`}
+
+/* ---------- 表清单 ---------- */
+const TS={q:'',layer:'',domain:'',sel:null,pin:null,tab:'info',fq:'',fin:false};
+function vTables(v,a,b){
+  if(a){if(/^(layer|domain|rt|fin):/.test(a)){const[k,x]=a.split(':');TS.layer=k==='layer'?x:'';TS.domain=k==='domain'?x:'';TS.fin=k==='fin';TS.chg=false;if(k==='rt')RTM.set(x==='0'?'0':'1');TS.q='';TS.sel=null;history.replaceState(null,'','#/tables')}else if(TBM[a]){TS.sel=a;TS.pin=a;TS.tab=b||'info';TS.fq=''}}
+  if(!TS.sel)TS.sel=null;
+  const doms=[...new Set(TB.map(t=>t.domain))].filter(Boolean).sort((a,b)=>domCN(a).localeCompare(domCN(b),'zh'));
+  const nchg=Object.keys(CHG).length;
+  v.innerHTML=`<div class="bar tbar"><label class="srch ${TS.q?'has':''}"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="inp" id="tq" placeholder="搜索表名、中文名、字段" title="按 / 快速聚焦，Esc 清空" value="${esc(TS.q)}"><button class="x" id="tqx" title="清空搜索">×</button></label>
+   <div class="seg" id="lc" title="分层">${['',...TLAY].map(l=>`<button class="${TS.layer===l?'on':''}" data-l="${l}">${l?`<b class="dot" style="background:var(--${l})"></b>`:''}${l?LNAME[l]||l:'全部'}<i></i></button>`).join('')}</div>
+   <span class="vsep"></span><select class="sel ${TS.domain?'act':''}" id="td" title="业务域"><option value="">全部业务域</option>${doms.map(d=>`<option value="${esc(d)}" ${TS.domain===d?'selected':''}>${esc(domCN(d))}</option>`).join('')}</select>
+   ${nchg?`<button class="tgl ${TS.chg?'on':''}" id="tchg" title="只看本次改造过的表">只看改造<i></i></button>`:''}${FINSET.size?`<button class="tgl ${TS.fin?'on':''}" id="tfin" title="只看 3.0 财务报表需求用到的表（离线 T+1 + 实时 T+0，沿血缘追到业务库）">财务报表需求<i></i></button>`:''}
+   <span class="grow"></span><button class="rst" id="trst">重置筛选</button><span class="cnt" id="tc"></span></div>
+   <div class="split"><div class="pane"><div class="card tw" id="tl"></div></div><div class="pane"><div class="card det" id="td2"></div></div></div>`;
+  /* 筛选：skip 指定不参与的条件（分层页签 / 只看改造的计数按「其余条件」实时计算） */
+  const filt=(skip)=>{const q=TS.q.toLowerCase();return TB.filter(t=>(skip==='chg'||!TS.chg||CHG[t.short])&&(skip==='fin'||!TS.fin||FINSET.has(t.short))&&(skip==='layer'||!TS.layer||t.b===TS.layer)&&(!TS.domain||t.domain===TS.domain)&&(rtOK(t)||t.short===TS.pin)&&(!q||[t.name,t.cn,t.src,t.grain,t.keys,t.note].some(x=>String(x||'').toLowerCase().includes(q))||t.fields.some(f=>f.n.toLowerCase().includes(q))))};
+  // 路由到指定表（血缘 ↗、表名链接等）时，若当前筛选会把它筛掉，切换筛选让它可见：分层切到它所在层，其余条件清空；不跳到列表第一张
+  if(a&&TBM[a]&&!filt().some(t=>t.short===a)){const T=TBM[a];TS.layer=TS.layer?T.b:'';TS.domain='';TS.chg=false;TS.fin=false;TS.q='';
+    if(!filt().some(t=>t.short===a))TS.layer='';
+    sync()}
+  /* 控件状态统一从 TS 回写（路由切换 / 重置共用） */
+  function sync(){
+    v.querySelectorAll('#lc button').forEach(x=>x.classList.toggle('on',x.dataset.l===TS.layer));
+    const td=v.querySelector('#td');td.value=TS.domain;td.classList.toggle('act',!!TS.domain);
+    const c=v.querySelector('#tchg');if(c)c.classList.toggle('on',!!TS.chg);
+    const cf=v.querySelector('#tfin');if(cf)cf.classList.toggle('on',!!TS.fin);
+    const q=v.querySelector('#tq');q.value=TS.q;q.parentNode.classList.toggle('has',!!TS.q);
+  }
+  function counts(){
+    const B=filt('layer');                                   // 分层：除分层外的条件都生效
+    v.querySelectorAll('#lc button').forEach(c=>{const l=c.dataset.l,n=l?B.filter(t=>t.b===l).length:B.length;c.querySelector('i').textContent=n;c.classList.toggle('zero',!n)});
+    const ci=v.querySelector('#tchg i');if(ci)ci.textContent=filt('chg').filter(t=>CHG[t.short]).length;
+    const cfi=v.querySelector('#tfin i');if(cfi)cfi.textContent=filt('fin').filter(t=>FINSET.has(t.short)).length;
+    v.querySelector('#trst').classList.toggle('show',!!(TS.q||TS.layer||TS.domain||TS.chg||TS.fin));
+  }
+  function list(){
+    const L=filt();const N=TB.filter(rtOK).length;$('#tc').innerHTML=(RTM.v?`<span class="tp ${RTM.v==='1'?'t0':''}">${RTM.v==='1'?'T+0':'T+1'}</span>`:'')+(L.filter(rtOK).length===N?`共 <b>${N}</b> 张表`:`筛出 <b>${L.filter(rtOK).length}</b> / ${N} 张`)+(L.some(t=>!rtOK(t))?' · 另含当前表':'');counts();
+    if(TS.sel&&!L.some(t=>t.short===TS.sel)){TS.sel=L.length?L[0].short:null;TS.tab='info';TS.fq='';list.redetail=true}   // 当前表被筛掉：右侧跟随到列表第一张
+    $('#tl').innerHTML=`<table class="t tl"><tbody>${L.map(t=>`<tr data-s="${t.short}" class="${TS.sel===t.short?'sel':''}"><td><div class="row1">${ltag(t.layer)}<span class="tl-name" title="${esc(t.short)}">${hl(esc(t.short),TS.q)}</span>${CHG[t.short]?'<span class="pill o" style="margin-left:auto;font-size:11px">改造</span>':''}${FINSET.has(t.short)||t.rt&&/需求内/.test(t.note||'')?`<span class="pill g" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="需求内：3.0 财务报表使用（${t.rt?'实时 T+0 今日段':'离线 T+1 历史段'}）">需求内</span>`:t.rt&&/扩展 · 按需启用/.test(t.note||'')?`<span class="pill" style="${CHG[t.short]?'':'margin-left:auto;'}font-size:11px" title="扩展：当前需求未用到，定义先保留，需要时再接入">按需</span>`:''}</div><div class="tl-cn" style="display:flex;justify-content:space-between;padding-left:42px"><span>${hl(esc(t.cn),TS.q)}</span><span style="color:var(--muted);white-space:nowrap">${t.b==='SRC'||!HASRT?'':`<span class="tp ${t.rt?'t0':''}" title="${t.rt?'实时：当天数据，分钟级':'离线：每日调度，次日产出'}">${t.rt?'T+0':'T+1'}</span>`}${t.fields.length} 字段</span></div></td></tr>`).join('')||'<tr><td class="empty">没有匹配的表</td></tr>'}</tbody></table>`;
+    const s=$('#tl .sel');if(s&&!list.noScroll)s.scrollIntoView({block:'center'});
+    if(list.redetail&&typeof detail==='function'){list.redetail=false;detail()}
+  }
+  $('#tl').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;TS.sel=tr.dataset.s;TS.tab='info';TS.fq='';list.noScroll=true;list();detail();list.noScroll=false};
+  let tm;const tq=$('#tq');
+  tq.oninput=e=>{e.target.parentNode.classList.toggle('has',!!e.target.value);clearTimeout(tm);tm=setTimeout(()=>{TS.q=e.target.value.trim();TS.pin=null;list()},160)};
+  tq.onkeydown=e=>{if(e.key==='Escape'&&tq.value){e.stopPropagation();tq.value='';TS.q='';sync();list()}};
+  $('#tqx').onclick=e=>{e.preventDefault();TS.q='';sync();list();tq.focus()};
+  $('#lc').onclick=e=>{const b=e.target.closest('button');if(!b)return;TS.pin=null;TS.layer=b.dataset.l;sync();list()};
+  RTM.on=()=>{TS.pin=TS.sel;list();detail()};   // 切换时效时当前表保留在列表里，不跳走
+  $('#td').onchange=e=>{TS.pin=null;TS.domain=e.target.value;sync();list()};
+  const tch=$('#tchg');if(tch)tch.onclick=()=>{TS.pin=null;TS.chg=!TS.chg;sync();list()};
+  const tfn=$('#tfin');if(tfn)tfn.onclick=()=>{TS.pin=null;TS.fin=!TS.fin;sync();list()};
+  $('#trst').onclick=()=>{Object.assign(TS,{q:'',layer:'',domain:'',chg:false,fin:false,pin:null});sync();list()};
+  document.onkeydown=e=>{if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.contains(tq)){e.preventDefault();tq.focus()}};
+  function detail(){
+    const t=TBM[TS.sel],el=$('#td2');
+    if(!t){el.innerHTML='<div class="empty" style="margin:auto">← 从左侧选择一张表，查看概览、字段与 DDL</div>';return}
+    const tabs=[['info','概览'],['lin','血缘']].concat([['cols',`字段 (${t.fields.length})`]]);tabs.push(['ddl','DDL']);const sch=SCHED(t.short),dq=DQ(t.short);if(ETL[t.short])tabs.splice(tabs.findIndex(x=>x[0]==='cols')+1,0,['etl','加工逻辑']);if(TS.tab==='etl'&&!ETL[t.short])TS.tab='info';if(TS.tab==='orig'||TS.tab==='met')TS.tab='info';if(sch.length)tabs.push(['sch','调度']);if(dq.length)tabs.push(['dq',`质量规则 (${dq.length})`]);if(TS.tab==='sch'&&!sch.length||TS.tab==='dq'&&!dq.length)TS.tab='info';
+    el.innerHTML=`<div class="dh"><h2>${ltag(t.layer)}${esc(t.name)}<button class="btn" id="cpn" style="margin-left:auto;height:26px">复制表名</button></h2><div class="cn">${esc(t.cn)} · <span class="pill" title="业务域 ${esc(t.domain)}">${esc(domCN(t.domain))}</span> ${FINSET.has(t.short)?'<a class="pill g" href="#/fin" title="3.0 财务报表需求用到这张表：点开看报表、交互与查询 SQL">财务报表需求</a> ':''}${t.b==='SRC'?'<span class="pill">MySQL 业务库</span>':t.rt?'<span class="pill o" title="当天数据，分钟级">实时 T+0</span>':'<span class="pill g" title="每日调度，次日产出">离线 T+1</span>'}${CHG[t.short]?` <span class="pill o">改造</span>`:''}</div><div class="tabs">${tabs.map(([k,l])=>`<a data-k="${k}" class="${TS.tab===k?'on':''}">${l}</a>`).join('')}</div></div><div class="db ${['info','met','sch','dq'].includes(TS.tab)?'':'flex'}" id="dbody"></div>`;
+    $('#cpn').onclick=e=>copy(t.name,e.target);
+    el.querySelector('.tabs').onclick=e=>{const a=e.target.closest('a');if(a){TS.tab=a.dataset.k;detail()}};
+    const body=$('#dbody');
+    if(TS.tab==='info'){
+      const ot=OT[t.short],note=String(t.note||'').replace(/[；;]?\s*【改造】.*$/s,'').trim();
+      const code=x=>esc(x).replace(/(?<![\w&*-])(\*?[a-z][a-z0-9]*(?:_[a-z0-9*]+)+|id)(?![\w;-])/g,'<code class="fn">$1</code>');
+      const grain=g=>/ × /.test(g)?String(g).split(/\s*×\s*/).map(x=>code(x)).join('<span class="gxx">×</span>'):code(g);
+      const keysH=k=>{const L=String(k||'').split(/\n|；/).map(x=>x.trim()).filter(Boolean);if(!L.length)return'';const R=L.map(x=>x.match(/^([^：:，,（(]{1,10})[：:]\s*(.+)$/));
+        return R.every(Boolean)?`<div class="ov-kr">${R.map(m=>`<span class="pill b">${esc(m[1])}</span><span>${code(m[2])}</span>`).join('')}</div>`:L.map(x=>`<div>${code(x)}</div>`).join('')};
+      const LO=x=>{const T=TBM[x];return T?TLAY.indexOf(T.b)*2+(T.rt?1:0):99};
+      const tl=(s,none)=>{const a=[...new Set(tokens(s))].sort((x,y)=>LO(x)-LO(y)||x.localeCompare(y));return a.length?`<div class="ov-tl">${a.map(x=>{const T=TBM[x];return T?`<a class="r" data-t="${x}" title="${esc(T.name)}">${ltag(T.layer)}<span class="nm">${esc(x)}</span><span class="cn">${esc(T.cn)}</span></a>`:`<div class="r"><span class="pill">外部</span><span class="nm">${esc(x)}</span></div>`}).join('')}</div>`:`<div class="ov-none">${none}</div>`};
+      const ups=new Set(tokens(t.up)),srcT=String(t.src||'').split(/\s*[+,，、]\s*/).map(x=>shortN(x.trim())).filter(Boolean),srcDup=srcT.length&&srcT.every(x=>TBM[x]);
+      const nu=new Set(tokens(t.up)).size,nd=new Set(tokens(t.down)).size;
+      body.innerHTML=`<div class="ov">`
+        +(CHG[t.short]?`<div class="ov-chg"><div class="hd"><span class="pill o">改造</span>模型粒度</div><div class="was" style="margin-top:2px;padding-top:0;border-top:0">${ot&&ot.grain&&ot.grain!==t.grain?`<span>改造前</span><span>${esc(ot.grain)}</span><span>改造后</span><span>${esc(t.grain||'—')}</span>`:`<span>${ot?'粒度（未变）':'粒度（新增表）'}</span><span>${esc(t.grain||'—')}</span>`}</div></div>`:'')
+        +`<div class="ov-facts"><div class="ov-f w2"><div class="k">粒度</div><div class="v">${grain(t.grain)||'—'}</div></div><div class="ov-f"><div class="k">存储 / 时效</div><div class="v">${esc(t.suffix)||'—'}${t.b==='SRC'?'':` <span class="tp ${t.rt?'t0':''}" style="margin-left:4px">${t.rt?'T+0':'T+1'}</span>`}</div></div><div class="ov-f"><div class="k">分区</div><div class="v">${code(t.part)||'—'}</div></div>`
+        +(t.src&&!srcDup?`<div class="ov-f wa"><div class="k">来源</div><div class="v" style="font-weight:400">${code(t.src)}</div></div>`:'')+`</div>`
+        +(t.keys?`<div class="ov-sec"><div class="ov-h">度量 / 口径 / 关键字段</div><div class="ov-b">${keysH(t.keys)}</div></div>`:'')
+        +`<div class="ov-ud"><div class="ov-sec"><div class="ov-h">上游表 <i>${nu}</i><span class="grow"></span><a data-tab="lin">看血缘图 →</a></div>${tl(t.up,t.b==='SRC'?'业务库表，数据源头':'无上游')}</div>`
+        +`<div class="ov-sec"><div class="ov-h">下游表 <i>${nd}</i></div>${tl(t.down,t.b==='ADS'?'应用层表，供报表 / 接口直接使用':'暂无下游读取')}</div></div>`
+        +(note?`<div class="ov-sec"><div class="ov-h">备注</div><div class="ov-b">${code(note)}</div></div>`:'')
+        +`</div>`;
+      body.onclick=e=>{const k=e.target.closest('a[data-tab]');if(k){e.preventDefault();TS.tab=k.dataset.tab;detail();return}const a=e.target.closest('a[data-t]');if(a){e.preventDefault();go('#/tables/'+a.dataset.t)}};
+    }else if(TS.tab==='lin'){
+      const ms=t.fields.filter(isMet),fs=ms.length?ms:t.fields.filter(f=>!/^(分区|ETL)$/.test(f.k));
+      body.innerHTML=`<div class="lin-pg"><div id="lgbox" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px"></div></div>`;
+      linBind(t,$('#lgbox'));
+      body.onclick=e=>{const a=e.target.closest('a[data-f]');if(a)fieldDrawer(t.short,t.fields.find(x=>x.n===a.dataset.f))};
+    }else if(TS.tab==='cols'){
+      const F=t.fields.map(f=>[f.no,f.n,f.t,f.k,shortCmt(f),caliber(t,f),f.s]);
+      const H=t.b==='SRC'?['#','字段名','类型','类别','中文名','字段注释','约束 / 默认值']:['#','字段名','类型','类别','中文名','口径说明','加工 / 来源'];
+      body.innerHTML='';const box=document.createElement('div');box.style.cssText='flex:1;min-height:0;display:flex;flex-direction:column';body.appendChild(box);
+      grid(box,{cols:H,rows:F,cls:['c-n','c-id','c-s','c-s','c-cm','c-kou','c-src'],filters:[3],searchPh:'筛选字段名 / 注释…',pageSize:200,csvName:t.short+'_fields',rowCls:r=>isGK(r[3])?'gk':'',state:{q:TS.fq,f:{},sort:null,page:0},cell:(i,v,q)=>i===3?catPill(v):i===5?(v?`<span class="kou">${hl(esc(v),q)}</span>`:'<span style="color:#c3c8d3">—</span>'):hl(esc(v),q),onRow:r=>{const f=t.fields.find(x=>x.no===r[0]&&x.n===r[1]);return fieldDrawer(t.short,f);drawer(f.n,t.name,(caliber(t,f)?`<div class="sub">口径说明</div><div class="formula" style="font-family:inherit">${esc(caliber(t,f))}</div>`:'')+kvHtml([['序号',f.no],['类型',esc(f.t)],['类别',catPill(f.k)],['字段注释',esc(f.c)],['加工 / 来源',esc(f.s)],['上游字段',esc(f.u)]]))}});
+    }else if(TS.tab==='etl'){
+      const e=ETL[t.short],st=e.stats;const KN={hive:'Spark SQL / Hive（离线日调度）',flink:'Flink SQL（实时）',starrocks:'StarRocks SQL（建表 / 视图 / T+1 同步）',legacy:'旧系统实现（参考，按标准模型重写）',std:'标准实现 · Spark SQL（离线日调度）',di:'DataWorks 数据集成 · 离线同步（脚本模式 JSON）'};
+      body.innerHTML=`<div class="dtool" style="flex-wrap:wrap"><span class="sub" style="margin:0">${KN[e.kind]} · <span class="mono-s">${esc(e.path)}</span></span>${e.kind==='legacy'?`<span class="pill o">旧任务 ${st.nodes||0} 个</span>`:e.kind==='std'||e.kind==='di'?(st.nodes?`<span class="pill b">替代旧任务 ${st.nodes} 个</span>`:`<span class="pill g">新建</span>`):`<span class="pill g">直接翻译 ${st.auto||0}</span><span class="pill b">规则翻译 ${st.rule||0}</span>`}${st.review?`<span class="pill o">待确认 ${st.review}</span><button class="btn" id="etodo" style="height:26px">定位待确认</button>`:''}<span class="grow" style="flex:1"></span><button class="btn pri" id="cpe">复制${e.kind==='legacy'?'':e.kind==='di'?'配置':' SQL'}</button></div><pre class="code" id="esql">${sqlHtml(e.sql)}</pre>${e.sr?`<details class="legacy-old" open style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">StarRocks 服务副本 · <span class="mono-s">${esc(e.sr.path)}</span>（建表 + 同步；报表服务 / StarRocks 加工读它，不读 Hive 外表）</summary><pre class="code" style="margin-top:8px">${sqlHtml(e.sr.sql)}</pre></details>`:''}${e.legacy?`<details class="legacy-old" style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">旧实现（${st.nodes||0} 个旧任务原脚本，仅供上线对数，对数一致后下线）</summary><pre class="code" style="margin-top:8px">${sqlHtml(e.legacy)}</pre></details>`:''}`;
+      $('#cpe').onclick=ev=>copy(e.sql,ev.target);
+      const tb=$('#etodo');if(tb){let k=0;tb.onclick=()=>{const L=[...document.querySelectorAll('#esql .todo')];if(!L.length)return;L.forEach(x=>x.classList.remove('cur'));const x=L[k%L.length];x.classList.add('cur');x.scrollIntoView({block:'center'});tb.textContent=`定位待确认 ${k%L.length+1}/${L.length}`;k++}}
+    }else if(TS.tab==='sch'){
+      const W=RAW['调度工作流'],c=W.cols;
+      body.innerHTML=sch.map(r=>`<div class="sub" style="margin:4px 0 6px">${esc(r[0])} · 第 ${esc(r[1])} 步 · ${esc(r[3])}</div>`+kvHtml(c.map((n,i)=>[n,i===8||i===10?linksHtml(String(r[i]).replace(/dq\./g,'')):esc(r[i])]).filter((x,i)=>![0,1,3].includes(i)))).join('');
+      body.onclick=e=>{const a=e.target.closest('a[data-t]');if(a){e.preventDefault();go('#/tables/'+a.dataset.t)}};
+    }else if(TS.tab==='dq'){
+      body.innerHTML=dq.map(r=>`<div class="mc" style="cursor:default;margin-bottom:8px"><div class="mh"><span class="c-id">${esc(r[0])}</span><b>${esc(r[5])}</b><span class="grow"></span><span class="pill">${esc(r[4])}</span><span class="pill ${r[6]==='强'?'r':''}">${esc(r[6])}</span><span class="pill">${esc(r[7])}</span></div><div class="mk">期望：${esc(r[8])}${r[9]?` · <span style="color:var(--sub)">${esc(r[9])}</span>`:''}</div><pre class="code sm">${esc(r[10])}</pre></div>`).join('');
+    }else{
+      body.innerHTML=`<div class="dtool"><span class="sub" style="margin:0">${t.b==='SRC'?'MySQL 业务库 · 设计文档原始 DDL':(t.rt?'流式表':'Hive（ORC）')+' · 根据字段清单生成'} · ${t.fields.length} 个字段</span><span class="grow" style="flex:1"></span><button class="btn pri" id="cpd">复制 DDL</button></div><pre class="code">${ddlHtml(t)}</pre>`;
+      $('#cpd').onclick=e=>copy(ddl(t),e.target);
+    }
+  }
+  list();detail();
+}
+const CAT={'主键':'r','业务主键':'o','外键':'p','度量':'g','指标':'g','退化维度':'b','维度属性':'b','分区':'o','时间':'','状态类型':'','ETL':'','拉链':'p','粒度键':'o'};
+const catPill=v=>v?`<span class="pill ${CAT[v]||''}">${esc(v)}</span>`:'';
+
+/* ---------- 字段清单 ---------- */
+const FS={};
+function vFields(v){
+  const R=RAW['字段清单'];let cols=R.cols;
+  const rows=R.rows.map(r=>{const t=TBM[shortN(r[1])];const f={n:r[4],k:r[6],c:r[7]};const x=r.slice(0,7);x.push(shortCmt(f),t?caliber(t,f):String(r[7]||''),r[8],r[9]);return x});
+  cols=[...R.cols.slice(0,7),'字段中文名','口径说明',R.cols[8],R.cols[9]];
+  RTM.on=()=>{v.innerHTML='';vFields(v)};
+  grid(v,{state:FS,cols,rows:rows.filter(r=>rtOK(TBM[shortN(r[1])])),wide:true,filters:[0,6,5],rowCls:r=>isGK(r[6])?'gk':'',searchPh:'搜索表名 / 字段名 / 注释 / 口径 / 来源…',csvName:'字段清单',cls:['c-s','c-id','c-m','c-n','c-id','c-s','c-s','c-m','c-l','c-l','c-l'],
+   cell:(i,v,q)=>i===0?ltag(v):i===1?tlink(shortN(v),q).replace(/>([^<]*)</,'>'+esc(shortN(v))+'<'):i===6?catPill(v):hl(esc(v),q)});
+}
+
+/* ---------- 业务口径 ---------- */
+const MS={};
+/* 覆盖检查：字段清单里的度量/指标字段是否都在口径/指标字典里 */
+function coverage(L){
+  const fs=TB.filter(t=>t.b===L).flatMap(t=>t.fields.filter(f=>f.k==='度量'||f.k==='指标').map(f=>[t.short,f.n]));
+  let miss;
+  if(L==='DWS'){const R=RAW['DWS口径'],c=R.cols,e=c.indexOf('英文名'),l=c.indexOf('落地 DWS 表');const ok=new Set();R.rows.forEach(r=>tokens(r[l]).forEach(t=>ok.add(t+'|'+r[e])));miss=fs.filter(([t,n])=>!ok.has(t+'|'+n))}
+  else{const R=RAW['ADS业务指标'],c=R.cols,a=c.indexOf('ADS表'),f=c.indexOf('字段名');const ok=new Set(R.rows.map(r=>shortN(r[a])+'|'+r[f]));miss=fs.filter(([t,n])=>!ok.has(t+'|'+n))}
+  const dict=L==='DWS'?'口径字典':'ADS 指标清单';
+  return miss.length?`<span class="pill o">覆盖检查</span> ${L} 层 ${fs.length} 个指标字段中 ${miss.length} 个未登记到${dict}：${miss.slice(0,8).map(x=>esc(x.join('.'))).join('、')}${miss.length>8?' …':''}`
+    :`<span class="pill g">覆盖检查</span> ${L} 层（含实时）全部 ${fs.length} 个指标字段都已登记到${dict}`;
+}
+function vMetrics(v,a){
+  const tab=({catalog:'dict',dwsdict:'dict'})[a]||(['dict','adsdict','bizall'].includes(a)?a:'dict');
+  const T=[['dict','① 口径字典',CATALOG.length],['adsdict','② ADS 指标清单',RAW['ADS业务指标'].rows.length],['bizall','③ 业务指标（指标 × 周期）',ADS.summary.biz]];
+  const REL='<div style="margin-top:6px">三者关系：① 口径（怎么算）→ ② 每个口径在 ADS 里有哪些指标 → ③ 再乘以统计周期得到业务指标。各层表的全部字段见「字段」页。</div>';
+  const TIP={dict:`<div style="font-weight:600;color:var(--text)">① 口径字典</div><div>每个口径一行：业务口径、计算公式、来源明细表、落地 DWS 表、被哪些 ADS 使用。「跨区间聚合方式」决定该口径能否在任意时间区间上直接由日数据算出；「ADS 指标数」是该口径在 ADS 中的指标个数。编码带 B 的是改造补登记的去重位图口径。点行看任意区间的取数 SQL 和 ADS 指标明细。</div>${REL}`,
+    adsdict:`<div style="font-weight:600;color:var(--text)">② ADS 指标清单</div><div>每张 ADS 表上的每个指标一行（本期值 / 日均 / 上期 / 环比 / 同比 / 占比）。日存储的分子、分母、位图登记为「存储字段」。</div>${REL}`,
+    bizall:bizIntro()};
+  v.innerHTML=`<div class="bar" style="margin-bottom:10px"><div class="chips" style="align-items:center">${T.map(([k,l,n])=>`<button class="chip ${tab===k?'on':''}" data-k="${k}" style="height:30px;padding:0 14px">${l}<i>${n.toLocaleString?n.toLocaleString():n}</i></button>`).join('')}${qi(TIP[tab])}</div></div><div id="mh" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
+  v.querySelector('.chips').onclick=e=>{const b=e.target.closest('.chip');if(b)go('#/metrics/'+b.dataset.k)};
+  const h=$('#mh');MS[tab]??={};
+  if(tab==='bizall'){bizGrid(h,MS[tab]);return}
+  if(tab==='dict'){
+    const R=RAW['DWS口径'],c0=R.cols,ti=c0.indexOf('口径类型');
+    const cols=[...c0.slice(0,ti+1),'跨区间聚合方式',...c0.slice(ti+1),'ADS 指标数'];
+    const di0=c0.indexOf('业务域');
+    const rows=R.rows.map((r,k)=>{const m=CATALOG[k];const rr=di0>=0?r.map((x,i)=>i===di0?domCN(x):x):r;return[...rr.slice(0,ti+1),CLS[m.cls]?.[0]||'',...rr.slice(ti+1),m.ads.length]});
+    const tcols=['落地 DWS 表','来源明细表','被哪些 ADS 表使用'];
+    grid(h,{state:MS[tab],cols,rows,wide:true,filters:[ti,ti+1,cols.indexOf('业务域'),cols.indexOf('单位')],searchPh:'搜索口径编码 / 中文名 / 英文名 / 公式…',csvName:'口径字典',
+      extra:`<div class="sub" style="margin:-2px 0 8px">${coverage('DWS')}</div>`,
+      cell:(i,v,q)=>cols[i]==='口径类型'?typePill(v):cols[i]==='跨区间聚合方式'?clsPill(LBL2K[v]):cols[i]==='ADS 指标数'?(v?`<b>${v}</b>`:'<span style="color:#c3c8d3">0</span>'):cols[i]==='英文名'?`<span class="c-id">${hl(esc(v),q)}</span>`:tcols.includes(cols[i])?tokens(v).map(x=>tlink(x,q)).join('<br>'):hl(esc(v),q),
+      onRow:r=>catDrawer(CATALOG.find(m=>m.code===r[0]))});
+    return;
+  }
+  const R=RAW['ADS业务指标'],c=R.cols,tcols=['ADS表','来源 DWS'];
+  grid(h,{state:MS[tab],cols:c,rows:R.rows,wide:true,filters:[c.indexOf('统计周期'),c.indexOf('口径类型'),c.indexOf('离线/实时'),c.indexOf('使用端'),c.indexOf('ADS表')],searchPh:'搜索指标编码 / 名称 / 字段名 / 公式…',csvName:'ADS业务指标',
+    extra:`<div class="sub" style="margin:-2px 0 8px">${coverage('ADS')}</div>`,
+    cell:(i,v,q)=>c[i]==='口径类型'?typePill(v):tcols.includes(c[i])?tokens(v).map(x=>tlink(x,q)).join('<br>'):c[i]==='离线/实时'?`<span class="pill ${v==='实时'?'o':'g'}">${esc(v)}</span>`:hl(esc(v),q),
+    onRow:r=>metricDrawer(c,r,r[1],r[0]+' · '+r[2],3,4,tcols)});
+}
+const typePill=v=>v?`<span class="pill ${v==='原子指标'?'b':v==='派生指标'?'o':v==='存储字段'?'':'p'}">${esc(v)}</span>`:'';
+function metricDrawer(c,r,title,sub,ki,fi,tcols){
+  drawer(title,sub,`<div class="sec-t sub">业务口径</div><div class="formula" style="font-family:inherit">${esc(r[ki])}</div><div class="sub">计算公式</div><div class="formula">${esc(r[fi])}</div>`+
+   kvHtml(c.map((n,i)=>[n,i===ki||i===fi?null:tcols.includes(n)?linksHtml(r[i]):n==='口径类型'?typePill(r[i]):esc(r[i])]).filter((_,i)=>i!==ki&&i!==fi)));
+}
+/* ---------- 改造前原版 ---------- */
+const OT={};{
+ const tc=ORIG['表清单'].cols,tg=n=>tc.indexOf(n);ORIG['表清单'].rows.forEach(r=>OT[shortN(r[tg('表名（库.表）')])]={grain:r[tg('粒度')],keys:r[tg('度量 / 口径 / 关键字段')]})}
+/* ---------- 调度 / 质量规则 索引 ---------- */
+const SCHED=(()=>{const m={};(RAW['调度工作流']?.rows||[]).forEach(r=>{const k=String(r[2]);(m[k]??=[]).push(r)});return t=>m[t]||[]})();
+const DQ=(()=>{const m={};(RAW['质量规则']?.rows||[]).forEach(r=>{(m[r[3]]??=[]).push(r)});return t=>m[t]||[]})();
+
+/* ---------- 指标目录（按口径归并） ---------- */
+const CLS=CHK.classLabel;
+const clsPill=k=>k?`<span class="pill ${({additive:'g',once:'g',distinct:'r',ratio:'p',snapshot:'o',window:'b'})[k]||''}" title="${esc(CLS[k]?.[1]||'')}">${esc(CLS[k]?.[0]||k)}</span>`:'';
+const CATALOG=(()=>{const D=RAW['DWS口径'],c=D.cols,g=n=>c.indexOf(n);const A=RAW['ADS业务指标'],ac=A.cols,ag=n=>ac.indexOf(n);
+  const by={};A.rows.forEach(r=>{const k=String(r[ag('基础口径')]).split(' ')[0];(by[k]??=[]).push(r)});
+  const PO=['当日','近7日','近30日','近90日','本周','本月','本月累计','本年累计','截至当日','自带周期','当小时','今日实时','近1小时','近5分钟','当前'];
+  return D.rows.map(r=>{const code=r[g('口径编码')],ads=by[code]||[];const per=[...new Set(ads.map(x=>x[ag('统计周期')]))].sort((a,b)=>PO.indexOf(a)-PO.indexOf(b));
+    return{code,en:r[g('英文名')],cn:r[g('中文名')],type:r[g('口径类型')],dom:r[g('业务域')],kou:r[g('业务口径')],calc:r[g('计算公式')],unit:r[g('单位')],tcal:r[g('时间口径')],src:r[g('来源明细表')],land:r[g('落地 DWS 表')],used:r[g('被哪些 ADS 表使用')],dt:r[g('数据类型')],prec:r[g('精度/展示')],cls:CHK.mclass[code],ads,per}})})();
+const MCS={};const LBL2K=Object.fromEntries(Object.entries(CLS).map(([k,v])=>[v[0],k]));
+function catDrawer(m){
+  const A=RAW['ADS业务指标'],ac=A.cols,ag=n=>ac.indexOf(n);
+  const sql=periodSQL(m,{s:'${start_date}',e:'${end_date}',kind:'range'});
+  drawer(m.cn,m.code+' · '+m.en,`<div class="sub">业务口径</div><div class="formula" style="font-family:inherit">${esc(m.kou)}</div><div class="sub">计算公式</div><div class="formula">${esc(m.calc)}</div>`+
+   kvHtml([['口径类型',typePill(m.type)],['跨区间聚合',clsPill(m.cls)+` <span style="color:var(--sub)">${esc(CLS[m.cls]?.[1]||'')}</span>`],['业务域',esc(domCN(m.dom))],['单位',esc(m.unit)],['时间口径',esc(m.tcal)],['数据类型',esc(m.dt)],['精度/展示',esc(m.prec)],['来源明细表',linksHtml(m.src)],['落地 DWS 表',linksHtml(m.land)],['被哪些 ADS 表使用',linksHtml(m.used)]])+
+   `<div class="sub">任意时间区间的取数方式（ADS 指标体系）</div><pre class="code sm" style="margin-bottom:14px">${esc(sql)}</pre>`+
+   `<div class="sub">该口径的 ADS 指标（${m.ads.length}）</div>`+(m.ads.length?`<table class="st"><thead><tr><th>编码</th><th>指标名</th><th>字段</th><th>周期</th><th>ADS 表</th></tr></thead><tbody>${m.ads.map(r=>`<tr><td class="mono">${esc(r[ag('指标编码')])}</td><td>${esc(r[ag('业务指标名')])}</td><td class="mono">${esc(r[ag('字段名')])}</td><td>${esc(r[ag('统计周期')])}</td><td>${linksHtml(r[ag('ADS表')])}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="padding:12px">未被 ADS 使用</div>'));
+}
+
+/* ---------- 旧系统对照 ---------- */
+const LS={};
+function vLegacy(v,a){
+  const T=[['issues','现状问题',LEGACY.findings.length],['map','旧表 → 标准表',LEGACY.mapping.rows.length],...(LEGACY.cover?[['cover','导出模型覆盖',LEGACY.cover.rows.length],['unify','口径统一',LEGACY.unify.rows.length]]:[]),['nodes','旧节点清单',LEGACY.nodes.rows.length]];
+  const tab=T.some(x=>x[0]===a)?a:'issues';
+  v.innerHTML=`<div class="bar" style="margin-bottom:10px"><div class="chips" style="align-items:center">${T.map(([k,l,n])=>`<button class="chip ${tab===k?'on':''}" data-k="${k}" style="height:30px;padding:0 14px">${l}<i>${n.toLocaleString?n.toLocaleString():n}</i></button>`).join('')}${qi(LEGACY.tips[tab])}</div><span class="grow"></span>${tab==='issues'?`<a class="btn" href="${esc(LEGACY.reportHref)}" style="display:inline-flex;align-items:center;text-decoration:none">问题清单（Markdown）</a>`:''}</div><div id="lh" style="${tab==='issues'?'':'flex:1;min-height:0;display:flex;flex-direction:column'}"></div>`;
+  v.querySelector('.chips').onclick=e=>{const b=e.target.closest('.chip');if(b)go('#/legacy/'+b.dataset.k)};
+  const h=$('#lh');LS[tab]??={};
+  if(tab==='issues'){
+    const S=LEGACY.summary;
+    h.innerHTML=`<div class="rv-head">${['高','中','低'].map(l=>`<div class="card rv-k" style="--c:${LVC[l]}"><b>${S[l]}</b><span>${({'高':'高 · 数据正确性 / 安全 / 重复建设','中':'中 · 性能 / 可维护性','低':'低 · 规范与治理'})[l]}</span></div>`).join('')}
+      <div class="card rv-meta">诊断对象：<b>${esc(LEGACY.zip)}</b>（${esc(LEGACY.stats)}）<br>由 2.0/builder/audit.py 自动生成，明细可在每条问题里展开</div></div>
+      <div>${LEGACY.findings.map((f,i)=>`<div class="card fd" style="--c:${LVC[f.level]}"><div class="fh"><span class="pill ${LVP[f.level]}">${f.level}</span><span class="mono-s">${f.id}</span><b>${esc(f.title)}</b><span class="grow"></span><span class="pill">${esc(f.cat)}</span></div><div class="fdd">${esc(f.detail)}</div><div class="fs"><span>建议</span>${esc(f.suggest)}</div>${f.rows.length?`<a class="fmore" data-i="${i}">查看明细 ${f.total.toLocaleString()} 条 →</a>`:''}</div>`).join('')}</div>`;
+    h.onclick=e=>{const x=e.target.closest('a.fmore[data-i]');if(!x)return;const f=LEGACY.findings[+x.dataset.i];
+      drawer(f.title,f.id+' · '+f.level+' · 共 '+f.total+' 条'+(f.total>f.rows.length?`（页面显示前 ${f.rows.length} 条，完整见 dataworks/output/${f.id}.csv）`:''),'<div id="fdg" style="height:calc(100vh - 110px);display:flex;flex-direction:column"></div>');
+      grid($('#fdg'),{cols:f.cols,rows:f.rows,pageSize:100,csvName:f.id,searchPh:'筛选…'})};
+    return;
+  }
+  const D=LEGACY[{map:'mapping',nodes:'nodes',cover:'cover',unify:'unify'}[tab]];const c=D.cols;
+  const AP={'合并':'b','改名':'g','回流改造':'o','移出数仓':'r','下线':'r','项目专用':'','保留':'g','已覆盖':'g','已覆盖（时间表派生）':'g','补全':'o','维度':'b','与标准一致':'g'};
+  grid(h,{state:LS[tab],cols:c,rows:D.rows,wide:true,filters:D.filters,searchPh:{map:'搜索旧表名 / 标准表…',cover:'搜索导出表 / 字段 / 标准指标…',unify:'搜索指标 / 旧口径…',nodes:'搜索节点路径 / 读写表…'}[tab],csvName:tab==='map'?'旧表映射':'旧节点清单',pageSize:200,
+    extra:`<div class="sub" style="margin:-2px 0 8px">${esc(D.note)}</div>`,
+    cell:(i,v,q)=>(c[i]==='标准表'||c[i]==='标准 ADS')&&v?tlink(v,q):['处理','覆盖情况'].includes(c[i])?`<span class="pill ${AP[v]??''}">${esc(v)}</span>`:/表|路径/.test(c[i])?`<span class="c-id">${hl(esc(v),q)}</span>`:hl(esc(v),q),
+    onRow:r=>{if(tab==='cover'||tab==='unify'){drawer(r[1]+(tab==='cover'?'（'+r[0]+'）':''),tab==='cover'?(r[4]||r[5]):r[2],kvHtml(c.map((n,i)=>[n,esc(r[i])])));return}
+      const k=c.indexOf('标准表');if(k>=0&&TBM[r[k]])go('#/tables/'+r[k])}});
+}
+
+
+/* ---------- 核对报告 ---------- */
+const LVC={'高':'#b42318','中':'#b54708','低':'#2d4bc0','提示':'#667085'},LVP={'高':'r','中':'o','低':'b','提示':''};
+function vReview(v){
+  const s=CHK.summary;
+  const VC={'属实':'g','部分属实':'o','有风险':'o','不符':'r','未复核':''};
+  v.innerHTML=`<div class="rv-head">${['高','中','低','提示'].map(l=>`<div class="card rv-k" style="--c:${LVC[l]}"><b>${s[l]}</b><span>${({'高':'高 · 影响数据正确性，必须修改','中':'中 · 影响可维护性/口径一致','低':'低 · 规范与细节','提示':'提示 · 已核对无误的部分'})[l]}</span></div>`).join('')}
+    <div class="card rv-meta">${LEG?'核对对象（标准化后的字典）':'核对对象'}：<b>${esc(BMETA.xlsx)}</b>（${s.tables} 张表 · ${s.fields.toLocaleString()} 个字段 · ${s.dws} 个口径 · ${s.ads} 个 ADS 指标）<br>对照依据：数仓命名规范 · ${s.srcTables} 张业务库 DDL（docs/source）· 字典各页交叉校验<br>由 checks.py 在构建时自动生成 · ${esc(BMETA.built)}</div></div>
+    ${(CHK.model||[]).length?`<div class="card sec" style="margin:4px 0 12px;border-left:4px solid #6941c6"><h3>模型检测<small>循环依赖 · 链路过长 · 模型冗余 · 指标冗余 · 表内重复列 · 同名不同义（按加工 SQL 实际读的表 / 字段，每次构建自动跑）</small></h3>
+      <table class="st"><thead><tr><th>编号</th><th>级别</th><th>检测项</th><th>结果</th><th>说明</th><th></th></tr></thead><tbody>${[...CHK.model].sort((a,b)=>a.id<b.id?-1:1).map(f=>`<tr><td class="mono">${f.id}</td><td><span class="pill ${LVP[f.level]}">${f.level}</span></td><td style="white-space:nowrap">${esc(f.title.split('（')[0].split('：')[0])}</td><td style="white-space:nowrap">${f.n?`<b style="color:${LVC[f.level]}">${f.n}</b> 处`:'<span class="pill g">通过</span>'}</td><td style="color:var(--sub)">${esc(f.detail)}${f.n?'<br>建议：'+esc(f.suggest):''}</td><td>${f.n?`<a class="fmore" data-m="${esc(f.id)}">明细 →</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <div>${CHK.findings.map((f,i)=>`<div class="card fd" style="--c:${LVC[f.level]}"><div class="fh"><span class="pill ${LVP[f.level]}">${f.level}</span><span class="mono-s">${f.id}</span><b>${esc(f.title)}</b><span class="grow"></span><span class="pill">${esc(f.cat)}</span></div><div class="fdd">${esc(f.detail)}</div><div class="fs"><span>建议</span>${esc(f.suggest)}</div>${f.n?`<a class="fmore" data-i="${i}">查看明细 ${f.n} 条 →</a>`:''}${['H1','H2','M6'].includes(f.id)?` <a class="fmore" href="#/period" style="margin-left:14px">ADS 指标体系 →</a>`:''}</div>`).join('')}</div>
+    ${CHK.after?`<div class="card sec" style="margin:4px 0 12px;border-left:4px solid #0e9384"><h3>改造版复核<small>同一套规则核对改造后的字典（dist/*_改造版.xlsx）</small></h3>
+      <p style="margin:0 0 8px;color:var(--sub)">原版 ${CHK.findings.filter(f=>f.level!=='提示').length} 类问题，改造版剩 ${CHK.after.filter(f=>f.level!=='提示').length} 类；剩下的都需要客户决定，未在改造中擅自修改：</p>
+      <table class="st"><thead><tr><th>编号</th><th>级别</th><th>问题</th><th>涉及</th><th>为什么没改</th></tr></thead><tbody>${CHK.after.filter(f=>f.level!=='提示').map(f=>`<tr><td class="mono">${f.id}</td><td><span class="pill ${LVP[f.level]}">${f.level}</span></td><td>${esc(f.title)}</td><td>${f.n}</td><td style="color:var(--sub)">${esc(({M5:'两份设计文档哪份为准需客户确认',L2:'字段改名影响上下游，需客户确认新名称',L3:'时间字段类型属于全局设计，需客户确认是否统一改为 TIMESTAMP'})[f.id]||'需客户确认')}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <div class="card sec" style="margin-top:4px;${CHK.verify.length?'':'display:none'}"><h3>「质量体检」结论复核<small>客户在 Excel「质量体检」页的自评，逐条复核</small></h3>
+    <table class="st"><thead><tr><th>维度</th><th>检查项</th><th>客户结论</th><th>复核</th><th>说明</th></tr></thead><tbody>${CHK.verify.map(r=>`<tr><td style="white-space:nowrap">${esc(r[0])}</td><td>${esc(r[1])}</td><td style="white-space:nowrap">${esc(r[2])} <span class="pill ${r[3]==='通过'?'g':'o'}">${esc(r[3])}</span></td><td style="white-space:nowrap"><span class="pill ${VC[r[4]]??''}">${esc(r[4])}</span></td><td style="color:var(--sub)">${esc(r[5])}</td></tr>`).join('')}</tbody></table></div>`;
+  v.onclick=e=>{const a=e.target.closest('a.fmore[data-i],a.fmore[data-m]');if(!a)return;const f=a.dataset.m?CHK.model.find(x=>x.id===a.dataset.m):CHK.findings[+a.dataset.i];const cols=f.cols.filter(Boolean);
+    if(a.dataset.m){drawer(f.title,f.id+' · '+f.level+' · 共 '+f.n+' 条','<div id="fdg" style="height:calc(100vh - 110px);display:flex;flex-direction:column"></div>');
+      grid($('#fdg'),{cols,rows:f.rows.map(r=>r.slice(0,cols.length)),pageSize:100,csvName:f.id,searchPh:'筛选…',cell:(i,v,q)=>String(v).split(/( → |、| ← |；)/).map(x=>{const y=shortN(x);return TBM[y]?tlink(y,q):hl(esc(x),q)}).join('')});
+      $('#fdg').onclick=e=>{const a=e.target.closest('a[data-t]');if(a){closeD();go('#/tables/'+a.dataset.t)}};return}
+    drawer(f.title,f.id+' · '+f.level+' · 共 '+f.n+' 条','<div id="fdg" style="height:calc(100vh - 110px);display:flex;flex-direction:column"></div>');
+    grid($('#fdg'),{cols,rows:f.rows.map(r=>r.slice(0,cols.length)),pageSize:100,csvName:f.id,searchPh:'筛选…',cell:(i,v,q)=>{const x=shortN(v);return TBM[x]?tlink(x,q):hl(esc(v),q)}});
+    $('#fdg').onclick=e=>{const a=e.target.closest('a[data-t]');if(a){closeD();go('#/tables/'+a.dataset.t)}}};
+}
+
+/* ---------- 调度与治理 ---------- */
+const GS={};
+function vGov(v,a){
+  const T=[['wf','调度工作流'],['dq','质量规则'],['bus','总线矩阵'],['todo','待确认事项']].filter(([k])=>RAW[({wf:'调度工作流',dq:'质量规则',bus:'总线矩阵',health:'质量体检',todo:'待确认事项'})[k]]);
+  const tab=T.some(x=>x[0]===a)?a:'wf';const SN={wf:'调度工作流',dq:'质量规则',bus:'总线矩阵',health:'质量体检',todo:'待确认事项'};
+  v.innerHTML=`<div class="bar" style="margin-bottom:6px"><div class="chips">${T.map(([k,l])=>`<button class="chip ${tab===k?'on':''}" data-k="${k}" style="height:30px;padding:0 14px">${l}<i>${RAW[SN[k]].rows.length}</i></button>`).join('')}</div></div><div id="gh" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
+  v.querySelector('.chips').onclick=e=>{const b=e.target.closest('.chip');if(b)go('#/gov/'+b.dataset.k)};
+  const R=RAW[SN[tab]],c=R.cols,h=$('#gh');GS[tab]??={};const ci=n=>c.indexOf(n);
+  const tl=(v,q)=>{const x=shortN(String(v).replace(/^dq\./,''));return TBM[x]?tlink(x,q):hl(esc(v),q)};
+  const multi=(v,q)=>String(v||'').split(/、/).map(x=>tl(x.trim(),q)).join('<br>');
+  // 调度 / 质量规则按全局时效过滤（开始、结束等非表节点始终保留）
+  const rows=tab==='wf'||tab==='dq'?R.rows.filter(r=>rtOK(TBM[shortN(String(tab==='dq'?r[3]:r[2]).replace(/^dq\./,''))])):R.rows;
+  if(tab==='wf'||tab==='dq')RTM.on=()=>vGov(v,a);
+  if(tab==='wf'){
+    grid(h,{state:GS[tab],cols:c,rows,wide:true,filters:[0,3,5,6],searchPh:'搜索节点 / 依赖 / 脚本…',csvName:'调度工作流',
+      cls:c.map((n,i)=>({0:'c-s',1:'c-n',2:'c-id',3:'c-s',4:'c-m',5:'c-s',6:'c-s',7:'c-n',8:'c-l',9:'c-m',10:'c-l',11:'c-id'})[i]),
+      cell:(i,v,q)=>i===2?tl(v,q):i===8||i===10?multi(v,q):i===5&&v?ltag(v):hl(esc(v),q),
+      onRow:r=>drawer(r[2],r[0]+' · 第 '+r[1]+' 步',kvHtml(c.map((n,i)=>[n,i===8||i===10?linksHtml(String(r[i]).replace(/dq\./g,'')):esc(r[i])])))});
+  }else if(tab==='dq'){
+    grid(h,{state:GS[tab],cols:c,rows,wide:true,filters:[ci('工作流'),ci('质量维度'),ci('级别'),ci('失败处理')],searchPh:'搜索规则编号 / 表 / 规则 / SQL…',csvName:'质量规则',
+      cls:c.map(n=>n==='检测 SQL'?'c-xl':n==='说明'?'c-l':n==='表'||n==='质检节点'?'c-id':'c-s'),
+      cell:(i,v,q)=>c[i]==='表'?tl(v,q):c[i]==='级别'?`<span class="pill ${v==='强'?'r':''}">${esc(v)}</span>`:c[i]==='检测 SQL'?`<span class="mono-s">${hl(esc(v),q)}</span>`:hl(esc(v),q),
+      onRow:r=>drawer(r[ci('规则')],r[0]+' · '+r[ci('表')],kvHtml(c.filter(n=>n!=='检测 SQL').map(n=>[n,n==='表'?linksHtml(r[ci(n)]):esc(r[ci(n)])]))+`<div class="sub">检测 SQL</div><pre class="code sm">${esc(r[ci('检测 SQL')])}</pre>`)});
+  }else if(tab==='bus'){
+    grid(h,{state:GS[tab],cols:c,rows:R.rows,wide:true,filters:[0],searchPh:'搜索表名 / 中文名…',csvName:'总线矩阵',pageSize:200,
+      cls:c.map((n,i)=>i===1?'c-id':i<3?'c-s':'c-dot'),
+      extra:`<div class="sub" style="margin:-2px 0 8px">行 = 事实/汇总表，列 = 一致性维度；建新报表时先在这里选维度。</div>`,
+      cell:(i,v,q)=>i===0?ltag(v):i===1?tl(v,q):i>2?(v?'<span class="dot"></span>':''):hl(esc(v),q)});
+  }else{
+    grid(h,{state:GS[tab],cols:c,rows:R.rows,filters:[1],searchPh:'搜索问题 / 建议…',csvName:'待确认事项',pageSize:200,cls:['c-n','c-s','c-l','c-xl','c-m']});
+  }
+  h.addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(a){e.stopPropagation();go('#/tables/'+a.dataset.t)}},true);
+}
+
+/* ---------- 时间周期方案 ---------- */
+// 节假日放假区间：与 dim_opr_holiday_period_f 同源（tools/dim_date/gen_dim_opr_date_f.py）
+const HOL=__HOL__;
+const dP=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dF=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dN=d=>dF(d).replace(/-/g,'');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const days=(a,b)=>Math.round((b-a)/864e5)+1;
+const addY=(d,n)=>{const x=new Date(d.getFullYear()+n,d.getMonth(),1);x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return x};
+function periodStart(d,u){const y=d.getFullYear(),m=d.getMonth();
+  if(u==='week'){const w=(d.getDay()+6)%7;return add(d,-w)}
+  if(u==='month')return new Date(y,m,1);if(u==='quarter')return new Date(y,m-m%3,1);if(u==='half')return new Date(y,m<6?0:6,1);return new Date(y,0,1)}
+function periodShift(s,u,n){if(u==='week')return add(s,7*n);const k={month:1,quarter:3,half:6,year:12}[u];return new Date(s.getFullYear(),s.getMonth()+k*n,1)}
+const UL={week:'周',month:'月',quarter:'季度',half:'半年',year:'年'};
+function resolve(p){
+  const anc=dP(p.anchor);let s,e,label,hol=null;
+  if(p.kind==='day'){s=e=anc;label='当日'}
+  else if(p.kind==='lastN'){e=anc;s=add(anc,-(p.n-1));label=`近${p.n}日（含截止日）`}
+  else if(p.kind==='nat'){s=periodStart(anc,p.unit);if(p.off)s=periodShift(s,p.unit,-p.off);e=add(periodShift(s,p.unit,1),-1);label=(p.off?'上':'本')+UL[p.unit]+'（完整自然'+UL[p.unit]+'）'}
+  else if(p.kind==='todate'){s=periodStart(anc,p.unit);e=anc;label=`本${UL[p.unit]}至今（${({week:'WTD',month:'MTD',quarter:'QTD',half:'HTD',year:'YTD'})[p.unit]}）`}
+  else if(p.kind==='holiday'){hol=(HOL[p.year]||[]).find(h=>h[1]===p.hol)||(HOL[p.year]||[])[0];s=dP(hol[2]);e=dP(hol[3]);label=`${p.year} ${hol[0]}（${hol[1]}）`}
+  else{s=dP(p.s);e=dP(p.e);if(e<s)[s,e]=[e,s];label='自定义区间'}
+  const n=days(s,e);let c=null,cl='';
+  if(p.cmp==='mom'){if(p.kind==='nat'){c=[periodShift(s,p.unit,-1),add(s,-1)];cl='环比：上一个自然'+UL[p.unit]}
+    else if(p.kind==='todate'){const ps=periodShift(s,p.unit,-1),pe=add(ps,n-1),lim=add(s,-1);c=[ps,pe>lim?lim:pe];cl='环比：上一'+UL[p.unit]+'同期（相同天数）'}
+    else{c=[add(s,-n),add(s,-1)];cl=`环比：前 ${n} 天`}}
+  else if(p.cmp==='yoy'){c=[addY(s,-1),addY(e,-1)];cl='同比：去年公历同期'}
+  else if(p.cmp==='yoyw'){c=[add(s,-364),add(e,-364)];cl='同比：按星期对齐（往前 52 周）'}
+  else if(p.cmp==='yoyh'){const lh=(HOL[+p.year-1]||[]).find(h=>h[1]===p.hol);if(lh){c=[dP(lh[2]),dP(lh[3])];cl=`同比：${+p.year-1} ${lh[0]}（按节假日对齐，逐日按「假期第 N 天」比较）`}else{c=[addY(s,-1),addY(e,-1)];cl=`同比：${+p.year-1} 年无独立的同名假期（如 2025 中秋并入国庆），退回公历同期`}}
+  return{s,e,n,label,c,cl,hol}
+}
+const TEN=t=>{const f=TBM[t]?.fields.map(x=>x.n)||[];return f.includes('seller_tenant_id')?'seller_tenant_id':f.includes('tenant_id')?'tenant_id':f.includes('supplier_tenant_id')?'supplier_tenant_id':null};
+const CN2EN=(()=>{const m=CATALOG.map(x=>[String(x.cn),x.en]).sort((a,b)=>b[0].length-a[0].length);return m})();
+function ratioExpr(m){
+  let f=String(m.calc).split('=').slice(1).join('=').split(/[，；;]/)[0].replace(/（按[^）]*）/g,'').trim();
+  CN2EN.forEach(([cn,en])=>{if(cn&&en!==m.en)f=f.split(cn).join(`SUM(${en})`)});
+  f=f.replace(/\s*([*\-+\/])\s*/g,' $1 ').replace(/\/ (SUM\(\w+\)|\([^()]*\))/g,'/ NULLIF($1, 0)');
+  return /[一-龥]/.test(f)?null:f;
+}
+function periodSQL(m,r){
+  const land=tokens(m.land).filter(x=>!/_r(_[a-z]+)?$/.test(x))[0]||tokens(m.src).filter(x=>/^dws_/.test(x))[0]||'dws_sup_tenant_trade_di';
+  const ten=TEN(land);const isH=r.kind==='holiday';
+  const from=isH?`FROM dws.${land} f\nJOIN dim.dim_opr_date_f d ON d.date_no = f.travel_date`:`FROM dws.${land}`;
+  const where=isH?`WHERE d.holiday_period_code = '${r.code}'`:`WHERE travel_date BETWEEN '${r.s}' AND '${r.e}'`;
+  const tw=ten?`\n  AND ${isH?'f.':''}${ten} = \${tenant_id}`:'';
+  const head=`-- ${m.code} ${m.cn}（${CLS[m.cls]?.[0]||''}）· ${CLS[m.cls]?.[1]||''}\n`;
+  if(m.cls==='distinct'){const b=m.en.replace(/_qty$/,'_bitmap');return head+`-- 需先在 ${land} 增加 ${b} BITMAP 列（BITMAP_UNION 聚合），当前只有 BIGINT 计数无法跨天去重\nSELECT BITMAP_UNION_COUNT(${b}) AS ${m.en}\n${from}\n${where}${tw};`}
+  if(m.cls==='ratio'){const ex=ratioExpr(m);return head+`-- 公式：${m.calc}\n-- 分子、分母先在区间内各自 SUM，再相除；不能把每天的比率相加或取平均\nSELECT ${ex||'SUM(分子) * 100 / NULLIF(SUM(分母), 0)'} AS ${m.en}\n${from}\n${where}${tw};`}
+  if(m.cls==='snapshot'){return head+`-- 期末值：取区间最后一天的快照\nSELECT ${m.en}\nFROM dws.${land}\nWHERE travel_date = '${isH?r.eNo:r.e}'${ten?`\n  AND ${ten} = \${tenant_id}`:''};\n-- 区间日均（如日均在途票数）：\n-- SELECT AVG(${m.en}) ... WHERE travel_date BETWEEN '${isH?r.sNo:r.s}' AND '${isH?r.eNo:r.e}'`}
+  if(m.cls==='window')return head+`-- 口径自带「近30天 / 累计」窗口：改造后由区间参数代替窗口，按其基础原子口径（可加或去重）计算\n-- 公式：${m.calc}`;
+  return head+`SELECT SUM(${m.en}) AS ${m.en}\n${from}\n${where}${tw};`;
+}
+const PS={kind:'holiday',anchor:'',n:30,unit:'quarter',off:0,year:2026,hol:'national_day',s:'',e:'',cmp:'yoyh',metric:'M0001'};
+function vPeriodPlan(v){
+  const s=CHK.summary,mc=CHK.mclass;const cnt={};Object.values(mc).forEach(k=>cnt[k]=(cnt[k]||0)+1);
+  const A=ORIG['ADS业务指标'],per={};A.rows.forEach(r=>{if(r[12]==='离线'){const k=r[6];per[k]=(per[k]||0)+1}});
+  const h1=CHK.findings.find(f=>f.id==='H1');const m6=CHK.findings.find(f=>f.id==='M6');
+  const today=new Date();const y=add(today,-1);PS.anchor||=dF(y);PS.s||=dF(add(y,-13));PS.e||=dF(y);
+  v.innerHTML=`<div class="pd">
+  <h2><span class="no">1</span>现状与问题</h2>
+  <p class="lead">客户字典把时间周期当成了<b>指标的一部分</b>：同一个「支付金额」口径，按当日 / 近7日 / 近30日 / 本月累计 / 本年累计展开成 pay_1d_amt、pay_7d_amt…… 五个字段，写死在 ADS 宽表里。${CATALOG.length} 个口径因此展开成 ${A.rows.length} 个指标。</p>
+  <div class="g3">
+   <div class="card box"><h4>现在能选的周期</h4><div class="big">5 种</div><p>当日、近7日、近30日、本月累计、本年累计（个别表另有近90日/本周/本月）。任意起止日、国庆 7 天、暑期、Q3、上半年、去年同期对比——都不在 1d/7d/30d/mtd/ytd 里，每加一种就要给 ${RAW['表清单'].rows.filter(r=>r[1]==='ADS').length} 张 ADS 表加列、改 SQL、补字典。</p></div>
+   <div class="card box"><h4>已有的周期展开</h4><div class="big">${(per['当日']||0)+(per['近7日']||0)+(per['近30日']||0)+(per['本月累计']||0)+(per['本年累计']||0)}</div><p>离线指标里当日 ${per['当日']||0} · 近7日 ${per['近7日']||0} · 近30日 ${per['近30日']||0} · 本月累计 ${per['本月累计']||0} · 本年累计 ${per['本年累计']||0}，同一口径重复登记。</p></div>
+   <div class="card box" style="border-left:4px solid #b42318"><h4>去重指标算不对</h4><div class="big">${h1?h1.n:0}</div><p>支付买家数、老客买家数按天存 BIGINT 计数，跨天/跨维度相加会重复计人；近7日/近30日/本月/本年买家数现在就是偏大的（核对报告 H1）。</p></div>
+  </div>
+  <h2><span class="no">2</span>思路：ADS 按日存，统计周期在查询时关联时间表</h2>
+  <p class="lead">指标 = <b>口径</b>（算什么）× <b>时间区间</b>（哪段时间）× <b>修饰词/维度</b>（渠道、支付方式、商户…）。ADS 保持<b>日粒度</b>，只存能跨天汇总的日数据；做一张<b>时间表</b>，查询时 ADS 日数据关联时间表，按区间汇总，再算日均、环比、同比、占比。<b>数据不膨胀</b>：ADS 行数不变，列数比原来少。</p>
+  <div class="flow">
+   <div class="card fl" style="--c:var(--ODS)"><b>ODS / DWD</b><span>不变</span></div>
+   <div class="card fl hi" style="--c:var(--DWS)"><b>DWS · 日粒度</b><span>去重类补 BITMAP 列，上卷改 BITMAP_UNION（修 H1）</span></div>
+   <div class="card fl hi" style="--c:var(--ADS)"><b>ADS · 日粒度</b><span>原来按周期写死的 ${ADS.summary.oldCols} 列合并为 ${ADS.summary.store} 个日字段：可加存日值、去重存位图、比率存分子分母、快照存日快照</span></div>
+   <div class="card fl hi" style="--c:var(--DIM)"><b>时间表</b><span>dim_opr_period_f：截止日 × 周期 → 本期/环比/同比区间；dim_opr_date_f 补节假日、半年度等属性</span></div>
+   <div class="card fl" style="--c:#000"><b>查询（报表 / 后台）</b><span>ADS JOIN 时间表 → 当日、本周…近1年、节假日、自定义区间；再派生日均/环比/同比/占比</span></div>
+  </div>
+  <h2><span class="no">3</span>业务指标 = 基础指标 × 统计周期 × 派生方式（查询时生成）</h2>
+  <div class="g3">
+   <div class="card box"><h4>统计周期 · ${ADS.periods.length} 种</h4><div class="big">${ADS.periods.filter(p=>p[6]).length} + 自定义</div><p>${ADS.periods.map(p=>esc(p[1])).join('、')}。都是时间表里的行，加一种周期只是给时间表加数据，ADS 不动。<a href="#/period/periods">看时间表 →</a></p></div>
+   <div class="card box"><h4>派生方式 · ${ADS.derivs.length} 种</h4><div class="big">数 / 钱 / 率</div><p>${ADS.derivs.map(d=>esc(d[1])).join('、')}。查询时计算；比率类用百分点差，去重类不做日均，占比只给带修饰词的指标。<a href="#/period/derivs">看规则 →</a></p></div>
+   <div class="card box" style="border-left:4px solid #9fcf1c"><h4>覆盖的业务指标</h4><div class="big">${ADS.summary.biz.toLocaleString()}</div><p>${ADS.summary.combos} 个基础指标（ADS ${ADS.summary.store} 个日字段）→ ${ADS.summary.fields.toLocaleString()} 个查询指标 × 适用周期 = ${ADS.summary.biz.toLocaleString()} 个业务指标，逐条有编码、名称、单位和取数 SQL。<a href="#/metrics/bizall">查清单 →</a></p></div>
+  </div>
+  <p style="margin-top:10px">例：「近半年小程序支付金额同比增长率」= ads_ord_channel_sales_structure_di 的日字段 <code class="mono-s">mp_pay_amt</code> 关联时间表 <code class="mono-s">period_type_code='N180'</code>，(本期 SUM − 去年同期 SUM) × 100 ÷ 去年同期 SUM。</p>
+  <h2><span class="no">4</span>每类口径怎样在任意区间上算</h2>
+  <p>按「跨区间能否直接相加」把 ${CATALOG.length} 个 DWS 口径分类（由 checks.py 按公式与时间口径自动判定，可在 <a href="#/metrics/dict">口径字典</a> 里逐个查看）。</p>
+  <table class="st card" style="border-radius:10px;overflow:hidden"><thead><tr><th>聚合方式</th><th>口径数</th><th>区间计算规则</th><th>DWS 存储要求</th><th>例子</th></tr></thead><tbody>
+   <tr><td>${clsPill('additive')}</td><td><b>${cnt.additive||0}</b></td><td>区间内 SUM</td><td>日粒度数值列（现状即可）</td><td>支付金额、支付票数、核销人次</td></tr>
+   <tr><td>${clsPill('once')}</td><td><b>${cnt.once||0}</b></td><td>区间内 SUM（每个实体只发生一次）</td><td>现状即可；跨商户汇总到平台时注意同一游客在多商户注册</td><td>新注册游客、首单买家、新入驻商户</td></tr>
+   <tr><td>${clsPill('distinct')}</td><td><b>${cnt.distinct||0}</b></td><td>区间内 BITMAP_UNION_COUNT</td><td><b>新增 BITMAP 列</b>（buyer_id 等）；不能再用 BIGINT 计数相加</td><td>支付买家数、动销商户数、动销 SKU 数</td></tr>
+   <tr><td>${clsPill('ratio')}</td><td><b>${cnt.ratio||0}</b></td><td>SUM(分子) / SUM(分母)</td><td>只存分子分母；DWS 里存的比率列（如 pay_conversion_rate）不能跨天用</td><td>转化率、退票率、客单价、平均票价</td></tr>
+   <tr><td>${clsPill('snapshot')}</td><td><b>${cnt.snapshot||0}</b></td><td>取区间末日值；或区间日均</td><td>每天一行快照（现状即可）</td><td>在途票数、可用余额、库存</td></tr>
+   ${cnt.window?`<tr><td>${clsPill('window')}</td><td><b>${cnt.window}</b></td><td>窗口改为区间参数</td><td>不再单独存「近30天」派生列</td><td>近30天支付金额、累计支付单数</td></tr>`:''}</tbody></table>
+  <h2><span class="no">5</span>区间解析演示</h2>
+  <p>选择周期和指标，看时间表会给出的日期区间、对比区间，以及 ADS 日数据的取数 SQL（演示用实际日期代替关联时间表）。节假日与 dim_opr_holiday_period_f 同源（国务院历年放假安排；未公布的年份为估算）。</p>
+  <div class="rs"><div class="card ctl" id="pc"></div><div class="card out" id="po"></div></div>
+  <h2><span class="no">6</span>改造清单</h2>
+  <div class="g2">
+   <div class="card box"><h4>① 日期维表与节假日区间表</h4><p>dim_opr_date_f 补字段：${(m6?.rows||[]).map(r=>`<code class="mono-s">${esc(r[0])}</code>`).join('、')||'—'}。新增节假日区间表（DDL 见 <a href="#/period/periods">时间表</a>）。每年 12 月国务院公布次年安排后维护一次。</p></div>
+   <div class="card box"><h4>② DWS 去重类加 BITMAP</h4><p>${cnt.distinct||0} 个去重口径落地的 DWS 表各加一列 BITMAP（如 pay_buyer_bitmap）。StarRocks 用 BITMAP_UNION 聚合模型；Hive 侧可存 ARRAY&lt;BIGINT&gt; 同步到 StarRocks 时转 BITMAP。dws_sup_tenant_trade_di 等由明细表向上卷时改为 BITMAP_UNION，不再 SUM。</p></div>
+   <div class="card box"><h4>③ ADS 按周期写死的列合并为日字段</h4><p>pay_1d_amt / pay_7d_amt / pay_30d_amt / pay_mtd_amt / pay_ytd_amt → pay_amt（日值）；比率列 → 分子、分母两个日字段；买家数 → 日位图。表粒度、分区不变，${ADS.summary.oldCols} 列 → ${ADS.summary.store} 列。</p></div>
+   <div class="card box"><h4>④ 时间表与字典</h4><p>新增 dim_opr_period_f（每年约 6 千行，脚本生成）；字典「ADS业务指标」按查询指标登记，统计周期写「查询时关联时间表」。周报、月报表可下线。</p></div>
+  </div>
+  <h2><span class="no">7</span>实施顺序</h2>
+  <table class="st card" style="border-radius:10px;overflow:hidden"><thead><tr><th>步骤</th><th>内容</th><th>说明</th></tr></thead><tbody>
+   <tr><td class="mono">1</td><td>修正去重类指标（H1）</td><td>数据正确性问题，先做：DWS 加 BITMAP、上卷改 BITMAP_UNION</td></tr>
+   <tr><td class="mono">2</td><td>建时间表</td><td>dim_opr_holiday_period_f 录入假期 → dim_opr_date_f 补字段 → 脚本生成 dim_opr_period_f</td></tr>
+   <tr><td class="mono">3</td><td>ADS 改日字段</td><td>周期列合并为日值 / 位图 / 分子分母；粒度、分区、调度不变</td></tr>
+   <tr><td class="mono">4</td><td>报表查询改为关联时间表</td><td>按「表结构与查询」里的 SQL 模板；先接商户后台「经营概览」的周期筛选与同比</td></tr>
+   <tr><td class="mono">5</td><td>下线旧列与周报/月报表</td><td>报表全部切换后删除原 *_7d_* / *_30d_* / *_mtd_* / *_ytd_* 列</td></tr></tbody></table>
+  </div>`;
+  periodForm();
+}
+
+function periodForm(){
+  const c=$('#pc');const yrs=Object.keys(HOL);
+  const opts=(a,v)=>a.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('');
+  const mlist=ADS.combos;
+  const cmpOpts=PS.kind==='holiday'?[['','不对比'],['yoyh','同比：去年同一假期'],['yoy','同比：去年公历同期']]:[['','不对比'],['mom','环比'],['yoy','同比：去年公历同期'],['yoyw','同比：按星期对齐']];
+  if(!cmpOpts.some(x=>x[0]===PS.cmp))PS.cmp='';
+  c.innerHTML=`<label>周期类型<select class="sel" data-k="kind">${opts([['day','当日'],['lastN','近 N 日'],['nat','自然周期'],['todate','至今累计'],['holiday','节假日'],['custom','自定义起止日']],PS.kind)}</select></label>
+   ${PS.kind==='holiday'?`<label>年份<select class="sel" data-k="year">${opts(yrs.map(y=>[y,y+' 年']),PS.year)}</select></label><label>假期<select class="sel" data-k="hol">${opts((HOL[PS.year]||[]).map(h=>[h[1],h[0]+'（'+h[2].slice(5)+' ~ '+h[3].slice(5)+'）']),PS.hol)}</select></label>`:''}
+   ${PS.kind==='custom'?`<label>开始日<input class="inp" type="date" data-k="s" value="${PS.s}"></label><label>结束日<input class="inp" type="date" data-k="e" value="${PS.e}"></label>`:''}
+   ${['day','lastN','nat','todate'].includes(PS.kind)?`<label>${PS.kind==='day'?'日期':'截止日 / 参照日'}<input class="inp" type="date" data-k="anchor" value="${PS.anchor}"></label>`:''}
+   ${PS.kind==='lastN'?`<label>N（天）<input class="inp" type="number" min="1" max="730" data-k="n" value="${PS.n}"></label>`:''}
+   ${['nat','todate'].includes(PS.kind)?`<label>周期<select class="sel" data-k="unit">${opts([['week','周'],['month','月'],['quarter','季度'],['half','半年'],['year','年']],PS.unit)}</select></label>`:''}
+   ${PS.kind==='nat'?`<label>哪一个<select class="sel" data-k="off">${opts([[0,'本期（参照日所在）'],[1,'上期']],PS.off)}</select></label>`:''}
+   <label>对比<select class="sel" data-k="cmp">${opts(cmpOpts,PS.cmp)}</select></label>
+   <label>指标（ADS 基础指标）<select class="sel" data-k="metric">${mlist.map(m=>`<option value="${m.mcode}" ${m.mcode===PS.metric?'selected':''}>${esc(m.mcode+' '+m.base_cn+' · '+(KIND[m.kind]?.[0]||'')+' · '+m.t)}</option>`).join('')}</select></label>`;
+  c.oninput=c.onchange=e=>{const k=e.target.dataset.k;if(!k)return;let v=e.target.value;if(['n','off','year'].includes(k))v=+v||1;if(k==='off')v=+e.target.value;PS[k]=v;
+    if(k==='year'&&!(HOL[v]||[]).some(h=>h[1]===PS.hol))PS.hol=HOL[v][0][1];
+    if(k==='kind'){PS.cmp=v==='holiday'?'yoyh':'';periodForm();return}if(k==='year'){periodForm();return}periodOut()};
+  periodOut();
+}
+function periodOut(){
+  const r=resolve(PS),m=CM[PS.metric]||ADS.combos[0];
+  // 日历条：显示覆盖区间与对比区间
+  const lo=r.c&&r.c[0]<r.s?r.c[0]:r.s,hi=r.c&&r.c[1]>r.e?r.c[1]:r.e;const span=days(lo,hi);
+  const hset=new Set();Object.values(HOL).flat().forEach(h=>{for(let d=dP(h[2]);d<=dP(h[3]);d=add(d,1))hset.add(dF(d))});
+  const strip=(a,b)=>{let x='';for(let d=new Date(a);d<=b;d=add(d,1)){const on=d>=r.s&&d<=r.e,cc=r.c&&d>=r.c[0]&&d<=r.c[1];x+=`<i class="${on?'on':''} ${cc?'c':''} ${hset.has(dF(d))?'h':''}" title="${dF(d)}"></i>`}return x};
+  // 两段相距太远时分开画，避免一长串空白
+  let cal='';if(span<=120)cal=strip(lo,hi);else if(r.n<=400)cal=strip(r.s,r.e)+(r.c&&days(r.c[0],r.c[1])<=400?'<span style="width:100%;height:4px"></span>'+strip(r.c[0],r.c[1]):'');
+  // 本期 / 对比期都用实际日期；正式查询时由时间表 dim_opr_period_f 提供这些日期
+  const lr={mode:'lit',s:dN(r.s),e:dN(r.e),n:r.n,ps:r.c?dN(r.c[0]):'',pe:r.c?dN(r.c[1]):'',ls:r.c?dN(r.c[0]):'',le:r.c?dN(r.c[1]):'',w:''};
+  const d=r.c?(m.kind==='pct'?(PS.cmp==='mom'?'MOMD':'YOYD'):(PS.cmp==='mom'?'MOM':'YOY')):'VAL';
+  const fld=ADS.fields.find(x=>x.m===m.mcode&&x.d===d)||ADS.fields.find(x=>x.m===m.mcode);
+  if(r.c&&PS.cmp==='mom'){lr.ls=lr.ps;lr.le=lr.pe}
+  let sql=adsSQL(m,fld.d,lr,fld.f);
+  $('#po').innerHTML=`<div class="rng"><div><small>本期 · ${esc(r.label)}</small><b>${dF(r.s)} ~ ${dF(r.e)}</b> <span class="pill">${r.n} 天</span></div>${r.c?`<div class="cmp"><small>${esc(r.cl)}</small><b>${dF(r.c[0])} ~ ${dF(r.c[1])}</b> <span class="pill">${days(r.c[0],r.c[1])} 天</span></div>`:''}</div>
+   ${cal?`<div class="cal">${cal}</div><div class="legend" style="margin-bottom:12px"><span><i style="background:#3a5bd9"></i>本期</span>${r.c?'<span><i style="background:#f3b46b"></i>对比期</span>':''}<span><i style="background:#eef0f4;outline:1.5px solid #d92d78;outline-offset:-1.5px"></i>法定假日</span><span>（一格一天）</span></div>`:''}
+   <div class="sub">${esc(m.mcode+' '+m.base_cn)} · ${kindPill(m.kind)} · ADS 日字段 <code class="mono-s">${esc(m.store.join('、'))}</code> · ${esc(DN[fld.d][1])}</div><pre class="code sm">${esc(sql)}</pre>`;
+}
+
+/* ---------- ADS 指标体系 ---------- */
+const KIND={additive:['可加','g'],once:['一次性事件','g'],distinct:['去重','r'],pct:['比率(%)','p'],avg:['均值/比值','p'],snapshot:['快照','o']};
+const kindPill=k=>KIND[k]?`<span class="pill ${KIND[k][1]}">${KIND[k][0]}</span>`:'';
+const PN=Object.fromEntries(ADS.periods.map(p=>[p[0],p[1]])),DN=Object.fromEntries(ADS.derivs.map(d=>[d[0],d]));
+const CM=Object.fromEntries(ADS.combos.map(c=>[c.mcode,c]));
+/* 取数 SQL：日粒度 ADS 关联时间表（或前端传入的起止日）按区间汇总 */
+function rngCond(c,role,r){
+  const snap=c.expr.snap;
+  if(r.mode==='tbl'){const P={cur:['p.start_date_no','p.end_date_no'],prev:['p.prev_start_date_no','p.prev_end_date_no'],ly:['p.ly_start_date_no','p.ly_end_date_no'],wow:['p.wow_date_no','p.wow_date_no']}[role];
+    return snap||role==='wow'?`a.travel_date = ${P[1]}`:`a.travel_date BETWEEN ${P[0]} AND ${P[1]}`}
+  const P={cur:[r.s,r.e],prev:[r.ps,r.pe],ly:[r.ls,r.le],wow:[r.w,r.w]}[role];
+  return snap||role==='wow'?`a.travel_date = '${P[1]}'`:`a.travel_date BETWEEN '${P[0]}' AND '${P[1]}'`;
+}
+const aggx=(c,role,r,sum)=>sum?`SUM(CASE WHEN ${rngCond({expr:{}},role,r)} THEN a.${c.store[0]} END)`:c.expr.v.replace(/\{C\}(\w+)/g,(_,x)=>`CASE WHEN ${rngCond(c,role,r)} THEN a.${x} END`);
+/* 两层写法：内层按区间汇总出 本期 / 上期 / 去年同期 / 上周同日，外层算日均、环比、同比、占比 */
+const NEED={VAL:['cur'],AVG:['cur'],PREV:['prev'],LYV:['ly'],MOM:['cur','prev'],MOMD:['cur','prev'],YOY:['cur','ly'],YOYD:['cur','ly'],WOW:['cur','wow'],WOWD:['cur','wow'],SHR:['cur','base']};
+const RN={cur:'本期',prev:'上期',ly:'去年同期',wow:'上周同日',base:'全量本期'};
+function outerExpr(c,d,v){const days='period_day_qty';
+  return {VAL:v('cur'),AVG:`${c.kind==='snapshot'?v('cur_sum'):v('cur')} / ${days}`,PREV:v('prev'),LYV:v('ly'),
+   MOM:`(${v('cur')} - ${v('prev')}) * 100 / NULLIF(${v('prev')}, 0)`,MOMD:`${v('cur')} - ${v('prev')}`,
+   YOY:`(${v('cur')} - ${v('ly')}) * 100 / NULLIF(${v('ly')}, 0)`,YOYD:`${v('cur')} - ${v('ly')}`,
+   WOW:`(${v('cur')} - ${v('wow')}) * 100 / NULLIF(${v('wow')}, 0)`,WOWD:`${v('cur')} - ${v('wow')}`,
+   SHR:`${v('cur')} * 100 / NULLIF(${v('base')}, 0)`}[d];}
+function innerCols(c,roles,r,pre){
+  const out=[];const nm=x=>`${pre}${x}`;
+  roles.forEach(x=>{if(x==='base'){const b=CM[c.share_base];out.push(`    ${b?aggx(b,'cur',r):'NULL /* 同口径不带修饰词的本期值 */'} AS ${nm('base')}`)}
+    else out.push(`    ${aggx(c,x,r)} AS ${nm(x)}`)});
+  return out;
+}
+function fromClause(c,r,ind){const keys=ADS.dims[c.t]||[];const k=keys[0];
+  if(r.mode==='tbl')return `${ind}FROM ads.${c.t} a\n${ind}JOIN dim.dim_opr_period_f p\n${ind}  ON p.anchor_date_no = '\${T}'\n${ind} AND p.period_type_code = '${r.p}'${r.p==='HOL'?`\n${ind} AND p.holiday_period_code = '\${holiday_period_code}'   -- 如 2026_national_day`:''}\n${ind} AND a.travel_date BETWEEN p.scan_start_date_no AND p.end_date_no${k?`\n${ind}WHERE a.${k} = \${${k}}`:''}`;
+  const lo=[r.s,r.ps,r.ls,r.w].filter(Boolean).sort()[0];
+  return `${ind}FROM ads.${c.t} a\n${ind}WHERE a.travel_date BETWEEN '${lo}' AND '${r.e}'${k?`\n${ind}  AND a.${k} = \${${k}}`:''}`;
+}
+function adsSQL(c,d,r,alias){
+  const roles=[...NEED[d]];if(d==='AVG'&&c.kind==='snapshot')roles.push('cur_sum');
+  const head=`-- ${c.mcode} ${c.base_cn}（${KIND[c.kind]?.[0]}）· ${DN[d][1]}\n-- ADS 只存日数据（${c.store.join('、')}）；${r.mode==='tbl'?'区间来自时间表 dim_opr_period_f':'区间由前端传入'}\n`;
+  const inner=roles.map(x=>x==='cur_sum'?`    ${aggx(c,'cur',r,1)} AS cur_sum`:innerCols(c,[x],r,'')[0]);
+  const days=r.mode==='tbl'?'    MAX(p.period_day_qty) AS period_day_qty':`    ${r.n} AS period_day_qty`;
+  if(d==='AVG')inner.push(days);
+  return head+`SELECT ${outerExpr(c,d,x=>x)} AS ${alias}\nFROM (\n  SELECT\n${inner.join(',\n')}\n${fromClause(c,r,'  ')}\n) x;`;
+}
+let BIZ=null;const bizRows=()=>BIZ||(BIZ=ADS.fields.flatMap(f=>f.pers.map(p=>[`${f.m}-${p}-${f.d}`,PN[p]+f.nm,f.t,f.f,PN[p],DN[f.d][1],f.unit,KIND[f.kind]?.[0]||f.kind,CM[f.m].store.join('、'),p==='CUS'?'前端传入起止日':'关联时间表'])));
+const AS={};
+function vPeriod(v,a){
+  const s=ADS.summary;
+  const tabs=[['plan','方案'],['periods','时间表',ADS.periods.length],['derivs','派生方式',ADS.derivs.length],['base','基础指标',s.combos],['ddl','表结构与查询',s.tables]];
+  if(LEG)tabs.shift();
+  const tab=tabs.some(t=>t[0]===a)?a:tabs[0][0];const flow=!['plan','periods','derivs'].includes(tab);
+  v.className='view'+(flow?'':' scroll');
+  v.innerHTML=`<div class="bar" style="margin-bottom:8px"><div class="chips">${tabs.map(([k,l,n])=>`<button class="chip ${tab===k?'on':''}" data-k="${k}" style="height:30px;padding:0 14px">${l}${n!=null?`<i>${n.toLocaleString()}</i>`:''}</button>`).join('')}</div><span class="grow"></span><a class="btn pri" href="ADS指标体系.xlsx" download style="display:inline-flex;align-items:center;text-decoration:none">下载 ADS指标体系.xlsx</a></div><div id="ah" style="${flow?'flex:1;min-height:0;display:flex;flex-direction:column':''}"></div>`;
+  v.querySelector('.chips').onclick=e=>{const b=e.target.closest('.chip');if(b)go('#/period/'+b.dataset.k)};
+  const h=$('#ah');AS[tab]??={};
+  if(tab==='plan')return vPeriodPlan(h);
+  if(tab==='periods'){
+    h.innerHTML=`<div class="pd"><p class="lead">时间表 <b>dim_opr_period_f</b>：每个截止日 T × 每种统计周期一行，给出<b>本期、环比基期、同比基期</b>的起止日。ADS 只存日数据，查询时 <code class="mono-s">JOIN dim_opr_period_f ON travel_date BETWEEN start AND end</code> 汇总即可。每年约 6 千行，一次生成到 2035 年。示例日期按 T = ${esc(ADS.anchor)} 计算。</p>
+    <table class="st card" style="border-radius:10px;overflow:hidden"><thead><tr><th>编码</th><th>名称</th><th>分组</th><th>本期区间</th><th>环比基期</th><th>同比基期</th><th>来源</th><th>示例：本期</th><th>示例：环比基期</th><th>示例：同比基期</th></tr></thead><tbody>${ADS.periodRows.map(r=>`<tr><td class="mono">${esc(r[0])}</td><td><b>${esc(r[1])}</b></td><td style="white-space:nowrap">${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td><span class="pill ${r[0]==='CUS'?'o':'g'}">${esc(r[6])}</span></td>${[7,8,9].map(i=>`<td class="mono" style="font-size:11.5px">${esc(r[i]).replace(' ~ ','<br>~ ')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div class="g2" style="margin-top:14px"><div><h2>时间表 dim_opr_period_f</h2><pre class="code sm">${esc(ADS.periodDimDDL)}</pre></div>
+    <div><h2>节假日区间表 + 日期表补字段</h2><pre class="code sm">${esc(ADS.holidayDDL)}</pre></div></div>
+    <p style="margin-top:10px">日期表 dim_opr_date_f 用于<b>按周/月/季/半年/年分组看趋势</b>，以及按<b>周末、法定假日、寒暑假、旺淡季</b>过滤；时间表 dim_opr_period_f 用于<b>某个统计周期的汇总和环比/同比</b>。两张表都只在查询时关联，不改变 ADS 数据量。</p></div>`;
+    return;
+  }
+  if(tab==='derivs'){
+    const ks=['additive','once','distinct','pct','avg','snapshot'];const ok=(d,k)=>d[5]==='all'||d[5].split(',').includes(k);
+    h.innerHTML=`<div class="pd"><p class="lead">派生方式都在<b>查询时</b>计算，不落 ADS。「数 / 钱」= 本期值、日均、上期值、去年同期值；「率」= 环比、同比、周同比、占比（比率类指标的环比/同比用百分点差）。</p>
+    <table class="st card" style="border-radius:10px;overflow:hidden"><thead><tr><th>编码</th><th>派生方式</th><th>查询结果列名</th><th>单位</th><th>计算方式</th><th>适用周期</th>${ks.map(k=>`<th style="text-align:center">${kindPill(k)}</th>`).join('')}</tr></thead><tbody>${ADS.derivs.map(d=>`<tr><td class="mono">${esc(d[0])}</td><td><b>${esc(d[1])}</b></td><td class="mono">${esc(d[2])}</td><td>${esc(d[3])}</td><td>${esc(d[4])}</td><td style="white-space:nowrap">${d[6]==='all'?'全部':d[6]==='D1'?'仅当日':'多日周期'}</td>${ks.map(k=>`<td style="text-align:center">${ok(d,k)?'<span class="dot"></span>':''}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <h2 style="margin-top:20px">ADS 日字段怎样支持任意周期</h2>
+    <table class="st card" style="border-radius:10px;overflow:hidden"><thead><tr><th>聚合方式</th><th>ADS 存什么（日）</th><th>区间汇总</th><th>例子</th></tr></thead><tbody>
+     <tr><td>${kindPill('additive')} ${kindPill('once')}</td><td>日值</td><td class="mono">SUM(pay_amt)</td><td>支付金额、核销票数、新注册游客</td></tr>
+     <tr><td>${kindPill('distinct')}</td><td>日去重位图 *_bitmap</td><td class="mono">BITMAP_UNION_COUNT(pay_buyer_bitmap)</td><td>支付买家数、老客买家数</td></tr>
+     <tr><td>${kindPill('pct')} ${kindPill('avg')}</td><td>日分子 *_numerator_*、日分母 *_denominator_*</td><td class="mono">SUM(分子) * 100 / SUM(分母)</td><td>转化率、退票率、客单价（分母为买家位图）</td></tr>
+     <tr><td>${kindPill('snapshot')}</td><td>日快照</td><td class="mono">取区间末日；日均 = SUM ÷ 天数</td><td>在途票数、可用余额、库存、上座率</td></tr></tbody></table>
+    <h2 style="margin-top:20px">示例：支付金额（GMV）· 商户经营概览</h2>${exampleMatrix('ads_ord_tenant_trade_overview_di','pay')}</div>`;
+    return;
+  }
+  if(tab==='base'){
+    const cols=['基础指标','ADS表','口径','修饰词','指标名','聚合方式','单位','ADS 日字段','合并的原字段','可查询指标'];
+    const rows=ADS.combos.map(c=>[c.mcode,c.t,c.code,c.mod,c.base_cn,KIND[c.kind]?.[0]||c.kind,c.unit,c.store.join('、'),c.old_fields.join('、'),c.fields.length]);
+    grid(h,{state:AS[tab],cols,rows,wide:true,filters:[1,5,6],searchPh:'搜索指标名 / 字段 / 口径…',csvName:'基础指标',cls:['c-s','c-id','c-s','c-m','c-m','c-s','c-s','c-l','c-l','c-n'],
+      extra:LEG?`<div class="sub" style="margin:-2px 0 8px">基础指标 = ADS 表 × 口径。旧系统按 日 / 月 / 年 × 维度组合 各建一张表，标准化后 ADS 统一日粒度：${s.combos} 个基础指标、${s.store} 个日字段，任意周期在查询时关联时间表。点行看可查询的指标与周期。</div>`:`<div class="sub" style="margin:-2px 0 8px">基础指标 = ADS 表 × 口径 × 修饰词。原来按周期写死的 ${s.oldCols} 个 ADS 指标列合并为 ${s.combos} 个基础指标、${s.store} 个日字段（另 ${s.skipped} 个原指标不改造，见「表结构与查询」底部）。点行看可查询的指标与周期。</div>`,
+      cell:(i,v,q)=>i===1?tlink(v,q):i===5?kindPill(Object.keys(KIND).find(k=>KIND[k][0]===v)):i===7||i===8?`<span class="mono-s">${hl(esc(v),q)}</span>`:hl(esc(v),q),
+      onRow:r=>baseDrawer(CM[r[0]])});
+    return;
+  }
+  // 表结构与查询
+  const ts=Object.keys(ADS.ddl);AS.ddl.t??=ts[0];AS.ddl.p??='N180';
+  h.innerHTML=`<div class="bar"><select class="sel" id="at" style="max-width:380px">${ts.map(t=>`<option ${t===AS.ddl.t?'selected':''}>${t}</option>`).join('')}</select><div class="chips" id="am"><button class="chip ${AS.ddl.m!=='q'?'on':''}" data-m="ddl">DDL（日粒度）</button><button class="chip ${AS.ddl.m==='q'?'on':''}" data-m="q">查询示例</button></div><select class="sel" id="apq" style="${AS.ddl.m==='q'?'':'display:none'}">${ADS.periods.filter(p=>p[6]).map(p=>`<option value="${p[0]}" ${p[0]===AS.ddl.p?'selected':''}>${p[0]} ${p[1]}</option>`).join('')}</select><span class="cnt" id="ac"></span><span class="grow"></span><button class="btn pri" id="acp">复制</button></div><pre class="code" id="ap"></pre>
+   ${ADS.skipped.length?`<details style="margin-top:10px"><summary class="sub" style="cursor:pointer">不改造的 ${ADS.skipped.length} 个原指标</summary><table class="st"><thead><tr><th>原编码</th><th>原指标</th><th>ADS 表</th><th>字段</th><th>处理</th></tr></thead><tbody>${ADS.skipped.map(r=>`<tr><td class="mono">${esc(r[0])}</td><td>${esc(r[1])}</td><td class="mono">${esc(r[2])}</td><td class="mono">${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join('')}</tbody></table></details>`:''}`;
+  const draw=()=>{const t=AS.ddl.t,txt=AS.ddl.m==='q'?tableQuery(t,AS.ddl.p):ADS.ddl[t];$('#ap').innerHTML=esc(txt).replace(/('(?:[^'\\]|\\.)*')/g,'<span class="st">$1</span>').replace(/^(\s*--.*)$/gm,'<span class="cm">$1</span>');
+    const cs=ADS.combos.filter(c=>c.t===t);$('#ac').textContent=`${cs.length} 个基础指标 · ${ADS.store.filter(x=>x.t===t).length} 个日字段（原 ${cs.reduce((a,c)=>a+c.old_fields.length,0)} 列）`;$('#apq').style.display=AS.ddl.m==='q'?'':'none'};
+  $('#at').onchange=e=>{AS.ddl.t=e.target.value;draw()};$('#apq').onchange=e=>{AS.ddl.p=e.target.value;draw()};
+  $('#am').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;AS.ddl.m=b.dataset.m;$('#am').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));draw()};
+  $('#acp').onclick=e=>copy($('#ap').textContent,e.target);
+  draw();
+}
+const qi=(html,label='说明')=>html?`<details class="qd"><summary>${label}</summary><div class="pop">${html}</div></details>`:'';
+document.addEventListener('click',e=>{document.querySelectorAll('details.qd[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('qd')||!d.open)return;const p=d.querySelector('.pop'),r=d.getBoundingClientRect();p.style.left='0px';p.style.left=Math.min(0,innerWidth-16-r.left-p.offsetWidth)+'px'},true);
+function bizIntro(){
+  const s=ADS.summary;
+  const c=ADS.combos.find(x=>x.t==='ads_ord_tenant_trade_overview_di'&&x.stem==='pay')||ADS.combos[0];
+  const f=ADS.fields.find(x=>x.m===c.mcode&&x.d==='YOY'&&x.pers.includes('N180'))||ADS.fields.find(x=>x.m===c.mcode);
+  const p=f.pers.includes('N180')?'N180':f.pers[0];const pr=ADS.periodRows.find(x=>x[0]===p);
+  const box=(t,v,d,on)=>`<div style="flex:1;min-width:170px;border:1px solid ${on?'#000':'var(--line)'};background:${on?'#000':'var(--panel)'};color:${on?'#fff':'var(--text)'};border-radius:10px;padding:10px 12px"><div style="font-size:11.5px;opacity:.7">${t}</div><div style="font-weight:600;margin:3px 0;${on?'color:#c6ef4e':''}">${v}</div><div style="font-size:11.5px;opacity:.75;line-height:1.6">${d}</div></div>`;
+  const op=t=>`<div style="align-self:center;font-size:20px;color:var(--muted)">${t}</div>`;
+  const pers=[...new Set(ADS.periods.map(x=>PN[x[0]]))];
+  return `<div style="font-weight:600;color:var(--text);margin-bottom:6px">③ 业务指标是什么？怎么用？</div><div>
+   <p style="margin:0 0 8px;color:var(--text)"><b>业务指标</b>就是报表、看板上直接给业务看的那个数，名字里带着统计周期，比如「<b>${esc(PN[p]+f.nm)}</b>」。它们<b>不建表、不存储</b>：ADS 每天只存一行日数据，查询时关联时间表 <code class="mono-s">dim_opr_period_f</code> 汇总出来。这里把所有能算出的组合逐条列出，是一份<b>可直接取用的指标菜单</b>，每条都附取数 SQL。</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+    ${box('② ADS 指标（已含派生方式）',esc(f.nm),`查询列 <span class="mono-s">${esc(f.f)}</span><br>由日字段 <span class="mono-s">${esc(c.store.join('、'))}</span> 算出`)}
+    ${op('×')}
+    ${box('统计周期（时间表给出起止日）',esc(PN[p]),`本期 ${esc(pr[3])}<br>同比基期 ${esc(pr[5])}`)}
+    ${op('=')}
+    ${box('③ 业务指标',esc(PN[p]+f.nm),`编码 <span class="mono-s">${esc(c.mcode+'-'+p+'-'+f.d)}</span>（基础指标-周期-派生）`,1)}
+   </div>
+   <p style="margin:0 0 6px">共 <b>${s.biz.toLocaleString()}</b> 条 = ${s.fields.toLocaleString()} 个 ADS 查询指标 × 各自适用的统计周期（${esc(pers.join(' / '))}）。条数多是因为组合多，物理上 ADS 只有 ${s.store.toLocaleString()} 个日字段。</p>
+   <p style="margin:0"><b>怎么用：</b>① 在搜索框按业务说法搜，如「近半年 支付金额 同比」；② 用上方筛选按 ADS 表 / 统计周期 / 派生方式 / 单位缩小范围；③ 点任意一行，看口径、本期和对比期的起止日，以及可直接复制的取数 SQL；④「导出 CSV」可交给 BI 或需求方确认指标名。</p>
+  </div>`;
+}
+function bizGrid(h,st){
+    const cols=['业务指标编码','业务指标名','ADS表','查询列名','统计周期','派生方式','单位','聚合方式','ADS 日字段','时间关联'];
+    grid(h,{state:st,cols,rows:bizRows(),wide:true,filters:[2,4,5,6],searchPh:'按业务名称搜，如 近半年 支付金额 同比…',csvName:'业务指标清单',pageSize:200,cls:['c-id','c-m','c-id','c-id','c-s','c-s','c-s','c-s','c-id','c-s'],
+      cell:(i,v,q)=>i===2?tlink(v,q):i===9?`<span class="pill ${v==='关联时间表'?'g':'o'}">${esc(v)}</span>`:[0,3,8].includes(i)?`<span class="c-id">${hl(esc(v),q)}</span>`:hl(esc(v),q),
+      onRow:r=>{const[m,p,d]=r[0].split('-');const c=CM[m];const pr=ADS.periodRows.find(x=>x[0]===p);
+        const sql=p==='CUS'?adsSQL(c,d,{mode:'lit',s:'${start_date}',e:'${end_date}',ps:'${prev_start}',pe:'${prev_end}',ls:'${ly_start}',le:'${ly_end}',w:'',n:'${day_qty}'},r[3]):adsSQL(c,d,{mode:'tbl',p},r[3]);
+        drawer(r[1],r[0],kvHtml([['ADS 表',linksHtml(r[2])],['ADS 日字段',`<span class="c-id">${esc(c.store.join('、'))}</span>`],['统计周期',`${esc(r[4])}（${esc(p)}）· 本期 ${esc(pr[3])}`],['环比基期',esc(pr[4])],['同比基期',esc(pr[5])],['派生方式',esc(DN[d][1])+' · '+esc(DN[d][4])],['单位',esc(r[6])],['聚合方式',kindPill(c.kind)],['基础口径',esc(c.code+' '+c.base_cn)],['业务口径',esc(c.kou)],['口径公式',esc(c.calc)]])+
+          `<div class="sub">取数 SQL</div><pre class="code sm">${esc(sql)}</pre>`)}});
+}
+function tableQuery(t,p){
+  const cs=ADS.combos.filter(c=>c.t===t).slice(0,8),keys=ADS.dims[t]||[],r={mode:'tbl',p};
+  const inner=[],outer=[];
+  cs.forEach(c=>{const s=c.stem,k=c.kw,pre=`${s}_`;
+    const ds=(c.kind==='pct'?['VAL','PREV','LYV','MOMD','YOYD']:['VAL',...(['additive','once','snapshot'].includes(c.kind)&&p!=='D1'?['AVG']:[]),'PREV','LYV','MOM','YOY']).filter(d=>ADS.fields.some(x=>x.m===c.mcode&&x.d===d));
+    const roles=[...new Set(ds.flatMap(d=>NEED[d]))];
+    inner.push(`    -- ${c.mcode} ${c.base_cn}（${KIND[c.kind][0]}）`);
+    roles.forEach(x=>inner.push(`    ${aggx(c,x,r)} AS ${pre}${x},`));
+    if(ds.includes('AVG')&&c.kind==='snapshot')inner.push(`    ${aggx(c,'cur',r,1)} AS ${pre}cur_sum,`);
+    ds.forEach(d=>{const f=ADS.fields.find(x=>x.m===c.mcode&&x.d===d);outer.push(`  ${outerExpr(c,d,x=>pre+x)} AS ${f.f},`)})});
+  return `-- ${t}：ADS 日数据关联时间表，按「${PN[p]}」汇总，并算出日均 / 上期 / 去年同期 / 环比 / 同比\n-- 换周期只改 period_type_code；节假日加 holiday_period_code；自定义区间把 p.* 换成前端传入的起止日\n-- 展示前 ${cs.length} 个基础指标，其余写法相同\nSELECT\n  start_date, end_date${keys.map(k=>`, ${k}`).join('')},\n${outer.join('\n').replace(/,$/,'')}\nFROM (\n  SELECT\n    p.start_date, p.end_date, MAX(p.period_day_qty) AS period_day_qty${keys.map(k=>`, a.${k}`).join('')},\n${inner.join('\n').replace(/,$/,'')}\n  FROM ads.${t} a\n  JOIN dim.dim_opr_period_f p\n    ON p.anchor_date_no = '\${T}'\n   AND p.period_type_code = '${p}'${p==='HOL'?`\n   AND p.holiday_period_code = '\${holiday_period_code}'`:''}\n   AND a.travel_date BETWEEN p.scan_start_date_no AND p.end_date_no   -- 只扫本期、上期、去年同期覆盖的分区\n  GROUP BY p.start_date, p.end_date${keys.map(k=>`, a.${k}`).join('')}\n) x;\n\n-- 按月看趋势（也可按周/季/半年/年、节假日、周末分组）：关联日期表 dim_opr_date_f\nSELECT d.month_start_date,\n${cs.slice(0,3).map(c=>`  ${c.expr.v.replace(/\{C\}/g,'a.')} AS ${c.stem}_${c.kw}`).join(',\n')}\nFROM ads.${t} a\nJOIN dim.dim_opr_date_f d ON d.date_no = a.travel_date\nWHERE a.travel_date BETWEEN '\${start_date}' AND '\${end_date}'\n  -- AND d.holiday_type = 2     -- 只看法定节假日\n  -- AND d.vacation_type = 2    -- 只看暑假\nGROUP BY d.month_start_date\nORDER BY d.month_start_date;`;
+}
+function exampleMatrix(t,stem){
+  const c=ADS.combos.find(x=>x.t===t&&x.stem===stem);if(!c)return'';
+  const fs=ADS.fields.filter(f=>f.m===c.mcode),ps=ADS.periods.map(p=>p[0]);
+  return `<p>ADS 里只有一个日字段 <code class="mono-s">${esc(c.store.join('、'))}</code>（原来是 ${esc(c.old_fields.join('、'))} 共 ${c.old_fields.length} 列）。查询时关联时间表，得到下面 ${fs.reduce((a,f)=>a+f.pers.length,0)} 个业务指标：</p>
+  <div style="overflow:auto" class="card"><table class="st"><thead><tr><th>查询列</th><th>派生方式</th>${ps.map(p=>`<th style="text-align:center">${esc(PN[p])}</th>`).join('')}</tr></thead><tbody>${fs.map(f=>`<tr><td class="mono">${esc(f.f)}</td><td style="white-space:nowrap">${esc(DN[f.d][1])}</td>${ps.map(p=>`<td style="text-align:center">${f.pers.includes(p)?'<span class="dot"></span>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <p style="margin-top:8px">例：「近半年支付金额（GMV）同比增长率」= 关联时间表 <code class="mono-s">period_type_code='N180'</code>，(本期 SUM(pay_amt) − 去年同期 SUM(pay_amt)) × 100 ÷ 去年同期。</p>`;
+}
+function baseDrawer(c){
+  const fs=ADS.fields.filter(f=>f.m===c.mcode),ps=ADS.periods.map(p=>p[0]);
+  drawer(c.base_cn,`${c.mcode} · ${c.t}`,kvHtml([['ADS 表',linksHtml(c.t)],['口径',esc(c.code)],['修饰词',esc(c.mod)],['聚合方式',kindPill(c.kind)],['单位',esc(c.unit)],['ADS 日字段',`<span class="c-id">${esc(c.store.join('、'))}</span>`],['区间汇总',`<span class="c-id">${esc(c.expr.v.replace(/\{C\}/g,''))}</span>${c.expr.snap?'（取区间末日）':''}`],['合并的原字段',`<span class="mono-s">${esc(c.old_fields.join('、'))}</span>`],['业务口径',esc(c.kou)],['口径公式',esc(c.calc)]])+
+   `<div class="sub">可查询指标 × 统计周期（${fs.reduce((a,f)=>a+f.pers.length,0)} 个业务指标）</div><div style="overflow:auto"><table class="st"><thead><tr><th>查询列</th><th>派生</th>${ps.map(p=>`<th style="text-align:center;font-size:11px">${esc(PN[p])}</th>`).join('')}</tr></thead><tbody>${fs.map(f=>`<tr><td class="mono">${esc(f.f)}</td><td style="white-space:nowrap">${esc(DN[f.d][1])}</td>${ps.map(p=>`<td style="text-align:center">${f.pers.includes(p)?'<span class="dot"></span>':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+}
+
+// 自定义悬浮提示：仅当内容被截断时显示
+(()=>{const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);let cur=null,tm=null;
+ const hide=()=>{clearTimeout(tm);tip.classList.remove('show');cur=null};
+ document.addEventListener('mouseover',e=>{const el=e.target.closest('.cl');if(el===cur)return;hide();if(!el)return;
+  if(el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)return;
+  cur=el;tm=setTimeout(()=>{const td=el.closest('td'),table=el.closest('table');const th=table&&td?table.querySelectorAll('thead th')[td.cellIndex]:null;
+   tip.innerHTML=(th?`<span class="th">${esc(th.textContent.replace(/[▲▼]/g,'').trim())}</span>`:'')+esc(el.textContent);
+   const r=el.getBoundingClientRect();tip.style.left='0px';tip.style.top='0px';tip.classList.add('show');
+   const w=tip.offsetWidth,h=tip.offsetHeight;let x=Math.min(r.left-12,innerWidth-w-12);x=Math.max(12,x);let y=r.bottom+6;if(y+h>innerHeight-12)y=r.top-h-6;
+   tip.style.left=x+'px';tip.style.top=y+'px'},250)});
+ document.addEventListener('scroll',hide,true);document.addEventListener('mousedown',hide);})();
+route();
+</script>
+</body>
+</html>
