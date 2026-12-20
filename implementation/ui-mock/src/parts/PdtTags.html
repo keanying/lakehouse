@@ -18,12 +18,12 @@ ACTIONS: <a class="btn pri" href="PdtTagEdit.dc.html">新建标签</a>
 <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td class="mono"><button class="lk" onClick="{{r.pick}}">{{r.code}}</button></td><th scope="row">{{r.name}}</th><td>{{r.type}}</td><td class="num">{{r.cov}}</td><td>{{r.upd}}</td><td><span class="st {{r.sc}}">{{r.status}}</span></td></tr></sc-for></tbody>
 </table>
 </section>
-<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+<sc-if value="{{empty}}"><p class="empty">没有匹配的标签，请更换对象或搜索词。</p></sc-if><sc-if value="{{found}}"><aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
 <div><div class="mut mono">{{cur.code}} · {{cur.type}}标签</div><h2 style="margin: 2px 0 0; font-size: 17px">{{cur.name}}</h2></div>
-<h3 class="ttl" style="font-size: 13px">值域分布</h3>
+<h3 class="ttl" style="font-size: 13px">标签分布 <span class="tip" data-label="覆盖率" title="覆盖率为有标签值的对象数占当前可见对象总数的比例。">!</span></h3>
 <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px; gap: 8px; align-items: center; font-size: 12px"><sc-for list="{{cur.dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.n}}</span></sc-for></div>
-<div style="display: flex; gap: 8px"><a class="btn" href="PdtCrowd.dc.html">去圈选</a><a class="btn" href="PdtTagEdit.dc.html">编辑</a></div>
-</aside>
+<div style="display: flex; gap: 8px"><a class="btn" href="PdtCrowd.dc.html">圈选人群</a><a class="btn" href="PdtTagEdit.dc.html">定义标签</a></div>
+</aside></sc-if>
 </div>
 ===
 class Component extends DCLogic {
@@ -43,10 +43,11 @@ const T = [
 if(db.tag)T.unshift({code:'T0041',name:db.tag.name,type:'规则',cov:'100%',upd:'每日',status:({'已通过':'已认证','已驳回':'草稿'})[db.review?.T0041]||'评审中',obj:'游客',dist:D(db.tag.tiers.map((t,i)=>[t[0],db.tag.counts[i]]))});
 const SC = {'草稿':'wa', '已认证': 'ok', '评审中': 'in' };
 const rows = T.filter(t => t.obj === s.obj && (!s.q || t.name.indexOf(s.q) >= 0)).map(t => Object.assign({}, t, { sc: SC[t.status], rs: t.code === s.cur ? 'rs' : '', pick: () => this.setState({ cur: t.code }) }));
-const cur = T.find(t => t.code === s.cur) || T[0];
+const cur=rows.find(t=>t.code===s.cur)||rows[0];
+if(cur) cur.rs='rs';
 return {
 objs: ['游客', '商户', '产品', '分销商'].map(o => ({ label: o, cls: s.obj === o ? 'on' : '', go: () => this.setState({ obj: o }) })),
-q: s.q, onQ: e => this.setState({ q: e.target.value }), rows, cur
+q: s.q, onQ: e => this.setState({ q: e.target.value }), rows,cur,found:!!cur,empty:!cur
 };
 }
 }

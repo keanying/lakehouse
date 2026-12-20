@@ -6,7 +6,7 @@
 -->
 TITLE: 新建指标
 CRUMB: PDT 标签中心 / 指标目录
-ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{done}}">提交评审</button>
+ACTIONS: <button class="btn" onClick="{{draft}}">保存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{done}}">提交评审</button>
 ===
 .fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
 .step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
@@ -28,7 +28,7 @@ ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ders}}" as="a" hint-placeholder-count="4"><button class="chip {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></div>
 </div>
 </sc-if>
-<sc-if value="{{isAtom}}"><p>原子指标示例 · 退款金额 · ads_ord_tenant_trade_overview_di.refund_amt</p></sc-if>
+<sc-if value="{{isAtom}}"><p>退款金额 <span class="tip" data-label="来源字段" title="ads_ord_tenant_trade_overview_di.refund_amt">!</span></p></sc-if>
 <sc-if value="{{isComp}}" hint-placeholder-val="{{ false }}"><label class="fl">表达式（只能引用已认证指标）<input class="inp mono" readonly value="A007 / NULLIF(A008, 0)"></label></sc-if>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
 <label class="fl">名称<input class="inp" value="{{name}}" onChange="{{onName}}"></label>
@@ -36,7 +36,7 @@ ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class
 </div>
 </section>
 <aside class="card" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px">
-<h2 class="ttl">预览 <span class="tip" title="样例结果调 PDD 试算，按你的数据范围">!</span></h2>
+<h2 class="ttl">预览 <span class="tip" data-label="预览说明" title="试算使用当前可见商户的模拟数据。没有匹配的样本时，只展示定义。">!</span></h2>
 <div style="font-size: 18px; font-weight: 600">{{name}}</div>
 <div class="mut" style="font-size: 13px; line-height: 1.7">{{desc}}</div>
 <table class="t"><thead><tr><th scope="col" style="width: 55%">商户</th><th scope="col" class="num" style="width: 45%">样例值</th></tr></thead><tbody><sc-for list="{{sample}}" as="r" hint-placeholder-count="3"><tr><th scope="row">{{r.n}}</th><td class="num">{{r.v}}</td></tr></sc-for></tbody></table>
@@ -70,7 +70,7 @@ pers: one('per', ['当日', '本月', '近 7 日', '近 30 日', '节假日']), 
 name, onName: e => this.setState({ name: e.target.value }),
 desc:def, owner:s.owner,onOwner:e=>this.setState({owner:e.target.value}),
 sample: ['示例景区 A', '示例景区 B', '示例乐园 C'].map((n, i) => ({ n, v: s.kind==='复合'?([1326800,942150,887400][i]/[9420,7130,6650][i]).toFixed(2):s.kind==='原子'?base[i].toLocaleString('en-US'):s.der!=='本期值'||s.mods.some(m=>m!=='小程序')||(s.mods.length&&s.atom!=='支付金额')?'暂无该组合样本':Math.round(base[i]*f).toLocaleString('en-US') })),
-dupCls: dup ? 'wa' : 'ok', dupText: dup ? '与现有小程序支付金额样例相似，请复核' : '无重复', done, code,
+dupCls: dup ? 'wa' : 'ok', dupText: dup ? '与现有小程序支付金额样例相似，请复核' : '未发现同名示例', done, code,
 draft:()=>{if(!done && this.mSave({metricDraft:config}))this.mToast('草稿已保存');},
 submit:()=>{
   if(done || !name.trim()) return;

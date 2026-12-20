@@ -6,7 +6,7 @@
 -->
 TITLE: 同义词
 CRUMB: PDT 标签中心
-ACTIONS: <button class="btn" onClick="{{imp}}">批量导入</button><button class="btn pri" onClick="{{openAdd}}">新增</button>
+ACTIONS: <span class="tip" data-label="词义冲突" title="同一个词指向多个指标时，问数会先请你确认含义。确定唯一含义后再合并。">!</span><button class="btn pri" onClick="{{openAdd}}">新增同义词</button>
 ===
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><input class="inp" type="search" aria-label="搜索词条" placeholder="搜索词条" value="{{q}}" onChange="{{onQ}}" style="width: 240px"><div class="tabs"><sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div><button class="chip {{cfCls}}" onClick="{{togCf}}">只看冲突 <span class="st wa">{{cfN}}</span></button></div>
@@ -14,7 +14,7 @@ ACTIONS: <button class="btn" onClick="{{imp}}">批量导入</button><button clas
 <section class="card" style="padding: 0; overflow-x: auto">
 <table class="t" style="min-width: 680px">
 <thead><tr><th scope="col" style="width: 16%">词条</th><th scope="col" style="width: 32%">指向</th><th scope="col" style="width: 12%">类型</th><th scope="col" class="num" style="width: 10%">权重</th><th scope="col" style="width: 12%">来源</th><th scope="col" style="width: 18%"><br></th></tr></thead>
-<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr style="background: {{r.bg}}"><th scope="row">{{r.w}}</th><td>{{r.t}}</td><td>{{r.k}}</td><td class="num">{{r.wt}}</td><td>{{r.src}}</td><td><sc-if value="{{r.cf}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 6px; align-items: center"><span class="st wa">冲突</span><button class="btn" style="height: 24px; font-size: 12px" onClick="{{r.fix}}">保留第一个</button></span></sc-if></td></tr></sc-for></tbody>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr style="background: {{r.bg}}"><th scope="row">{{r.w}}</th><td>{{r.t}}</td><td>{{r.k}}</td><td class="num">{{r.wt}}</td><td>{{r.src}}</td><td><sc-if value="{{r.cf}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 6px; align-items: center"><span class="st wa">冲突</span><button class="btn" style="height: 24px; font-size: 12px" onClick="{{r.fix}}">保留首项</button></span></sc-if></td></tr></sc-for></tbody>
 </table>
 </section>
 ===
@@ -37,7 +37,6 @@ q: s.q, onQ: e => this.setState({ q: e.target.value }), rows,
 adding: s.adding, openAdd: () => this.setState({ adding: true }), closeAdd: () => this.setState({ adding: false }),
 nw: s.nw, onNw: e => this.setState({ nw: e.target.value }), nt: s.nt, onNt: e => this.setState({ nt: e.target.value }),
 doAdd: () => { if (!s.nw.trim()) { this.mToast('请输入词条'); return; } this.mSave({ syn: (db.syn || []).concat([{ w: s.nw.trim(), t: s.nt, src: '手工' }]) }); this.setState({ adding: false, nw: '' }); this.mToast('已新增同义词'); },
-imp: () => this.mToast('上传 CSV：词条, 指向编码, 权重（演示）')
 };
 }
 }

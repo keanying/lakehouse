@@ -1,60 +1,101 @@
 <!--
-[INPUT]: 共享导航、演示数据与本机状态。
-[OUTPUT]: 「总览」的界面与交互。
-[POS]: Main 由 build2.py 编译到画布和离线入口。
+[INPUT]: 交易样本、评审状态、接口状态和查询历史。
+[OUTPUT]: 「工作台」的界面与交互。
+[POS]: Main 汇总待办，连接指标、标签和服务入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
-TITLE: 总览
-CRUMB: 票付通数据平台 · 页面 Mock
-ACTIONS: <span class="tip" title="数字与商户名均为示例；在演示模式下点击操作，跨页状态会保留，可按下方路线走完闭环">!</span><button class="btn" onClick="{{reset}}">重置演示数据</button>
+TITLE: 工作台
+CRUMB:
+ACTIONS: <button class="btn" onClick="{{reset}}">{{resetLabel}}</button>
 ===
-.sv{display:flex;flex-direction:column;gap:2px}
-.sv a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:#243450;text-decoration:none;font-size:14px}
-.sv a:hover{background:#f5f8ff}
-.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.sh h2{margin:0;font-size:16px}
-.fl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.fl a{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid #8494ad;background:#fff;color:#243450;text-decoration:none;font-size:13px}
-.fl a.dn{border-color:#bfe8d2;background:#e8f7ef;color:#137a4b}
-.fl a:hover{border-color:#1d4ed8}
-.fl i{font-style:normal;color:#9aa8bf}
+.desk{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:18px;align-items:start}
+.desk-side,.desk-list{display:flex;flex-direction:column;gap:16px;min-width:0}
+.desk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.desk h2{font-size:16px;margin:0}.desk a{text-decoration:none}
+.desk-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.desk-link{display:flex;flex-direction:column;padding:16px;gap:5px;color:#334a6d;border:1px solid #e4eaf4;border-radius:9px;min-width:0}
+.desk-link:hover,.desk-item:hover{background:#f4f8ff}
+.desk-link strong{font-size:26px;letter-spacing:-.6px;line-height:1.35;color:#12284d;overflow-wrap:anywhere}
+.desk-link small{color:#576b86}
+.desk-item{color:#203755;display:flex;align-items:center;gap:10px;padding:15px 2px;border-bottom:1px solid #edf1f6}
+.desk-item:last-child{border-bottom:0;padding-bottom:6px}.desk-item span:last-child{margin-left:auto;color:#1d4ed8;white-space:nowrap}
+.desk-entry{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr));gap:12px}
+.desk-entry a{padding:16px;display:flex;flex-direction:column;gap:4px;font-size:15px;color:#19375b;font-weight:600}
+.desk-entry a:hover{border-color:#90a9df}.desk-entry a small{color:#526985;font-weight:400;font-size:12px}
+.desk-route{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-top:1px solid #eef2f8;padding:11px 0}
+.desk-route:first-of-type{border:0}.desk-route b{margin-right:auto}.desk-route a{color:#1d4ed8;padding:2px 4px}.desk-route a.done{color:#137a4b}
+.desk-list{container-type:inline-size}
+@container(min-width:700px){.desk-panels{grid-template-columns:repeat(4,minmax(0,1fr))}.desk-link{padding:13px 10px}}
+@container(max-width:460px){.desk-link{padding:10px;font-size:12px}.desk-link strong{font-size:clamp(17px,5.4vw,22px)}.desk-link small{font-size:11px}.desk-entry{grid-template-columns:1fr}}
+@media(max-width:1060px){.desk{grid-template-columns:minmax(0,1fr)}}
 ===
-<section class="card" style="display: flex; flex-direction: column; gap: 14px">
-<div style="display: flex; align-items: center; gap: 8px"><h2 class="ttl" style="font-size: 16px">闭环演示路线</h2><span class="tip" title="绿色表示这一步已在演示中完成；点步骤进入对应页面">!</span></div>
-<sc-for list="{{flows}}" as="f" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #eef2f8"><div><div style="font-weight: 600; font-size: 14px">{{f.name}}</div><div class="mut" style="font-size: 12px">{{f.svc}}</div></div><div class="fl"><sc-for list="{{f.steps}}" as="s" hint-placeholder-count="4"><a class="{{s.cls}}" href="{{s.href}}" title="{{s.tip}}">{{s.label}}</a><sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}"><i>→</i></sc-if></sc-for></div></div></sc-for>
-</section>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start">
-<section class="card"><div class="sh"><h2>PDQ 即席自助</h2><span class="mut" style="font-size: 12px">查数层 · 6 页</span></div><div class="sv">
-<a href="PdqHome.dc.html">首页 <span class="st mu">一期</span></a><a href="PdqMetric.dc.html">指标查询 <span class="st mu">一期</span></a><a href="PdqDataset.dc.html">数据集浏览 <span class="st mu">一期</span></a><a href="PdqSql.dc.html">SQL 查询 <span class="st mu">一期</span></a><a href="PdqAsk.dc.html">智能问数 <span class="st in">5 月起</span></a><a href="PdqMine.dc.html">我的 <span class="st mu">一期</span></a>
-</div></section>
-<section class="card"><div class="sh"><h2>PDT 标签中心</h2><span class="mut" style="font-size: 12px">出口层 · 11 页</span></div><div class="sv">
-<a href="PdtMetrics.dc.html">指标目录 <span class="st in">4–5 月</span></a><a href="PdtEdit.dc.html">新建指标 <span class="st in">4–5 月</span></a><a href="PdtReview.dc.html">评审台 <span class="st in">4–5 月</span></a><a href="PdtElements.dc.html">元素管理 <span class="st in">4–5 月</span></a><a href="PdtSynonym.dc.html">同义词 <span class="st in">4–5 月</span></a><a href="PdtFeedback.dc.html">回流待办 <span class="st in">5 月起</span></a><a href="PdtLineage.dc.html">血缘追溯 <span class="st in">4–5 月</span></a><a href="PdtTags.dc.html">标签目录 <span class="st wa">6–8 月</span></a><a href="PdtTagEdit.dc.html">标签定义 <span class="st wa">6–8 月</span></a><a href="PdtCrowd.dc.html">人群圈选 <span class="st wa">6–8 月</span></a><a href="PdtCrowdPkg.dc.html">人群包 <span class="st wa">6–8 月</span></a>
-</div></section>
-<section class="card"><div class="sh"><h2>PDD 数据服务</h2><span class="mut" style="font-size: 12px">出口层 · 6 页</span></div><div class="sv">
-<a href="PddDatasets.dc.html">数据集 <span class="st mu">一期</span></a><a href="PddApis.dc.html">API 管理 <span class="st mu">一期</span></a><a href="PddPublish.dc.html">API 编辑 <span class="st in">7–8 月</span></a><a href="PddApps.dc.html">应用管理 <span class="st in">7–8 月</span></a><a href="PddStats.dc.html">调用统计 <span class="st mu">一期</span></a><a href="PddAudit.dc.html">审计查询 <span class="st mu">一期</span></a>
-</div></section>
+<div class="desk">
+<div class="desk-list">
+<section class="card">
+<div class="desk-head"><h2>交易概览 <span class="tip" data-label="统计范围" title="统计当前有权查看的 3 个商户。今日支付金额包含实时数据，去重买家数使用昨日定版结果。">!</span></h2><a class="btn pri" href="PdqMetric.dc.html">查询指标</a></div>
+<div class="desk-panels">
+<sc-for list="{{stats}}" as="k"><a class="desk-link" href="PdqMetric.dc.html" onClick="{{k.go}}"><span>{{k.name}}</span><strong>{{k.amount}}</strong><small>{{k.date}}</small></a></sc-for>
 </div>
+</section>
+<nav class="desk-entry" aria-label="常用操作">
+<a class="card" href="PdqDataset.dc.html">查看明细 <small>订单、核销和资金流水</small></a>
+<a class="card" href="PdtMetrics.dc.html">查指标口径 <small>定义、公式和来源</small></a>
+<a class="card" href="PdtCrowd.dc.html">圈选人群 <small>按标签筛选游客</small></a>
+</nav>
+<section class="card"><div class="desk-head"><h2>最近查询</h2><a class="lk" href="PdqMine.dc.html">查看全部</a></div>
+<sc-for list="{{recent}}" as="r"><a class="desk-item" href="{{r.href}}" onClick="{{r.go}}">{{r.n}}<span>{{r.time}}</span></a></sc-for>
+<sc-if value="{{empty}}"><div class="empty">在指标查询中保存条件，或运行 SQL，记录会显示在这里。</div></sc-if>
+</section>
+</div>
+<div class="desk-side">
+<section class="card"><h2>待我处理 <span class="tip" data-label="待办范围" title="评审台包含待确认的指标、标签和 SQL 口径。API 审核单独处理。">!</span></h2>
+<a class="desk-item" href="PdtReview.dc.html">指标与标签评审<span>{{pending}} 项 ›</span></a>
+<a class="desk-item" href="PddApis.dc.html" onClick="{{openApi}}">API 待审核<span>{{waiting}} 项 ›</span></a>
+<a class="desk-item" href="PdtFeedback.dc.html">问数反馈<span>查看 ›</span></a>
+</section>
+<section class="card"><div class="desk-head"><h2>数据服务</h2><a href="PddPublish.dc.html" onClick="{{create}}" class="lk">新建 API</a></div>
+<a class="desk-item" href="PddApis.dc.html">管理 API<span>查看 ›</span></a>
+<a class="desk-item" href="PddApps.dc.html">授权应用<span>查看 ›</span></a>
+<a class="desk-item" href="PddAudit.dc.html">查询调用记录<span>查看 ›</span></a>
+</section>
+</div>
+</div>
+<details class="fold card"><summary>操作流程</summary>
+<sc-for list="{{flows}}" as="f"><div class="desk-route"><b>{{f.name}}</b><sc-for list="{{f.steps}}" as="s"><a class="{{s.cls}}" href="{{s.href}}">{{s.label}}</a><sc-if value="{{s.arrow}}"><span class="mut">→</span></sc-if></sc-for></div></sc-for>
+</details>
 ===
 class Component extends DCLogic {
 renderVals() {
-const db = this.mDb();
-const path=db.lastApi||'merchant/trade-verify';
-const api = (db.apis || {})[path] || {};
-const st = api.status || '';
-const granted = Object.keys(db.grants || {}).some(k => (db.grants[k] || []).indexOf(path) >= 0);
-const rv = db.review || {};
-const F = (name, svc, steps) => ({ name, svc, steps: steps.map((x, i) => ({ label: x[0], href: x[1] + '.dc.html', tip: x[2], cls: x[3] ? 'dn' : '', arrow: i < steps.length - 1 })) });
-const flows = [
-F('指标 → 数据服务 → 业务调用', 'PDT → PDD', [['勾选指标', 'PdtMetrics', '在指标目录勾选指标，点「生成数据服务 API」', !!db.apiSel], ['配置并提交', 'PddPublish', '确认指标、维度、周期与路径，提交审核', ['审核中', '待上线', '已上线'].indexOf(st) >= 0], ['审批上线', 'PddApis', '选中 '+path+'，通过后上线', st === '已上线'], ['授权应用', 'PddApps', '给示例景区 A · 小程序勾选该 API', granted], ['调试与审计', 'PddAudit', '在 API 管理在线调试后，审计里可见', (db.audit || []).some(x=>x.obj===path&&x.res==='成功')]]),
-F('自助查数', 'PDQ → PDD', [['首页提问', 'PdqHome', '', false], ['指标查询', 'PdqMetric', '换周期、维度后查询', (db.history || []).some(h => h.type === '指标查询')], ['明细浏览', 'PdqDataset', '', false], ['导出', 'PdqMine', '导出任务在「我的」', (db.exports || []).length > 0]]),
-F('SQL 与口径升级', 'PDQ → PDT', [['AI 写 SQL', 'PdqSql', '输入描述点「生成」，再运行', !!db.sqlRun], ['提交口径升级', 'PdqSql', '打开「春节-五一复购」运行后提交', !!db.promoted], ['评审认证', 'PdtReview', '在评审台通过 S0003', rv.S0003 === '已通过'], ['指标目录', 'PdtMetrics', '', rv.S0003 === '已通过']]),
-F('问数与回流', 'PDQ → PDT', [['智能问数', 'PdqAsk', '问「上周景区流水多少」后点纠错', (db.fbNew || []).length > 0], ['回流待办', 'PdtFeedback', '补同义词', Object.keys(db.fb || {}).length > 0], ['同义词生效', 'PdtSynonym', '', (db.syn || []).length > 0]]),
-F('新建指标与治理', 'PDT', [['新建指标', 'PdtEdit', '提交评审', (db.newMetrics || []).length > 0], ['评审认证', 'PdtReview', '', (db.newMetrics || []).some(n => rv[n.code] === '已通过')], ['血缘追溯', 'PdtLineage', '点字段看上下游与可关联表', false]]),
-F('标签与人群', 'PDT → PDD', [['标签定义', 'PdtTagEdit', '', false], ['标签目录', 'PdtTags', '', false], ['人群圈选', 'PdtCrowd', '保存为人群包', (db.crowds || []).length > 0], ['人群包', 'PdtCrowdPkg', '', (db.crowds || []).length > 0], ['人群 API', 'PddApis', 'trf/crowd-count', false]])
-];
-return {
-flows,
-reset: () => { try { localStorage.removeItem('pft_mock_v2'); } catch (e) {} this.setState({ db: {} }); this.mToast('演示数据已重置，刷新其他页面后生效'); }
-};
+const db=this.mDb();
+const rv=db.review||{};
+const pending=['U0012','A025',...(db.promoted?['S0003']:[]),...(db.tag?['T0041']:[]),...(db.newMetrics||[]).map(n=>n.code)].filter(c=>!rv[c]).length;
+const apis={'trf/crowd-count':{status:'审核中'},...db.apis};
+const waiting=Object.keys(apis).filter(k=>apis[k].status==='审核中');
+const recent=(db.history||[]).slice(0,4).map(item=>{
+ const sql=item.type==='SQL';
+ return {...item,href:sql?'PdqSql.dc.html':'PdqMetric.dc.html',go:()=>this.mSave({[sql?'sqlQuery':'metricQuery']:item.q||null})};
+});
+const stats=[['今日支付金额（元）','A007','当日',true],['本月支付金额（元）','A007','本月',false],['昨日支付子单数','A005','当日',false],['昨日支付买家数','A008','当日',false]].map(([name,code,per,rt])=>{
+ const q={sel:[code],per,rt};
+ const t=this.mTrade(q);
+ return {name,amount:t.totals[code].toLocaleString('en-US'),date:t.live?'实时 · 10:42':'截至 12 月 19 日',go:()=>this.mSave({metricQuery:q})};
+});
+const flows=[
+ ['发布数据服务',[['选择指标','PdtMetrics'],['配置 API','PddPublish'],['审核上线','PddApis'],['授权','PddApps'],['审计','PddAudit']]],
+ ['自助查数',[['查询指标','PdqMetric'],['查看明细','PdqDataset'],['导出任务','PdqMine']]],
+ ['认证 SQL 口径',[['编写 SQL','PdqSql'],['评审','PdtReview'],['查看指标','PdtMetrics']]],
+ ['修正问数结果',[['提问','PdqAsk'],['处理反馈','PdtFeedback'],['查看同义词','PdtSynonym']]],
+ ['定义指标',[['新建指标','PdtEdit'],['评审','PdtReview'],['查看血缘','PdtLineage']]],
+ ['圈选游客',[['定义标签','PdtTagEdit'],['评审','PdtReview'],['圈选','PdtCrowd'],['查看人群包','PdtCrowdPkg']]]
+].map(([name,steps])=>({name,steps:steps.map(([label,page],i)=>({label,href:page+'.dc.html',arrow:i<steps.length-1}))}));
+return {stats,pending,waiting:waiting.length,flows,recent,empty:!recent.length,
+openApi:()=>this.mSave({lastApi:waiting[0]||null}),
+create:()=>this.mSave({editApi:'new',apiSel:null}),
+resetLabel:this.state?.confirmReset?'确认清空本机演示记录':'重置演示',
+reset:()=>{
+  if(!this.state?.confirmReset){this.setState({confirmReset:true});clearTimeout(this.confirmTimer);this.confirmTimer=setTimeout(()=>this.setState({confirmReset:false}),5000);this.mToast('将清空本机演示记录。再次点击确认。');return;}
+  clearTimeout(this.confirmTimer);try {localStorage.removeItem('pft_mock_v2');} catch(e){this.mToast('无法清空，请检查浏览器存储权限');return;}
+  this.setState({db:{},confirmReset:false});this.mToast('演示已重置');
+}};
 }
 }

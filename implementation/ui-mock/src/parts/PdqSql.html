@@ -6,33 +6,37 @@
 -->
 TITLE: SQL 查询
 CRUMB: PDQ 即席自助
-ACTIONS: <span class="tip" title="基于即席查询模板（hq_data · devui）：数据资源、校验、运行、口径标识接 PDD；AI 输入条为新增">!</span><span class="st in">数据范围：3 个商户</span>
+ACTIONS: <span class="scope">3 个商户 <span class="tip" data-label="可见范围" title="当前账号可查看示例景区 A、示例景区 B 和示例乐园 C。">!</span></span>
 ===
+.ed:focus-visible{outline-offset:-2px}
+@media(max-width:560px){
+.sql-helper .inp{flex:1 1 75%!important}
+.sql-helper .tip{margin-left:auto}
+}
 .col h2{margin:0;font-size:13px}
 .col .li{display:flex;justify-content:space-between;gap:6px;width:100%;padding:6px 8px;border-radius:6px;font-size:12px;color:#435370;border:0;background:none;font-family:inherit;cursor:pointer;text-align:left}
 .col .li.on{background:#eef2ff;color:#1d4ed8}
-.ed{margin:0;padding:10px 14px 10px 12px;color:#243450;font:13px/1.75 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto;flex:1}
+.ed{min-width:0;max-width:100%;border:0;resize:vertical;margin:0;padding:10px 14px 10px 12px;color:#243450;font:13px/1.75 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto;flex:1}
 ===
 <div class="card" style="display: flex; flex-wrap: wrap; padding: 0; overflow: hidden">
 <section class="col" aria-label="查询目录" style="flex: 1 1 160px; border-right: 1px solid #e5ebf5; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
-<h2>查询目录</h2>
+<h2>查询目录 <span class="tip" data-label="演示限制" title="可以编辑和保存草稿。仅原始示例可返回模拟结果，不连接数据库。">!</span></h2>
 <button class="btn" onClick="{{newQ}}">＋ 新建查询</button>
 <div class="mut" style="font-size: 12px; padding: 4px 8px 0">⌄ 我的查询</div>
 <sc-for list="{{qs}}" as="q" hint-placeholder-count="3"><button class="li {{q.cls}}" onClick="{{q.go}}"><span>{{q.n}}</span><span class="st {{q.cc}}">{{q.cal}}</span></button></sc-for>
-<div class="mut" style="font-size: 12px; padding: 4px 8px">› 团队共享</div>
 </section>
 <section class="col" aria-label="数据资源" style="flex: 1 1 190px; border-right: 1px solid #e5ebf5; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
 <h2>数据资源</h2>
 <div class="tabs" style="align-self: flex-start"><button class="{{rT}}" onClick="{{toRT}}">逻辑表</button><button class="{{rM}}" onClick="{{toRM}}">口径</button></div>
-<sc-for list="{{res}}" as="r" hint-placeholder-count="5"><button class="li" onClick="{{r.ins}}" title="点击插入"><span class="mono">{{r.a}}</span><span class="{{r.bc}}">{{r.b}}</span></button></sc-for>
+<sc-for list="{{res}}" as="r" hint-placeholder-count="5"><button class="li" onClick="{{r.ins}}" aria-label="插入 {{r.a}}"><span class="mono">{{r.a}}</span><span class="{{r.bc}}">{{r.b}}</span></button></sc-for>
 </section>
 <div style="flex: 999 1 500px; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid #e5ebf5">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px"><button class="btn pri" onClick="{{run}}">{{runLabel}}</button><button class="btn" onClick="{{validate}}">校验</button><button class="btn" onClick="{{fmt}}">格式化</button><button class="btn" onClick="{{saveQ}}">保存</button><button class="btn" onClick="{{promote}}" disabled="{{noPromote}}">口径升级</button><span class="mut" style="margin-left: auto; font-size: 12px">{{savedAt}}</span></div>
-<div style="margin: 0 12px; display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 10px; background: #f7f5ff; border: 1px solid #e4dcfd; border-radius: 8px">
-<span style="font-size: 12px; font-weight: 700; color: #6d28d9">AI</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px"><button class="btn pri" onClick="{{run}}">{{runLabel}}</button><button class="btn" onClick="{{validate}}">校验</button><button class="btn" onClick="{{fmt}}">格式化</button><button class="btn" onClick="{{saveQ}}">保存</button><button class="btn" onClick="{{promote}}" disabled="{{noPromote}}">提交为指标</button><span class="mut" style="margin-left: auto; font-size: 12px">{{savedAt}}</span></div>
+<div class="sql-helper" style="margin: 0 12px; display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 10px; background: #f7f5ff; border: 1px solid #e4dcfd; border-radius: 8px">
+<span style="font-size: 12px; font-weight: 700; color: #6d28d9">示例</span>
 <input class="inp" aria-label="描述要查什么" value="{{ai}}" onChange="{{onAi}}" style="flex: 1; border-color: #e4dcfd">
 <button class="btn pri" style="background: #6d28d9; border-color: #6d28d9" onClick="{{gen}}">{{genLabel}}</button><button class="btn" onClick="{{explain}}">解释</button>
-<span class="tip" title="AI 只拿到表结构与口径定义，不接触业务数据；生成后自动校验，由用户点运行">!</span>
+<span class="tip" data-label="生成 SQL" title="根据示例问题填入模板。请核对字段和参数后再运行。">!</span>
 </div>
 <sc-if value="{{note}}" hint-placeholder-val="{{ false }}"><div style="margin: 8px 12px 0; padding: 8px 10px; background: #faf8ff; border-radius: 6px; font-size: 12px; color: #4c1d95; line-height: 1.6">{{note}}</div></sc-if>
 <div style="display: flex; margin-top: 10px; border-top: 1px solid #eef2f8; border-bottom: 1px solid #eef2f8">
@@ -45,13 +49,13 @@ ACTIONS: <span class="tip" title="基于即席查询模板（hq_data · devui）
 <sc-if value="{{ran}}" hint-placeholder-val="{{ true }}"><span class="st {{calCls}}">{{cal}}</span><span class="mut" style="font-size: 12px">{{meta}}</span></sc-if>
 </div>
 <sc-if value="{{showRes}}" hint-placeholder-val="{{ true }}"><div style="overflow-x: auto; padding: 0 12px 12px"><table class="t" style="min-width: 440px"><thead><tr><sc-for list="{{rh}}" as="h" hint-placeholder-count="4"><th scope="col">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{rr}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r}}" as="c" hint-placeholder-count="4"><td>{{c}}</td></sc-for></tr></sc-for></tbody></table></div></sc-if>
-<sc-if value="{{notRan}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 24px; text-align: center; font-size: 13px">点「运行」查看结果</div></sc-if>
+<sc-if value="{{notRan}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 24px; text-align: center; font-size: 13px">运行查询后在这里查看结果</div></sc-if>
 <sc-if value="{{showHist}}" hint-placeholder-val="{{ false }}"><div style="padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px"><sc-for list="{{hist}}" as="h" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between"><span>{{h.n}}</span><span class="mut">{{h.time}}</span></div></sc-for></div></sc-if>
 </div>
 <aside class="col" aria-label="参数设置" style="flex: 1 1 160px; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-size: 12px">
-<div style="display: flex; align-items: center; gap: 6px"><h2>参数设置</h2><span class="tip" title="运行时作为命名参数交给 PDD 绑定，不拼接进 SQL">!</span></div>
-<label style="display: flex; flex-direction: column; gap: 4px" class="mut">bizdate<input class="inp" value="20261219" readonly></label>
-<label style="display: flex; flex-direction: column; gap: 4px" class="mut">top_n<input class="inp" value="{{topn}}" onChange="{{onTopn}}"></label>
+<div style="display: flex; align-items: center; gap: 6px"><h2>参数设置</h2><span class="tip" data-label="查询参数" title="统计日为演示日期。返回条数可填 1–100，仅对排行示例生效。">!</span></div>
+<label style="display: flex; flex-direction: column; gap: 4px" class="mut">统计日<input class="inp" value="20261219" readonly></label>
+<label style="display: flex; flex-direction: column; gap: 4px" class="mut">返回条数<input class="inp" type="number" min="1" max="100" value="{{topn}}" disabled="{{noLimit}}" onChange="{{onTopn}}"></label>
 </aside>
 </div>
 ===
@@ -72,9 +76,9 @@ const ai = s.ai !== undefined ? s.ai : cur.ai;
 const sql=s.sql ?? db.savedSql?.[s.q] ?? cur.sql.join('\n');
 const custom=cur.cal==='自定义';
 const normalize=v=>v.trim().split('\n').map(l=>l.trim()).join('\n');
-const ok=normalize(sql)===normalize(cur.sql.join('\n')) && /^[1-9]\d?$|^100$/.test(s.topn);
-const CH=ok?[['匹配只读演示模板','ok'],['样例结果 · 未连接引擎','in']]:[['仅支持原始示例，top_n 需为 1–100','ba']];
-const rr=cur.r.slice(0,Number(s.topn));
+const ok=normalize(sql)===normalize(cur.sql.join('\n')) && (s.q!==0||/^[1-9]\d?$|^100$/.test(s.topn));
+const CH=ok?[['匹配只读演示模板','ok'],['样例结果 · 未连接引擎','in']]:[[s.q===0&&!/^[1-9]\d?$|^100$/.test(s.topn)?'返回条数请输入 1–100 的整数':'当前只能运行原始示例，请选择查询或重新生成','ba']];
+const rr=s.q===0?cur.r.slice(0,Number(s.topn)):cur.r;
 const runIt=()=>{
  this.setState({ran:ok,checks:CH,pane:'R'});
  if(!ok)return;
@@ -91,15 +95,15 @@ ai, onAi: e => this.setState({ ai: e.target.value }), genLabel: s.genning ? '生
 gen:()=>{const i=Q.findIndex(x=>x.ai===ai.trim());this.setState(i<0?{note:'未匹配示例，请补充指标、周期和维度',checks:[],ran:false}:{q:i,sql:Q[i].sql.join('\n'),note:Q[i].note,checks:[],ran:false});},
 explain: () => this.setState({ note: '这段 SQL：' + cur.note }), note: s.note,
 sql,onSql:e=>this.setState({sql:e.target.value,checks:[],ran:false,saved:''}), lines:sql.split('\n').map((_, i) => i + 1).join('\n'), checks: s.checks.map(x => ({ t: x[0], c: x[1] })),
-runLabel: s.running ? '运行中…' : '▷ 运行', run: runIt, validate: () => this.setState({ checks: CH }), fmt:()=>this.setState({sql:normalize(sql)}),
+runLabel: s.running ? '运行中…' : '运行', run: runIt, validate: () => this.setState({ checks: CH }), fmt:()=>this.setState({sql:normalize(sql)}),
 saveQ:()=>{if(this.mSave({savedSql:{...db.savedSql,[s.q]:sql}}))this.setState({saved:'已保存草稿'});},savedAt:s.saved,
-noPromote: !(custom && s.ran && ok && !db.promoted), promote: () => {if(!custom||!s.ran||!ok||db.promoted)return; this.mSave({ promoted: true }); this.mToast('已提交口径升级，PDT 评审台可见'); },
+noPromote: !(custom && s.ran && ok && !db.promoted), promote: () => {if(!custom||!s.ran||!ok||db.promoted)return; this.mSave({ promoted: true }); this.mToast('已提交至评审台'); },
 pR: s.pane === 'R' ? 'on' : '', pH: s.pane === 'H' ? 'on' : '', toPR: () => this.setState({ pane: 'R' }), toPH: () => this.setState({ pane: 'H' }),
 ran: s.ran, cal: !ok?'未校验草稿':custom ? '自定义口径' : '认证口径', calCls: custom ? 'wa' : 'ok', meta: rr.length + ' 行 · 演示结果 · 离线 12-19',
 showRes: s.pane === 'R' && s.ran, notRan: s.pane === 'R' && !s.ran, showHist: s.pane === 'H',
 rh: ['#'].concat(cur.h), rr: rr.map((r, i) => [String(i + 1)].concat(r)),
 hist: (db.history || []).filter(h => h.type === 'SQL').concat([{ n: '小程序 Top10 商户', time: '10:41' }]).slice(0, 6),
-topn: s.topn, onTopn: e => this.setState({ topn: e.target.value,ran:false,checks:[] })
+noLimit:s.q!==0,topn: s.topn, onTopn: e => this.setState({ topn: e.target.value,ran:false,checks:[] })
 };
 }
 }

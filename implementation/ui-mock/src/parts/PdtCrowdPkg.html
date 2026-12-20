@@ -6,7 +6,7 @@
 -->
 TITLE: 人群包
 CRUMB: PDT 标签中心
-ACTIONS: <a class="btn pri" href="PdtCrowd.dc.html">新建圈选</a>
+ACTIONS: <a class="btn pri" href="PdtCrowd.dc.html">圈选人群</a>
 ===
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
@@ -17,11 +17,11 @@ ACTIONS: <a class="btn pri" href="PdtCrowd.dc.html">新建圈选</a>
 </table>
 </section>
 <aside class="card" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="ttl">{{cur.name}}</h2><span class="tip" title="可通过 PDD 人群 API 取数或计数；导出需审批">!</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="ttl">{{cur.name}}</h2><span class="tip" data-label="人群使用范围" title="授权应用可以查询人数。导出游客明细需单独审批。">!</span></div>
 <div class="tabs" style="align-self: flex-start"><button class="{{t1}}" onClick="{{go1}}">版本</button><button class="{{t2}}" onClick="{{go2}}">授权与导出</button></div>
 <sc-if value="{{isT1}}" hint-placeholder-val="{{ true }}"><table class="t"><thead><tr><th scope="col" style="width: 40%">日期 / 版本</th><th scope="col" class="num" style="width: 30%">人数</th><th scope="col" class="num" style="width: 30%">变化</th></tr></thead><tbody><sc-for list="{{vers}}" as="v" hint-placeholder-count="4"><tr><td>{{v.d}}</td><td class="num">{{v.n}}</td><td class="num"><span class="{{v.c}}">{{v.ch}}</span></td></tr></sc-for></tbody></table></sc-if>
-<sc-if value="{{isT2}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><div style="display: flex; justify-content: space-between"><span>营销短信平台</span><span class="st ok">已授权</span></div><div style="display: flex; justify-content: space-between"><span>PDD trf/crowd-count</span><span class="st in">计数</span></div><sc-for list="{{exports}}" as="x" hint-placeholder-count="1"><div style="display: flex; justify-content: space-between"><span>导出申请 · {{x}}</span><span class="st in">审批中</span></div></sc-for></div></sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><a class="btn" onClick="{{edit}}" href="PdtCrowd.dc.html">{{editLabel}}</a><button class="btn" onClick="{{reqExp}}">申请导出</button><a class="btn" href="PddApis.dc.html">人群 API</a></div>
+<sc-if value="{{isT2}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><div style="display: flex; justify-content: space-between"><span>营销短信平台</span><span class="st ok">已授权</span></div><div style="display: flex; justify-content: space-between"><span>人群计数 API</span><span class="st in">计数</span></div><sc-for list="{{exports}}" as="x" hint-placeholder-count="1"><div style="display: flex; justify-content: space-between"><span>导出申请 · {{x}}</span><span class="st in">审批中</span></div></sc-for></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a class="btn" onClick="{{edit}}" href="PdtCrowd.dc.html">{{editLabel}}</a><button class="btn" onClick="{{reqExp}}">申请导出</button><a class="btn" href="PddApis.dc.html">查看 API</a></div>
 </aside>
 </div>
 ===

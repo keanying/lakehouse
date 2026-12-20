@@ -6,7 +6,7 @@
 -->
 TITLE: 数据集
 CRUMB: PDD 数据服务
-ACTIONS: <button class="btn" onClick="{{imp}}">从 StarRocks 导入</button><button class="btn pri" onClick="{{imp}}">新建数据集</button>
+ACTIONS: <a class="btn" href="PddApis.dc.html">查看 API</a>
 ===
 .dl button{display:flex;justify-content:space-between;width:100%;padding:7px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
 .dl button.on{background:#eef2ff;color:#1d4ed8}
@@ -18,11 +18,11 @@ ACTIONS: <button class="btn" onClick="{{imp}}">从 StarRocks 导入</button><but
 </section>
 <div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: flex-start"><div><div class="mut mono">{{cur.code}} · {{cur.owner}}</div><h2 style="margin: 2px 0 0; font-size: 17px">{{cur.name}}</h2></div><span class="st ok">已发布</span></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><div><h2 class="ttl">{{cur.name}} <span class="tip" data-label="数据集信息" title="逻辑表 {{cur.code}}，由{{cur.owner}}维护。">!</span></h2></div><span class="st {{cur.stateCls}}">{{cur.status}}</span></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
-<div class="ob"><span class="mut">离线（定版）</span><span class="mono" style="word-break: break-all">{{cur.off}}</span><span><span class="st ok">READY 至 12-19</span></span></div>
-<div class="ob"><span class="mut">实时（当日）</span><span class="mono" style="word-break: break-all">{{cur.rt}}</span><span><span class="st {{cur.rtc}}">{{cur.rtTag}}</span></span></div>
-<div class="ob"><span class="mut">行级权限字段 <span class="tip" title="由 PDS 解析数据范围后注入查询条件">!</span></span><span class="mono">{{cur.scope}}</span><span class="mut">商户</span></div>
+<div class="ob"><span class="mut">离线数据 <span class="tip" data-label="离线来源" title="定版数据来自 {{cur.off}}。">!</span></span><strong>截至 12 月 19 日</strong></div>
+<div class="ob"><span class="mut">实时数据 <span class="tip" data-label="实时来源" title="{{cur.sourceNote}}">!</span></span><strong>{{cur.rtTag}}</strong></div>
+<div class="ob"><span class="mut">可见范围 <span class="tip" data-label="权限规则" title="{{cur.scope}}">!</span></span><strong>{{cur.scopeLabel}}</strong></div>
 </div>
 </section>
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
@@ -48,15 +48,14 @@ const DS = [
 const c = DS[s.cur];
 return {
 list: DS.map((d, i) => ({ name: d.name, tag: d.tag, tc: d.tag === '实时' ? 'in' : 'mu', cls: i === s.cur ? 'on' : '', pick: () => this.setState({ cur: i }) })),
-cur: Object.assign({}, c, { rtTag: c.rt === '—' ? '无实时' : '1 分钟刷新 · 10:42', rtc: c.rt === '—' ? 'mu' : 'in', used: c.used.length ? c.used : ['（暂无）'],
+cur: Object.assign({}, c, { status:s.cur===3?'查询受限':'已发布',stateCls:s.cur===3?'wa':'ok',scopeLabel:s.cur===3?'缺少商户映射':'按商户授权',sourceNote:c.rt==='—'?'该数据集只提供离线结果。':'来自 '+c.rt+(s.cur===0?'。支付买家数只使用离线结果。':'。'),rtTag:c.rt==='—'?'暂不支持':s.cur===0?'部分字段 · 10:42':'更新至 10:42', rtc: c.rt === '—' ? 'mu' : 'in', used: c.used.length ? c.used : ['（暂无）'],
 sample:s.cur===3?'未授权样例，须先登记商户映射':c.fields.map(f => f.n).join(' | ') + '\n' + c.fields.map(f => f.s==='L3 脱敏'?'***':f.t.startsWith('DECIMAL') ? '5218400.00' : f.t === 'BIGINT' ? '1001' : f.t === 'INT' ? '2' : f.t === 'BITMAP' ? '<bitmap>' : f.s === 'L3 脱敏' ? '138****2201' : '示例').join(' | '),
-scope:s.cur===3?'缺少商户键 · 拒绝查询':'seller_tenant_id',
+scope:s.cur===3?'缺少商户键 · 拒绝查询':'通过 seller_tenant_id 限定已授权的商户。',
 sql:s.cur===3?'拒绝查询 · '+c.off+' 未登记商户范围映射，且无实时源':
 s.cur===0?'-- A007 离线 pay_amt，今日 pay_today_amt。A008 无实时位图，组合查询只用离线。\nSELECT seller_tenant_id, SUM(pay_amt), BITMAP_UNION_COUNT(pay_buyer_bitmap)\nFROM ads.'+c.off+'\nWHERE travel_date BETWEEN :start AND :ready_day AND seller_tenant_id IN (:scope)\nGROUP BY seller_tenant_id':
 '-- 逻辑路由示意，先逐分支注入范围\nSELECT … FROM dwd.'+c.off+' WHERE travel_date BETWEEN :start AND :ready_day AND seller_tenant_id IN (:scope)\nUNION ALL\nSELECT … FROM dwd.'+c.rt+' WHERE travel_date = :today AND seller_tenant_id IN (:scope)' }),
 tabs: [['f', '字段'], ['s', '样例数据'], ['q', '查询预览'], ['u', '被使用']].map(t => ({ label: t[1], cls: s.tab === t[0] ? 'on' : '', go: () => this.setState({ tab: t[0] }) })),
 tF: s.tab === 'f', tS: s.tab === 's', tQ: s.tab === 'q', tU: s.tab === 'u',
-imp: () => this.mToast('选择 StarRocks 对象后登记字段语义（演示）')
 };
 }
 }

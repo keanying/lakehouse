@@ -6,33 +6,33 @@
 -->
 TITLE: 人群圈选
 CRUMB: PDT 标签中心
-ACTIONS: <a class="btn" href="PdtCrowdPkg.dc.html">人群包</a><button class="btn pri" onClick="{{saveCrowd}}">保存为人群包</button>
+ACTIONS: <a class="btn" href="PdtCrowdPkg.dc.html">查看人群包</a><button class="btn pri" onClick="{{saveCrowd}}">保存人群包</button>
 ===
 .cond{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;font-size:13px}
 .vt{padding:2px 8px;background:#fff;border:1px solid #8494ad;border-radius:4px}
 .bar{height:8px;border-radius:4px;background:#1d4ed8}
-.lib button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:6px 8px;border-radius:6px;font:inherit;font-size:13px;color:#435370;cursor:pointer;text-align:left}
-.lib button:hover{background:#f1f4fa}.lib p{margin:8px 8px 2px;font-size:12px;color:#5b6b85}
+.lib button:not(.tip){display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:6px 8px;border-radius:6px;font:inherit;font-size:13px;color:#435370;cursor:pointer;text-align:left}
+.lib button:not(.tip):hover{background:#f1f4fa}.lib p{margin:8px 8px 2px;font-size:12px;color:#5b6b85}
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <section class="card lib" aria-label="标签库" style="flex: 1 1 200px; padding: 12px">
-<p>模拟样本 10,000 人 · 点击添加到「且」条件组</p>
+<p>可选标签 <span class="tip" data-label="添加条件" title="点击标签添加筛选条件。上方条件需要同时满足，之后可并入年卡游客，再排除近期退款游客。">!</span></p>
 <sc-for list="{{lib}}" as="l" hint-placeholder-count="7"><button onClick="{{l.add}}" disabled="{{l.used}}">{{l.n}} <span class="mut">{{l.mark}}</span></button></sc-for>
 </section>
 <section class="card" aria-label="条件" style="flex: 999 1 460px; display: flex; flex-direction: column; gap: 10px">
 <input class="inp" aria-label="人群名称" value="{{name}}" onChange="{{onName}}" style="max-width: 320px; font-weight: 600">
 <div style="border: 1px solid #dfe7fd; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
-<span class="st in" style="align-self: flex-start">且</span>
+<span class="st in" style="align-self: flex-start">同时满足</span>
 <sc-for list="{{conds}}" as="c" hint-placeholder-count="3"><div class="cond"><strong>{{c.n}}</strong><span>{{c.op}}</span><span class="vt">{{c.v}}</span><span style="flex: 1"></span><span class="mut">{{c.cnt}}</span><button class="btn" aria-label="删除条件" style="height: 24px; padding: 0 6px" onClick="{{c.del}}">×</button></div></sc-for>
-<sc-if value="{{noCond}}" hint-placeholder-val="{{ false }}"><span class="mut" style="font-size: 13px">从左侧添加标签条件</span></sc-if>
+<sc-if value="{{noCond}}" hint-placeholder-val="{{ false }}"><span class="mut" style="font-size: 13px">从可选标签添加条件</span></sc-if>
 </div>
-<span class="st mu" style="align-self: flex-start">或</span>
+<span class="st mu" style="align-self: flex-start">另外包含</span>
 <div style="border: 1px solid #dfe7fd; border-radius: 10px; padding: 10px"><div class="cond"><strong>年卡状态</strong><span>=</span><span class="vt">有效</span><span style="flex: 1"></span><span class="mut">{{annual}}</span><label style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px"><input type="checkbox" checked="{{orOn}}" onChange="{{togOr}}"> 启用</label></div></div>
-<span class="st ba" style="align-self: flex-start">排除</span>
+<span class="st ba" style="align-self: flex-start">最后排除</span>
 <div class="cond" style="background: #fef6f6; border-color: #f8dada"><strong>近 30 日有退款</strong><span>=</span><span class="vt">是</span><span style="flex: 1"></span><span class="mut">{{refund}}</span><label style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px"><input type="checkbox" checked="{{exOn}}" onChange="{{togEx}}"> 启用</label></div>
 </section>
 <aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px">
-<section class="card"><div class="ttl">预估人数 <span class="tip" title="位图实时计算；标签数据截至 12-19">!</span></div><div style="font-size: 30px; font-weight: 700; color: #1d4ed8; margin-top: 6px; font-variant-numeric: tabular-nums">{{est}}</div></section>
+<section class="card"><div class="ttl">预计覆盖人数 <span class="tip" data-label="人数口径" title="在 10,000 名模拟游客中去重计算。各条件旁的人数只代表单项命中数。标签数据截至 12 月 19 日。">!</span></div><div style="font-size: 30px; font-weight: 700; color: #1d4ed8; margin-top: 6px; font-variant-numeric: tabular-nums">{{est}} <small style="font-size:14px">人</small></div></section>
 <section class="card" style="display: flex; flex-direction: column; gap: 10px; font-size: 12px">
 <div class="tabs" style="align-self: flex-start"><sc-for list="{{dtabs}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
 <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 36px; gap: 8px; align-items: center"><sc-for list="{{dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.p}}</span></sc-for></div>

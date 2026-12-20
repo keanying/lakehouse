@@ -6,23 +6,23 @@
 -->
 TITLE: 数据集浏览
 CRUMB: PDQ 即席自助
-ACTIONS: <span class="st in">数据范围：3 个商户</span>
+ACTIONS: <span class="scope">3 个商户 <span class="tip" data-label="可见范围" title="当前账号可查看示例景区 A、示例景区 B 和示例乐园 C。">!</span></span>
 ===
 .dl button{display:flex;justify-content:space-between;width:100%;padding:7px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
 .dl button.on{background:#eef2ff;color:#1d4ed8}
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <section class="card dl" aria-label="数据集" style="flex: 1 1 200px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
-<sc-for list="{{list}}" as="d" hint-placeholder-count="3"><button class="{{d.cls}}" onClick="{{d.go}}">{{d.n}} <span class="st in">实时</span></button></sc-for>
+<sc-for list="{{list}}" as="d" hint-placeholder-count="3"><button class="{{d.cls}}" onClick="{{d.go}}">{{d.n}}</button></sc-for>
 </section>
 <div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <section class="card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
 <label class="mut" style="font-size: 13px">时间 <select class="inp" value="{{range}}" onChange="{{onRange}}"><option value="7">近 7 日</option><option value="30">近 30 日</option></select></label>
 <sc-for list="{{chips}}" as="c" hint-placeholder-count="2"><button class="chip on" onClick="{{c.rm}}">{{c.l}} ×</button></sc-for>
-<span style="flex: 1"></span><button class="btn pri" onClick="{{run}}">查询</button>
+<span style="flex: 1"></span><button class="btn pri" onClick="{{run}}">刷新</button>
 </section>
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><h2 class="ttl">{{cur.n}}</h2><span class="mut" style="font-size: 12px">共 {{total}} 行</span><span class="tip" title="手机号等 L3 字段已按权限脱敏">!</span></div><div style="display: flex; gap: 8px"><button class="btn" onClick="{{fav}}">收藏</button><button class="btn" onClick="{{exp}}">导出</button></div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><h2 class="ttl">{{cur.n}}</h2><span class="mut" style="font-size: 12px">共 {{total}} 行</span><span class="tip" data-label="隐私保护" title="手机号已隐藏中间四位。导出任务沿用当前可见范围。">!</span></div><div style="display: flex; gap: 8px"><button class="btn" onClick="{{fav}}">收藏</button><button class="btn" onClick="{{exp}}">创建导出任务</button></div></div>
 <div style="overflow-x: auto"><table class="t" style="min-width: 680px"><thead><tr><sc-for list="{{cur.h}}" as="h" hint-placeholder-count="6"><th scope="col">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><sc-for list="{{r}}" as="c" hint-placeholder-count="6"><td><span class="{{c.c}}">{{c.v}}</span></td></sc-for></tr></sc-for></tbody></table></div>
 <div class="mut" style="display: flex; justify-content: flex-end; gap: 6px; align-items: center; font-size: 13px"><button class="btn" onClick="{{prev}}">‹</button><span>{{page}} / {{pages}}</span><button class="btn" onClick="{{next}}">›</button></div>
 </section>

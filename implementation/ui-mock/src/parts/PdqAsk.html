@@ -6,13 +6,13 @@
 -->
 TITLE: 智能问数
 CRUMB: PDQ 即席自助
-ACTIONS: <span class="tip" title="大模型只理解问题、写查询；数字由 PDD 按数据范围计算，业务数据不发给大模型">!</span><span class="st in">数据范围：3 个商户</span><button class="btn" onClick="{{clear}}">新对话</button>
+ACTIONS: <span class="scope">3 个商户 <span class="tip" data-label="可见范围" title="当前账号可查看示例景区 A、示例景区 B 和示例乐园 C。">!</span></span><button class="btn" onClick="{{clear}}">新对话</button>
 ===
 .bub{align-self:flex-end;max-width:70%;background:#1d4ed8;color:#fff;padding:9px 14px;border-radius:12px 12px 2px 12px;font-size:14px}
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
-<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="card mut" style="text-align: center; padding: 40px; font-size: 14px">问一个数据问题，或点右侧示例</div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="card mut" style="text-align: center; padding: 40px; font-size: 14px">想查什么数据？ <span class="tip" data-label="支持的问题" title="可查商户的支付金额、核销金额。遇到“流水”等多义词时，请选择具体指标。">!</span></div></sc-if>
 <sc-for list="{{msgs}}" as="m" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 14px">
 <div class="bub">{{m.q}}</div>
 <section class="card" style="display: flex; flex-direction: column; gap: 12px; max-width: 820px">
@@ -23,14 +23,14 @@ ACTIONS: <span class="tip" title="大模型只理解问题、写查询；数字�
 <div style="font-size: 14px">{{m.text}}</div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><a class="btn" href="PdqMetric.dc.html" onClick="{{m.open}}">在指标查询中打开</a><span style="flex: 1"></span><button class="btn" onClick="{{m.up}}">有用</button><button class="btn" onClick="{{m.down}}">纠错</button></div>
 </div></sc-if>
-<sc-if value="{{m.isSql}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 8px"><span class="st wa">SQL 草稿</span><span class="tip" title="认证指标表达不了，已按口径写成 SQL；运行后结果标「自定义口径」">!</span></div><pre class="code">{{m.sql}}</pre><div style="display: flex; gap: 8px"><a class="btn pri" href="PdqSql.dc.html" onClick="{{m.openSql}}">在 SQL 查询中确认</a></div></div></sc-if>
-<sc-if value="{{m.isClar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><span>{{m.reason}}</span><div style="display: flex; gap: 8px"><button class="chip" onClick="{{m.pickA}}">支付金额（GMV）</button><button class="chip" onClick="{{m.pickB}}">核销金额</button><button class="btn" onClick="{{m.down}}">反馈未命中</button></div></div></sc-if>
+<sc-if value="{{m.isSql}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 8px"><span class="st wa">SQL 草稿</span><span class="tip" data-label="自定义查询" title="请先检查 SQL。运行结果按自定义口径标记。">!</span></div><pre class="code">{{m.sql}}</pre><div style="display: flex; gap: 8px"><a class="btn pri" href="PdqSql.dc.html" onClick="{{m.openSql}}">检查 SQL</a></div></div></sc-if>
+<sc-if value="{{m.isClar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><span>{{m.reason}}</span><div style="display: flex; gap: 8px"><button class="chip" onClick="{{m.pickA}}">支付金额（GMV）</button><button class="chip" onClick="{{m.pickB}}">核销金额</button><button class="btn" onClick="{{m.down}}">反馈问题</button></div></div></sc-if>
 </section>
 </div></sc-for>
-<div class="card" style="display: flex; gap: 8px; padding: 8px; max-width: 820px"><input class="inp" aria-label="输入问题" placeholder="问一个数据问题" value="{{input}}" onChange="{{onInput}}" style="flex: 1; border: 0; font-size: 14px"><button class="btn pri" onClick="{{send}}">发送</button></div>
+<div class="card" style="display: flex; gap: 8px; padding: 8px; max-width: 820px"><input class="inp" aria-label="输入问题" placeholder="例如，上周各商户核销金额" value="{{input}}" onChange="{{onInput}}" style="flex: 1; border: 0; font-size: 14px"><button class="btn pri" onClick="{{send}}">发送</button></div>
 </div>
 <aside style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 16px">
-<section class="card" style="display: flex; flex-direction: column; gap: 8px"><h2 class="ttl">可以这样问</h2><sc-for list="{{sugs}}" as="x" hint-placeholder-count="4"><button class="chip" style="height: auto; padding: 7px 12px; border-radius: 8px; text-align: left" onClick="{{x.go}}">{{x.t}}</button></sc-for></section>
+<section class="card" style="display: flex; flex-direction: column; gap: 8px"><h2 class="ttl">示例问题</h2><sc-for list="{{sugs}}" as="x" hint-placeholder-count="4"><button class="chip" style="height:auto;white-space:normal;padding:9px 12px; border-radius: 8px; text-align: left" onClick="{{x.go}}">{{x.t}}</button></sc-for></section>
 </aside>
 </div>
 ===
@@ -54,9 +54,9 @@ const setKind = (i, kind) => { const m = s.msgs.slice(); m[i] = Object.assign({}
 const msgs = s.msgs.map((m, i) => { const code={pay:'A007',verify:'A021'}[m.kind];
 const query={sel:[code],per:m.per,dim:'商户',f:false,rt:false,ders:['本期值']};
 const t=code?this.mTrade(query):null;
-const a=t?{slots:[t.metrics[code][0]+' '+code,m.per,'商户'],h:['商户','金额（元）'],rows:t.items.map((v,i)=>[t.names[i],v[code].toLocaleString('en-US')]),text:t.range+' · 合计 '+t.totals[code].toLocaleString('en-US')+' 元'}:{}; return Object.assign({ q: m.q, loading: m.kind === 'loading', isAns: !!code, isSql: m.kind === 'sql', isClar: !code&&m.kind!=='sql', reason:m.kind==='person'?'核销人次暂未开放试算，请选择其他口径':'未唯一匹配可查询口径。请选择指标或反馈给 PDT。',open:()=>this.mSave({metricQuery:query}),openSql:()=>this.mSave({sqlQuery:{q:1}}), sql: sqlDraft, slots: [], h: [], rows: [], text: '' }, a, {
+const a=t?{slots:[t.metrics[code][0]+' '+code,m.per,'商户'],h:['商户','金额（元）'],rows:t.items.map((v,i)=>[t.names[i],v[code].toLocaleString('en-US')]),text:t.range+' · 合计 '+t.totals[code].toLocaleString('en-US')+' 元'}:{}; return Object.assign({ q: m.q, loading: m.kind === 'loading', isAns: !!code, isSql: m.kind === 'sql', isClar: !code&&m.kind!=='sql', reason:m.kind==='person'?'核销人次暂未开放试算，请选择其他口径':'暂时无法确定口径。可以改查以下指标，或提交反馈。',open:()=>this.mSave({metricQuery:query}),openSql:()=>this.mSave({sqlQuery:{q:1}}), sql: sqlDraft, slots: [], h: [], rows: [], text: '' }, a, {
 up: () => this.mToast('感谢反馈'),
-down: () => { const db = this.mLoad(); this.mSave({ fbNew: [{ id: 'n' + Date.now(), src: 'PDQ 问数', q: m.q, p: (a.slots || []).join(' · '), rate: '纠错', w: m.q.indexOf('流水') >= 0 ? '流水' : '' }].concat(db.fbNew || []) }); this.mToast('已回流到 PDT 回流待办'); },
+down: () => { const db = this.mLoad(); this.mSave({ fbNew: [{ id: 'n' + Date.now(), src: 'PDQ 问数', q: m.q, p: (a.slots || []).join(' · '), rate: '纠错', w: m.q.indexOf('流水') >= 0 ? '流水' : '' }].concat(db.fbNew || []) }); this.mToast('已提交至「问题反馈」'); },
 pickA: () => setKind(i, 'pay'), pickB: () => setKind(i, 'verify') }); });
 return {
 msgs, empty: msgs.length === 0, input: s.input, onInput: e => this.setState({ input: e.target.value }),

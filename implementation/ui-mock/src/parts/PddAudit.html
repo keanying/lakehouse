@@ -6,7 +6,7 @@
 -->
 TITLE: 审计查询
 CRUMB: PDD 数据服务
-ACTIONS: <button class="btn" onClick="{{exp}}">导出</button>
+ACTIONS: <span class="scope">调用记录 <span class="tip" data-label="审计范围" title="成功请求和被拒绝的请求都会保留记录。可按调用方、人或应用、接口搜索。">!</span></span>
 ===
 ===
 <section class="card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
@@ -22,11 +22,11 @@ ACTIONS: <button class="btn" onClick="{{exp}}">导出</button>
 <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td><button class="lk" onClick="{{r.pick}}">{{r.t}}</button></td><td>{{r.caller}}</td><td>{{r.who}}</td><td class="mono">{{r.obj}}</td><td class="num">{{r.rows}}</td><td class="num">{{r.ms}}</td><td><span class="st {{r.cls}}">{{r.res}}</span></td></tr></sc-for></tbody>
 </table>
 </section>
-<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
-<h2 class="ttl">详情</h2>
+<sc-if value="{{empty}}"><p class="empty">没有匹配的调用记录</p></sc-if><sc-if value="{{count}}"><aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<h2 class="ttl">调用详情</h2>
 <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px 10px"><span class="mut">对象</span><span class="mono" style="word-break: break-all">{{cur.obj}}</span><span class="mut">调用方</span><span>{{cur.caller}} · {{cur.who}}</span><span class="mut">结果</span><span>{{cur.res}}</span><span class="mut">范围</span><span>{{cur.scope}}</span></div>
-<pre class="code">{{cur.sql}}</pre>
-</aside>
+<details class="fold"><summary>查看执行详情</summary><pre class="code">{{cur.sql}}</pre></details>
+</aside></sc-if>
 </div>
 ===
 class Component extends DCLogic {
@@ -44,16 +44,15 @@ const all = (this.mDb().audit || []).concat(BASE);
 const C = { '成功': 'ok', '签名错误': 'ba', '越权拒绝': 'ba' };
 const F = { all: () => true, fail: r => r.res !== '成功', deny: r => r.res === '越权拒绝', sql: r => r.obj.indexOf('sql') === 0 };
 const list = all.map((r, i) => Object.assign({ i }, r)).filter(r => F[s.tab](r) && (!s.q || (r.caller + r.who + r.obj).indexOf(s.q) >= 0));
-const c = all[s.cur] || all[0];
+const c=list.find(row=>row.i===s.cur)||list[0]||all[0];
 return {
 tabs: [['all', '全部'], ['fail', '失败'], ['deny', '越权拒绝'], ['sql', 'SQL']].map(t => ({ label: t[1], cls: s.tab === t[0] ? 'on' : '', go: () => this.setState({ tab: t[0] }) })),
-q: s.q, onQ: e => this.setState({ q: e.target.value }), count: list.length,
-rows: list.map(r => Object.assign({}, r, { cls: C[r.res] || 'mu', rs: r.i === s.cur ? 'rs' : '', pick: () => this.setState({ cur: r.i }) })),
+q: s.q, onQ: e => this.setState({ q: e.target.value }), count: list.length,empty:!list.length,
+rows: list.map(r => Object.assign({}, r, { cls: C[r.res] || 'mu', rs: r.i === c.i ? 'rs' : '', pick: () => this.setState({ cur: r.i }) })),
 cur: Object.assign({}, c, {
 scope:c.traceId?'商户 1001 · '+c.traceId:c.who.indexOf('pft_ak') === 0 ? '应用绑定主体' : '登录人数据范围',
 sql:c.traceId?(c.res==='成功'?'演示范围 · seller_tenant_id = 1001':'未执行查询 · '+c.res):c.res === '越权拒绝' ? '-- 40302 查询了无权限字段 buyer_mobile\nSELECT order_no, buyer_mobile\nFROM ds.order_detail …' : c.res === '签名错误' ? '-- 40101 签名校验失败\nX-PFT-Timestamp 超出 ±5 分钟' : 'SELECT …\nWHERE seller_tenant_id IN (1001, 1002, 1003)  -- PDS 注入'
 }),
-exp: () => this.mToast('模拟审计不生成真实文件')
 };
 }
 }

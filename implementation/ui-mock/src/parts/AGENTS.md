@@ -2,7 +2,7 @@
 
 > L2 | Parent: ../AGENTS.md
 
-- Main.html 导航与清空演示状态。
+- Main.html 汇总交易数据与待办，并提供演示重置。
 - PddApis.html 审批、上线及授权调试。
 - PddApps.html 应用授权与停用。
 - PddAudit.html 成功和拒绝记录。
@@ -12,7 +12,7 @@
 - PdqAsk.html 澄清问句并向 PDT 回流。
 - PdqDataset.html 筛选、分页和收藏。
 - PdqHome.html 从指标卡进入查询。
-- PdqMetric.html 按权限和粒度展示统计结果。
+- PdqMetric.html 联动筛选与结果，突出定版时间和降级原因。
 - PdqMine.html 保存查询条件与模拟导出任务。
 - PdqSql.html 只读模板校验与申请口径升级。
 - PdtCrowd.html 按集合圈选并保存条件。

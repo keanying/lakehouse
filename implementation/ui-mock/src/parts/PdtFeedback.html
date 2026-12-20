@@ -1,10 +1,10 @@
 <!--
 [INPUT]: 共享导航、演示数据与本机状态。
-[OUTPUT]: 「回流待办」的界面与交互。
+[OUTPUT]: 「问题反馈」的界面与交互。
 [POS]: PdtFeedback 由 build2.py 编译到画布和离线入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
-TITLE: 回流待办
+TITLE: 问题反馈
 CRUMB: PDT 标签中心
 ===
 ===
@@ -12,10 +12,10 @@ CRUMB: PDT 标签中心
 <sc-if value="{{synFor}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px"><span>为「{{synWord}}」补同义词 →</span><select class="inp" aria-label="指向" value="{{synTarget}}" onChange="{{onTarget}}"><option value="A007 支付金额">A007 支付金额</option><option value="A021 核销金额">A021 核销金额</option><option value="A018 核销人次">A018 核销人次</option></select><button class="btn pri" onClick="{{doSyn}}">保存并关闭</button><button class="btn" onClick="{{cancelSyn}}">取消</button></section></sc-if>
 <section class="card" style="padding: 0; overflow-x: auto">
 <table class="t" style="min-width: 820px">
-<thead><tr><th scope="col" style="width: 10%">来源</th><th scope="col" style="width: 26%">问题</th><th scope="col" style="width: 22%">解析为</th><th scope="col" style="width: 10%">评价</th><th scope="col" style="width: 32%">处理</th></tr></thead>
-<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td>{{r.src}}</td><td>{{r.q}}</td><td>{{r.p}}</td><td><span class="st {{r.rc}}">{{r.rate}}</span></td><td><sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; gap: 6px"><button class="btn" style="height: 26px" onClick="{{r.syn}}">补同义词</button><a class="btn" style="height: 26px" href="PdtEdit.dc.html" onClick="{{r.fix}}">修口径</a><button class="btn" style="height: 26px" onClick="{{r.skip}}">不处理</button></span></sc-if><sc-if value="{{r.closed}}" hint-placeholder-val="{{ false }}"><span class="st mu">{{r.res}}</span></sc-if></td></tr></sc-for></tbody>
+<thead><tr><th scope="col" style="width: 10%">来源</th><th scope="col" style="width: 26%">问题</th><th scope="col" style="width: 22%">识别结果</th><th scope="col" style="width: 10%">评价</th><th scope="col" style="width: 32%">处理</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td>{{r.src}}</td><td>{{r.q}}</td><td>{{r.p}}</td><td><span class="st {{r.rc}}">{{r.rate}}</span></td><td><sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; gap: 6px"><button class="btn" style="height: 26px" onClick="{{r.syn}}">添加同义词</button><a class="btn" style="height: 26px" href="PdtEdit.dc.html" onClick="{{r.fix}}">修改口径</a><button class="btn" style="height: 26px" onClick="{{r.skip}}">不处理</button></span></sc-if><sc-if value="{{r.closed}}" hint-placeholder-val="{{ false }}"><span class="st mu">{{r.res}}</span></sc-if></td></tr></sc-for></tbody>
 </table>
-<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">没有记录</div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">当前没有反馈</div></sc-if>
 </section>
 ===
 class Component extends DCLogic {
@@ -39,7 +39,7 @@ rows: list.map(r => ({ src: r.src, q: r.q, p: r.p, rate: r.rate, rc: r.rate === 
 syn: () => this.setState({ synFor: r.id }), fix: () => done(r.id, '已转口径编辑'), skip: () => { done(r.id, '不处理'); this.mToast('已标记不处理'); } })),
 empty: list.length === 0, synFor: !!sf, synWord: sf ? (sf.w || sf.q) : '', synTarget: s.synTarget, onTarget: e => this.setState({ synTarget: e.target.value }),
 cancelSyn: () => this.setState({ synFor: '' }),
-doSyn: () => { if (!sf) return; this.mSave({ syn: (this.mLoad().syn || []).concat([{ w: sf.w || sf.q, t: s.synTarget, src: '回流' }]) }); done(sf.id, '已补同义词'); this.setState({ synFor: '' }); this.mToast('已补同义词，问数立即生效'); }
+doSyn: () => { if (!sf) return; this.mSave({ syn: (this.mLoad().syn || []).concat([{ w: sf.w || sf.q, t: s.synTarget, src: '回流' }]) }); done(sf.id, '已补同义词'); this.setState({ synFor: '' }); this.mToast('已添加同义词，下次提问时生效'); }
 };
 }
 }

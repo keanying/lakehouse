@@ -6,73 +6,88 @@
 -->
 TITLE: API 编辑
 CRUMB: PDD 数据服务 / API 管理
-ACTIONS: <span class="tip" title="配置方式参考 dynamic-api-system：项目分组、参数定义、缓存限流、草稿 → 审批 → 上线、预发 → 生产">!</span><button class="btn" onClick="{{test}}">校验配置</button><button class="btn" onClick="{{saveDraft}}" disabled="{{submitted}}">保存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{submitted}}">提交审核</button>
+ACTIONS:<button class="btn" onClick="{{test}}">校验配置</button><button class="btn" onClick="{{saveDraft}}" disabled="{{submitted}}">保存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{submitted}}">提交审核</button>
 ===
+@container(max-width:600px){
+.param-list .t tr{grid-template-columns:minmax(0,1fr) auto auto;padding:10px 0}
+.param-list .t td:nth-child(3){font-size:0}
+.param-list .t td:nth-child(3):before{content:attr(data-req);font-size:12px}
+.param-list .t td:nth-child(4),.param-list .t td:last-child{grid-column:1/-1}
+.param-list .t td:nth-child(4):empty{display:none}
+.param-list .t td:nth-child(4):before{content:"默认值 "}
+}
+@media(max-width:560px){
+.shell .publish-steps{gap:6px!important}
+.publish-steps .sp{gap:3px;font-size:12px}
+.config .chip{padding:0 8px}
+.config .api-fields{grid-template-columns:32px minmax(0,1fr)!important}
+.config .binding{gap:6px!important}
+}
 .sp{display:flex;align-items:center;gap:6px;font-size:13px;color:#5b6b85}
 .sp b{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#f1f4fa}
 .sp.on{color:#243450;font-weight:600}.sp.on b{background:#1d4ed8;color:#fff}
-.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
+.fl{min-width:0;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
 .res{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px}
 .res:hover{background:#f5f8ff}
 .sl{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:6px;background:#eef2ff;color:#1d4ed8;font-size:13px}
 .sl button{border:0;background:none;color:#1d4ed8;cursor:pointer;font:inherit;padding:0 4px}
 ===
-<section class="card" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px">
+<section class="card publish-steps" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px">
 <sc-for list="{{steps}}" as="st" hint-placeholder-count="4"><div class="sp {{st.cls}}"><b>{{st.n}}</b>{{st.label}}</div></sc-for>
-<span style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px"><span class="st in">{{origin}}</span><span class="st mu">预发</span></span>
+<span class="scope" style="margin-left:auto">发布流程 <span class="tip" data-label="发布步骤" title="提交后锁定配置。审核通过后可以上线，应用获得授权后方可调用。">!</span></span>
 </section>
 <sc-if value="{{submitted}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #f5f8ff; border-color: #dfe7fd; font-size: 13px"><span class="st in">{{status}}</span><span>配置已锁定，请在 API 管理查看进度</span><a class="btn" href="PddApis.dc.html" style="margin-left: auto">去 API 管理</a></section></sc-if>
 
-<fieldset disabled="{{submitted}}" style="border:0;padding:0;min-width:0;margin:0;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<fieldset class="config" aria-disabled="{{submitted}}" style="border:0;padding:0;min-width:0;margin:0;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
 <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <section class="card" style="display: flex; flex-direction: column; gap: 14px">
-<div class="tabs" style="align-self: flex-start"><button class="{{tabM}}" onClick="{{toM}}">选指标</button><button class="{{tabD}}" onClick="{{toD}}">选数据集</button><button class="{{tabS}}" onClick="{{toS}}">写 SQL</button></div>
+<div class="tabs" style="align-self: flex-start"><button disabled="{{submitted}}" class="{{tabM}}" onClick="{{toM}}">指标</button><button disabled="{{submitted}}" class="{{tabD}}" onClick="{{toD}}">数据集</button><button disabled="{{submitted}}" class="{{tabS}}" onClick="{{toS}}">SQL 模板</button></div>
 <sc-if value="{{isM}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px"><sc-for list="{{sel}}" as="m" hint-placeholder-count="2"><span class="sl">{{m.code}} {{m.name}}<button aria-label="移除" onClick="{{m.del}}">×</button></span></sc-for><sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}"><span class="mut" style="font-size: 13px">从下方搜索 PDT 指标添加</span></sc-if></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px"><sc-for list="{{sel}}" as="m" hint-placeholder-count="2"><span class="sl">{{m.code}} {{m.name}}<button disabled="{{submitted}}" aria-label="移除{{m.name}}" onClick="{{m.del}}">×</button></span></sc-for><sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}"><span class="mut" style="font-size: 13px">请添加至少一个已认证指标</span></sc-if></div>
 <div style="border: 1px solid #e5ebf5; border-radius: 8px; padding: 8px">
-<input class="inp" type="search" aria-label="搜索 PDT 指标" placeholder="搜索 PDT 指标：名称 / 编码 / 同义词" value="{{q}}" onChange="{{onQ}}" style="width: 100%">
-<sc-for list="{{results}}" as="m" hint-placeholder-count="4"><div class="res"><span><span class="mono mut">{{m.code}}</span>　{{m.name}} <span class="mut" style="font-size: 12px">{{m.syn}}</span></span><button class="btn" style="height: 24px; font-size: 12px" onClick="{{m.add}}" disabled="{{m.added}}">{{m.btn}}</button></div></sc-for>
+<input disabled="{{submitted}}" class="inp" type="search" aria-label="搜索 PDT 指标" placeholder="搜索名称、编码或同义词" value="{{q}}" onChange="{{onQ}}" style="width: 100%">
+<sc-for list="{{results}}" as="m" hint-placeholder-count="4"><div class="res"><span><span class="mono mut">{{m.code}}</span>　{{m.name}} <span class="mut" style="font-size: 12px">{{m.syn}}</span></span><button class="btn" style="height: 24px; font-size: 12px" onClick="{{m.add}}" disabled="{{m.locked}}">{{m.btn}}</button></div></sc-for>
 </div>
-<div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px">
-<span class="mut">维度</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{dims}}" as="d" hint-placeholder-count="4"><button class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
-<span class="mut">周期</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{pers}}" as="d" hint-placeholder-count="5"><button class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
-<span class="mut">派生</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ders}}" as="d" hint-placeholder-count="4"><button class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
-<span class="mut">口径</span><div style="display: flex; gap: 16px; align-items: center"><label><input type="radio" name="b" checked="{{bLatest}}" onChange="{{toLatest}}"> 跟随最新</label><label><input type="radio" name="b" checked="{{bPin}}" onChange="{{toPin}}"> 固定版本</label><span class="tip" title="跟随最新：PDT 口径变更后自动生效并通知调用方；固定版本：出新版本时提示负责人确认">!</span></div>
+<div class="api-fields" style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px">
+<span class="mut">维度</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{dims}}" as="d" hint-placeholder-count="4"><button disabled="{{submitted}}" class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
+<span class="mut">周期</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{pers}}" as="d" hint-placeholder-count="5"><button disabled="{{submitted}}" class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
+<span class="mut">派生</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ders}}" as="d" hint-placeholder-count="4"><button disabled="{{submitted}}" class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
+<span class="mut">口径</span><div class="binding" style="display: flex; gap: 16px; align-items: center"><label><input disabled="{{submitted}}" type="radio" name="b" checked="{{bLatest}}" onChange="{{toLatest}}"> 跟随最新</label><label><input disabled="{{submitted}}" type="radio" name="b" checked="{{bPin}}" onChange="{{toPin}}"> 固定版本</label><span class="tip" data-label="版本选择" title="跟随最新仅应用兼容更新。固定版本需负责人确认后才切换。">!</span></div>
 </div>
 </div>
 </sc-if>
-<sc-if value="{{isD}}"><label class="fl">数据集<select class="inp" value="{{dataset}}" onChange="{{onDataset}}"><option value="ds.order_detail">订单明细</option><option value="ds.verify_detail">核销明细</option></select></label><p class="mut">返回字段 · {{fields}}</p></sc-if>
+<sc-if value="{{isD}}"><label class="fl">数据集<select disabled="{{submitted}}" class="inp" value="{{dataset}}" onChange="{{onDataset}}"><option value="ds.order_detail">订单明细</option><option value="ds.verify_detail">核销明细</option></select></label><p class="mut">返回字段 · {{fields}}</p></sc-if>
 <sc-if value="{{isS}}" hint-placeholder-val="{{ false }}"><pre class="code">{{sqlTpl}}</pre></sc-if>
 </section>
 
-<section class="card" style="display: flex; flex-direction: column; gap: 10px">
-<h2 class="ttl">参数 <span class="st mu">自动生成</span></h2>
+<section class="card record-list param-list" style="width:100%">
+<details class="fold"><summary>请求参数 · {{paramCount}} 项</summary>
 <table class="t">
-<thead><tr><th scope="col" style="width: 22%">参数</th><th scope="col" style="width: 14%">类型</th><th scope="col" style="width: 10%">必填</th><th scope="col" style="width: 18%">默认</th><th scope="col" style="width: 36%">说明</th></tr></thead>
-<tbody><sc-for list="{{params}}" as="p" hint-placeholder-count="4"><tr><td class="mono">{{p.name}}</td><td>{{p.type}}</td><td>{{p.req}}</td><td class="mono">{{p.def}}</td><td>{{p.desc}}</td></tr></sc-for></tbody>
-</table>
+<thead><tr><th scope="col" style="width: 22%">参数名</th><th scope="col" style="width: 14%">类型</th><th scope="col" style="width: 10%">必填</th><th scope="col" style="width: 18%">默认</th><th scope="col" style="width: 36%">说明</th></tr></thead>
+<tbody><sc-for list="{{params}}" as="p" hint-placeholder-count="4"><tr><td class="mono record-name">{{p.name}}</td><td>{{p.type}}</td><td data-req="{{p.requirement}}">{{p.req}}</td><td class="mono">{{p.def}}</td><td>{{p.desc}}</td></tr></sc-for></tbody>
+</table></details>
 </section>
 </div>
 
 <aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
-<h2 class="ttl">基础配置</h2>
-<label class="fl">名称<input class="inp" value="{{name}}" onChange="{{onName}}"></label>
-<label class="fl">项目<select class="inp" value="{{project}}" onChange="{{onProject}}"><option value="merchant">merchant · 商户后台</option><option value="fin">fin · 财务</option><option value="mp">mp · 小程序</option><option value="trf">trf · 分销</option></select></label>
-<label class="fl">路径<input class="inp mono" value="{{path}}" onChange="{{onPath}}"></label>
+<h2 class="ttl">接口信息 <span class="tip" data-label="路径格式" title="使用小写英文、数字和连字符。项目与路径共同确定接口地址。">!</span></h2>
+<label class="fl">名称<input disabled="{{submitted}}" class="inp" value="{{name}}" onChange="{{onName}}"></label>
+<label class="fl">项目<select disabled="{{submitted}}" class="inp" value="{{project}}" onChange="{{onProject}}"><option value="merchant">merchant · 商户后台</option><option value="fin">fin · 财务</option><option value="mp">mp · 小程序</option><option value="trf">trf · 分销</option></select></label>
+<label class="fl">路径<input disabled="{{submitted}}" class="inp mono" value="{{path}}" onChange="{{onPath}}"></label>
 <div class="mono mut" style="font-size: 12px; word-break: break-all">{{url}}</div>
 </section>
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
-<h2 class="ttl">高级配置 <span class="tip" title="数据范围不在这里配置：调用时按应用绑定的商户由 PDS 注入">!</span></h2>
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
-<label class="fl">缓存<select class="inp" value="{{cache}}" onChange="{{onCache}}"><option>按数据就绪</option><option>60 秒</option><option>关闭</option></select></label>
-<label class="fl">预热<select class="inp" value="{{warm}}" onChange="{{onWarm}}"><option>开</option><option>关</option></select></label>
-<label class="fl">限流（QPS）<input class="inp" value="{{qps}}" onChange="{{onQps}}"></label>
-<label class="fl">超时（秒）<input class="inp" value="{{timeout}}" onChange="{{onTimeout}}"></label>
-<label class="fl">行数上限<input class="inp" value="{{limit}}" onChange="{{onLimit}}"></label>
-<label class="fl">方法<select class="inp" value="{{method}}" onChange="{{onMethod}}"><option>POST</option><option>GET</option></select></label>
-</div>
+<details class="fold"><summary>高级配置</summary><div class="row" style="margin-bottom:12px">调用限制 <span class="tip" data-label="访问控制" title="数据范围由应用和用户的授权共同决定。这里可以设置缓存、超时和限流。">!</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 10px">
+<label class="fl">缓存<select disabled="{{submitted}}" class="inp" value="{{cache}}" onChange="{{onCache}}"><option>按数据就绪</option><option>60 秒</option><option>关闭</option></select></label>
+<label class="fl">预热<select disabled="{{submitted}}" class="inp" value="{{warm}}" onChange="{{onWarm}}"><option>开</option><option>关</option></select></label>
+<label class="fl">限流（QPS）<input disabled="{{submitted}}" class="inp" value="{{qps}}" onChange="{{onQps}}"></label>
+<label class="fl">超时（秒）<input disabled="{{submitted}}" class="inp" value="{{timeout}}" onChange="{{onTimeout}}"></label>
+<label class="fl">行数上限<input disabled="{{submitted}}" class="inp" value="{{limit}}" onChange="{{onLimit}}"></label>
+<label class="fl">方法<select disabled="{{submitted}}" class="inp" value="{{method}}" onChange="{{onMethod}}"><option>POST</option><option>GET</option></select></label>
+</div></details>
 </section>
 </aside>
 </fieldset>
@@ -96,7 +111,7 @@ const setSel = (a) => { this.setState({ selCodes: a }); };
 const q = s.q.trim();
 const results = CAT.filter(c => !q || (c[0] + c[1] + c[2]).indexOf(q) >= 0).slice(0, 5).map(c => {
 const added = selCodes.indexOf(c[0]) >= 0;
-return { code: c[0], name: c[1], syn: c[2] ? '同义词：' + c[2] : '', added, btn: added ? '已添加' : '添加', add: () => setSel(selCodes.concat([c[0]])) };
+return { code: c[0], name: c[1], syn: c[2] ? '同义词：' + c[2] : '', added, locked:submitted||added, btn: added ? '已添加' : '添加', add: () => setSel(selCodes.concat([c[0]])) };
 });
 const sel = selCodes.map(code => { const c = CAT.find(x => x[0] === code) || [code, code]; return { code, name: c[1], del: () => setSel(selCodes.filter(x => x !== code)) }; });
 const PC = { '当日': 'D1', '本月': 'MTD', '近 30 日': 'N30', '节假日': 'HOL', '自定义': 'CUS' };
@@ -135,7 +150,7 @@ isM: s.src === 'M', isD: s.src === 'D', isS: s.src === 'S',
 sel, noSel: sel.length === 0, results, q: s.q, onQ: e => this.setState({ q: e.target.value }),
 dims: chips('dims', ['商户']), pers: chips('pers', ['当日', '本月', '近 30 日', '自定义']), ders: chips('ders', ['本期值', '同比', '环比', '日均']),
 bLatest: s.bind === 'latest', bPin: s.bind === 'pin', toLatest: () => this.setState({ bind: 'latest' }), toPin: () => this.setState({ bind: 'pin' }),
-params, name: s.name, onName: e => this.setState({ name: e.target.value }), project: s.project, onProject: e => this.setState({ project: e.target.value }),
+paramCount:params.length,params:params.map(p=>({...p,requirement:p.req==='是'?'必填':p.name==='start, end'?'条件必填':'选填'})), name: s.name, onName: e => this.setState({ name: e.target.value }), project: s.project, onProject: e => this.setState({ project: e.target.value }),
 path: s.path, onPath: e => this.setState({ path: e.target.value }), url:s.method+' /pdd/v1/data/'+key,
 dataset:s.dataset,onDataset:edit('dataset'),fields:fields.join('、'),sqlTpl,
 cache:s.cache,onCache:edit('cache'),warm:s.warm,onWarm:edit('warm'),method:s.method,onMethod:edit('method'),

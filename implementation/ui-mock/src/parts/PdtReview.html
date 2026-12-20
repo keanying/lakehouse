@@ -5,6 +5,7 @@
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
 TITLE: 评审台
+ACTIONS: <span class="tip" data-label="评审规则" title="通过后，新定义可在对应目录查看。驳回时请填写修改意见。">!</span>
 CRUMB: PDT 标签中心
 ===
 .it{padding:10px 12px;border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:13px;cursor:pointer;border:0;background:none;text-align:left;font-family:inherit;color:#243450;width:100%}
@@ -15,7 +16,7 @@ CRUMB: PDT 标签中心
 <section class="card" aria-label="评审列表" style="flex: 1 1 260px; padding: 8px; display: flex; flex-direction: column; gap: 2px">
 <div class="tabs" style="margin: 4px 4px 8px; align-self: flex-start"><button class="{{tP}}" onClick="{{toP}}">待我评审 {{nP}}</button><button class="{{tD}}" onClick="{{toD}}">已处理 {{nD}}</button></div>
 <sc-for list="{{items}}" as="i" hint-placeholder-count="4"><button class="it {{i.cls}}" onClick="{{i.pick}}"><span style="display: flex; justify-content: space-between; width: 100%"><strong>{{i.code}} {{i.name}}</strong><span class="st {{i.kc}}">{{i.kind}}</span></span><span class="mut">{{i.who}}</span></button></sc-for>
-<sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 16px; font-size: 13px; text-align: center">没有待评审的内容</div></sc-if>
+<sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 16px; font-size: 13px; text-align: center">此分类暂无记录</div></sc-if>
 </section>
 <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
@@ -28,9 +29,9 @@ CRUMB: PDT 标签中心
 </section>
 <sc-if value="{{pending}}" hint-placeholder-val="{{ true }}"><section class="card" style="display: flex; flex-direction: column; gap: 10px">
 <label class="mut" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">评审意见<textarea rows="3" class="inp" style="height: auto; padding: 8px 10px; resize: vertical" placeholder="驳回时必填" value="{{note}}" onChange="{{onNote}}"></textarea></label>
-<div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn" onClick="{{reject}}">驳回</button><button class="btn pri" onClick="{{approve}}">通过并认证</button></div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn" onClick="{{reject}}">驳回</button><button class="btn pri" onClick="{{approve}}">通过评审</button></div>
 </section></sc-if>
-<sc-if value="{{handled}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span class="st {{cur.rc}}">{{cur.result}}</span><span>已处理 · {{note}}</span><a class="btn" href="PdtMetrics.dc.html" style="margin-left: auto">去指标目录</a></section></sc-if>
+<sc-if value="{{handled}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span class="st {{cur.rc}}">{{cur.result}}</span><span>已处理</span><span>{{note}}</span><a class="btn" href="{{target}}" style="margin-left: auto">{{targetLabel}}</a></section></sc-if>
 </div>
 </div>
 ===
@@ -62,7 +63,7 @@ this.mSave({review,metricStatus:ms,reviewNotes:{...db.reviewNotes,[cr.code]:s.no
 const res = rv[cr.code];
 return {
 tP: s.tab === 'P' ? 'on' : '', tD: s.tab === 'D' ? 'on' : '', toP: () => this.setState({ tab: 'P' }), toD: () => this.setState({ tab: 'D' }),
-nP: ALL.filter(i => !rv[i.code]).length, nD: ALL.filter(i => rv[i.code]).length,
+target:cr.kind==='标签'?'PdtTags.dc.html':'PdtMetrics.dc.html',targetLabel:cr.kind==='标签'?'查看标签目录':'查看指标目录',nP: ALL.filter(i => !rv[i.code]).length, nD: ALL.filter(i => rv[i.code]).length,
 items: list.map(i => Object.assign({}, i, { cls: i.code === cr.code ? 'on' : '', pick: () => this.setState({ cur: i.code }) })), noItems: list.length === 0,
 cur: Object.assign({}, cr, { result: res || '', rc: res === '已通过' ? 'ok' : 'ba' }), pending: list.length>0&&!res, handled: list.length>0&&!!res,
 note: res?(db.reviewNotes?.[cr.code]||''):s.note, onNote: e => this.setState({ note: e.target.value }), approve: () => decide(true), reject: () => decide(false)

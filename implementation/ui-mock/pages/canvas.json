@@ -24,7 +24,7 @@
 "y": 1500,
 "w": 1440,
 "h": 1080,
-"title": "PDQ · 首页",
+"title": "PDQ · 查询首页",
 "expand": "fill",
 "is_interactive": true
 },
@@ -69,7 +69,7 @@
 "y": 1500,
 "w": 1440,
 "h": 1080,
-"title": "PDQ · 我的",
+"title": "PDQ · 我的查询",
 "expand": "fill",
 "is_interactive": true
 },
@@ -123,7 +123,7 @@
 "y": 3000,
 "w": 1440,
 "h": 1080,
-"title": "PDT · 回流待办",
+"title": "PDT · 问题反馈",
 "expand": "fill",
 "is_interactive": true
 },

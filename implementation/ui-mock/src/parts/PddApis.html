@@ -8,32 +8,39 @@ TITLE: API 管理
 CRUMB: PDD 数据服务
 ACTIONS: <a class="btn pri" href="PddPublish.dc.html" onClick="{{newApi}}">新建 API</a>
 ===
+@container(max-width:600px){
+.api-list tr{grid-template-columns:auto 1fr auto}
+.api-list .record-name{grid-area:1/1/2/3}
+.api-list td:first-child{grid-area:2/1/3/4}
+.api-list td:nth-child(5){grid-area:1/3;text-align:right}
+.api-list td:last-child:before{content:"调用方 "}
+}
 .lc{display:flex;gap:8px;flex-wrap:wrap}
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><div class="tabs"><sc-for list="{{projs}}" as="p" hint-placeholder-count="5"><button class="{{p.cls}}" onClick="{{p.go}}">{{p.label}}</button></sc-for></div><input class="inp" type="search" aria-label="搜索 API" placeholder="搜索路径 / 名称" value="{{q}}" onChange="{{onQ}}" style="width: 220px"></div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-<section class="card" style="flex: 999 1 520px; padding: 0; overflow-x: auto">
+<section class="card record-list api-list" style="flex: 999 1 520px; padding: 0; overflow-x: auto">
 <table class="t" style="min-width: 600px">
 <thead><tr><th scope="col" style="width: 34%">路径</th><th scope="col" style="width: 24%">名称</th><th scope="col" style="width: 12%">来源</th><th scope="col" style="width: 8%">版本</th><th scope="col" style="width: 14%">状态</th><th scope="col" class="num" style="width: 8%">调用方</th></tr></thead>
-<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td class="mono"><button class="lk" onClick="{{r.pick}}">{{r.path}}</button></td><td>{{r.name}}</td><td><span class="st {{r.srcCls}}">{{r.src}}</span></td><td>{{r.ver}}</td><td><span class="st {{r.stCls}}">{{r.status}}</span></td><td class="num">{{r.callers}}</td></tr></sc-for></tbody>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td class="mono"><button class="lk" onClick="{{r.pick}}">{{r.path}}</button></td><td class="record-name">{{r.name}}</td><td><span class="st {{r.srcCls}}">{{r.src}}</span></td><td>{{r.ver}}</td><td><span class="st {{r.stCls}}">{{r.status}}</span></td><td class="num">{{r.callers}}</td></tr></sc-for></tbody>
 </table>
 </section>
-<aside class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{noResults}}"><p class="empty">没有匹配的 API</p></sc-if><sc-if value="{{hasRows}}"><aside class="card" style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; justify-content: space-between; align-items: flex-start"><div><div class="mut mono" style="word-break: break-all">{{cur.url}}</div><h2 style="margin: 2px 0 0; font-size: 17px">{{cur.name}} {{cur.ver}}</h2></div><span class="st {{cur.stCls}}">{{cur.status}}</span></div>
 <div class="lc"><sc-for list="{{acts}}" as="a" hint-placeholder-count="2"><button class="btn {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for><sc-if value="{{editable}}"><a class="btn" href="PddPublish.dc.html" onClick="{{edit}}">编辑草稿</a></sc-if><sc-if value="{{isOnline}}" hint-placeholder-val="{{ false }}"><a class="btn" href="PddApps.dc.html">去授权应用</a></sc-if></div>
 <div class="tabs" style="align-self: flex-start"><sc-for list="{{dtabs}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
 <sc-if value="{{tParam}}" hint-placeholder-val="{{ false }}"><table class="t"><thead><tr><th scope="col" style="width: 30%">参数</th><th scope="col" style="width: 20%">类型</th><th scope="col" style="width: 50%">说明</th></tr></thead><tbody><sc-for list="{{params}}" as="p"><tr><td>{{p.name}}</td><td>{{p.type}}</td><td>{{p.desc}}</td></tr></sc-for></tbody></table></sc-if>
 <sc-if value="{{tRet}}" hint-placeholder-val="{{ false }}"><pre class="code">{{retSchema}}</pre></sc-if>
-<sc-if value="{{tMet}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><sc-for list="{{cur.metrics}}" as="m" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between"><span><span class="mono mut">{{m}}</span></span><span class="st ok">{{binding}}</span></div></sc-for><a class="lk" href="PdtMetrics.dc.html" style="font-size: 12px">在 PDT 查看口径</a></div></sc-if>
+<sc-if value="{{tMet}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><sc-for list="{{cur.metrics}}" as="m" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between"><span><span class="mono mut">{{m}}</span></span><span class="st ok">{{binding}}</span></div></sc-for><a class="lk" href="PdtMetrics.dc.html" style="font-size: 12px">查看指标口径</a></div></sc-if>
 <sc-if value="{{tDbg}}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<label class="mut" style="font-size: 12px; display: flex; align-items: center; gap: 6px">示例景区 A · 小程序（商户 1001）请求 <span class="tip" title="模拟示例景区 A 的应用授权与商户范围">!</span></label>
-<pre class="code">{{req}}</pre>
+<label class="mut" style="font-size: 12px; display: flex; align-items: center; gap: 6px">调试应用 · 示例景区 A <span class="tip" data-label="授权范围" title="小程序仅可查看商户 1001 的数据。上线后在应用管理中授权，再发送请求。">!</span></label>
+<details class="fold"><summary>请求参数</summary><pre class="code">{{req}}</pre></details>
 <div style="display: flex; gap: 8px; align-items: center"><button class="btn pri" onClick="{{send}}">{{sendLabel}}</button><sc-if value="{{hasResp}}" hint-placeholder-val="{{ false }}"><span class="st {{resClass}}">{{resLabel}}</span></sc-if></div>
-<sc-if value="{{hasResp}}" hint-placeholder-val="{{ false }}"><pre class="code">{{resp}}</pre></sc-if>
+<sc-if value="{{hasResp}}" hint-placeholder-val="{{ false }}"><div class="{{resultStyle}}" role="status">{{resultNote}}</div><details class="fold"><summary>响应详情</summary><pre class="code">{{resp}}</pre></details></sc-if>
 </div>
 </sc-if>
-</aside>
+</aside></sc-if>
 </div>
 ===
 class Component extends DCLogic {
@@ -57,7 +64,8 @@ const setStatus = (path, status, msg) => { const apis={...this.mLoad().apis}; if
 const rows = all.filter(r => (s.proj === 'all' || r.path.indexOf(s.proj + '/') === 0) && (!s.q || (r.path + r.name).indexOf(s.q) >= 0)).map(r => Object.assign({}, r, {
 srcCls: SC[r.src], stCls: ST[r.status] || 'mu', rs: r.path === s.cur ? 'rs' : '', pick: () => this.setState({ cur: r.path, resp: false })
 }));
-const cr = all.find(r => r.path === s.cur) || all[0];
+const cr=rows.find(r=>r.path===s.cur)||rows[0]||all[0];
+if(rows.length)cr.rs='rs';
 const cur = Object.assign({}, cr, { url: (cr.config?.method||'POST')+' /pdd/v1/data/' + cr.path, stCls: ST[cr.status] || 'mu' });
 const A = {
 '草稿': [['提交审核', 'pri', '审核中', '已提交审核']],
@@ -68,7 +76,7 @@ const A = {
 };
 const acts = (A[cr.status] || []).map(a => ({ label: a[0], cls: a[1], go: () => setStatus(cr.path, a[2], a[3]) }));
 const dtabs = [['param', '参数'], ['ret', '返回'], ['met', '指标'], ['dbg', '在线调试']].map(t => ({ label: t[1], cls: s.dt === t[0] ? 'on' : '', go: () => this.setState({ dt: t[0] }) }));
-const projs = [['all', '全部项目'], ['merchant', 'merchant 商户后台'], ['fin', 'fin 财务'], ['mp', 'mp 小程序'], ['trf', 'trf 分销']].map(p => ({ label: p[1], cls: s.proj === p[0] ? 'on' : '', go: () => this.setState({ proj: p[0] }) }));
+const projs = [['all', '全部项目'], ['merchant', 'merchant 商户后台'], ['fin', 'fin 财务'], ['mp', 'mp 小程序'], ['trf', 'trf 分销']].map(p => ({ label: p[1], cls: s.proj === p[0] ? 'on' : '', go: () => this.setState({ proj:p[0],resp:null }) }));
 const params=cr.params||[{name:'period',type:'枚举',desc:'D1 / MTD'},{name:'asOf',type:'字符串',desc:'LATEST_READY'}];
 const method=cr.config?.src;
 const period=cr.config?.pers?.includes('本月')?'本月':cr.config?.pers?.[0]||'本月';
@@ -76,9 +84,10 @@ const req=method==='S'?{}:cr.src==='数据集'?{start:'20261219',end:'20261219'}
 return {
 newApi:()=>this.mSave({editApi:'new',apiSel:null}),edit:()=>this.mSave({editApi:cr.path}),editable:cr.status==='草稿',
 params,binding:cr.config?.bind==='pin'?'锁定 v1':'跟随最新',
-projs, rows, cur, acts, dtabs, isOnline: cr.status === '已上线', q: s.q, onQ: e => this.setState({ q: e.target.value }),
+noResults:!rows.length,hasRows:!!rows.length,projs, rows, cur, acts, dtabs, isOnline: cr.status === '已上线', q: s.q, onQ: e => this.setState({ q:e.target.value,resp:null }),
 tParam: s.dt === 'param', tRet: s.dt === 'ret', tMet: s.dt === 'met', tDbg: s.dt === 'dbg',
 retSchema: '{\n  "code": 0,\n  "data": { "columns": [...], "rows": [...] },\n  "meta": { "dataAsOf": "...", "caliberVersion": {...} }\n}',
+resultStyle:s.resp?.code===0?"up":"note",resultNote:s.resp?.code===0?'已返回 '+s.resp.data.rows.length+' 行 · '+s.resp.meta.scope+' · '+s.resp.meta.dataAsOf:s.resp?.code===40302?(cr.status==='已上线'?'请在应用管理中检查启用状态和 API 授权。':'该 API 尚未上线，暂时无法调用。'):'当前配置暂无可用的演示结果。',
 req:JSON.stringify(req,null,2),sendLabel:'模拟发送',hasResp:!!s.resp,
 resp:JSON.stringify(s.resp,null,2),resClass:s.resp?.code===0?'ok':'ba',resLabel:s.resp?.message,
 send:()=>{

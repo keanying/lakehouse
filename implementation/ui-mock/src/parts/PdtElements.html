@@ -6,7 +6,7 @@
 -->
 TITLE: 元素管理
 CRUMB: PDT 标签中心
-ACTIONS: <button class="btn pri" onClick="{{add}}">新增{{tabName}}</button>
+ACTIONS: <span class="tip" data-label="元素用途" title="维度用于分组，修饰词限定范围。统计周期和派生方式决定如何汇总。可在表格中切换启停状态。">!</span>
 ===
 ===
 <div class="tabs" style="align-self: flex-start"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
@@ -28,10 +28,9 @@ der: { n: '派生方式', h: ['编码', '名称', '公式', '适用聚合', '状
 };
 const t = T[s.tab];
 return {
-tabs: [['dim', '维度 36'], ['mod', '修饰词 142'], ['per', '统计周期 18'], ['der', '派生方式 11']].map(x => ({ label: x[1], cls: s.tab === x[0] ? 'on' : '', go: () => this.setState({ tab: x[0] }) })),
+tabs: [['dim', '维度'], ['mod', '修饰词'], ['per', '统计周期'], ['der', '派生方式']].map(x => ({ label: x[1]+' '+T[x[0]].r.length, cls: s.tab === x[0] ? 'on' : '', go: () => this.setState({ tab: x[0] }) })),
 head: t.h, tabName: t.n,
 rows: t.r.map(r => { const k = s.tab + r[0]; const off = !!s.off[k]; return { a: r[0], b: r[1], c: r[2], d: r[3], e: off ? '停用' : '启用', sc: off ? 'mu' : 'ok', tog: () => { const o = Object.assign({}, s.off); o[k] = !off; this.setState({ off: o }); this.mToast(r[1] + (off ? ' 已启用' : ' 已停用')); } }; }),
-add: () => this.mToast('新增' + t.n + '（演示）')
 };
 }
 }

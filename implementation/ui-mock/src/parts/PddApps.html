@@ -6,7 +6,7 @@
 -->
 TITLE: 应用管理
 CRUMB: PDD 数据服务
-ACTIONS: <button class="btn pri" onClick="{{newApp}}">新建应用</button>
+ACTIONS: <span class="scope">应用访问 <span class="tip" data-label="授权规则" title="只可授予已上线的 API。停用应用后，所有调用都会被拒绝。">!</span></span>
 ===
 .ga{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f8;font-size:13px}
 ===
@@ -21,11 +21,11 @@ ACTIONS: <button class="btn pri" onClick="{{newApp}}">新建应用</button>
 <h2 class="ttl">{{cur.name}}</h2>
 <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 9px 10px">
 <span class="mut">AppKey</span><span class="mono">{{key}}</span>
-<span class="mut">鉴权</span><span>{{cur.auth}} <span class="tip" title="外部：请求头 X-PFT-AppKey / Timestamp / Nonce / Signature，HMAC-SHA256，时间窗 ±5 分钟">!</span></span>
+<span class="mut">鉴权</span><span>{{cur.auth}} <span class="tip" data-label="身份验证" title="内部应用使用登录令牌。外部应用通过密钥签名验证身份，签名时间需在 5 分钟内。">!</span></span>
 <span class="mut">数据范围</span><span>{{cur.scope}}</span>
 <span class="mut">日配额</span><span>{{cur.quota}}</span>
 </div>
-<div style="display: flex; justify-content: space-between; align-items: center"><h3 class="ttl" style="font-size: 13px">授权 API</h3><button class="btn" style="height: 26px; font-size: 12px" onClick="{{togGrant}}">{{grantLabel}}</button></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><h3 class="ttl" style="font-size: 13px">可调用的 API</h3><button class="btn" style="height: 26px; font-size: 12px" onClick="{{togGrant}}">{{grantLabel}}</button></div>
 <sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><div style="border: 1px solid #e5ebf5; border-radius: 8px; padding: 4px 10px"><sc-for list="{{online}}" as="g" hint-placeholder-count="4"><label class="ga"><input type="checkbox" checked="{{g.on}}" onChange="{{g.tog}}"><span class="mono">{{g.path}}</span><span class="mut" style="margin-left: auto">{{g.name}}</span></label></sc-for></div></sc-if>
 <sc-if value="{{viewing}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{granted}}" as="g" hint-placeholder-count="2"><span class="mono">{{g}}</span></sc-for></div></sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn" onClick="{{rotate}}">轮换密钥</button><button class="btn" onClick="{{togStop}}">{{stopLabel}}</button></div>
@@ -57,13 +57,12 @@ const g = gOf(cur);
 const setG = arr => { const ng = Object.assign({}, grants); ng[cur.id] = arr; this.mSave({ grants: ng }); };
 return {
 rows, cur, key: keys[cur.id] || cur.key, granted: g.length ? g : ['（未授权）'],
-editing: s.editing, viewing: !s.editing, grantLabel: s.editing ? '完成' : '授权 API',
+editing: s.editing, viewing: !s.editing, grantLabel: s.editing ? '完成' : '修改授权',
 togGrant: () => { if (s.editing) this.mToast('授权已保存'); this.setState({ editing: !s.editing }); },
 online: ONL.filter(o=>visible(cur,o[0])).map(o => ({ path: o[0], name: o[1], on: g.indexOf(o[0]) >= 0, tog: () => setG(g.indexOf(o[0]) >= 0 ? g.filter(x => x !== o[0]) : g.concat([o[0]])) })),
 rotate: () => { if (cur.key === '—') { this.mToast('内部应用使用登录令牌，无需密钥'); return; } const k = Object.assign({}, keys); k[cur.id] = 'pft_ak_' + Math.random().toString(16).slice(2, 6) + '…' + Math.random().toString(16).slice(2, 6); this.mSave({ appKey: k }); this.mToast('已更新模拟密钥标识'); },
 stopLabel: stops[cur.id] ? '启用' : '停用',
 togStop: () => { const st = Object.assign({}, stops); st[cur.id] = !st[cur.id]; this.mSave({ appStop: st }); this.mToast(st[cur.id] ? '已停用' : '已启用'); },
-newApp: () => this.mToast('新建应用：填写名称、主体与鉴权方式（演示）')
 };
 }
 }

@@ -1,12 +1,12 @@
 <!--
 [INPUT]: 共享导航、演示数据与本机状态。
-[OUTPUT]: 「首页」的界面与交互。
+[OUTPUT]: 「查询首页」的界面与交互。
 [POS]: PdqHome 由 build2.py 编译到画布和离线入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
-TITLE: 首页
+TITLE: 查询首页
 CRUMB: PDQ 即席自助
-ACTIONS: <span class="st in">数据范围：3 个商户</span>
+ACTIONS: <span class="scope">3 个商户 <span class="tip" data-label="可见范围" title="当前账号可查看示例景区 A、示例景区 B 和示例乐园 C。">!</span></span>
 ===
 .kpi b{display:block;font-size:24px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
 .li{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eef2f8;font-size:13px}
@@ -14,17 +14,17 @@ ACTIONS: <span class="st in">数据范围：3 个商户</span>
 .li a{color:#243450;text-decoration:none}.li a:hover{color:#1d4ed8}
 ===
 <section class="card" style="display: flex; gap: 8px; align-items: center; padding: 10px 12px">
-<input class="inp" aria-label="问一个数据问题" placeholder="问一个数据问题，如：上个月各景区核销率，和去年比" value="{{q}}" onChange="{{onQ}}" style="flex: 1; border: 0; font-size: 14px">
-<a class="btn pri" href="PdqAsk.dc.html" onClick="{{ask}}">问数</a>
+<input class="inp" aria-label="问一个数据问题" placeholder="例如，本月各商户支付金额" value="{{q}}" onChange="{{onQ}}" style="flex: 1; border: 0; font-size: 14px">
+<a class="btn pri" href="PdqAsk.dc.html" onClick="{{ask}}">提问</a>
 </section>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
 <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><a class="card kpi" href="PdqMetric.dc.html" onClick="{{k.go}}" style="text-decoration: none; color: #243450"><div class="ttl">{{k.n}} <sc-if value="{{k.rt}}" hint-placeholder-val="{{ true }}"><span class="st in">实时</span></sc-if></div><b>{{k.v}}</b><span class="mut" style="font-size: 12px">{{k.cmpL}} <span class="{{k.cc}}">{{k.cmp}}</span></span></a></sc-for>
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
-<section class="card"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><h2 class="ttl">我的收藏</h2><a class="lk" href="PdqMine.dc.html" style="font-size: 12px">全部</a></div>
+<section class="card"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><h2 class="ttl">我的收藏</h2><a class="lk" href="PdqMine.dc.html" onClick="{{openFav}}" style="font-size: 12px">全部</a></div>
 <sc-for list="{{favs}}" as="f" hint-placeholder-count="4"><div class="li"><a href="{{f.href}}" onClick="{{f.go}}">{{f.n}}</a><span class="st mu">{{f.t}}</span></div></sc-for></section>
 <section class="card"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><h2 class="ttl">最近查询</h2><a class="lk" href="PdqMine.dc.html" style="font-size: 12px">全部</a></div>
-<sc-for list="{{recent}}" as="r" hint-placeholder-count="4"><div class="li"><a href="{{r.href}}" onClick="{{r.go}}">{{r.n}}</a><span class="mut">{{r.t}}</span></div></sc-for></section>
+<sc-if value="{{noRecent}}"><div class="empty">保存的查询会显示在这里</div></sc-if><sc-for list="{{recent}}" as="r" hint-placeholder-count="4"><div class="li"><a href="{{r.href}}" onClick="{{r.go}}">{{r.n}}</a><span class="mut">{{r.t}}</span></div></sc-for></section>
 </div>
 ===
 class Component extends DCLogic {
@@ -37,11 +37,11 @@ const live=this.mTrade({sel:['A007'],per:'当日',rt:true});
 const day=this.mTrade({sel:['A008','A005'],per:'当日'});
 const month=this.mTrade({sel:['A007']});
 const favs = (db.fav || []).map(f => ({ n: f.n, t: f.t, go:replay(f.t,f.q),href: H[f.t] + '.dc.html' })).concat([{ n: '各商户本月交易总览', t: '指标查询', href: 'PdqMetric.dc.html' }, { n: '小程序渠道 Top10 商户', t: 'SQL', href: 'PdqSql.dc.html' }, { n: '订单明细 · 近 7 日退款单', t: '数据集', href: 'PdqDataset.dc.html' }]).slice(0, 5);
-const recent = (db.history || []).map(h => ({ n: h.n, t: h.time, go:replay(h.type,h.q),href: H[h.type] + '.dc.html' })).concat([{ n: '本月支付金额 × 商户', t: '10:42', href: 'PdqMetric.dc.html' }, { n: '春节-五一复购', t: '09:58', href: 'PdqSql.dc.html' }, { n: '上月核销率 × 景区', t: '昨天', href: 'PdqAsk.dc.html' }]).slice(0, 5);
+const recent = (db.history || []).map(h => ({ n: h.n, t: h.time, go:replay(h.type,h.q),href: H[h.type] + '.dc.html' })).slice(0,5);
 return {
 q: s.q, onQ: e => this.setState({ q: e.target.value }), ask: () => this.mSave({ askQ: s.q.trim() || '上月各商户核销金额' }),
 kpis:[['今日支付金额（元）',live,'A007'],['昨日支付买家数',day,'A008'],['昨日支付子单数',day,'A005'],['本月支付金额（元）',month,'A007']].map(([n,t,c])=>({n,v:t.totals[c].toLocaleString('en-US'),go:()=>this.mSave({metricQuery:{sel:[c],per:t===month?'本月':'当日',rt:t.live}}),rt:t.live,cmpL:t.asof,cmp:'',cc:'mut'})),
-favs, recent
+noRecent:!recent.length,openFav:()=>this.mSave({mineTab:'f'}), favs, recent
 };
 }
 }

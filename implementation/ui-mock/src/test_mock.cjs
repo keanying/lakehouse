@@ -1,5 +1,5 @@
 // [INPUT]: 生成的 24 份画布页和内存存储。
-// [OUTPUT]: 可用 Node 运行的跨页面回归用例。
+// [OUTPUT]: 帮助按钮契约、查询状态和跨页面回归用例。
 // [POS]: 覆盖模拟交互，不访问网络或真实存储。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 const assert = require('node:assert/strict');
@@ -18,10 +18,28 @@ return {openPage,db:()=>JSON.parse(db),notices,flush:()=>{while(timers.length)ti
 const input=value=>({target:{value}});
 const q=mock(), open=q.openPage;
 assert.equal(pages.length,24);
-for (const p of pages) assert.ok(open(p.Name.split('.')[0]).v());
+for (const p of pages) {
+  assert.ok(open(p.Name.split('.')[0]).v());
+  const tips=[...p.Content.matchAll(/<button type="button" class="tip" aria-label="([^"]+)" aria-expanded="false" aria-controls="([^"]+)" popovertarget="\2"><span aria-hidden="true">!<\/span><\/button>/g)];
+  assert.ok(tips.length,p.Name);
+  assert.equal(tips.length,new Set(tips.map(m=>m[2])).size,p.Name);
+  for (const [,label,id] of tips) {
+    assert.ok(p.Content.includes('<span id="'+id+'" class="hint" popover="auto" role="note"><strong>'+label+'</strong>'),p.Name);
+  }
+  assert.doesNotMatch(p.Content,/交互演示 · 3.0 字典|动态配置参考|闭环演示路线/);
+}
+assert.equal(open('Main').v().pending,open('PdtReview').v().nP);
+const catalog=open('PdtMetrics');
+catalog.v().onQ(input('A008'));
+assert.equal(catalog.v().cur.code,'A008');
+assert.doesNotMatch(catalog.v().scope,/渠道/);
+catalog.v().onQ(input('无匹配记录'));
+assert.equal(catalog.v().hasRows,false);
 
 const query=open('PdqMetric');
 query.v().togRt();
+assert.equal(query.v().delayed,true);
+assert.match(query.v().warning,/去重/);
 assert.match(query.v().asof,/12-19/);
 query.v().dims[1].go();
 assert.equal(query.v().dimName,'商户');
@@ -36,6 +54,11 @@ assert.equal(v.bars[0].v,v.rows[0].cells[0].v);
 assert.equal(v.kpis[0].v,v.rows.at(-1).cells[0].v);
 v.run();
 open('PdqMine').v().rows[0].go();
+assert.equal(open('PdqMetric').v().rows[0].n,'小程序');
+v.share();
+const mine=open('PdqMine');
+assert.equal(mine.v().rows[0].cells[2],'本机预览 · 未发送');
+mine.v().rows[0].go();
 assert.equal(open('PdqMetric').v().rows[0].n,'小程序');
 const dataset=open('PdqDataset');
 dataset.set({page:dataset.v().pages});
@@ -118,6 +141,7 @@ apis.v().send();
 assert.equal(open('PddAudit').v().rows[0].res,'越权拒绝');
 const ds=open('PddDatasets');
 ds.v().list[3].pick();
+assert.equal(ds.v().cur.status,'查询受限');
 assert.doesNotMatch(ds.v().cur.sql,/FROM —/);
 assert.match(ds.v().cur.sql,/拒绝/);
 console.log('通过 · 24 页渲染、聚合、授权、发布、回流、评审、圈选、查询重放');

@@ -1,10 +1,10 @@
 <!--
 [INPUT]: 共享导航、演示数据与本机状态。
-[OUTPUT]: 「我的」的界面与交互。
+[OUTPUT]: 「我的查询」的界面与交互。
 [POS]: PdqMine 由 build2.py 编译到画布和离线入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
-TITLE: 我的
+TITLE: 我的查询
 CRUMB: PDQ 即席自助
 ===
 ===
@@ -14,26 +14,27 @@ CRUMB: PDQ 即席自助
 <thead><tr><sc-for list="{{head}}" as="h" hint-placeholder-count="4"><th scope="col">{{h}}</th></sc-for><th scope="col"><br></th></tr></thead>
 <tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td>{{c}}</td></sc-for><td><a class="btn" style="height: 26px" href="{{r.href}}" onClick="{{r.go}}">{{r.act}}</a></td></tr></sc-for></tbody>
 </table>
-<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">暂无记录</div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">{{emptyText}}</div></sc-if>
 </section>
 ===
 class Component extends DCLogic {
+restore(db){ if(db.mineTab){this.setState({tab:db.mineTab});this.mSave({mineTab:null});} }
 renderVals() {
 const db = this.mDb();
 const s = this.mS({ tab: 'h' });
 const H = { '指标查询': 'PdqMetric', 'SQL': 'PdqSql', '数据集': 'PdqDataset', '问数': 'PdqAsk' };
 const replay=(type,q)=>()=>this.mSave({[{'SQL':'sqlQuery','数据集':'datasetQuery','指标查询':'metricQuery'}[type]]:q||null});
 const T = {
-h: { l: '查询历史', head: ['时间', '类型', '内容'], rows: (db.history || []).concat([{ time: '10:42', type: '指标查询', n: '支付金额、支付买家数 · 本月 · 按商户' }, { time: '10:41', type: 'SQL', n: '小程序 Top10 商户' }, { time: '昨天', type: '数据集', n: '订单明细 · 近 7 日 · 已退款' }]).map(h => ({ cells: [h.time, h.type, h.n], href: H[h.type] + '.dc.html', act:h.q?'重跑':'打开示例',go:replay(h.type,h.q) })) },
+h: { l: '查询历史', head: ['时间', '类型', '内容'], rows: (db.history || []).map(h => ({ cells: [h.time, h.type, h.n], href: H[h.type] + '.dc.html', act:h.q?'恢复条件':'打开示例',go:replay(h.type,h.q) })) },
 f: { l: '收藏', head: ['名称', '类型', '收藏时间'], rows: (db.fav || []).map(f => ({ cells: [f.n, f.t, '刚刚'], href: H[f.t] + '.dc.html', act: '打开',go:replay(f.t,f.q) })).concat([{ cells: ['各商户本月交易总览', '指标查询', '12-12'], href: 'PdqMetric.dc.html', act: '打开' }]) },
-s: { l: '分享', head: ['名称', '分享给', '有效期'], rows: [{ cells: ['上周各景区核销率', '运营群', '12-27'], href: 'PdqMetric.dc.html', act: '打开' }] },
+s:{l:'分享',head:['查询名称','内容','状态'],rows:(db.shares||[]).map(item=>({cells:[item.n,'仅查询条件','本机预览 · 未发送'],href:'PdqMetric.dc.html',act:'查看',go:replay('指标查询',item.q)}))},
 e:{l:'导出任务',head:['文件','行数','状态'],rows:(db.exports||[]).map(x=>({cells:[x.f,String(x.rows),x.st],href:'#',act:'详情',go:e=>{e.preventDefault();this.mToast('本地演示，未生成真实文件');}}))},
-q: { l: '我的 SQL', head: ['名称', '口径', '更新'], rows: [{ cells: ['小程序 Top10 商户', '认证', '10:41'], href: 'PdqSql.dc.html', act: '打开',go:replay('SQL',{q:0}) }, { cells: ['春节-五一复购', db.promoted ? '自定义 · 已提交升级' : '自定义', '09:58'], href: 'PdqSql.dc.html', act: '打开',go:replay('SQL',{q:1}) }] }
+q: { l: '我的 SQL', head: ['名称', '口径', '更新'], rows: [{ cells: ['小程序 Top10 商户', '认证', '10:41'], href: 'PdqSql.dc.html', act: '打开',go:replay('SQL',{q:0}) }, { cells: ['春节-五一复购', db.promoted ? '自定义 · 已提交评审' : '自定义', '09:58'], href: 'PdqSql.dc.html', act: '打开',go:replay('SQL',{q:1}) }] }
 };
 const t = T[s.tab];
 return {
 tabs: Object.keys(T).map(k => ({ label: T[k].l, cls: s.tab === k ? 'on' : '', go: () => this.setState({ tab: k }) })),
-head: t.head, rows: t.rows.map(r => Object.assign({ go: null }, r)), empty: t.rows.length === 0
+emptyText:({e:'还没有导出任务。可在查询结果中创建任务。',f:'还没有收藏。可在查询结果中点击收藏。',s:'在指标查询中点击「预览分享」，可在这里查看内容。'})[s.tab]||'暂无记录',head: t.head, rows: t.rows.map(r => Object.assign({ go: null }, r)), empty: t.rows.length === 0
 };
 }
 }

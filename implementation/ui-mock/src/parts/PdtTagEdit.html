@@ -6,10 +6,17 @@
 -->
 TITLE: 标签定义
 CRUMB: PDT 标签中心 / 标签目录
-ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class="btn pri" onClick="{{submit}}">提交评审</button>
+ACTIONS: <button class="btn" onClick="{{draft}}">保存草稿</button><button class="btn pri" onClick="{{submit}}">提交评审</button>
 ===
 .fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
 .rg{display:grid;grid-template-columns:120px 90px 90px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:13px}
+@media(max-width:620px){
+.rg{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) 40px;gap:5px 7px}
+.rg .inp{width:100%;padding:0 6px}
+.rg .mono{grid-area:2/1/3/4;color:#506382}
+.rg.mut span:nth-child(4){display:none}
+.rg .btn{grid-area:1/4}
+}
 .bar{height:8px;border-radius:4px;background:#1d4ed8}
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
@@ -20,13 +27,13 @@ ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class
 <label class="fl">类型<select class="inp" disabled><option>规则标签</option><option>统计标签</option><option>属性标签</option></select></label>
 <label class="fl">更新<select class="inp" disabled><option>每日</option><option>每周</option></select></label>
 </div>
-<div style="display: flex; align-items: center; gap: 6px"><h2 class="ttl">规则 · 按近 90 日支付次数分档</h2><span class="tip" title="规则编译成 DataWorks 任务，结果同步为 StarRocks 位图">!</span></div>
+<div style="display: flex; align-items: center; gap: 6px"><h2 class="ttl">规则 · 按近 90 日支付次数分档</h2><span class="tip" data-label="分档规则" title="上下限均包含边界。各档不能重叠，必须覆盖全部次数。最高档上限填 ∞。">!</span></div>
 <div class="rg mut" style="font-size: 12px"><span>值</span><span>下限</span><span>上限</span><span>条件</span><span></span></div>
 <sc-for list="{{tiers}}" as="t" hint-placeholder-count="4"><div class="rg"><input class="inp" aria-label="值" value="{{t.v}}" onChange="{{t.onV}}"><input class="inp" aria-label="下限" value="{{t.lo}}" onChange="{{t.onLo}}"><input class="inp" aria-label="上限" value="{{t.hi}}" onChange="{{t.onHi}}"><span class="mono">{{t.cond}}</span><button class="btn" aria-label="删除分档" style="padding: 0; justify-content: center" onClick="{{t.del}}">×</button></div></sc-for>
-<button class="chip" style="border-style: dashed; align-self: flex-start" onClick="{{addTier}}">＋ 分档</button>
+<button class="chip" style="border-style: dashed; align-self: flex-start" onClick="{{addTier}}">＋ 添加分档</button>
 </section>
 <aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
-<h2 class="ttl">预览覆盖</h2>
+<h2 class="ttl">覆盖人数</h2>
 <div style="font-size: 26px; font-weight: 700">{{total}} <span class="mut" style="font-size: 13px; font-weight: 400">人 · {{cov}}</span></div>
 <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12px"><sc-for list="{{dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.n}}</span></sc-for></div>
 <div style="display: flex; align-items: center; gap: 6px"><span class="st {{ovCls}}">{{ovText}}</span><span class="st {{fullCls}}">{{fullText}}</span></div>
