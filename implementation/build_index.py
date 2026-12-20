@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# [INPUT]: 实施方案 Markdown、HTML 图和原型入口。
+# [INPUT]: 实施方案 Markdown、HTML 图、原型和双版本数仓字典。
 # [OUTPUT]: 实施方案离线索引。
-# [POS]: 连接项目主页、方案目录与工作台。用文档路径定位正文。
+# [POS]: 连接产品原型、数仓建设方案和双版本字典。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
 
@@ -91,11 +91,48 @@ nav button{display:flex;justify-content:space-between;align-items:center;gap:6px
 nav button:hover{background:#f1f4fa}nav button.on{background:#eef2ff;color:var(--blue);font-weight:600}
 nav button small{font-size:11px;color:var(--mut);font-weight:400;flex:none}
 main{flex:1;min-width:0;padding:24px 32px 60px}
-.home h1{margin:0 0 4px;font-size:22px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:6px}
-.card h2{margin:0;font-size:15px}.card p{margin:0;color:var(--mut);font-size:13px}
-.card .go{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+
+.home{max-width:1320px;margin:auto}
+.home h1,.home h2,.home p{margin:0}
+.home h1{font-size:clamp(22px,2.2vw,30px);letter-spacing:.02em}
+.home h2{font-size:17px}
+.home p{color:var(--mut);font-size:13px}
+.line,.service-title,.go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.line{justify-content:space-between;margin:8px 0 18px}
+.primary{background:var(--blue);color:white;padding:9px 16px;border-radius:8px;font-weight:600}
+.primary:hover{background:#194ecb;text-decoration:none}
+.services,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.service,.card{background:white;border:1px solid #dfe6f2;border-radius:14px;box-shadow:0 3px 8px #16376a04}
+.service{padding:22px;display:flex;flex-direction:column;gap:16px;--accent:#235ade;--tint:#eaf1ff}
+.service:nth-child(2){--accent:#007b70;--tint:#e2f7f2}
+.service:nth-child(3){--accent:#7141c7;--tint:#f3ecff}
+.service svg{width:46px;height:46px;padding:10px;border-radius:13px;color:var(--accent);background:var(--tint)}
+.service-title{line-height:1.4}
+.service-title small{font:bold 12px monospace;letter-spacing:.12em;color:var(--accent)}
+.service-title h2{font-size:20px}
+.service .go{margin-top:auto;gap:9px}
+.service a{color:var(--accent);font-size:13px;font-weight:600}
+.service .go a{flex:1;text-align:center;padding:8px 2px;border-radius:8px;background:var(--tint)}
+.service .go a:last-child{background:var(--accent);color:white}
+.service .go a:hover{text-decoration:none;filter:brightness(.94)}
+.quick{display:flex;gap:8px 16px;border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
+.quick a{font-weight:400;color:#425576}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{padding:16px 20px;display:grid;gap:4px}
+.card h2{font-size:15px}.card .go{font-size:13px;margin-top:5px}
+.warehouse .go a:first-child{background:#edf3ff;padding:5px 10px;border-radius:7px;font-weight:600;color:#1747bd}
+.warehouse .go a:not(:first-child){color:#425576}
+.home .doc{max-width:none}
+.brand b{background:linear-gradient(145deg,#568aff,#1749c5);height:32px;width:32px;border-radius:9px}
+nav h3{font-size:12px;color:#495c7a;margin-top:20px}
+nav input{height:38px;border-radius:8px;background:#f6f8fc}
+nav button.on{box-shadow:inset 3px 0 var(--blue)}
+.bar{flex-wrap:wrap}
+@media(min-width:801px) and (max-width:1190px),(max-width:760px){
+.services{grid-template-columns:1fr}.service{padding:16px;gap:10px}
+.service .go{width:100%}
+}
+@media(max-width:620px){.cards{grid-template-columns:1fr}.line{gap:8px}.services{gap:12px}}
 .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px 32px;max-width:1100px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;max-width:1100px;font-size:12px;color:var(--mut)}
 .doc h1{font-size:22px;margin:0 0 12px}.doc h2{font-size:18px;margin:28px 0 10px;padding-top:10px;border-top:1px solid #eef2f8}.doc h3{font-size:15px;margin:20px 0 8px}.doc h4{font-size:14px;margin:16px 0 6px}
@@ -177,15 +214,43 @@ function md(src) {
   return out.join('\n');
 }
 const main = document.getElementById('main');
+const services = [
+  ['PDT','标签中心','01_PDT标签中心','PdtMetrics','按业务域和数据域查找模型，核对指标口径。','M3 3h10l9 9-10 10-9-9z M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',[['指标目录','PdtMetrics'],['标签目录','PdtTags'],['人群圈选','PdtCrowd']]],
+  ['PDD','数据服务','02_PDD数据服务','PddApis','将认证指标发布为 API，配置应用授权。','M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0',[['数据集','PddDatasets'],['API 管理','PddApis'],['调用统计','PddStats']]],
+  ['PDQ','即席自助','03_PDQ即席自助','PdqHome','按维度查询指标，使用 SQL 或自然语言提问。','M4 3v17h17 M9 15V9m5 6V4m5 11v-4',[['指标查询','PdqMetric'],['SQL 查询','PdqSql'],['智能问数','PdqAsk']]]
+];
+function service([code,name,file,page,desc,path,links]) {
+  return `<section class="service">
+    <div class="service-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>
+    <div><small>${code}</small><h2>${name}</h2></div></div>
+    <p>${desc}</p><div class="go"><a href="#" data-link="产品技术方案/${file}.md" aria-label="${name}方案">查看方案</a>
+    <a href="__MOCK__#${page}" aria-label="${name}原型">进入原型 →</a></div>
+    <div class="quick">${links.map(([label,id])=>`<a href="__MOCK__#${id}">${label}</a>`).join('')}</div></section>`;
+}
 function home() {
   const count = Object.keys(DOCS).length;
-  main.innerHTML = '<div class="home"><h1>实施文档</h1><div style="color:var(--mut)">PFT 票付通文旅票务数仓 · 2.0 离线改造、3.0 离线与实时、PDT / PDD / PDQ 三个核心服务 · 共 ' + count + ' 篇文档</div>' +
-  '<div class="cards">' +
+  main.innerHTML = `<div class="home"><div class="line"><div><h1>数据平台实施中心</h1>
+    <p>票付通文旅票务数仓 · ${count} 篇文档 · 24 个原型页面</p></div>
+    <a class="primary" href="__MOCK__#Main">打开工作台 →</a></div>
+    <div class="services">${services.map(service).join('')}</div>
+    <div class="line" id="warehouse"><h2>数仓建设</h2><a href="#" data-link="技术方案/15_双版本指标与查询验收.md">双版本指标与查询验收 →</a></div>
+    <div class="cards warehouse">
+      ${card('2.0 数仓建设', 'DataWorks 旧链路改造、标准化字典与切换对数', [
+        ['数仓字典', '../2.0/dist/index.html'],
+        ['离线改造方案', '技术方案/10_2.0离线改造.md', 1],
+        ['数据流架构', '02_数据流架构.md', 1]])}
+      ${card('3.0 数仓建设', '新系统离线分层、实时计算与 StarRocks 服务层', [
+        ['数仓字典', '../3.0/dist/index.html'],
+        ['离线数仓', '技术方案/03_3.0离线数仓.md', 1],
+        ['实时数仓', '技术方案/04_3.0实时数仓.md', 1],
+        ['服务层', '技术方案/05_StarRocks服务层.md', 1]])}
+    </div>
+    <div class="line"><h2>实施资料</h2><a href="#" data-link="UI页面清单.md">查看页面清单 →</a></div>
+    <div class="cards">` +
   card('总体方案', '需求理解、数据流架构、实施架构与流程、技术方案与里程碑、排期', [['需求理解', '01_需求理解与方案框架.md', 1], ['实施架构图', '03_实施架构与流程.html'], ['里程碑', '04_技术方案与里程碑.html'], ['排期', '05_里程碑与排期.html']]) +
-  card('产品技术方案', 'PDT 标签中心、PDD 数据服务、PDQ 即席自助的最细方案', [['PDT', '产品技术方案/01_PDT标签中心.md', 1], ['PDD', '产品技术方案/02_PDD数据服务.md', 1], ['PDQ', '产品技术方案/03_PDQ即席自助.md', 1]]) +
   card('技术方案', '00 总览至 15 双版本指标与查询验收', [['总览', '技术方案/00_总览.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1], ['查询验收', '技术方案/15_双版本指标与查询验收.md', 1]]) +
-  card('UI Mock', '24 页离线交互原型，使用本机演示数据', [['打开本地原型', 'ui-mock/index.html'], ['页面清单', 'UI页面清单.md', 1], ['源文件', 'ui-mock/README.md', 1]]) +
-  card('架构', '项目原有的 AI + 数据平台总体架构图', [['总体架构图', '../architecture/AI＋数据平台_总体架构图.html']]) +
+  card('原型与演示', '24 页离线交互原型，使用本机演示数据', [['打开本地原型', 'ui-mock/index.html'], ['页面清单', 'UI页面清单.md', 1], ['源文件', 'ui-mock/README.md', 1]]) +
+  card('总体架构', '查看 AI 与数据平台的总体架构图', [['总体架构图', '../architecture/AI＋数据平台_总体架构图.html']]) +
   '</div><div class="doc">' + (DOCS['README.md'] ? md(DOCS['README.md']) : '') + '</div></div>';
   bindLinks();
 }
@@ -205,6 +270,8 @@ function render(id) {
   document.querySelectorAll('nav [data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   if (!id) { home(); window.scrollTo(0, 0); return; }
   main.innerHTML = '<div class="bar"><span><span class="tag">MD</span> ' + esc(id) + '</span><a href="' + encodeURI(id) + '" target="_blank" rel="noopener">打开原文件 ↗</a></div><div class="doc">' + md(DOCS[id]) + '</div>';
+  const entry = services.find(item => id === '产品技术方案/' + item[2] + '.md');
+  if (entry) main.querySelector('.bar').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[3]}">进入${entry[1]}原型 →</a>`);
   bindLinks(id); window.scrollTo(0, 0);
 }
 function bindLinks(from) {
@@ -218,9 +285,9 @@ function bindLinks(from) {
   });
 }
 function tree(filter) {
-  const f = (filter || '').trim();
+  const f = (filter || '').trim().toLowerCase();
   document.getElementById('tree').innerHTML = GROUPS.map(g => {
-    const items = g.items.filter(x => !f || (x.label + x.file).indexOf(f) >= 0);
+    const items = g.items.filter(x => !f || (x.label + x.file).toLowerCase().indexOf(f) >= 0);
     if (!items.length) return '';
     return '<h3>' + g.name + '</h3>' + items.map(x => '<button data-id="' + esc(x.id) + '">' + esc(x.label) + (x.kind === 'html' ? '<small>页面 ↗</small>' : '') + '</button>').join('');
   }).join('') + '<h3>架构</h3><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>';

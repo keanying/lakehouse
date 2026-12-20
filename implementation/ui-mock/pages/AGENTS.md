@@ -22,10 +22,10 @@
 - PdtElements.dc.html 维护口径组成元素。
 - PdtFeedback.dc.html 将未命中问题转入同义词。
 - PdtLineage.dc.html 检索字段与关联路径。
-- PdtMetrics.dc.html 选择认证指标供 PDD 使用。
+- PdtMetrics.dc.html 按双域筛选来源模型，选择认证指标供 PDD 使用。
 - PdtReview.dc.html 审核指标和标签。
 - PdtSynonym.dc.html 维护问数词义映射。
 - PdtTagEdit.dc.html 校验规则分档并送审。
-- PdtTags.dc.html 展示标签覆盖与分布。
+- PdtTags.dc.html 跨对象检索标签并展示覆盖与分布。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md

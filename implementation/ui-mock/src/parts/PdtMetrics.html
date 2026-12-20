@@ -1,6 +1,6 @@
 <!--
-[INPUT]: 共享导航、演示数据与本机状态。
-[OUTPUT]: 「指标目录」的界面与交互。
+[INPUT]: 指标来源表、认证状态和本机模型归类。
+[OUTPUT]: 双域模型筛选、指标详情和跨服务选择。
 [POS]: PdtMetrics 由 build2.py 编译到画布和离线入口。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
@@ -16,28 +16,54 @@ ACTIONS: <a class="btn" href="PdtReview.dc.html">待评审 {{revN}}</a><a class=
 .metric-list td:nth-child(5){grid-area:1/4}
 .metric-list td:last-child{text-align:right}
 }
-.th button{display:flex;justify-content:space-between;width:100%;padding:7px 10px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer}
-.th button.on{background:#eef2ff;color:#1d4ed8}
+
+.filters{display:grid;gap:12px}
+.filter-line,.model-head,.assign{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.filter-line strong{font-size:13px;min-width:60px}
+.filter-line button{border:1px solid #dee6f3;background:#fff;color:#415474;padding:6px 11px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;overflow-wrap:anywhere}
+.filter-line button:hover,.filter-line .on{background:#edf3ff;border-color:#84aaff;color:#1747bd}
+.filter-line .on{font-weight:600}
+.filter-line span{font-size:12px;margin-left:5px}
+.filter-line+.filter-line{border-top:1px solid #ecf0f7;padding-top:12px}
+.model-head{background:#f4f7fd;padding:12px;border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+.model-head b{flex:1 1 130px}
+.model-head small{width:100%;font-size:12px;color:#516483}
+.assign label{display:grid;gap:5px;font-size:13px;flex:1 1 118px;min-width:0}
+.assign input{width:100%}
+.metric-list .record-name small{display:block;color:#657592;font-weight:400;margin-top:2px}
+.metric-list .mono button,.dl dd{overflow-wrap:anywhere}
 .dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px;font-size:13px;margin:0}
 .dl dt{color:#5b6b85}.dl dd{margin:0}
 .pl{display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border:1px solid #e5ebf5;border-radius:999px;font-size:12px;color:#435370;background:#f7f9fd}
 ===
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
-<input class="inp" type="search" aria-label="搜索指标" placeholder="名称 / 编码 / 同义词" value="{{q}}" onChange="{{onQ}}" style="flex: 1 1 260px; max-width: 380px">
+<input class="inp" type="search" aria-label="搜索指标" placeholder="搜索模型、表名、指标编码或同义词" value="{{q}}" onChange="{{onQ}}" style="flex: 1 1 260px; max-width: 520px">
 <div class="tabs"><sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
 <span class="scope" style="margin-left:auto">{{count}} 个指标 <span class="tip" data-label="指标目录" title="这里仅列出示例指标。3.0 字典按适用周期展开后有 26,523 个组合。勾选已认证指标可以创建 API。">!</span></span>
 </div>
+<section class="card filters" aria-label="模型筛选">
+<div class="filter-line"><strong>分类视角</strong><sc-for list="{{axes}}" as="a"><button class="{{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for><button style="margin-left:auto" onClick="{{reset}}">重置筛选</button></div>
+<div class="filter-line"><strong>{{axisLabel}}</strong><sc-for list="{{themes}}" as="t"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}} <span>{{t.n}}</span></button></sc-for></div>
+<div class="filter-line"><strong>数据模型</strong><sc-for list="{{models}}" as="m"><button class="{{m.cls}}" onClick="{{m.go}}">{{m.label}} <span>{{m.n}}</span></button></sc-for></div>
+</section>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
-<nav class="card th" aria-label="主题" style="flex: 1 1 140px; padding: 8px"><sc-for list="{{themes}}" as="t" hint-placeholder-count="9"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}} <span>{{t.n}}</span></button></sc-for></nav>
 <section class="card record-list metric-list" aria-label="指标列表" style="flex: 999 1 460px; padding: 0; overflow-x: auto">
 <div class="between" style="padding:12px 14px"><strong>已选 {{selN}} 项</strong><a class="btn" href="PddPublish.dc.html" onClick="{{gen}}">创建 API</a></div><table class="t" style="min-width: 500px">
 <thead><tr><th scope="col" style="width: 6%"><br></th><th scope="col" style="width: 14%">编码</th><th scope="col" style="width: 34%">名称</th><th scope="col" style="width: 14%">类型</th><th scope="col" style="width: 16%">状态</th><th scope="col" style="width: 16%">负责人</th></tr></thead>
-<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td><input type="checkbox" aria-label="选择{{r.name}}" checked="{{r.chk}}" disabled="{{r.dis}}" onChange="{{r.tog}}" onClick="{{r.stop}}"></td><td class="mono"><button class="lk" onClick="{{r.pick}}">{{r.code}}</button></td><th scope="row" class="record-name">{{r.name}}</th><td>{{r.type}}</td><td><span class="st {{r.sc}}">{{r.status}}</span></td><td>{{r.owner}}</td></tr></sc-for></tbody>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td><input type="checkbox" aria-label="选择{{r.name}}" checked="{{r.chk}}" disabled="{{r.dis}}" onChange="{{r.tog}}" onClick="{{r.stop}}"></td><td class="mono"><button class="lk" onClick="{{r.pick}}">{{r.code}}</button></td><th scope="row" class="record-name">{{r.name}}<small>{{r.model}}</small></th><td>{{r.type}}</td><td><span class="st {{r.sc}}">{{r.status}}</span></td><td>{{r.owner}}</td></tr></sc-for></tbody>
 </table>
-<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">没有匹配的指标</div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">没有匹配的指标　<button class="lk" onClick="{{reset}}">查看全部</button></div></sc-if>
 </section>
 <sc-if value="{{hasRows}}"><aside class="card" aria-label="指标详情" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; justify-content: space-between; align-items: flex-start"><div><div class="mut mono">{{cur.code}} · v{{cur.ver}}</div><h2 style="margin: 2px 0 0; font-size: 18px">{{cur.name}}</h2></div><span class="st {{cur.sc}}">{{cur.status}}</span></div>
+<div class="model-head"><b>{{cur.model}}</b><sc-if value="{{assignable}}"><button class="lk" onClick="{{edit}}">调整归类</button></sc-if>
+<small>{{cur.business}} · {{cur.data}}</small><small class="mono">{{cur.source}}</small></div>
+<sc-if value="{{editing}}"><div class="assign">
+<label>业务域<input class="inp" maxlength="16" value="{{business}}" onChange="{{setBusiness}}"></label>
+<label>数据域<input class="inp" maxlength="16" value="{{data}}" onChange="{{setData}}"></label>
+<div class="mut" style="width:100%;font-size:12px">保存后，同一来源模型的指标一起归类，仅本机生效。</div>
+<button class="btn pri" onClick="{{saveModel}}">保存归类</button><button class="btn" onClick="{{cancel}}">取消</button>
+</div></sc-if>
 <div class="tabs" style="align-self: flex-start"><button class="{{t1}}" onClick="{{go1}}">口径</button><a href="PdtLineage.dc.html">血缘</a><button class="{{t2}}" onClick="{{go2}}">版本</button><button class="{{t3}}" onClick="{{go3}}">使用</button></div>
 <sc-if value="{{isT1}}" hint-placeholder-val="{{ true }}"><dl class="dl"><dt>业务口径</dt><dd>{{cur.def}}</dd><dt>计算方式</dt><dd class="mono">{{cur.formula}} <span class="tip" data-label="技术详情" title="来源字段为 {{cur.src}}。SQL 宏为 {{cur.macro}}。">!</span></dd><dt>同义词</dt><dd>{{cur.syn}}</dd></dl></sc-if>
 <sc-if value="{{isT2}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px"><div><span class="st {{cur.sc}}">v{{cur.ver}}</span> {{cur.status}} · {{cur.owner}}</div></div></sc-if>
@@ -69,21 +95,59 @@ LIST = LIST.concat((db.newMetrics || []).map(n => M(n.code, n.name, n.type || '�
 LIST=LIST.filter(m=>m.code!=='S0003'||db.promoted);
 const ms = db.metricStatus || {};
 LIST = LIST.map(m => Object.assign(m, ms[m.code] ? { status: ms[m.code] } : {}));
-const s = this.mS({ theme: '交易', type: '全部', q: '', cur: 'A007', dt: 1, sel: db.apiSel || ['A007', 'A008'] });
+const defaults = {axis:'business',theme:'',model:'',type:'全部',q:'',editing:false};
+const s = this.mS({...defaults,cur:'A007',dt:1,sel:db.apiSel || ['A007', 'A008']});
+const sources = {
+  ads_ord_tenant_trade_overview_di:['交易概览','订单域'],
+  dws_ord_tenant_sku_verify_di:['商品核销汇总','核销域'],
+  dwd_ord_verify_di:['核销明细','核销域'],
+  'ds.order_detail':['订单明细','订单域']
+};
+const assignments = db.modelDomains || {};
+for (const m of LIST) {
+  const source = Object.keys(sources).find(k=>m.src===k || m.src.startsWith(k+'.')) || (m.src==='—'?'':m.src);
+  const [model,data] = sources[source] || [source || '未关联模型','未归类'];
+  const assigned = assignments[source];
+  Object.assign(m,{source,model,business:assigned?.business || m.theme,data:assigned?.data || data});
+}
+const filter = patch => this.setState({editing:false,dt:1,...patch});
+const options = (labels,chosen,go) => labels.map(label=>({label,cls:chosen===label?'on':'',go:()=>go(label)}));
+const axisLabel = s.axis==='business'?'业务域':'数据域';
 const SC = { '已认证': 'ok', '评审中': 'in', '草稿': 'wa', '已下线': 'mu' };
 const TM = { '原子': '原子', '派生': '派生', '自定义': '自定义', 'SQL': 'SQL', '复合': '派生' };
-const rows = LIST.filter(m => (s.q ? (m.code + m.name + m.syn).toLowerCase().includes(s.q.toLowerCase()) : m.theme === s.theme) && (s.type === '全部' || TM[m.type] === s.type)).map(m => {
+const query = s.q.trim().toLowerCase();
+const matches = LIST.filter(m => (s.type==='全部'||TM[m.type]===s.type) &&
+  [m.code,m.name,m.syn,m.model,m.src].some(v=>v.toLowerCase().includes(query)));
+const scoped = matches.filter(m=>!s.theme||m[s.axis]===s.theme);
+const choices = (pool,key,selected,go) => {
+  const values = [...new Set(['',...pool.map(m=>m[key]),selected])];
+  return options(values,selected,go).map(o=>({...o,n:pool.filter(m=>!o.label||m[key]===o.label).length,label:o.label||'全部'}));
+};
+const rows = scoped.filter(m=>!s.model||m.model===s.model).map(m=>{
 const chk = s.sel.indexOf(m.code) >= 0;
-return Object.assign({}, m, { sc: SC[m.status] || 'mu', rs: '', chk, dis: m.status !== '已认证', pick: () => this.setState({ cur: m.code }), stop: e => e.stopPropagation(), tog: () => this.setState({ sel: chk ? s.sel.filter(x => x !== m.code) : s.sel.concat([m.code]) }) });
+return Object.assign({}, m, { sc: SC[m.status] || 'mu', rs: '', chk, dis: m.status !== '已认证', pick: () => filter({ cur: m.code }), stop: e => e.stopPropagation(), tog: () => this.setState({ sel: chk ? s.sel.filter(x => x !== m.code) : s.sel.concat([m.code]) }) });
 });
 const cur=rows.find(m=>m.code===s.cur)||rows[0]||LIST[0];
 const canTry=['A007','A008','A005','A021','A025'].includes(cur.code)&&cur.status==='已认证';
-const TH=[...new Set(LIST.map(m=>m.theme))].map(t=>[t,LIST.filter(m=>m.theme===t).length]);
 const revN = ['U0012','A025',...(db.promoted?['S0003']:[]),...(db.tag?['T0041']:[]),...(db.newMetrics||[]).map(x=>x.code)].filter(k=>!db.review?.[k]).length;
 return {
-q: s.q, onQ: e => this.setState({ q: e.target.value }),
-types: ['全部', '原子', '派生', '自定义', 'SQL'].map(t => ({ label: t, cls: s.type === t ? 'on' : '', go: () => this.setState({ type: t }) })),
-themes: TH.map(t => ({ label: t[0], n: t[1], cls: !s.q && s.theme === t[0] ? 'on' : '', go: () => this.setState({ theme: t[0], q: '' }) })),
+q:s.q,onQ:e=>filter({q:e.target.value}),reset:()=>filter(defaults),
+types:options(['全部','原子','派生','自定义','SQL'],s.type,type=>filter({type})),
+axes:options(['业务域','数据域'],axisLabel,label=>filter({axis:label==='业务域'?'business':'data',theme:'',model:''})),
+axisLabel,themes:choices(matches,s.axis,s.theme,theme=>filter({theme,model:''})),
+models:choices(scoped,'model',s.model,model=>filter({model})),
+assignable:!!cur.source,editing:s.editing&&!!cur.source,
+edit:()=>this.setState({editing:true,business:cur.business,data:cur.data}),
+business:s.business,data:s.data,cancel:()=>this.setState({editing:false}),
+setBusiness:e=>this.setState({business:e.target.value}),setData:e=>this.setState({data:e.target.value}),
+saveModel:()=>{
+ const business=s.business.trim(),data=s.data.trim();
+ if([business,data].some(v=>!v||v==='全部'))return this.mToast('请填写两个域名称，不能使用“全部”');
+ if(this.mSave({modelDomains:{...assignments,[cur.source]:{business,data}}})){
+   filter({theme:'',cur:cur.code});
+   this.mToast('模型归类已保存');
+ }
+},
 count:rows.length,hasRows:!!rows.length,canTry,scope:canTry?(cur.code==='A007'?'可按商户或渠道分组':'可按商户分组 · 离线定版'):'当前暂不支持在线试算',rows:rows.map(m=>({...m,rs:m.code===cur.code?'rs':''})), empty: rows.length === 0, revN, selN: s.sel.length, genCls: s.sel.length ? '' : 'mu',
 gen: e => {if(!s.sel.length){e.preventDefault();return this.mToast('请至少选择一项已认证指标');} this.mSave({ apiSel: s.sel,editApi:null });},
 cur: Object.assign({}, cur, { sc: SC[cur.status] || 'mu', ver: cur.status === '已认证' ? 3 : 1, macro: o + 'metric:' + cur.code + c }),

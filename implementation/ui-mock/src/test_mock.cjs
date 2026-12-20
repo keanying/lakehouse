@@ -1,5 +1,5 @@
 // [INPUT]: 生成的 24 份画布页和内存存储。
-// [OUTPUT]: 帮助按钮契约、查询状态和跨页面回归用例。
+// [OUTPUT]: 双域归类、帮助按钮契约、查询状态和跨页面回归用例。
 // [POS]: 覆盖模拟交互，不访问网络或真实存储。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 const assert = require('node:assert/strict');
@@ -29,6 +29,30 @@ for (const p of pages) {
   assert.doesNotMatch(p.Content,/交互演示 · 3.0 字典|动态配置参考|闭环演示路线/);
 }
 assert.equal(open('Main').v().pending,open('PdtReview').v().nP);
+// --- 模型归类与标签检索 ---
+const isolated=mock();
+const metrics=isolated.openPage('PdtMetrics');
+const choose=(page,key,label)=>page.v()[key].find(x=>x.label===label).go();
+choose(metrics,'models','交易概览');
+const codes=metrics.v().rows.map(m=>m.code);
+assert.ok(codes.length>1);
+metrics.v().edit();
+metrics.v().setBusiness(input('票务运营'));
+metrics.v().setData(input('结算域'));
+metrics.v().saveModel();
+const restored=isolated.openPage('PdtMetrics');
+choose(restored,'themes','票务运营');
+assert.deepEqual(restored.v().rows.map(m=>m.code),codes);
+choose(restored,'axes','数据域');
+choose(restored,'themes','结算域');
+restored.v().onQ(input('核销'));
+assert.equal(restored.v().count,0);
+restored.v().reset();
+restored.v().onQ(input('ads_ord_tenant_trade_overview_di'));
+assert.deepEqual(restored.v().rows.map(m=>m.code),codes);
+const tags=isolated.openPage('PdtTags');
+tags.v().onQ(input('t0101'));
+assert.equal(tags.v().cur.obj,'商户');
 const catalog=open('PdtMetrics');
 catalog.v().onQ(input('A008'));
 assert.equal(catalog.v().cur.code,'A008');
