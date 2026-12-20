@@ -2,7 +2,7 @@
 
 Python 3.12 + openpyxl 3.1.5 + Node.js 22 + 原生 HTML、CSS、JavaScript。
 
-- index.html 连接双版本字典、实施文档和本地原型。
+- index.html 是项目主页。按服务连接方案、原型、架构图和双版本字典。
 - README.md 给出构建与核对方法。
 - 2.0/ 保留 DataWorks 旧链路盘点与标准化字典。
 - 3.0/ 从业务字典生成加工 SQL 和服务层设计。

@@ -4,7 +4,9 @@ PFT3.0 数仓（文旅票务）资料与数仓字典展示页。按版本分目�
 
 ## 统一入口
 
-双击根目录 `index.html`，可进入两版字典、[实施方案](implementation/index.html)和[交互原型](implementation/ui-mock/index.html)。
+双击根目录的[项目主页](index.html)，可直接查看实施方案、架构与排期、交互原型和两版字典。PDQ、PDT、PDD 各有“看方案”和“看原型”两个入口。
+
+从[工作台](implementation/ui-mock/index.html)可直接进入[实施方案](implementation/index.html)和两版字典。原型子页的菜单可打开对应产品方案。点击“项目主页”返回统一入口。字典页从左上角标志返回。离线分享时请保留目录结构。
 
 查看[双版本指标与查询验收](implementation/技术方案/15_双版本指标与查询验收.md)，了解版本冲突、实时降级与回滚规则。
 在仓库根目录运行 `python implementation/check_contract.py` 与 `node implementation/ui-mock/src/test_mock.cjs` 核对本地构建结果。
@@ -32,7 +34,7 @@ PFT3.0 数仓（文旅票务）资料与数仓字典展示页。按版本分目�
 两个版本采用同一套工程结构：`input/` 输入（只读）→ `builder/` 构建代码 → `dist/`、`sql/`、`docs/` 产物；`tools/` 放独立工具。
 
 ```
-index.html            统一入口（进入 3.0 / 2.0 字典页）
+index.html            项目主页（方案、原型、架构与排期、双版本字典）
 3.0/                  PFT3.0 新系统
   input/              客户交付的 Excel（PFT3.0_数仓分层表清单与指标字典.xlsx）
   builder/            构建代码：python3 3.0/builder/build.py

@@ -1,5 +1,5 @@
-// [INPUT]: 本地 index.html、画布顺序、playwright-core 与已安装的 Chrome 或 Edge。
-// [OUTPUT]: 验证页面宽度、键盘焦点、中文选词和跨页面演示。
+// [INPUT]: 项目主页、方案阅读器、原型、画布顺序、playwright-core 和本机浏览器。
+// [OUTPUT]: 验证项目导航、页面宽度、键盘焦点、中文选词和跨页面演示。
 // [POS]: 补足 test_mock.cjs 无法观测的真实 DOM 行为。使用隔离的离线上下文。
 // [PROTOCOL]: Update this header on change, then check AGENTS.md
 const assert = require('node:assert/strict');
@@ -66,6 +66,41 @@ async function layouts(page) {
     }
     console.log(width + 'px', routes.length + ' 页通过', tips ? tips + ' 个说明按钮通过' : '');
   }
+}
+
+async function projectNavigation(page) {
+  const home = new URL('../../index.html',base).href;
+  const docs = new URL('../index.html',base).href;
+  await visit(page,'Main');
+  await page.getByRole('link',{name:'项目主页'}).click();
+  await page.waitForURL(home);
+  const links = await page.locator('a').evaluateAll(items => items.map(a => a.href));
+  assert.ok(links.includes(docs));
+  assert.ok(links.includes(base + '#Main'));
+  for (const [i,url] of links.entries()) {
+    await page.locator('a').nth(i).click();
+    await page.waitForURL(u => u.href === url);
+    const hash = decodeURIComponent(new URL(url).hash.slice(1));
+    if (url.startsWith(docs)) {
+      if (hash) assert.ok((await page.locator('.bar').innerText()).includes(hash),hash);
+      else await page.locator('.home').waitFor();
+    } else if (url.startsWith(base)) {
+      await ready(page,hash);
+      if (hash !== 'Main') await page.locator('.nav-menu>summary').click();
+    }
+    // 字典使用左上角标志。其余入口都提供项目主页链接。
+    await page.locator('#rail a.lg').or(page.getByRole('link',{name:/项目主页/})).click();
+    await page.waitForURL(home);
+  }
+  await page.getByRole('link',{name:'标签中心方案'}).click();
+  await page.locator('#contents').click();
+  await page.locator('button[data-id="01_需求理解与方案框架.md"]').click();
+  await page.locator('.bar').filter({hasText:'01_需求理解'}).waitFor();
+  await page.goBack();
+  await page.locator('.bar').filter({hasText:'01_PDT'}).waitFor();
+  await page.locator('.project').getByRole('link',{name:'工作台'}).click();
+  await ready(page,'Main');
+  console.log(links.length + ' 个主页链接往返、文档历史与工作台入口通过');
 }
 
 async function interactions(page) {
@@ -166,6 +201,7 @@ async function run() {
     page.on('pageerror', e => errors.push(e.message));
     page.setDefaultTimeout(6000);
     await layouts(page);
+    await projectNavigation(page);
     await interactions(page);
     assert.deepEqual(errors,[]);
     console.log('通过 · 窄屏导航、中文选词、实时降级、分享、SQL 评审、发布、授权和审计');

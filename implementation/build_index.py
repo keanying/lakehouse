@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # [INPUT]: 实施方案 Markdown、HTML 图和原型入口。
 # [OUTPUT]: 实施方案离线索引。
-# [POS]: 打包本目录的阅读页，保留源文档链接。
+# [POS]: 连接项目主页、方案目录与工作台。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
 
@@ -80,6 +80,11 @@ nav{width:270px;flex:none;background:#fff;border-right:1px solid var(--line);pad
 .brand{display:flex;align-items:center;gap:8px;padding:4px 10px 12px}
 .brand b{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .brand span{font-weight:700;font-size:15px}
+.project{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.project a,.project button{color:#1747bd;padding:6px 8px;font-size:13px}
+.project button{width:auto;justify-content:center}
+#contents{display:none}
+.doc{overflow-wrap:anywhere}
 nav input{width:100%;height:32px;border:1px solid #dce4f3;border-radius:6px;padding:0 10px;font:inherit;font-size:13px;margin:0 0 6px}
 nav h3{margin:14px 10px 4px;font-size:11px;font-weight:600;color:var(--mut)}
 nav button{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;border:0;background:none;padding:6px 10px;border-radius:6px;font:inherit;font-size:13px;color:#435370;text-align:left;cursor:pointer}
@@ -104,23 +109,36 @@ main{flex:1;min-width:0;padding:24px 32px 60px}
 .doc hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .doc ul,.doc ol{padding-left:22px}
 .tag{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;background:#eef2ff;color:var(--blue)}
-@media(max-width:800px){.wrap{flex-direction:column}nav{width:auto;height:auto;position:static}main{padding:16px}.doc{padding:16px}}
+@media(max-width:800px){
+.wrap{flex-direction:column}nav{width:auto;height:auto;position:static;padding:10px;border:0;border-bottom:1px solid var(--line)}
+.brand{padding:0 6px 8px}.project{margin:0;gap:2px}.project a,.project button{padding:7px 5px}
+#contents{display:flex;margin-left:auto;background:#f1f5ff}
+nav:has(#contents[aria-expanded=false]) #catalog{display:none}
+#catalog{margin-top:8px}
+main{padding:12px}.doc{padding:14px}.doc h1{font-size:19px}.bar{overflow-wrap:anywhere}.bar a{flex:none}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <nav aria-label="文档目录">
 <div class="brand"><b>P</b><span>票付通数据平台</span></div>
+<div class="project">
+<a href="../index.html">项目主页</a>
+<button data-id="" class="on">方案目录</button>
+<a href="__MOCK__#Main">工作台</a>
+<button id="contents" aria-expanded="false" aria-controls="catalog">章节</button>
+</div>
+<div id="catalog">
 <input type="search" id="q" placeholder="搜索文档标题" aria-label="搜索文档标题">
-<button data-id="" class="on">主页</button>
 <div id="tree"></div>
+</div>
 </nav>
 <main id="main"></main>
 </div>
 <script>
 const GROUPS = __GROUPS__;
 const DOCS = __DOCS__;
-const MOCK = '__MOCK__';
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function inline(s) {
   const codes = [];
@@ -174,12 +192,20 @@ function home() {
 function card(t, p, links) {
   return '<div class="card"><h2>' + t + '</h2><p>' + p + '</p><div class="go">' + links.map(l => l[2] ? '<a href="#" data-link="' + l[1] + '">' + l[0] + '</a>' : '<a href="' + encodeURI(l[1]).replace(/%23/g, '#') + '" target="_blank" rel="noopener">' + l[0] + ' ↗</a>').join('') + '</div></div>';
 }
+const contents = document.getElementById('contents');
+contents.onclick = () => contents.setAttribute('aria-expanded', contents.getAttribute('aria-expanded') !== 'true');
 function show(id) {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-  if (!id) { home(); history.replaceState(null, '', '#'); window.scrollTo(0, 0); return; }
-  if (!(id in DOCS)) { window.open(encodeURI(id), '_blank'); return; }
+  if (id && !Object.hasOwn(DOCS, id)) { window.open(encodeURI(id), '_blank', 'noopener'); return; }
+  const hash = id ? '#' + encodeURIComponent(id) : '';
+  if (location.hash !== hash) location.hash = hash;
+  else render(id);
+}
+function render(id) {
+  contents.setAttribute('aria-expanded', 'false');
+  document.querySelectorAll('nav [data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  if (!id) { home(); window.scrollTo(0, 0); return; }
   main.innerHTML = '<div class="bar"><span><span class="tag">MD</span> ' + esc(id) + '</span><a href="' + encodeURI(id) + '" target="_blank" rel="noopener">打开原文件 ↗</a></div><div class="doc">' + md(DOCS[id]) + '</div>';
-  bindLinks(id); history.replaceState(null, '', '#' + encodeURIComponent(id)); window.scrollTo(0, 0);
+  bindLinks(id); window.scrollTo(0, 0);
 }
 function bindLinks(from) {
   if (from === 'ui-mock/README.md') {
@@ -197,13 +223,18 @@ function tree(filter) {
     const items = g.items.filter(x => !f || (x.label + x.file).indexOf(f) >= 0);
     if (!items.length) return '';
     return '<h3>' + g.name + '</h3>' + items.map(x => '<button data-id="' + esc(x.id) + '">' + esc(x.label) + (x.kind === 'html' ? '<small>页面 ↗</small>' : '') + '</button>').join('');
-  }).join('') + '<h3>原型</h3><button data-url="' + MOCK + '#Main">UI 原型（可交互）<small>↗</small></button><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>';
-  document.querySelectorAll('nav button').forEach(b => b.onclick = () => b.dataset.url ? window.open(b.dataset.url, '_blank') : show(b.dataset.id));
+  }).join('') + '<h3>架构</h3><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>';
+  document.querySelectorAll('nav [data-id], nav [data-url]').forEach(b => b.onclick = () => b.dataset.url ? window.open(b.dataset.url, '_blank') : show(b.dataset.id));
 }
 document.getElementById('q').oninput = e => tree(e.target.value);
 tree();
-const start = decodeURIComponent(location.hash.slice(1));
-show(start in DOCS ? start : '');
+function route() {
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* 无效锚点回到目录 */ }
+  render(Object.hasOwn(DOCS, id) ? id : '');
+}
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>

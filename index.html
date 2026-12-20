@@ -1,58 +1,98 @@
 <!doctype html>
 <!--
-[INPUT]: 两版字典与实施方案的静态入口。
-[OUTPUT]: 站点导航。
-[POS]: 仓库根页，连接独立构建的三个目录。
+[INPUT]: 方案阅读器的文档锚点、原型页面名及独立图表与字典。
+[OUTPUT]: 票付通数据平台项目主页。
+[POS]: 项目统一入口。按服务并列展示方案与原型，保留各目录独立运行。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>数仓字典</title>
+<title>项目主页 · 票付通数据平台</title>
 <style>
-:root{--bg:#eef0ec;--card:#fff;--text:#1f2937;--sub:#667085;--line:#e4e7ec;--accent:#9fcf1c;--accent-soft:#eaf6c8;--rail:#111}
+:root{--bg:#f5f7fb;--card:#fff;--ink:#162943;--sub:#536784;--line:#e3eaf4;--blue:#174dbf;--hover:#f1f6ff}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 16px}
-.wrap{width:100%;max-width:880px}
-.hd{display:flex;align-items:center;gap:12px;margin-bottom:28px}
-.logo{width:36px;height:36px;border-radius:50%;border:4px solid var(--accent);border-right-color:transparent;flex:none}
-h1{font-size:22px;margin:0;font-weight:700}
-.hd p{margin:2px 0 0;color:var(--sub);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-a.card{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s,transform .15s}
-a.card:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,24,40,.08);transform:translateY(-2px)}
-.ver{display:flex;align-items:baseline;gap:10px}
-.ver b{font-size:30px;line-height:1;font-weight:800;letter-spacing:-.5px}
-.ver span{font-size:15px;font-weight:600}
-.tag{align-self:flex-start;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:#3f6212}
-.tag.g{background:#f2f4f7;color:#475467}
-.foot{margin-top:22px;color:#98a2b3;font-size:12px;text-align:center}
-@media (prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f24;--text:#e6e8eb;--sub:#a0a7b4;--line:#2b2f36;--accent-soft:#2b3a12}
-.tag.g{background:#2b2f36;color:#c3c8d0}.tag{color:#cdef8a}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+main,.top{width:min(1060px,calc(100% - 48px));margin:auto}
+.top,.brand,.heading,.entry,.service,.module{display:flex;align-items:center;gap:10px}
+.top,.heading,.entry{justify-content:space-between}
+.top{min-height:70px}.brand{font-weight:700;font-size:17px}
+.logo{display:flex;align-items:end;gap:3px;padding:7px 6px;background:#1d4ed8;border-radius:9px}
+.logo:before,.logo:after,.logo b{content:"";width:4px;background:white;border-radius:3px;height:9px}
+.logo b{height:16px}.logo:after{height:12px}
+a{color:var(--blue);text-decoration:none}
+a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a:hover{text-decoration:underline}
+.primary{color:white;background:#1d4ed8;font-weight:600;border-radius:7px;padding:9px 16px}
+.primary:hover{background:#163fae;text-decoration:none}
+h1{margin:30px 0 18px;font-size:25px}h2{font-size:17px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:40px}
+section{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px 10px}
+.heading{margin-bottom:8px}.heading a,.service a{font-size:13px}
+.entry,.service{min-height:49px;border-top:1px solid var(--line)}
+.heading+.entry,.heading+.service{border:0}
+.entry{color:var(--ink)}.entry:after{content:"";width:6px;height:6px;border:solid var(--sub);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:5px}
+.entry:hover{color:var(--blue);text-decoration:none;background:var(--hover)}
+.module{flex:1;font-weight:600;flex-wrap:wrap;gap:2px 10px}
+.module small{color:var(--sub);font:12px/1.5 system-ui;min-width:30px}
+.service a{padding:6px 8px;border-radius:6px}
+.service a:last-child{background:var(--hover)}
+@media(max-width:760px){
+main,.top{width:calc(100% - 26px)}.grid{grid-template-columns:1fr;gap:14px}
+.top{min-height:58px}.brand{font-size:14px;gap:6px}.primary{padding:8px 10px;font-size:13px}
+h1{margin:18px 0 12px;font-size:21px}section{padding:14px 14px 6px}
+.service{gap:4px}.service a{padding:10px 6px}.module{gap:3px 6px}
+}
+@media(prefers-color-scheme:dark){
+:root{--bg:#111722;--card:#1a2332;--ink:#e6efff;--sub:#acbed7;--line:#304058;--blue:#9ec1ff;--hover:#253854}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hd"><div class="logo"></div><div><h1>票付通数据平台</h1><p>选择数仓字典、实施方案或交互原型</p></div></div>
-  <div class="grid">
-    <a class="card" href="3.0/dist/index.html">
-      <div class="ver"><b>3.0</b><span>PFT3.0 数仓字典</span></div>
-      <span class="tag">新系统</span>
-    </a>
-    <a class="card" href="2.0/dist/index.html">
-      <div class="ver"><b>2.0</b><span>PFT2.0 数仓字典</span></div>
-      <span class="tag g">DataWorks</span>
-    </a>
-    <a class="card" href="implementation/index.html">
-      <div class="ver"><b>实施方案</b></div>
-      <span class="tag g">架构 · 产品 · 验收</span>
-    </a>
-    <a class="card" href="implementation/ui-mock/index.html">
-      <div class="ver"><b>交互原型</b></div>
-      <span class="tag">PDT · PDD · PDQ</span>
-    </a>
-  </div>
+<header><div class="top">
+  <div class="brand"><i class="logo" aria-hidden="true"><b></b></i>票付通数据平台</div>
+  <a class="primary" href="implementation/ui-mock/index.html#Main">进入工作台 →</a>
+</div></header>
+<main>
+<h1>项目主页</h1>
+<div class="grid">
+  <section>
+    <div class="heading"><h2>实施方案</h2><a href="implementation/index.html">全部方案 →</a></div>
+    <a class="entry" href="implementation/index.html#01_需求理解与方案框架.md">需求理解与方案框架</a>
+    <a class="entry" href="implementation/index.html#02_数据流架构.md">数据流架构</a>
+    <a class="entry" href="implementation/index.html#技术方案/00_总览.md">技术方案总览</a>
+    <a class="entry" href="implementation/index.html#技术方案/15_双版本指标与查询验收.md">双版本指标与查询验收</a>
+  </section>
+  <section>
+    <div class="heading"><h2>产品方案与交互原型</h2><a href="implementation/index.html#UI页面清单.md">页面清单 →</a></div>
+    <div class="service"><span class="module"><small>PDQ</small>即席自助</span>
+      <a href="implementation/index.html#产品技术方案/03_PDQ即席自助.md" aria-label="即席自助方案">看方案</a>
+      <a href="implementation/ui-mock/index.html#PdqHome" aria-label="即席自助原型">看原型</a></div>
+    <div class="service"><span class="module"><small>PDT</small>标签中心</span>
+      <a href="implementation/index.html#产品技术方案/01_PDT标签中心.md" aria-label="标签中心方案">看方案</a>
+      <a href="implementation/ui-mock/index.html#PdtMetrics" aria-label="标签中心原型">看原型</a></div>
+    <div class="service"><span class="module"><small>PDD</small>数据服务</span>
+      <a href="implementation/index.html#产品技术方案/02_PDD数据服务.md" aria-label="数据服务方案">看方案</a>
+      <a href="implementation/ui-mock/index.html#PddApis" aria-label="数据服务原型">看原型</a></div>
+    <a class="entry" href="implementation/ui-mock/index.html#PdqMetric">指标查询</a>
+  </section>
+  <section>
+    <div class="heading"><h2>架构与排期</h2></div>
+    <a class="entry" href="architecture/AI＋数据平台_总体架构图.html">AI 与数据平台总体架构图</a>
+    <a class="entry" href="implementation/03_实施架构与流程.html">实施架构与流程</a>
+    <a class="entry" href="implementation/04_技术方案与里程碑.html">技术方案与里程碑</a>
+    <a class="entry" href="implementation/05_里程碑与排期.html">里程碑与排期</a>
+  </section>
+  <section>
+    <div class="heading"><h2>数仓字典</h2></div>
+    <a class="entry" href="3.0/dist/index.html"><span class="module">3.0 数仓字典<small>新系统</small></span></a>
+    <a class="entry" href="2.0/dist/index.html"><span class="module">2.0 数仓字典<small>DataWorks</small></span></a>
+    <a class="entry" href="implementation/index.html#技术方案/03_3.0离线数仓.md">3.0 离线数仓方案</a>
+    <a class="entry" href="implementation/index.html#技术方案/10_2.0离线改造.md">2.0 离线改造方案</a>
+  </section>
 </div>
+</main>
 </body>
 </html>
