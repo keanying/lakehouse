@@ -1,0 +1,71 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「评审台」的界面与交互。
+[POS]: PdtReview 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 评审台
+CRUMB: PDT 标签中心
+===
+.it{padding:10px 12px;border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:13px;cursor:pointer;border:0;background:none;text-align:left;font-family:inherit;color:#243450;width:100%}
+.it.on{background:#eef2ff}
+.del{background:#fdecec;color:#b42318;text-decoration:line-through}.add{background:#e8f7ef;color:#137a4b}
+===
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" aria-label="评审列表" style="flex: 1 1 260px; padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<div class="tabs" style="margin: 4px 4px 8px; align-self: flex-start"><button class="{{tP}}" onClick="{{toP}}">待我评审 {{nP}}</button><button class="{{tD}}" onClick="{{toD}}">已处理 {{nD}}</button></div>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="4"><button class="it {{i.cls}}" onClick="{{i.pick}}"><span style="display: flex; justify-content: space-between; width: 100%"><strong>{{i.code}} {{i.name}}</strong><span class="st {{i.kc}}">{{i.kind}}</span></span><span class="mut">{{i.who}}</span></button></sc-for>
+<sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 16px; font-size: 13px; text-align: center">没有待评审的内容</div></sc-if>
+</section>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="ttl">{{cur.code}} {{cur.name}} · {{cur.kind}}</h2><span class="mut" style="font-size: 12px">{{cur.who}}</span></div>
+<table class="t">
+<thead><tr><th scope="col" style="width: 18%">字段</th><th scope="col" style="width: 41%">当前</th><th scope="col" style="width: 41%">提交</th></tr></thead>
+<tbody><sc-for list="{{cur.diff}}" as="d" hint-placeholder-count="3"><tr><th scope="row">{{d.f}}</th><td>{{d.a}}</td><td><span class="{{d.cls}}">{{d.b}}</span></td></tr></sc-for></tbody>
+</table>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span class="st wa">{{cur.impact}}</span><a class="lk" href="PdtLineage.dc.html" style="font-size: 12px">影响分析</a></div>
+</section>
+<sc-if value="{{pending}}" hint-placeholder-val="{{ true }}"><section class="card" style="display: flex; flex-direction: column; gap: 10px">
+<label class="mut" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">评审意见<textarea rows="3" class="inp" style="height: auto; padding: 8px 10px; resize: vertical" placeholder="驳回时必填" value="{{note}}" onChange="{{onNote}}"></textarea></label>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn" onClick="{{reject}}">驳回</button><button class="btn pri" onClick="{{approve}}">通过并认证</button></div>
+</section></sc-if>
+<sc-if value="{{handled}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span class="st {{cur.rc}}">{{cur.result}}</span><span>已处理 · {{note}}</span><a class="btn" href="PdtMetrics.dc.html" style="margin-left: auto">去指标目录</a></section></sc-if>
+</div>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const db = this.mDb();
+const I = (code, name, kind, kc, who, diff, impact) => ({ code, name, kind, kc, who, diff, impact });
+const D = (f, a, b, cls) => ({ f, a, b, cls: cls || '' });
+let ALL = [
+I('U0012', '年卡用户_支付金额', '新建', 'in', '运营分析 · 今天 09:20', [D('口径', '—', '年卡状态有效的游客的支付金额', 'add'), D('公式', '—', 'A007 + 修饰词 年卡有效', 'add'), D('负责人', '—', '运营分析', 'add')], '新增，无下游影响'),
+I('A025', '退款金额 v3', '修改', 'wa', '交易组 · 昨天', [D('口径', '退款完成的金额', '退款完成的金额，含手续费退回', 'add'), D('公式', 'SUM(refund_amt)', 'SUM(refund_amt + refund_fee_amt)', 'add'), D('来源', 'dws_ord_tenant_refund_di', 'dws_ord_tenant_refund_di')], '影响 2 个 API、38 个派生指标'),
+I('S0003', '春节-五一复购率', '口径升级', 'in', 'PDQ 提交 · 12-18', [D('类型', '—', 'SQL 指标', 'add'), D('定义', '—', '引用 ds.order_detail 与口径宏 period:HOL', 'add'), D('来源', '—', 'PDQ 我的 SQL「春节-五一复购」', 'add')], '新增，无下游影响'),
+
+];
+ALL=ALL.filter(i=>i.code!=='S0003'||db.promoted);
+if(db.tag)ALL.unshift(I('T0041',db.tag.name,'标签','in','营销组',db.tag.tiers.map(([v,l,h])=>D(v,'—',l+' ~ '+h,'add')),'游客 · 每日更新'));
+ALL = (db.newMetrics || []).map(n => I(n.code, n.name, '新建', 'in', (n.owner||'渠道组')+' · 刚刚', [D('口径', '—', n.def || '—', 'add'), D('公式', '—', n.formula || '—', 'add')], '新增，无下游影响')).concat(ALL);
+const rv = db.review || {};
+const s = this.mS({ tab: 'P', cur: ALL[0].code, note: '' });
+const list = ALL.filter(i => s.tab === 'P' ? !rv[i.code] : !!rv[i.code]);
+const cr = list.find(i => i.code === s.cur) || list[0] || I('','没有记录','','mu','',[],'');
+const decide = (ok) => {
+if (!list.length || rv[cr.code]) return;
+if (!ok && !s.note.trim()) { this.mToast('驳回需填写意见'); return; }
+const review = Object.assign({}, rv); review[cr.code] = ok ? '已通过' : '已驳回';
+const ms = Object.assign({}, db.metricStatus); if(cr.kind!=='修改')ms[cr.code] = ok ? '已认证' : '草稿';
+this.mSave({review,metricStatus:ms,reviewNotes:{...db.reviewNotes,[cr.code]:s.note}}); this.setState({ note: '' }); this.mToast(ok ? cr.code + ' 已通过，目录可见' : '已驳回');
+};
+const res = rv[cr.code];
+return {
+tP: s.tab === 'P' ? 'on' : '', tD: s.tab === 'D' ? 'on' : '', toP: () => this.setState({ tab: 'P' }), toD: () => this.setState({ tab: 'D' }),
+nP: ALL.filter(i => !rv[i.code]).length, nD: ALL.filter(i => rv[i.code]).length,
+items: list.map(i => Object.assign({}, i, { cls: i.code === cr.code ? 'on' : '', pick: () => this.setState({ cur: i.code }) })), noItems: list.length === 0,
+cur: Object.assign({}, cr, { result: res || '', rc: res === '已通过' ? 'ok' : 'ba' }), pending: list.length>0&&!res, handled: list.length>0&&!!res,
+note: res?(db.reviewNotes?.[cr.code]||''):s.note, onNote: e => this.setState({ note: e.target.value }), approve: () => decide(true), reject: () => decide(false)
+};
+}
+}

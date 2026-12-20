@@ -1,0 +1,67 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「智能问数」的界面与交互。
+[POS]: PdqAsk 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 智能问数
+CRUMB: PDQ 即席自助
+ACTIONS: <span class="tip" title="大模型只理解问题、写查询；数字由 PDD 按数据范围计算，业务数据不发给大模型">!</span><span class="st in">数据范围：3 个商户</span><button class="btn" onClick="{{clear}}">新对话</button>
+===
+.bub{align-self:flex-end;max-width:70%;background:#1d4ed8;color:#fff;padding:9px 14px;border-radius:12px 12px 2px 12px;font-size:14px}
+===
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="card mut" style="text-align: center; padding: 40px; font-size: 14px">问一个数据问题，或点右侧示例</div></sc-if>
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 14px">
+<div class="bub">{{m.q}}</div>
+<section class="card" style="display: flex; flex-direction: column; gap: 12px; max-width: 820px">
+<sc-if value="{{m.loading}}" hint-placeholder-val="{{ false }}"><span class="mut">理解问题、查询中…</span></sc-if>
+<sc-if value="{{m.isAns}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="st ok">认证指标</span><sc-for list="{{m.slots}}" as="x" hint-placeholder-count="3"><span class="st mu">{{x}}</span></sc-for></div>
+<table class="t"><thead><tr><sc-for list="{{m.h}}" as="h" hint-placeholder-count="3"><th scope="col">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{m.rows}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r}}" as="c" hint-placeholder-count="3"><td>{{c}}</td></sc-for></tr></sc-for></tbody></table>
+<div style="font-size: 14px">{{m.text}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a class="btn" href="PdqMetric.dc.html" onClick="{{m.open}}">在指标查询中打开</a><span style="flex: 1"></span><button class="btn" onClick="{{m.up}}">有用</button><button class="btn" onClick="{{m.down}}">纠错</button></div>
+</div></sc-if>
+<sc-if value="{{m.isSql}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 8px"><span class="st wa">SQL 草稿</span><span class="tip" title="认证指标表达不了，已按口径写成 SQL；运行后结果标「自定义口径」">!</span></div><pre class="code">{{m.sql}}</pre><div style="display: flex; gap: 8px"><a class="btn pri" href="PdqSql.dc.html" onClick="{{m.openSql}}">在 SQL 查询中确认</a></div></div></sc-if>
+<sc-if value="{{m.isClar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><span>{{m.reason}}</span><div style="display: flex; gap: 8px"><button class="chip" onClick="{{m.pickA}}">支付金额（GMV）</button><button class="chip" onClick="{{m.pickB}}">核销金额</button><button class="btn" onClick="{{m.down}}">反馈未命中</button></div></div></sc-if>
+</section>
+</div></sc-for>
+<div class="card" style="display: flex; gap: 8px; padding: 8px; max-width: 820px"><input class="inp" aria-label="输入问题" placeholder="问一个数据问题" value="{{input}}" onChange="{{onInput}}" style="flex: 1; border: 0; font-size: 14px"><button class="btn pri" onClick="{{send}}">发送</button></div>
+</div>
+<aside style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 8px"><h2 class="ttl">可以这样问</h2><sc-for list="{{sugs}}" as="x" hint-placeholder-count="4"><button class="chip" style="height: auto; padding: 7px 12px; border-radius: 8px; text-align: left" onClick="{{x.go}}">{{x.t}}</button></sc-for></section>
+</aside>
+</div>
+===
+class Component extends DCLogic {
+restore(db) {
+ if(db.askQ){this.mSave({askQ:''});this.ask(db.askQ);}
+}
+ask(q) {
+ const words=(this.mLoad().syn||[]).filter(x=>x.w&&q.includes(x.w));
+ const codes=[...new Set(words.map(x=>x.t.split(' ')[0]))];
+ const supported={'A007':'pay','A021':'verify','A018':'person'};
+ const kind=/同比|环比|买家|趋势|实时|去年|渠道/.test(q)||codes.length>1?'clar':codes.length===1?supported[codes[0]]||'clar':
+ /春节.*五一/.test(q)?'sql':/核销金额/.test(q)?'verify':/支付金额|GMV|成交额/i.test(q)?'pay':'clar';
+ const per=['上月','上周','当日','本周','本月'].find(x=>q.includes(x))||'本月';
+ this.setState({msgs:[...(this.state.msgs||[]),{q,kind,per}],input:''});
+}
+renderVals() {
+const s=this.mS({msgs:[],input:''});
+const sqlDraft='按春节与劳动节的去重支付买家求交集，除以春节支付买家数。请先检查 SQL 和权限。';
+const setKind = (i, kind) => { const m = s.msgs.slice(); m[i] = Object.assign({}, m[i], { kind }); this.setState({ msgs: m }); };
+const msgs = s.msgs.map((m, i) => { const code={pay:'A007',verify:'A021'}[m.kind];
+const query={sel:[code],per:m.per,dim:'商户',f:false,rt:false,ders:['本期值']};
+const t=code?this.mTrade(query):null;
+const a=t?{slots:[t.metrics[code][0]+' '+code,m.per,'商户'],h:['商户','金额（元）'],rows:t.items.map((v,i)=>[t.names[i],v[code].toLocaleString('en-US')]),text:t.range+' · 合计 '+t.totals[code].toLocaleString('en-US')+' 元'}:{}; return Object.assign({ q: m.q, loading: m.kind === 'loading', isAns: !!code, isSql: m.kind === 'sql', isClar: !code&&m.kind!=='sql', reason:m.kind==='person'?'核销人次暂未开放试算，请选择其他口径':'未唯一匹配可查询口径。请选择指标或反馈给 PDT。',open:()=>this.mSave({metricQuery:query}),openSql:()=>this.mSave({sqlQuery:{q:1}}), sql: sqlDraft, slots: [], h: [], rows: [], text: '' }, a, {
+up: () => this.mToast('感谢反馈'),
+down: () => { const db = this.mLoad(); this.mSave({ fbNew: [{ id: 'n' + Date.now(), src: 'PDQ 问数', q: m.q, p: (a.slots || []).join(' · '), rate: '纠错', w: m.q.indexOf('流水') >= 0 ? '流水' : '' }].concat(db.fbNew || []) }); this.mToast('已回流到 PDT 回流待办'); },
+pickA: () => setKind(i, 'pay'), pickB: () => setKind(i, 'verify') }); });
+return {
+msgs, empty: msgs.length === 0, input: s.input, onInput: e => this.setState({ input: e.target.value }),
+send: () => { if (s.input.trim()) this.ask(s.input.trim()); }, clear: () => this.setState({ msgs: [] }),
+sugs: ['上月各商户核销金额', '本月各商户支付金额', '上周景区流水多少', '今年春节买过票的人里，五一又来买票的占多少'].map(t => ({ t, go: () => this.ask(t) }))
+};
+}
+}

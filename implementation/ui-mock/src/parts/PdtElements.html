@@ -1,0 +1,37 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「元素管理」的界面与交互。
+[POS]: PdtElements 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 元素管理
+CRUMB: PDT 标签中心
+ACTIONS: <button class="btn pri" onClick="{{add}}">新增{{tabName}}</button>
+===
+===
+<div class="tabs" style="align-self: flex-start"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
+<section class="card" style="padding: 0; overflow-x: auto">
+<table class="t" style="min-width: 680px">
+<thead><tr><sc-for list="{{head}}" as="h" hint-placeholder-count="5"><th scope="col">{{h}}</th></sc-for></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><tr><td class="mono">{{r.a}}</td><td>{{r.b}}</td><td>{{r.c}}</td><td>{{r.d}}</td><td><button class="st {{r.sc}}" style="border: 0; cursor: pointer; font: inherit; font-size: 12px" onClick="{{r.tog}}">{{r.e}}</button></td></tr></sc-for></tbody>
+</table>
+</section>
+===
+class Component extends DCLogic {
+renderVals() {
+const s = this.mS({ tab: 'per', off: {} });
+const T = {
+dim: { n: '维度', h: ['编码', '名称', '维表', '权限字段', '状态'], r: [['seller_tenant', '商户', 'dim_sup_tenant_zip', 'TENANT'], ['scenic', '景区', 'dim_sup_scenic_zip', 'TENANT'], ['sku', '产品', 'dim_prd_sku_zip', '—'], ['channel_type', '渠道类型', 'dim_trf_channel_df', '—'], ['distributor', '分销商', 'dim_trf_distributor_zip', 'DISTRIBUTOR']] },
+mod: { n: '修饰词', h: ['编码', '名称', '维度', '条件', '状态'], r: [['MP', '小程序', '渠道类型', "channel_type = 'MP'"], ['OTA', 'OTA', '渠道类型', "channel_type = 'OTA'"], ['YEAR_CARD', '年卡用户', '游客', "card_status = 'VALID'"], ['ADULT', '成人票', '票种', "ticket_kind = 'ADULT'"]] },
+per: { n: '周期', h: ['编码', '名称', '区间（今天 12-20）', '上期 / 去年同期', '状态'], r: [['D1', '当日', '12-20', '12-19 / 2025-12-20'], ['WTD', '本周', '12-14 ~ 12-20', '12-07 ~ 12-13 / 去年同周'], ['MTD', '本月', '12-01 ~ 12-20', '11-01 ~ 11-20 / 2025-12-01 ~ 12-20'], ['LM', '上月', '11-01 ~ 11-30', '10-01 ~ 10-31 / 2025-11'], ['YTD', '本年', '01-01 ~ 12-20', '— / 2025-01-01 ~ 12-20'], ['N7', '近 7 日', '12-14 ~ 12-20', '12-07 ~ 12-13 / 去年同期'], ['N30', '近 30 日', '11-21 ~ 12-20', '10-22 ~ 11-20 / 去年同期'], ['HOL', '节假日', '按假期选择', '— / 上一年同假期'], ['CUS', '自定义', '调用时传入', '等长前推 / 去年同期']] },
+der: { n: '派生方式', h: ['编码', '名称', '公式', '适用聚合', '状态'], r: [['VAL', '本期值', 'v', '全部'], ['AVG', '日均', 'v / 天数', '可加'], ['MOM', '环比', '(v - 上期) / 上期', '可加、去重'], ['MOMD', '环比变化', 'v - 上期（百分点）', '比率'], ['YOY', '同比', '(v - 去年) / 去年', '可加、去重'], ['SHR', '占比', 'v / 合计', '可加']] }
+};
+const t = T[s.tab];
+return {
+tabs: [['dim', '维度 36'], ['mod', '修饰词 142'], ['per', '统计周期 18'], ['der', '派生方式 11']].map(x => ({ label: x[1], cls: s.tab === x[0] ? 'on' : '', go: () => this.setState({ tab: x[0] }) })),
+head: t.h, tabName: t.n,
+rows: t.r.map(r => { const k = s.tab + r[0]; const off = !!s.off[k]; return { a: r[0], b: r[1], c: r[2], d: r[3], e: off ? '停用' : '启用', sc: off ? 'mu' : 'ok', tog: () => { const o = Object.assign({}, s.off); o[k] = !off; this.setState({ off: o }); this.mToast(r[1] + (off ? ' 已启用' : ' 已停用')); } }; }),
+add: () => this.mToast('新增' + t.n + '（演示）')
+};
+}
+}

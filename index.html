@@ -1,4 +1,10 @@
 <!doctype html>
+<!--
+[INPUT]: 两版字典与实施方案的静态入口。
+[OUTPUT]: 站点导航。
+[POS]: 仓库根页，连接独立构建的三个目录。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -28,7 +34,7 @@ a.card:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,24,40,.08)
 </head>
 <body>
 <div class="wrap">
-  <div class="hd"><div class="logo"></div><div><h1>数仓字典</h1><p>选择要查看的数仓版本</p></div></div>
+  <div class="hd"><div class="logo"></div><div><h1>票付通数据平台</h1><p>选择数仓字典、实施方案或交互原型</p></div></div>
   <div class="grid">
     <a class="card" href="3.0/dist/index.html">
       <div class="ver"><b>3.0</b><span>PFT3.0 数仓字典</span></div>
@@ -38,8 +44,15 @@ a.card:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(16,24,40,.08)
       <div class="ver"><b>2.0</b><span>PFT2.0 数仓字典</span></div>
       <span class="tag g">DataWorks</span>
     </a>
+    <a class="card" href="implementation/index.html">
+      <div class="ver"><b>实施方案</b></div>
+      <span class="tag g">架构 · 产品 · 验收</span>
+    </a>
+    <a class="card" href="implementation/ui-mock/index.html">
+      <div class="ver"><b>交互原型</b></div>
+      <span class="tag">PDT · PDD · PDQ</span>
+    </a>
   </div>
-  <div class="foot">各版本页面由对应目录的 build.py 生成：3.0/builder/build.py、2.0/builder/build.py</div>
 </div>
 </body>
 </html>

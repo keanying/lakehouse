@@ -9,20 +9,25 @@
 <x-dc>
 <helmet>
 <style>
+*{box-sizing:border-box}
+:focus-visible{outline:3px solid #1644bf;outline-offset:3px}
+:disabled{cursor:not-allowed}
+.tip{position:relative}.tip:focus:after,.tip:hover:after{content:attr(aria-label);position:absolute;top:115%;right:-10px;z-index:10;background:#213552;color:white;font:13px/1.6 system-ui;padding:8px 12px;border-radius:6px;width:min(230px,60vw);white-space:normal}
+@media(max-width:760px){.nav{max-height:190px;overflow:auto}main{padding:12px!important}header{gap:10px}.card{overflow:auto}main>div{max-width:100%}}
 body{margin:0;background:#f5f7fb}
 .nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
-.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#1d4ed8;font-weight:600}
 .nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
 .card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
 .ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
-.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
-.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
-.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#1d4ed8;background:#eef2ff;color:#1d4ed8}
 .st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
-.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
-.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
-.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#1d4ed8}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #7889a5;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
 .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
 .t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
 .t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
@@ -31,22 +36,22 @@ body{margin:0;background:#f5f7fb}
 .mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
 .tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
 .tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
-.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.tabs .on{background:#fff;color:#1d4ed8;box-shadow:0 1px 2px rgba(36,52,80,.1)}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
 .ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
-.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#1d4ed8;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
 .kpi b{display:block;font-size:24px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
 .li{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eef2f8;font-size:13px}
 .li:last-child{border-bottom:0}
-.li a{color:#243450;text-decoration:none}.li a:hover{color:#2c65f5}
+.li a{color:#243450;text-decoration:none}.li a:hover{color:#1d4ed8}
 </style>
 </helmet>
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
-<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
-<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<nav class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #1d4ed8; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
 <a href="Main.dc.html">总览</a>
 <h3>PDQ 即席自助</h3>
-<a class="on" href="PdqHome.dc.html">首页</a>
+<a class="on" aria-current="page" href="PdqHome.dc.html">首页</a>
 <a href="PdqMetric.dc.html">指标查询</a>
 <a href="PdqDataset.dc.html">数据集浏览</a>
 <a href="PdqSql.dc.html">SQL 查询</a>
@@ -71,34 +76,94 @@ body{margin:0;background:#f5f7fb}
 <a href="PddApps.dc.html">应用管理</a>
 <a href="PddStats.dc.html">调用统计</a>
 <a href="PddAudit.dc.html">审计查询</a>
-</aside>
+</nav>
 <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
 <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
 <div><div style="font-size: 12px; color: #5b6b85">PDQ 即席自助</div><h1 style="margin: 2px 0 0; font-size: 20px">首页</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="st in">数据范围：3 个商户</span></div>
 </header>
+<div class="mut" style="font-size:12px">交互演示 · 3.0 字典 · 模拟数据日 2026-12-20 · 操作仅存本机，不调用生产服务</div>
 <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
 <section class="card" style="display: flex; gap: 8px; align-items: center; padding: 10px 12px">
 <input class="inp" aria-label="问一个数据问题" placeholder="问一个数据问题，如：上个月各景区核销率，和去年比" value="{{q}}" onChange="{{onQ}}" style="flex: 1; border: 0; font-size: 14px">
 <a class="btn pri" href="PdqAsk.dc.html" onClick="{{ask}}">问数</a>
 </section>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
-<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><a class="card kpi" href="PdqMetric.dc.html" style="text-decoration: none; color: #243450"><div class="ttl">{{k.n}} <sc-if value="{{k.rt}}" hint-placeholder-val="{{ true }}"><span class="st in">实时</span></sc-if></div><b>{{k.v}}</b><span class="mut" style="font-size: 12px">{{k.cmpL}} <span class="{{k.cc}}">{{k.cmp}}</span></span></a></sc-for>
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><a class="card kpi" href="PdqMetric.dc.html" onClick="{{k.go}}" style="text-decoration: none; color: #243450"><div class="ttl">{{k.n}} <sc-if value="{{k.rt}}" hint-placeholder-val="{{ true }}"><span class="st in">实时</span></sc-if></div><b>{{k.v}}</b><span class="mut" style="font-size: 12px">{{k.cmpL}} <span class="{{k.cc}}">{{k.cmp}}</span></span></a></sc-for>
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
 <section class="card"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><h2 class="ttl">我的收藏</h2><a class="lk" href="PdqMine.dc.html" style="font-size: 12px">全部</a></div>
-<sc-for list="{{favs}}" as="f" hint-placeholder-count="4"><div class="li"><a href="{{f.href}}">{{f.n}}</a><span class="st mu">{{f.t}}</span></div></sc-for></section>
+<sc-for list="{{favs}}" as="f" hint-placeholder-count="4"><div class="li"><a href="{{f.href}}" onClick="{{f.go}}">{{f.n}}</a><span class="st mu">{{f.t}}</span></div></sc-for></section>
 <section class="card"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px"><h2 class="ttl">最近查询</h2><a class="lk" href="PdqMine.dc.html" style="font-size: 12px">全部</a></div>
-<sc-for list="{{recent}}" as="r" hint-placeholder-count="4"><div class="li"><a href="{{r.href}}">{{r.n}}</a><span class="mut">{{r.t}}</span></div></sc-for></section>
+<sc-for list="{{recent}}" as="r" hint-placeholder-count="4"><div class="li"><a href="{{r.href}}" onClick="{{r.go}}">{{r.n}}</a><span class="mut">{{r.t}}</span></div></sc-for></section>
 </div>
 </main>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
 class Component extends DCLogic {
+mTrade({sel, per = '本月', dim = '商户', f = false, rt = false, tenants = [1001,1002,1003]}) {
+  const metrics = {
+    A007: ['支付金额', '元', '成交金额，不扣退款'],
+    A008: ['支付买家数', '人', '排除占位买家，按买家集合去重'],
+    A005: ['支付子单数', '单', '首次变为 PAID 的子单数'],
+    A025: ['退款金额', '元', '退款完成的金额'],
+    A021: ['核销金额', '元', '成功核销票对应的分摊单价']
+  };
+  const channel = dim === '渠道类型' || f;
+  const payOnly = sel.length === 1 && sel[0] === 'A007';
+  const live = rt && payOnly && !channel && !['上月','上周'].includes(per);
+  const periods = {
+    当日: [354,354], 本周: [348,354], 上周: [341,347], 本月: [335,354],
+    上月: [305,334], '近 30 日': [325,354], 本年: [1,354]
+  };
+  let [start,end] = periods[per];
+  if (end === 354 && !live) {
+    end--;
+    if (['当日','近 30 日'].includes(per)) start--;
+  }
+  const iso = n => new Date(Date.UTC(2026,0,n)).toISOString().slice(0,10);
+  const days = end - start + 1;
+  const stores = ['示例景区 A','示例景区 B','示例乐园 C'];
+  const channels = ['小程序','H5','PC','线下','API'];
+  const names = dim === '商户' ? stores.filter((_,i)=>tenants.includes(1001+i)) : f ? channels.slice(0,1) : channels;
+  const bucket = () => ({A007:0,A005:0,A025:0,A021:0,buyers:new Set()});
+  const groups = names.map(bucket);
+  const total = bucket();
+  for (let day=start; day<=end; day++) {
+    stores.forEach((name,i)=>{
+      if (!tenants.includes(1001+i)) return;
+      channels.forEach((ch,j)=>{
+        if (f && j !== 0) return;
+        const n = (4-i)*(6-j)*(day%7+3);
+        const group = groups[names.indexOf(dim === '商户' ? name : ch)];
+        for (const b of [group,total]) {
+          b.A007 += n * (100 + j);
+          b.A005 += n;
+          b.A025 += (n % 11) * 100;
+          b.A021 += (n - n % 11) * 100;
+          if (sel.includes('A008')) {
+            for (let k=0; k<n; k++) b.buyers.add((day*97+i*79+j*11+k)%1531);
+          }
+        }
+      });
+    });
+  }
+  const values = b => ({A007:b.A007,A005:b.A005,A025:b.A025,A021:b.A021,A008:b.buyers.size});
+  const source = channel ? 'ads_ord_channel_sales_structure_di · 渠道列转行' :
+    live ? '离线 + 今日 pay_today_amt' : 'ads_ord_tenant_trade_overview_di';
+  const reason = sel.includes('A008') ? '买家按跨日集合去重，仅支持离线商户口径' :
+    channel ? '按渠道金额列取数，仅支持离线 A007' :
+    !payOnly ? '组合指标统一取离线定版' : live ? '今日实时，往日定版' : '离线定版';
+  return {metrics, periods, days, names, live, payOnly, source, reason,
+    range: iso(start)+' 至 '+iso(end), asof: iso(end)+(live?' 10:42':' 定版'),
+    totals: values(total), items: groups.map(values)};
+}
+
 componentDidMount() {
 this._h = () => this.setState({ db: this.mLoad() });
 this._h();
+if (this.restore) this.restore(this.mLoad());
 window.addEventListener('storage', this._h);
 }
 componentWillUnmount() {
@@ -106,12 +171,13 @@ window.removeEventListener('storage', this._h);
 clearTimeout(this._t);
 }
 mLoad() {
-try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+try { return JSON.parse(localStorage.getItem('pft_mock_v2') || '{}'); } catch (e) { return {}; }
 }
 mSave(patch) {
 const d = Object.assign(this.mLoad(), patch);
-try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+try { localStorage.setItem('pft_mock_v2', JSON.stringify(d)); } catch (e) { this.mToast('本地存储不可用，未保存'); return false; }
 this.setState({ db: d });
+return true;
 }
 mDb() {
 return (this.state && this.state.db) || {};
@@ -134,11 +200,15 @@ vals() {
 const db = this.mDb();
 const s = this.mS({ q: '' });
 const H = { '指标查询': 'PdqMetric', 'SQL': 'PdqSql', '数据集': 'PdqDataset', '问数': 'PdqAsk' };
-const favs = (db.fav || []).map(f => ({ n: f.n, t: f.t, href: H[f.t] + '.dc.html' })).concat([{ n: '各商户本月 GMV 与同比', t: '指标查询', href: 'PdqMetric.dc.html' }, { n: '小程序渠道 Top10 商户', t: 'SQL', href: 'PdqSql.dc.html' }, { n: '订单明细 · 近 7 日退款单', t: '数据集', href: 'PdqDataset.dc.html' }]).slice(0, 5);
-const recent = (db.history || []).map(h => ({ n: h.n, t: h.time, href: H[h.type] + '.dc.html' })).concat([{ n: '本月支付金额 × 商户', t: '10:42', href: 'PdqMetric.dc.html' }, { n: '春节-五一复购', t: '09:58', href: 'PdqSql.dc.html' }, { n: '上月核销率 × 景区', t: '昨天', href: 'PdqAsk.dc.html' }]).slice(0, 5);
+const replay=(type,q)=>()=>this.mSave({[{'SQL':'sqlQuery','数据集':'datasetQuery','指标查询':'metricQuery'}[type]]:q||null});
+const live=this.mTrade({sel:['A007'],per:'当日',rt:true});
+const day=this.mTrade({sel:['A008','A005'],per:'当日'});
+const month=this.mTrade({sel:['A007']});
+const favs = (db.fav || []).map(f => ({ n: f.n, t: f.t, go:replay(f.t,f.q),href: H[f.t] + '.dc.html' })).concat([{ n: '各商户本月交易总览', t: '指标查询', href: 'PdqMetric.dc.html' }, { n: '小程序渠道 Top10 商户', t: 'SQL', href: 'PdqSql.dc.html' }, { n: '订单明细 · 近 7 日退款单', t: '数据集', href: 'PdqDataset.dc.html' }]).slice(0, 5);
+const recent = (db.history || []).map(h => ({ n: h.n, t: h.time, go:replay(h.type,h.q),href: H[h.type] + '.dc.html' })).concat([{ n: '本月支付金额 × 商户', t: '10:42', href: 'PdqMetric.dc.html' }, { n: '春节-五一复购', t: '09:58', href: 'PdqSql.dc.html' }, { n: '上月核销率 × 景区', t: '昨天', href: 'PdqAsk.dc.html' }]).slice(0, 5);
 return {
-q: s.q, onQ: e => this.setState({ q: e.target.value }), ask: () => this.mSave({ askQ: s.q.trim() || '上个月各景区的核销率是多少，和去年比呢' }),
-kpis: [{ n: '今日支付金额（元）', v: '486,320', rt: true, cmpL: '较昨日同时段', cmp: '↑ 6.4%', cc: 'up' }, { n: '今日支付买家数', v: '3,412', rt: true, cmpL: '较昨日同时段', cmp: '↑ 2.9%', cc: 'up' }, { n: '今日核销票数', v: '5,068', rt: true, cmpL: '较昨日同时段', cmp: '↓ 1.2%', cc: 'dn' }, { n: '本月支付金额（元）', v: '12,846,300', rt: false, cmpL: '同比', cmp: '↑ 15.6%', cc: 'up' }],
+q: s.q, onQ: e => this.setState({ q: e.target.value }), ask: () => this.mSave({ askQ: s.q.trim() || '上月各商户核销金额' }),
+kpis:[['今日支付金额（元）',live,'A007'],['昨日支付买家数',day,'A008'],['昨日支付子单数',day,'A005'],['本月支付金额（元）',month,'A007']].map(([n,t,c])=>({n,v:t.totals[c].toLocaleString('en-US'),go:()=>this.mSave({metricQuery:{sel:[c],per:t===month?'本月':'当日',rt:t.live}}),rt:t.live,cmpL:t.asof,cmp:'',cc:'mut'})),
 favs, recent
 };
 }

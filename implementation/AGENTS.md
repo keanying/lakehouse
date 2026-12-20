@@ -1,0 +1,21 @@
+# implementation/
+
+> L2 | Parent: ../AGENTS.md
+
+- README.md 说明方案阅读顺序。
+- 01_需求理解与方案框架.md 对齐需求与模块边界。
+- 02_数据流架构.md 连接两版来源、分层与服务。
+- 03_实施架构与流程.md 说明实施图。
+- 03_实施架构与流程.html 展示部署与交互。
+- 04_技术方案与里程碑.md 定义人员和验收节点。
+- 04_技术方案与里程碑.html 展示实施排期与技术选择。
+- 05_里程碑与排期.html 展示排期明细。
+- 技术方案/ 定义分层方案与发布验收。
+- 产品技术方案/ 定义 PDT、PDD、PDQ 的接口与交互。
+- UI页面清单.md 对照原型与演示路线。
+- ui-mock/ 从同一份页面定义生成画布和本地入口。
+- build_index.py 打包 Markdown，链接独立页面。
+- index.html 为构建生成的离线阅读入口。
+- check_contract.py 读取双版本构建结果，核对指标和视图。
+
+[PROTOCOL]: Update this header on change, then check AGENTS.md

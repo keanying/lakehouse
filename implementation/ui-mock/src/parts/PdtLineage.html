@@ -1,0 +1,108 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「血缘追溯」的界面与交互。
+[POS]: PdtLineage 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 血缘追溯
+CRUMB: PDT 标签中心
+ACTIONS: <input class="inp" type="search" aria-label="搜索指标、表或字段" value="{{search}}" placeholder="搜索字段或表" onChange="{{find}}" style="width: 240px"><div class="tabs"><sc-for list="{{dirs}}" as="d" hint-placeholder-count="3"><button class="{{d.cls}}" onClick="{{d.go}}">{{d.label}}</button></sc-for></div>
+===
+.ln{flex:1 1 100px;min-width:0;background:#fff;border:1px solid #e5ebf5;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:5px;font-size:12px}
+.ln.cur{border-color:#1d4ed8;box-shadow:0 0 0 2px #dfe7fd}
+.ln .ly{align-self:flex-start;padding:0 6px;border-radius:3px;font-size:11px;font-weight:600;line-height:18px}
+.ln .tn{font-weight:600;overflow-wrap:anywhere;line-height:1.35}
+.ln .f{padding:2px 6px;border-radius:4px;overflow-wrap:anywhere;font-family:Consolas,monospace;font-size:11px;color:#435370;border:0;background:none;text-align:left;cursor:pointer}
+.ln .f:hover{background:#f1f4fa}.ln .f.on{background:#1d4ed8;color:#fff}
+.ar{flex:0 0 12px;align-self:center;color:#1d4ed8;font-size:15px;text-align:center}
+.kc{display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border-radius:999px;font-size:12px;font-family:Consolas,monospace}
+===
+<section class="card" aria-label="溯源链" style="background: #f7f9fd; display: flex; flex-direction: column; gap: 10px">
+<h2 class="ttl">溯源链 <span class="tip" title="来自 3.0 字典字段血缘，以加工 SQL 为准；点字段查看详情，悬停卡片看加工口径">!</span></h2>
+<div style="display: flex; flex-wrap: wrap; gap: 2px; align-items: stretch">
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="7"><div class="ln {{n.cur}}" title="{{n.x}}"><span class="ly {{n.lc}}">{{n.ly}}</span><div class="tn">{{n.tn}}</div><sc-for list="{{n.fields}}" as="f" hint-placeholder-count="2"><button class="f {{f.cls}}" onClick="{{f.go}}">{{f.n}}</button></sc-for></div><sc-if value="{{n.arrow}}" hint-placeholder-val="{{ true }}"><span class="ar" aria-hidden="true">→</span></sc-if></sc-for>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" aria-label="字段详情" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+<div><div class="mut" style="font-size: 12px">选中字段</div><h2 class="mono" style="margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere">{{fd.key}}</h2></div>
+<div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px 10px"><span class="mut">类型</span><span>{{fd.type}}</span><span class="mut">说明</span><span>{{fd.desc}}</span><span class="mut">加工</span><span>{{fd.proc}}</span></div>
+<sc-if value="{{showUp}}" hint-placeholder-val="{{ true }}"><div><div class="mut" style="font-size: 12px; margin-bottom: 4px">上游</div><div class="mono" style="display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere"><sc-for list="{{fd.up}}" as="u" hint-placeholder-count="2"><span>↑ {{u}}</span></sc-for></div></div></sc-if>
+<sc-if value="{{showDown}}" hint-placeholder-val="{{ true }}"><div><div class="mut" style="font-size: 12px; margin-bottom: 4px">下游</div><div class="mono" style="display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere"><sc-for list="{{fd.down}}" as="u" hint-placeholder-count="2"><span>↓ {{u}}</span></sc-for></div></div></sc-if>
+<sc-if value="{{showImpact}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px"><div class="mut" style="font-size: 12px">改动这个字段会影响</div><sc-for list="{{impact}}" as="i" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 8px"><span><span class="st {{i.c}}">{{i.k}}</span> <span class="mono">{{i.n}}</span></span><span class="mut">{{i.o}}</span></div></sc-for></div></sc-if>
+</section>
+
+<section class="card" aria-label="键与可关联表" style="flex: 999 1 540px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center"><h2 class="ttl"><span class="mono" style="font-size: 13px">{{tb.name}}</span> 键与可关联表</h2><span class="mut" style="font-size: 12px">{{tb.grain}}</span></div>
+<div><sc-for list="{{tb.keys}}" as="k" hint-placeholder-count="4"><span class="kc {{k.c}}">{{k.l}}</span></sc-for></div>
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 560px">
+<thead><tr><th scope="col" style="width: 32%">可关联表</th><th scope="col" style="width: 34%">关联条件</th><th scope="col" style="width: 10%">基数</th><th scope="col" class="num" style="width: 12%">命中率</th><th scope="col" style="width: 12%"><br></th></tr></thead>
+<tbody><sc-for list="{{tb.rels}}" as="r" hint-placeholder-count="3"><tr class="{{r.rs}}"><th scope="row" class="mono">{{r.t}}</th><td>{{r.on}} <span class="mut">{{r.extra}}</span></td><td>{{r.card}}</td><td class="num"><span class="{{r.hc}}">{{r.hit}}</span></td><td><button class="btn" style="height: 24px; font-size: 12px" onClick="{{r.go}}">JOIN</button></td></tr></sc-for></tbody>
+</table>
+</div>
+<pre class="code">{{join}}</pre>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button class="btn" onClick="{{copy}}">复制</button><a class="btn" href="PdqSql.dc.html">在 SQL 查询中打开</a></div>
+</section>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const db = this.mDb();
+const s = this.mS({ dir: 'up', f: 'dwd_ord_order_di.unit_price_amt', j: 0 });
+const N = [
+['源库', 'mu', 'pft-order.t_order', ['unit_price', 'quantity'], '业务库子单表，金额单位：分'],
+['ODS', 'mu', 'ods_ord_order_di', ['unit_price', 'quantity'], '1:1 同步，天级增量'],
+['DWD', 'in', 'dwd_ord_order_di', ['unit_price_amt', 'buy_ticket_qty'], 'unit_price ÷100 转元；quantity 改名'],
+['DWS', 'ok', 'dws_ord_tenant_sku_channel_trade_di', ['pay_amt'], 'SUM(unit_price_amt × buy_ticket_qty)，只算已支付子单'],
+['DWS', 'ok', 'dws_sup_tenant_trade_di', ['pay_amt'], '按租户汇总'],
+['ADS', 'wa', 'ads_ord_tenant_trade_overview_di', ['pay_amt'], '统计日当天'],
+['指标', 'ok', 'M0001-D1-VAL 当日支付金额', ['A007', '当日'], '派生：A007 × 当日']
+];
+const FD = {
+'pft-order.t_order.unit_price': ['BIGINT', '单价（分）', '业务库原始字段', [], ['ods_ord_order_di.unit_price']],
+'pft-order.t_order.quantity': ['INT', '购买数量', '业务库原始字段', [], ['ods_ord_order_di.quantity']],
+'ods_ord_order_di.unit_price': ['BIGINT', '单价（分）', '1:1 同步', ['pft-order.t_order.unit_price'], ['dwd_ord_order_di.unit_price_amt']],
+'ods_ord_order_di.quantity': ['INT', '购买数量', '1:1 同步', ['pft-order.t_order.quantity'], ['dwd_ord_order_di.buy_ticket_qty']],
+'dwd_ord_order_di.unit_price_amt': ['DECIMAL(18,6) · 度量', '子单单价（元）', 'unit_price ÷100 转元，改名', ['ods_ord_order_di.unit_price', 'pft-order.t_order.unit_price'], ['dws_ord_tenant_sku_channel_trade_di.pay_amt', 'dws_sup_tenant_trade_di.pay_amt', 'ads_ord_tenant_trade_overview_di.pay_amt → M0001-D1-VAL']],
+'dwd_ord_order_di.buy_ticket_qty': ['INT · 度量', '购买票数', 'quantity 改名', ['ods_ord_order_di.quantity'], ['dws_ord_tenant_sku_channel_trade_di.pay_amt', 'dws_ord_tenant_sku_channel_trade_di.pay_ticket_qty']],
+'dws_ord_tenant_sku_channel_trade_di.pay_amt': ['DECIMAL(18,6) · 指标', '支付金额（GMV）', 'SUM(unit_price_amt × buy_ticket_qty)，子单已支付', ['dwd_ord_order_di.unit_price_amt', 'dwd_ord_order_di.buy_ticket_qty'], ['dws_sup_tenant_trade_di.pay_amt', 'A007 支付金额']],
+'dws_sup_tenant_trade_di.pay_amt': ['DECIMAL(18,6) · 指标', '支付金额（GMV）', '按租户汇总', ['dws_ord_tenant_sku_channel_trade_di.pay_amt'], ['ads_ord_tenant_trade_overview_di.pay_amt', 'PDD API merchant/trade-overview']],
+'ads_ord_tenant_trade_overview_di.pay_amt': ['DECIMAL(18,6) · 指标', '当日支付金额', '统计日当天', ['dws_sup_tenant_trade_di.pay_amt'], ['M0001-D1-VAL 当日支付金额', '3.0 商户后台报表']],
+'M0001-D1-VAL 当日支付金额.A007': ['原子指标', '支付金额（GMV）', '原子指标', ['dws_sup_tenant_trade_di.pay_amt'], ['M0001-D1-VAL', 'DEMO-客单 客单价']],
+'M0001-D1-VAL 当日支付金额.当日': ['统计周期', '当日 D1', 'dim_opr_period_f', [], ['M0001-D1-VAL']]
+};
+const R = (t, on, extra, card, hit) => ({ t, on, extra, card, hit });
+const TB = {
+'dwd_ord_order_di': { grain: '1 行 = 1 子单 · 分区 travel_date', keys: [['主键 order_id', 'wa'], ['业务主键 order_no', 'wa'], ['外键 seller_tenant_id', 'in'], ['外键 sku_id', 'in'], ['外键 channel_id', 'in'], ['外键 buyer_customer_id', 'in'], ['退化维度 order_group_no', 'mu']], rels: [R('dim_prd_sku_zip', 'sku_id', '+ 拉链有效期', 'N:1', '99.95%'), R('dim_sup_tenant_zip', 'seller_tenant_id = tenant_id', '+ 拉链有效期', 'N:1', '99.98%'), R('dim_trf_channel_df', 'channel_id', '', 'N:1', '99.60%'), R('dim_cus_customer_zip', 'buyer_customer_id = customer_id', '+ 拉链有效期', 'N:1', '97.20%'), R('dwd_ord_order_group_di', 'order_group_no', '+ 分区相等', 'N:1', '100%'), R('dwd_ord_ticket_di', 'order_id', '一对多，注意重复', '1:N', '100%')] },
+'dws_ord_tenant_sku_channel_trade_di': { grain: '1 行 = 租户 × SKU × 渠道 × 日', keys: [['粒度键 seller_tenant_id', 'in'], ['粒度键 sku_id', 'in'], ['粒度键 channel_id', 'in']], rels: [R('dim_sup_tenant_zip', 'seller_tenant_id = tenant_id', '+ 拉链有效期', 'N:1', '99.98%'), R('dim_prd_sku_zip', 'sku_id', '+ 拉链有效期', 'N:1', '99.95%'), R('dim_trf_channel_df', 'channel_id', '', 'N:1', '99.60%')] },
+'dws_sup_tenant_trade_di': { grain: '1 行 = 租户 × 日', keys: [['粒度键 seller_tenant_id', 'in']], rels: [R('dim_sup_tenant_zip', 'seller_tenant_id = tenant_id', '+ 拉链有效期', 'N:1', '99.98%')] },
+'ads_ord_tenant_trade_overview_di': { grain: '1 行 = 租户 × 日', keys: [['粒度键 travel_date', 'in'], ['粒度键 seller_tenant_id', 'in']], rels: [R('dim_sup_tenant_zip', 'seller_tenant_id = tenant_id', '+ 拉链有效期', 'N:1', '99.98%'), R('dim_opr_period_f', 'travel_date 在周期区间内', '统计周期时间表', 'N:M', '100%')] },
+'ods_ord_order_di': { grain: '1 行 = 1 条源记录', keys: [['主键 id', 'wa'], ['外键 seller_tenant_id', 'in']], rels: [R('ods_ord_order_group_di', 'order_group_no', '+ 分区相等', 'N:1', '100%')] }
+};
+const tname = s.f.slice(0, s.f.lastIndexOf('.'));
+const d = FD[s.f] || ['—', '—', '—', [], []];
+const tb = TB[tname] || { grain: tname.indexOf('pft-order') === 0 ? '业务库表' : '指标', keys: [['无登记键', 'mu']], rels: [] };
+const j = tb.rels[s.j] || tb.rels[0];
+const al = { dim_prd_sku_zip: 's', dim_sup_tenant_zip: 'm', dim_trf_channel_df: 'c', dim_cus_customer_zip: 'u', dwd_ord_order_group_di: 'g', dwd_ord_ticket_di: 'k', dim_opr_period_f: 'p', ods_ord_order_group_di: 'g' };
+let join = '-- 该表没有登记可关联关系';
+if (j) { const a = al[j.t] || 'x'; const on = j.on.indexOf(' = ') > 0 ? 'o.' + j.on.split(' = ')[0] + ' = ' + a + '.' + j.on.split(' = ')[1] : j.on.indexOf(' ') > 0 ? j.on : 'o.' + j.on + ' = ' + a + '.' + j.on; join = 'FROM ' + tname + ' o\nJOIN ' + j.t + ' ' + a + '\n  ON ' + on + (j.extra.indexOf('拉链') >= 0 ? "\n AND o.travel_date = " + a + ".travel_date\n AND " + a + ".end_date = '9999-12-31'" : j.extra.indexOf('分区') >= 0 ? '\n AND o.travel_date = ' + a + '.travel_date' : ''); }
+const apiImpact = Object.keys(db.apis || {}).filter(p=>db.apis[p].metrics?.includes("A007")).map(p => ({ k: 'API', c: 'in', n: p, o: '数据服务组' }));
+return {
+dirs: [['up', '上游'], ['down', '下游'], ['impact', '影响分析']].map(x => ({ label: x[1], cls: s.dir === x[0] ? 'on' : '', go: () => this.setState({ dir: x[0] }) })),
+search:s.search||'',find:e=>{
+ const search=e.target.value;
+ const key=Object.keys(FD).find(k=>k.toLowerCase().includes(search.trim().toLowerCase()));
+ this.setState({search,f:key||s.f,j:0});
+ if(!key)this.mToast('未匹配当前血缘图中的表或字段');
+},
+nodes: N.map((n, i) => ({ ly: n[0], lc: n[1], tn: n[2], x: n[4], arrow: i < N.length - 1, cur: n[2] === tname ? 'cur' : '', fields: n[3].map(f => ({ n: f, cls: s.f === n[2] + '.' + f ? 'on' : '', go: () => this.setState({ f: n[2] + '.' + f, j: 0 }) })) })),
+fd: { key: s.f, type: d[0], desc: d[1], proc: d[2], up: d[3].length ? d[3] : ['（源头）'], down: d[4].length ? d[4] : ['（无）'] },
+showUp: s.dir !== 'impact', showDown: s.dir !== 'impact', showImpact: s.dir === 'impact',
+impact: d[4].map(x => ({ k: x.indexOf('API') >= 0 ? 'API' : /^[AB]\d/.test(x) ? '指标' : x.indexOf('3.0') === 0 ? '报表' : '表', c: x.indexOf('API') >= 0 ? 'in' : 'mu', n: x, o: x.indexOf('ads') === 0 ? '交易组' : '数仓组' })).concat(apiImpact),
+tb: { name: tname, grain: tb.grain, keys: tb.keys.map(k => ({ l: k[0], c: k[1] })), rels: tb.rels.map((r, i) => Object.assign({}, r, { rs: i === s.j ? 'rs' : '', hc: parseFloat(r.hit) < 99 ? 'st wa' : '', go: () => this.setState({ j: i }) })) },
+join, copy: () => this.mToast('已复制 JOIN 片段')
+};
+}
+}

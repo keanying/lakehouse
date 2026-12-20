@@ -9,20 +9,25 @@
 <x-dc>
 <helmet>
 <style>
+*{box-sizing:border-box}
+:focus-visible{outline:3px solid #1644bf;outline-offset:3px}
+:disabled{cursor:not-allowed}
+.tip{position:relative}.tip:focus:after,.tip:hover:after{content:attr(aria-label);position:absolute;top:115%;right:-10px;z-index:10;background:#213552;color:white;font:13px/1.6 system-ui;padding:8px 12px;border-radius:6px;width:min(230px,60vw);white-space:normal}
+@media(max-width:760px){.nav{max-height:190px;overflow:auto}main{padding:12px!important}header{gap:10px}.card{overflow:auto}main>div{max-width:100%}}
 body{margin:0;background:#f5f7fb}
 .nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
-.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#1d4ed8;font-weight:600}
 .nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
 .card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
 .ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
-.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
-.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
-.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#1d4ed8;background:#eef2ff;color:#1d4ed8}
 .st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
-.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
-.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
-.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#1d4ed8}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #7889a5;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
 .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
 .t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
 .t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
@@ -31,18 +36,18 @@ body{margin:0;background:#f5f7fb}
 .mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
 .tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
 .tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
-.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.tabs .on{background:#fff;color:#1d4ed8;box-shadow:0 1px 2px rgba(36,52,80,.1)}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
 .ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
-.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#1d4ed8;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
 .dl button{display:flex;justify-content:space-between;width:100%;padding:7px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
-.dl button.on{background:#eef2ff;color:#2c65f5}
+.dl button.on{background:#eef2ff;color:#1d4ed8}
 .ob{background:#f7f9fd;border-radius:8px;padding:10px 12px;font-size:12px;display:flex;flex-direction:column;gap:4px}
 </style>
 </helmet>
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
-<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
-<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<nav class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #1d4ed8; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
 <a href="Main.dc.html">总览</a>
 <h3>PDQ 即席自助</h3>
 <a href="PdqHome.dc.html">首页</a>
@@ -64,18 +69,19 @@ body{margin:0;background:#f5f7fb}
 <a href="PdtCrowd.dc.html">人群圈选</a>
 <a href="PdtCrowdPkg.dc.html">人群包</a>
 <h3>PDD 数据服务</h3>
-<a class="on" href="PddDatasets.dc.html">数据集</a>
+<a class="on" aria-current="page" href="PddDatasets.dc.html">数据集</a>
 <a href="PddApis.dc.html">API 管理</a>
 <a href="PddPublish.dc.html">API 编辑</a>
 <a href="PddApps.dc.html">应用管理</a>
 <a href="PddStats.dc.html">调用统计</a>
 <a href="PddAudit.dc.html">审计查询</a>
-</aside>
+</nav>
 <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
 <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
 <div><div style="font-size: 12px; color: #5b6b85">PDD 数据服务</div><h1 style="margin: 2px 0 0; font-size: 20px">数据集</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><button class="btn" onClick="{{imp}}">从 StarRocks 导入</button><button class="btn pri" onClick="{{imp}}">新建数据集</button></div>
 </header>
+<div class="mut" style="font-size:12px">交互演示 · 3.0 字典 · 模拟数据日 2026-12-20 · 操作仅存本机，不调用生产服务</div>
 <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <section class="card dl" aria-label="数据集列表" style="flex: 1 1 200px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
@@ -87,7 +93,7 @@ body{margin:0;background:#f5f7fb}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
 <div class="ob"><span class="mut">离线（定版）</span><span class="mono" style="word-break: break-all">{{cur.off}}</span><span><span class="st ok">READY 至 12-19</span></span></div>
 <div class="ob"><span class="mut">实时（当日）</span><span class="mono" style="word-break: break-all">{{cur.rt}}</span><span><span class="st {{cur.rtc}}">{{cur.rtTag}}</span></span></div>
-<div class="ob"><span class="mut">行级权限字段 <span class="tip" title="由 PDS 解析数据范围后注入查询条件">!</span></span><span class="mono">seller_tenant_id</span><span class="mut">商户</span></div>
+<div class="ob"><span class="mut">行级权限字段 <span class="tip" tabindex="0" role="note" aria-label="由 PDS 解析数据范围后注入查询条件">?</span></span><span class="mono">{{cur.scope}}</span><span class="mut">商户</span></div>
 </div>
 </section>
 <section class="card" style="display: flex; flex-direction: column; gap: 12px">
@@ -107,6 +113,7 @@ class Component extends DCLogic {
 componentDidMount() {
 this._h = () => this.setState({ db: this.mLoad() });
 this._h();
+if (this.restore) this.restore(this.mLoad());
 window.addEventListener('storage', this._h);
 }
 componentWillUnmount() {
@@ -114,12 +121,13 @@ window.removeEventListener('storage', this._h);
 clearTimeout(this._t);
 }
 mLoad() {
-try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+try { return JSON.parse(localStorage.getItem('pft_mock_v2') || '{}'); } catch (e) { return {}; }
 }
 mSave(patch) {
 const d = Object.assign(this.mLoad(), patch);
-try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+try { localStorage.setItem('pft_mock_v2', JSON.stringify(d)); } catch (e) { this.mToast('本地存储不可用，未保存'); return false; }
 this.setState({ db: d });
+return true;
 }
 mDb() {
 return (this.state && this.state.db) || {};
@@ -142,17 +150,20 @@ vals() {
 const s = this.mS({ cur: 0, tab: 'f' });
 const F = (n, c, t, r, m, sv) => ({ n, c, t, r, m: m || '', s: sv || 'L1', sc: sv === 'L3 脱敏' ? 'st ba' : '' });
 const DS = [
-{ name: '交易总览', code: 'ds.trade_overview', owner: '交易组', tag: '实时', off: 'ads_ord_tenant_trade_overview_di', rt: 'ads_view_ord_tenant_trade_overview_r_di', fields: [F('travel_date', '日期', 'DATE', '时间'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('merchant_name', '商户名称', 'VARCHAR', '维度'), F('channel_type', '渠道类型', 'VARCHAR', '维度'), F('pay_amt', '支付金额', 'DECIMAL', '度量', 'A007', 'L2'), F('pay_buyer_bitmap', '支付买家', 'BITMAP', '度量', 'A008', 'L2')], used: ['merchant/trade-overview', 'merchant/trade-verify'] },
-{ name: '订单明细', code: 'ds.order_detail', owner: '交易组', tag: '实时', off: 'dwd_ord_order_di（服务副本）', rt: 'dwd_ord_order_r_di', fields: [F('order_no', '子单号', 'VARCHAR', '属性'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('sku_name', '产品', 'VARCHAR', '维度'), F('buy_ticket_qty', '票数', 'INT', '度量'), F('order_status', '状态', 'VARCHAR', '维度'), F('buyer_mobile', '买家手机', 'VARCHAR', '属性', '', 'L3 脱敏')], used: ['mp/order-detail'] },
-{ name: '核销明细', code: 'ds.verify_detail', owner: '核销组', tag: '实时', off: 'dwd_ord_ticket_verify_di', rt: 'dwd_ord_ticket_verify_r_di', fields: [F('verify_time', '核销时间', 'DATETIME', '时间'), F('scenic_id', '景区 ID', 'BIGINT', '维度'), F('verify_ticket_qty', '核销票数', 'INT', '度量', 'A032', 'L2'), F('verify_amt', '核销金额', 'DECIMAL', '度量', 'A021', 'L2')], used: ['merchant/verify-daily'] },
-{ name: '库存日况', code: 'ds.stock_daily', owner: '库存组', tag: 'T+1', off: 'dws_prd_sku_stock_df', rt: '—', fields: [F('travel_date', '日期', 'DATE', '时间'), F('sku_id', 'SKU', 'BIGINT', '维度'), F('stock_qty', '库存', 'INT', '度量')], used: [] }
+{ name: '交易总览', code: 'ds.trade_overview', owner: '交易组', tag: '实时', off: 'ads_ord_tenant_trade_overview_di', rt: 'ads_view_ord_tenant_trade_overview_r_di', fields: [F('travel_date', '日期', 'DATE', '时间'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('seller_tenant_name', '商户名称', 'VARCHAR', '维度'), F('pay_amt', '支付金额', 'DECIMAL(18,6)', '度量', 'A007', 'L2'), F('pay_buyer_bitmap', '支付买家（仅离线）', 'BITMAP', '度量', 'A008', 'L2')], used: ['merchant/trade-overview', 'merchant/trade-verify'] },
+{ name: '订单明细', code: 'ds.order_detail', owner: '交易组', tag: '实时', off: 'dwd_ord_order_di', rt: 'dwd_ord_order_r_di', fields: [F('order_no', '子单号', 'VARCHAR', '属性'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('sku_name', '产品', 'VARCHAR', '维度'), F('buy_ticket_qty', '票数', 'INT', '度量'), F('order_status', '状态', 'VARCHAR', '维度'), F('buyer_customer_id', '买家标识', 'BIGINT', '属性', '', 'L3 脱敏')], used: ['mp/order-detail'] },
+{ name: '核销明细', code: 'ds.verify_detail', owner: '核销组', tag: '实时', off: 'dwd_ord_verify_di', rt: 'dwd_ord_verify_r_di', fields: [F('verify_time', '核销时间', 'DATETIME', '时间'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('verify_person_qty', '核销人次', 'INT', '度量', 'A018', 'L2'), F('verify_amt', '核销金额', 'DECIMAL', '度量', 'A021', 'L2')], used: ['merchant/verify-daily'] },
+{ name: '库存日况', code: 'ds.stock_daily', owner: '库存组', tag: 'T+1', off: 'dws_inv_sku_stock_df', rt: '—', fields: [F('travel_date', '日期', 'DATE', '时间'), F('sku_id', 'SKU', 'BIGINT', '维度'), F('stock_available_qty', '可用库存', 'INT', '度量')], used: [] }
 ];
 const c = DS[s.cur];
 return {
 list: DS.map((d, i) => ({ name: d.name, tag: d.tag, tc: d.tag === '实时' ? 'in' : 'mu', cls: i === s.cur ? 'on' : '', pick: () => this.setState({ cur: i }) })),
 cur: Object.assign({}, c, { rtTag: c.rt === '—' ? '无实时' : '1 分钟刷新 · 10:42', rtc: c.rt === '—' ? 'mu' : 'in', used: c.used.length ? c.used : ['（暂无）'],
-sample: c.fields.map(f => f.n).join(' | ') + '\n' + c.fields.map(f => f.t === 'DECIMAL' ? '5218400.00' : f.t === 'BIGINT' ? '1001' : f.t === 'INT' ? '2' : f.t === 'BITMAP' ? '<bitmap>' : f.s === 'L3 脱敏' ? '138****2201' : '示例').join(' | '),
-sql: 'SELECT …\nFROM (\n  SELECT … FROM ' + c.off + '  -- 往日\n  UNION ALL\n  SELECT … FROM ' + c.rt + '  -- 今日\n) t\nWHERE seller_tenant_id IN (1001, 1002, 1003)  -- PDS 注入' }),
+sample:s.cur===3?'未授权样例，须先登记商户映射':c.fields.map(f => f.n).join(' | ') + '\n' + c.fields.map(f => f.s==='L3 脱敏'?'***':f.t.startsWith('DECIMAL') ? '5218400.00' : f.t === 'BIGINT' ? '1001' : f.t === 'INT' ? '2' : f.t === 'BITMAP' ? '<bitmap>' : f.s === 'L3 脱敏' ? '138****2201' : '示例').join(' | '),
+scope:s.cur===3?'缺少商户键 · 拒绝查询':'seller_tenant_id',
+sql:s.cur===3?'拒绝查询 · '+c.off+' 未登记商户范围映射，且无实时源':
+s.cur===0?'-- A007 离线 pay_amt，今日 pay_today_amt。A008 无实时位图，组合查询只用离线。\nSELECT seller_tenant_id, SUM(pay_amt), BITMAP_UNION_COUNT(pay_buyer_bitmap)\nFROM ads.'+c.off+'\nWHERE travel_date BETWEEN :start AND :ready_day AND seller_tenant_id IN (:scope)\nGROUP BY seller_tenant_id':
+'-- 逻辑路由示意，先逐分支注入范围\nSELECT … FROM dwd.'+c.off+' WHERE travel_date BETWEEN :start AND :ready_day AND seller_tenant_id IN (:scope)\nUNION ALL\nSELECT … FROM dwd.'+c.rt+' WHERE travel_date = :today AND seller_tenant_id IN (:scope)' }),
 tabs: [['f', '字段'], ['s', '样例数据'], ['q', '查询预览'], ['u', '被使用']].map(t => ({ label: t[1], cls: s.tab === t[0] ? 'on' : '', go: () => this.setState({ tab: t[0] }) })),
 tF: s.tab === 'f', tS: s.tab === 's', tQ: s.tab === 'q', tU: s.tab === 'u',
 imp: () => this.mToast('选择 StarRocks 对象后登记字段语义（演示）')

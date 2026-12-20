@@ -1,0 +1,60 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「总览」的界面与交互。
+[POS]: Main 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 总览
+CRUMB: 票付通数据平台 · 页面 Mock
+ACTIONS: <span class="tip" title="数字与商户名均为示例；在演示模式下点击操作，跨页状态会保留，可按下方路线走完闭环">!</span><button class="btn" onClick="{{reset}}">重置演示数据</button>
+===
+.sv{display:flex;flex-direction:column;gap:2px}
+.sv a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:#243450;text-decoration:none;font-size:14px}
+.sv a:hover{background:#f5f8ff}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.sh h2{margin:0;font-size:16px}
+.fl{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fl a{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid #8494ad;background:#fff;color:#243450;text-decoration:none;font-size:13px}
+.fl a.dn{border-color:#bfe8d2;background:#e8f7ef;color:#137a4b}
+.fl a:hover{border-color:#1d4ed8}
+.fl i{font-style:normal;color:#9aa8bf}
+===
+<section class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 8px"><h2 class="ttl" style="font-size: 16px">闭环演示路线</h2><span class="tip" title="绿色表示这一步已在演示中完成；点步骤进入对应页面">!</span></div>
+<sc-for list="{{flows}}" as="f" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #eef2f8"><div><div style="font-weight: 600; font-size: 14px">{{f.name}}</div><div class="mut" style="font-size: 12px">{{f.svc}}</div></div><div class="fl"><sc-for list="{{f.steps}}" as="s" hint-placeholder-count="4"><a class="{{s.cls}}" href="{{s.href}}" title="{{s.tip}}">{{s.label}}</a><sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}"><i>→</i></sc-if></sc-for></div></div></sc-for>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start">
+<section class="card"><div class="sh"><h2>PDQ 即席自助</h2><span class="mut" style="font-size: 12px">查数层 · 6 页</span></div><div class="sv">
+<a href="PdqHome.dc.html">首页 <span class="st mu">一期</span></a><a href="PdqMetric.dc.html">指标查询 <span class="st mu">一期</span></a><a href="PdqDataset.dc.html">数据集浏览 <span class="st mu">一期</span></a><a href="PdqSql.dc.html">SQL 查询 <span class="st mu">一期</span></a><a href="PdqAsk.dc.html">智能问数 <span class="st in">5 月起</span></a><a href="PdqMine.dc.html">我的 <span class="st mu">一期</span></a>
+</div></section>
+<section class="card"><div class="sh"><h2>PDT 标签中心</h2><span class="mut" style="font-size: 12px">出口层 · 11 页</span></div><div class="sv">
+<a href="PdtMetrics.dc.html">指标目录 <span class="st in">4–5 月</span></a><a href="PdtEdit.dc.html">新建指标 <span class="st in">4–5 月</span></a><a href="PdtReview.dc.html">评审台 <span class="st in">4–5 月</span></a><a href="PdtElements.dc.html">元素管理 <span class="st in">4–5 月</span></a><a href="PdtSynonym.dc.html">同义词 <span class="st in">4–5 月</span></a><a href="PdtFeedback.dc.html">回流待办 <span class="st in">5 月起</span></a><a href="PdtLineage.dc.html">血缘追溯 <span class="st in">4–5 月</span></a><a href="PdtTags.dc.html">标签目录 <span class="st wa">6–8 月</span></a><a href="PdtTagEdit.dc.html">标签定义 <span class="st wa">6–8 月</span></a><a href="PdtCrowd.dc.html">人群圈选 <span class="st wa">6–8 月</span></a><a href="PdtCrowdPkg.dc.html">人群包 <span class="st wa">6–8 月</span></a>
+</div></section>
+<section class="card"><div class="sh"><h2>PDD 数据服务</h2><span class="mut" style="font-size: 12px">出口层 · 6 页</span></div><div class="sv">
+<a href="PddDatasets.dc.html">数据集 <span class="st mu">一期</span></a><a href="PddApis.dc.html">API 管理 <span class="st mu">一期</span></a><a href="PddPublish.dc.html">API 编辑 <span class="st in">7–8 月</span></a><a href="PddApps.dc.html">应用管理 <span class="st in">7–8 月</span></a><a href="PddStats.dc.html">调用统计 <span class="st mu">一期</span></a><a href="PddAudit.dc.html">审计查询 <span class="st mu">一期</span></a>
+</div></section>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const db = this.mDb();
+const path=db.lastApi||'merchant/trade-verify';
+const api = (db.apis || {})[path] || {};
+const st = api.status || '';
+const granted = Object.keys(db.grants || {}).some(k => (db.grants[k] || []).indexOf(path) >= 0);
+const rv = db.review || {};
+const F = (name, svc, steps) => ({ name, svc, steps: steps.map((x, i) => ({ label: x[0], href: x[1] + '.dc.html', tip: x[2], cls: x[3] ? 'dn' : '', arrow: i < steps.length - 1 })) });
+const flows = [
+F('指标 → 数据服务 → 业务调用', 'PDT → PDD', [['勾选指标', 'PdtMetrics', '在指标目录勾选指标，点「生成数据服务 API」', !!db.apiSel], ['配置并提交', 'PddPublish', '确认指标、维度、周期与路径，提交审核', ['审核中', '待上线', '已上线'].indexOf(st) >= 0], ['审批上线', 'PddApis', '选中 '+path+'，通过后上线', st === '已上线'], ['授权应用', 'PddApps', '给示例景区 A · 小程序勾选该 API', granted], ['调试与审计', 'PddAudit', '在 API 管理在线调试后，审计里可见', (db.audit || []).some(x=>x.obj===path&&x.res==='成功')]]),
+F('自助查数', 'PDQ → PDD', [['首页提问', 'PdqHome', '', false], ['指标查询', 'PdqMetric', '换周期、维度后查询', (db.history || []).some(h => h.type === '指标查询')], ['明细浏览', 'PdqDataset', '', false], ['导出', 'PdqMine', '导出任务在「我的」', (db.exports || []).length > 0]]),
+F('SQL 与口径升级', 'PDQ → PDT', [['AI 写 SQL', 'PdqSql', '输入描述点「生成」，再运行', !!db.sqlRun], ['提交口径升级', 'PdqSql', '打开「春节-五一复购」运行后提交', !!db.promoted], ['评审认证', 'PdtReview', '在评审台通过 S0003', rv.S0003 === '已通过'], ['指标目录', 'PdtMetrics', '', rv.S0003 === '已通过']]),
+F('问数与回流', 'PDQ → PDT', [['智能问数', 'PdqAsk', '问「上周景区流水多少」后点纠错', (db.fbNew || []).length > 0], ['回流待办', 'PdtFeedback', '补同义词', Object.keys(db.fb || {}).length > 0], ['同义词生效', 'PdtSynonym', '', (db.syn || []).length > 0]]),
+F('新建指标与治理', 'PDT', [['新建指标', 'PdtEdit', '提交评审', (db.newMetrics || []).length > 0], ['评审认证', 'PdtReview', '', (db.newMetrics || []).some(n => rv[n.code] === '已通过')], ['血缘追溯', 'PdtLineage', '点字段看上下游与可关联表', false]]),
+F('标签与人群', 'PDT → PDD', [['标签定义', 'PdtTagEdit', '', false], ['标签目录', 'PdtTags', '', false], ['人群圈选', 'PdtCrowd', '保存为人群包', (db.crowds || []).length > 0], ['人群包', 'PdtCrowdPkg', '', (db.crowds || []).length > 0], ['人群 API', 'PddApis', 'trf/crowd-count', false]])
+];
+return {
+flows,
+reset: () => { try { localStorage.removeItem('pft_mock_v2'); } catch (e) {} this.setState({ db: {} }); this.mToast('演示数据已重置，刷新其他页面后生效'); }
+};
+}
+}

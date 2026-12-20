@@ -17,6 +17,8 @@ eggs/
 lib/
 lib64/
 parts/
+!implementation/ui-mock/src/parts/
+!implementation/ui-mock/src/parts/*.html
 sdist/
 var/
 wheels/

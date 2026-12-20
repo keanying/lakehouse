@@ -1,0 +1,62 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「数据集」的界面与交互。
+[POS]: PddDatasets 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 数据集
+CRUMB: PDD 数据服务
+ACTIONS: <button class="btn" onClick="{{imp}}">从 StarRocks 导入</button><button class="btn pri" onClick="{{imp}}">新建数据集</button>
+===
+.dl button{display:flex;justify-content:space-between;width:100%;padding:7px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
+.dl button.on{background:#eef2ff;color:#1d4ed8}
+.ob{background:#f7f9fd;border-radius:8px;padding:10px 12px;font-size:12px;display:flex;flex-direction:column;gap:4px}
+===
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card dl" aria-label="数据集列表" style="flex: 1 1 200px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{list}}" as="d" hint-placeholder-count="4"><button class="{{d.cls}}" onClick="{{d.pick}}">{{d.name}} <span class="st {{d.tc}}">{{d.tag}}</span></button></sc-for>
+</section>
+<div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><div><div class="mut mono">{{cur.code}} · {{cur.owner}}</div><h2 style="margin: 2px 0 0; font-size: 17px">{{cur.name}}</h2></div><span class="st ok">已发布</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
+<div class="ob"><span class="mut">离线（定版）</span><span class="mono" style="word-break: break-all">{{cur.off}}</span><span><span class="st ok">READY 至 12-19</span></span></div>
+<div class="ob"><span class="mut">实时（当日）</span><span class="mono" style="word-break: break-all">{{cur.rt}}</span><span><span class="st {{cur.rtc}}">{{cur.rtTag}}</span></span></div>
+<div class="ob"><span class="mut">行级权限字段 <span class="tip" title="由 PDS 解析数据范围后注入查询条件">!</span></span><span class="mono">{{cur.scope}}</span><span class="mut">商户</span></div>
+</div>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div class="tabs" style="align-self: flex-start"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
+<sc-if value="{{tF}}" hint-placeholder-val="{{ true }}"><div style="overflow-x: auto"><table class="t" style="min-width: 600px"><thead><tr><th scope="col" style="width: 28%">字段</th><th scope="col" style="width: 18%">中文名</th><th scope="col" style="width: 16%">类型</th><th scope="col" style="width: 12%">角色</th><th scope="col" style="width: 12%">指标</th><th scope="col" style="width: 14%">敏感</th></tr></thead><tbody><sc-for list="{{cur.fields}}" as="f" hint-placeholder-count="6"><tr><th scope="row" class="mono">{{f.n}}</th><td>{{f.c}}</td><td>{{f.t}}</td><td>{{f.r}}</td><td class="mono">{{f.m}}</td><td><span class="{{f.sc}}">{{f.s}}</span></td></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{tS}}" hint-placeholder-val="{{ false }}"><pre class="code">{{cur.sample}}</pre></sc-if>
+<sc-if value="{{tQ}}" hint-placeholder-val="{{ false }}"><pre class="code">{{cur.sql}}</pre></sc-if>
+<sc-if value="{{tU}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px"><sc-for list="{{cur.used}}" as="u" hint-placeholder-count="2"><a class="lk mono" href="PddApis.dc.html">{{u}}</a></sc-for></div></sc-if>
+</section>
+</div>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const s = this.mS({ cur: 0, tab: 'f' });
+const F = (n, c, t, r, m, sv) => ({ n, c, t, r, m: m || '', s: sv || 'L1', sc: sv === 'L3 脱敏' ? 'st ba' : '' });
+const DS = [
+{ name: '交易总览', code: 'ds.trade_overview', owner: '交易组', tag: '实时', off: 'ads_ord_tenant_trade_overview_di', rt: 'ads_view_ord_tenant_trade_overview_r_di', fields: [F('travel_date', '日期', 'DATE', '时间'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('seller_tenant_name', '商户名称', 'VARCHAR', '维度'), F('pay_amt', '支付金额', 'DECIMAL(18,6)', '度量', 'A007', 'L2'), F('pay_buyer_bitmap', '支付买家（仅离线）', 'BITMAP', '度量', 'A008', 'L2')], used: ['merchant/trade-overview', 'merchant/trade-verify'] },
+{ name: '订单明细', code: 'ds.order_detail', owner: '交易组', tag: '实时', off: 'dwd_ord_order_di', rt: 'dwd_ord_order_r_di', fields: [F('order_no', '子单号', 'VARCHAR', '属性'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('sku_name', '产品', 'VARCHAR', '维度'), F('buy_ticket_qty', '票数', 'INT', '度量'), F('order_status', '状态', 'VARCHAR', '维度'), F('buyer_customer_id', '买家标识', 'BIGINT', '属性', '', 'L3 脱敏')], used: ['mp/order-detail'] },
+{ name: '核销明细', code: 'ds.verify_detail', owner: '核销组', tag: '实时', off: 'dwd_ord_verify_di', rt: 'dwd_ord_verify_r_di', fields: [F('verify_time', '核销时间', 'DATETIME', '时间'), F('seller_tenant_id', '商户 ID', 'BIGINT', '维度'), F('verify_person_qty', '核销人次', 'INT', '度量', 'A018', 'L2'), F('verify_amt', '核销金额', 'DECIMAL', '度量', 'A021', 'L2')], used: ['merchant/verify-daily'] },
+{ name: '库存日况', code: 'ds.stock_daily', owner: '库存组', tag: 'T+1', off: 'dws_inv_sku_stock_df', rt: '—', fields: [F('travel_date', '日期', 'DATE', '时间'), F('sku_id', 'SKU', 'BIGINT', '维度'), F('stock_available_qty', '可用库存', 'INT', '度量')], used: [] }
+];
+const c = DS[s.cur];
+return {
+list: DS.map((d, i) => ({ name: d.name, tag: d.tag, tc: d.tag === '实时' ? 'in' : 'mu', cls: i === s.cur ? 'on' : '', pick: () => this.setState({ cur: i }) })),
+cur: Object.assign({}, c, { rtTag: c.rt === '—' ? '无实时' : '1 分钟刷新 · 10:42', rtc: c.rt === '—' ? 'mu' : 'in', used: c.used.length ? c.used : ['（暂无）'],
+sample:s.cur===3?'未授权样例，须先登记商户映射':c.fields.map(f => f.n).join(' | ') + '\n' + c.fields.map(f => f.s==='L3 脱敏'?'***':f.t.startsWith('DECIMAL') ? '5218400.00' : f.t === 'BIGINT' ? '1001' : f.t === 'INT' ? '2' : f.t === 'BITMAP' ? '<bitmap>' : f.s === 'L3 脱敏' ? '138****2201' : '示例').join(' | '),
+scope:s.cur===3?'缺少商户键 · 拒绝查询':'seller_tenant_id',
+sql:s.cur===3?'拒绝查询 · '+c.off+' 未登记商户范围映射，且无实时源':
+s.cur===0?'-- A007 离线 pay_amt，今日 pay_today_amt。A008 无实时位图，组合查询只用离线。\nSELECT seller_tenant_id, SUM(pay_amt), BITMAP_UNION_COUNT(pay_buyer_bitmap)\nFROM ads.'+c.off+'\nWHERE travel_date BETWEEN :start AND :ready_day AND seller_tenant_id IN (:scope)\nGROUP BY seller_tenant_id':
+'-- 逻辑路由示意，先逐分支注入范围\nSELECT … FROM dwd.'+c.off+' WHERE travel_date BETWEEN :start AND :ready_day AND seller_tenant_id IN (:scope)\nUNION ALL\nSELECT … FROM dwd.'+c.rt+' WHERE travel_date = :today AND seller_tenant_id IN (:scope)' }),
+tabs: [['f', '字段'], ['s', '样例数据'], ['q', '查询预览'], ['u', '被使用']].map(t => ({ label: t[1], cls: s.tab === t[0] ? 'on' : '', go: () => this.setState({ tab: t[0] }) })),
+tF: s.tab === 'f', tS: s.tab === 's', tQ: s.tab === 'q', tU: s.tab === 'u',
+imp: () => this.mToast('选择 StarRocks 对象后登记字段语义（演示）')
+};
+}
+}

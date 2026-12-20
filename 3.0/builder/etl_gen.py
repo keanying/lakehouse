@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# [INPUT]: 字典、ADS 模型、各引擎分区约定。
+# [OUTPUT]: generate 返回按目标表组织的加工逻辑。
+# [POS]: build.py 在补齐与血缘检查前调用本模块。
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
 """按字典生成每张 DWD / DIM / DWS / ADS 表的加工逻辑（SQL）。
 
 依据：字段清单的「加工 / 来源」「上游字段」「字段类别」，表清单的粒度、分区、后缀，ADS 改造模型。
@@ -739,12 +743,21 @@ def assemble_agg(D, t, names, src_ctes, out_cols, kn, attrs, order, mode, pre_ct
         joins = []
         for (s, dk, k), fl in dims.items():
             nm = names.get(core(s) + ('_cur' if s.endswith('_zip') else '_dim'))
+            snapshot = ''
             if mode == 'mv':
-                pf = f"end_date = '9999-12-31'" if s.endswith('_zip') else ''
+                pf = "end_date = '9999-12-31'" if s.endswith('_zip') else ''
+                if s.endswith('_zip'):
+                    # 服务副本保留多日全量快照。先锁定一个就绪日，再取当前版本。
+                    snapshot = (
+                        "\nJOIN (\n  SELECT MAX(biz_date) AS ready_day"
+                        "\n  FROM dim.dim_opr_data_ready_f"
+                        f"\n  WHERE table_name = 'dim.{s}' AND ready_status = 'READY'"
+                        "\n) snap ON travel_date = snap.ready_day"
+                    )
             else:
                 pf = part_filter(D, s, 'x').replace('x.', '')
             ctes.append((nm, f"「{D.t[s]['cn']}」" + ('当前有效版本' if s.endswith('_zip') else '当日数据') + '，只取名称类字段',
-                         f"SELECT {', '.join(dict.fromkeys([dk] + [c for _, c in fl]))}\nFROM dim.{s}" + (f"\nWHERE {pf}" if pf else '')))
+                         f"SELECT {', '.join(dict.fromkeys([dk] + [c for _, c in fl]))}\nFROM dim.{s}{snapshot}" + (f"\nWHERE {pf}" if pf else '')))
             if SMALL_DIM.match(s):
                 hints.append(nm)
             for fn_, c in fl:

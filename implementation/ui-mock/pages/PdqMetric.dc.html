@@ -9,20 +9,25 @@
 <x-dc>
 <helmet>
 <style>
+*{box-sizing:border-box}
+:focus-visible{outline:3px solid #1644bf;outline-offset:3px}
+:disabled{cursor:not-allowed}
+.tip{position:relative}.tip:focus:after,.tip:hover:after{content:attr(aria-label);position:absolute;top:115%;right:-10px;z-index:10;background:#213552;color:white;font:13px/1.6 system-ui;padding:8px 12px;border-radius:6px;width:min(230px,60vw);white-space:normal}
+@media(max-width:760px){.nav{max-height:190px;overflow:auto}main{padding:12px!important}header{gap:10px}.card{overflow:auto}main>div{max-width:100%}}
 body{margin:0;background:#f5f7fb}
 .nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
-.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#1d4ed8;font-weight:600}
 .nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
 .card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
 .ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
-.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
-.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
-.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#1d4ed8;background:#eef2ff;color:#1d4ed8}
 .st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
-.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
-.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
-.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#1d4ed8}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #7889a5;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
 .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
 .t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
 .t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
@@ -31,25 +36,25 @@ body{margin:0;background:#f5f7fb}
 .mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
 .tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
 .tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
-.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.tabs .on{background:#fff;color:#1d4ed8;box-shadow:0 1px 2px rgba(36,52,80,.1)}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
 .ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
-.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#1d4ed8;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
 .tree button{display:flex;justify-content:space-between;width:100%;padding:6px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
-.tree button.on{background:#eef2ff;color:#2c65f5}
+.tree button.on{background:#eef2ff;color:#1d4ed8}
 .tree p{margin:8px 8px 2px;font-size:12px;color:#5b6b85}
 .lbl{width:40px;color:#5b6b85;font-size:13px;flex:none}
 .kpi b{display:block;font-size:24px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
-.hbar{height:18px;border-radius:4px;background:#2c65f5}
+.hbar{height:18px;border-radius:4px;background:#1d4ed8}
 </style>
 </helmet>
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
-<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
-<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<nav class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #1d4ed8; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
 <a href="Main.dc.html">总览</a>
 <h3>PDQ 即席自助</h3>
 <a href="PdqHome.dc.html">首页</a>
-<a class="on" href="PdqMetric.dc.html">指标查询</a>
+<a class="on" aria-current="page" href="PdqMetric.dc.html">指标查询</a>
 <a href="PdqDataset.dc.html">数据集浏览</a>
 <a href="PdqSql.dc.html">SQL 查询</a>
 <a href="PdqAsk.dc.html">智能问数</a>
@@ -73,38 +78,40 @@ body{margin:0;background:#f5f7fb}
 <a href="PddApps.dc.html">应用管理</a>
 <a href="PddStats.dc.html">调用统计</a>
 <a href="PddAudit.dc.html">审计查询</a>
-</aside>
+</nav>
 <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
 <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
 <div><div style="font-size: 12px; color: #5b6b85">PDQ 即席自助</div><h1 style="margin: 2px 0 0; font-size: 20px">指标查询</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="st in">数据范围：3 个商户</span></div>
 </header>
+<div class="mut" style="font-size:12px">交互演示 · 3.0 字典 · 模拟数据日 2026-12-20 · 操作仅存本机，不调用生产服务</div>
 <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <section class="card tree" aria-label="指标目录" style="flex: 1 1 210px; display: flex; flex-direction: column; gap: 2px; padding: 12px">
 <input class="inp" type="search" aria-label="搜索指标" placeholder="名称 / 编码 / 同义词" value="{{mq}}" onChange="{{onMq}}" style="margin-bottom: 6px">
 <p>▾ 交易 · 核销</p>
 <sc-for list="{{tree}}" as="m" hint-placeholder-count="6"><button class="{{m.cls}}" onClick="{{m.tog}}">{{m.name}} <span>{{m.code}}</span></button></sc-for>
-<p>▸ 财务</p><p>▸ 客户</p><p>▸ 渠道</p>
+<p>仅展示当前可查询的交易指标</p>
 </section>
 <div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <section class="card" aria-label="查询条件" style="display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="lbl">周期</span>
 <sc-for list="{{pers}}" as="p" hint-placeholder-count="6"><button class="chip {{p.cls}}" onClick="{{p.go}}">{{p.label}}</button></sc-for>
-<span class="tip" title="{{range}}">!</span>
-<label style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px"><input type="checkbox" checked="{{rt}}" onChange="{{togRt}}"> 含今日实时</label></div>
+<span class="tip" tabindex="0" role="note" aria-label="{{range}}">?</span>
+<label style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px"><input type="checkbox" checked="{{rt}}" onChange="{{togRt}}"> 申请今日实时</label></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="lbl">维度</span><sc-for list="{{dims}}" as="d" hint-placeholder-count="2"><button class="chip {{d.cls}}" onClick="{{d.go}}">{{d.label}}</button></sc-for>
 <span class="lbl" style="margin-left: 16px">筛选</span><sc-if value="{{fOn}}" hint-placeholder-val="{{ true }}"><button class="chip on" onClick="{{rmF}}">渠道类型 = 小程序 ×</button></sc-if><sc-if value="{{fOff}}" hint-placeholder-val="{{ false }}"><button class="chip" style="border-style: dashed" onClick="{{addF}}">＋ 渠道类型 = 小程序</button></sc-if></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="lbl">派生</span>
 <sc-for list="{{ders}}" as="d" hint-placeholder-count="5"><button class="chip {{d.cls}}" onClick="{{d.go}}">{{d.label}}</button></sc-for>
 <span style="flex: 1"></span><button class="btn" onClick="{{resetQ}}">重置</button><button class="btn pri" onClick="{{run}}">{{runLabel}}</button></div>
 </section>
+<div class="card" style="font-size:13px;line-height:1.8"><b>{{range}} · {{reason}}</b><br><span class="mut">{{source}} · {{quality}}</span></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
-<sc-for list="{{kpis}}" as="k" hint-placeholder-count="2"><div class="card kpi"><div class="ttl">{{k.name}}</div><b>{{k.v}}</b><span style="font-size: 12px"><span class="{{k.mc}}">环比 {{k.mom}}</span>　<span class="{{k.yc}}">同比 {{k.yoy}}</span></span></div></sc-for>
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="2"><div class="card kpi"><div class="ttl">{{k.name}}</div><b>{{k.v}}</b><span class="mut">{{asof}}</span></div></sc-for>
 </div>
 <section class="card" aria-label="查询结果" style="display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px">
-<div style="display: flex; align-items: center; gap: 10px"><div class="tabs"><button class="{{vT}}" onClick="{{toT}}">表格</button><button class="{{vC}}" onClick="{{toC}}">图表</button></div><span class="st {{asofCls}}">{{asof}}</span><span class="tip" title="往日取离线定版，今天取实时，由 PDD 合并">!</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><div class="tabs"><button class="{{vT}}" onClick="{{toT}}">表格</button><button class="{{vC}}" onClick="{{toC}}">图表</button></div><span class="st {{asofCls}}">{{asof}}</span><span class="tip" tabindex="0" role="note" aria-label="{{reason}}">?</span></div>
 <div style="display: flex; gap: 8px"><button class="btn" onClick="{{togDef}}">口径</button><button class="btn" onClick="{{fav}}">收藏</button><button class="btn" onClick="{{share}}">分享</button><button class="btn" onClick="{{exp}}">导出</button></div>
 </div>
 <sc-if value="{{showDef}}" hint-placeholder-val="{{ false }}"><div style="background: #f7f9fd; border-radius: 8px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{defs}}" as="d" hint-placeholder-count="2"><div><strong>{{d.code}} {{d.name}}</strong>　<span class="mut">{{d.def}}</span></div></sc-for><a class="lk" href="PdtMetrics.dc.html" style="font-size: 12px">在 PDT 查看完整口径</a></div></sc-if>
@@ -118,9 +125,68 @@ body{margin:0;background:#f5f7fb}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
 class Component extends DCLogic {
+mTrade({sel, per = '本月', dim = '商户', f = false, rt = false, tenants = [1001,1002,1003]}) {
+  const metrics = {
+    A007: ['支付金额', '元', '成交金额，不扣退款'],
+    A008: ['支付买家数', '人', '排除占位买家，按买家集合去重'],
+    A005: ['支付子单数', '单', '首次变为 PAID 的子单数'],
+    A025: ['退款金额', '元', '退款完成的金额'],
+    A021: ['核销金额', '元', '成功核销票对应的分摊单价']
+  };
+  const channel = dim === '渠道类型' || f;
+  const payOnly = sel.length === 1 && sel[0] === 'A007';
+  const live = rt && payOnly && !channel && !['上月','上周'].includes(per);
+  const periods = {
+    当日: [354,354], 本周: [348,354], 上周: [341,347], 本月: [335,354],
+    上月: [305,334], '近 30 日': [325,354], 本年: [1,354]
+  };
+  let [start,end] = periods[per];
+  if (end === 354 && !live) {
+    end--;
+    if (['当日','近 30 日'].includes(per)) start--;
+  }
+  const iso = n => new Date(Date.UTC(2026,0,n)).toISOString().slice(0,10);
+  const days = end - start + 1;
+  const stores = ['示例景区 A','示例景区 B','示例乐园 C'];
+  const channels = ['小程序','H5','PC','线下','API'];
+  const names = dim === '商户' ? stores.filter((_,i)=>tenants.includes(1001+i)) : f ? channels.slice(0,1) : channels;
+  const bucket = () => ({A007:0,A005:0,A025:0,A021:0,buyers:new Set()});
+  const groups = names.map(bucket);
+  const total = bucket();
+  for (let day=start; day<=end; day++) {
+    stores.forEach((name,i)=>{
+      if (!tenants.includes(1001+i)) return;
+      channels.forEach((ch,j)=>{
+        if (f && j !== 0) return;
+        const n = (4-i)*(6-j)*(day%7+3);
+        const group = groups[names.indexOf(dim === '商户' ? name : ch)];
+        for (const b of [group,total]) {
+          b.A007 += n * (100 + j);
+          b.A005 += n;
+          b.A025 += (n % 11) * 100;
+          b.A021 += (n - n % 11) * 100;
+          if (sel.includes('A008')) {
+            for (let k=0; k<n; k++) b.buyers.add((day*97+i*79+j*11+k)%1531);
+          }
+        }
+      });
+    });
+  }
+  const values = b => ({A007:b.A007,A005:b.A005,A025:b.A025,A021:b.A021,A008:b.buyers.size});
+  const source = channel ? 'ads_ord_channel_sales_structure_di · 渠道列转行' :
+    live ? '离线 + 今日 pay_today_amt' : 'ads_ord_tenant_trade_overview_di';
+  const reason = sel.includes('A008') ? '买家按跨日集合去重，仅支持离线商户口径' :
+    channel ? '按渠道金额列取数，仅支持离线 A007' :
+    !payOnly ? '组合指标统一取离线定版' : live ? '今日实时，往日定版' : '离线定版';
+  return {metrics, periods, days, names, live, payOnly, source, reason,
+    range: iso(start)+' 至 '+iso(end), asof: iso(end)+(live?' 10:42':' 定版'),
+    totals: values(total), items: groups.map(values)};
+}
+
 componentDidMount() {
 this._h = () => this.setState({ db: this.mLoad() });
 this._h();
+if (this.restore) this.restore(this.mLoad());
 window.addEventListener('storage', this._h);
 }
 componentWillUnmount() {
@@ -128,12 +194,13 @@ window.removeEventListener('storage', this._h);
 clearTimeout(this._t);
 }
 mLoad() {
-try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+try { return JSON.parse(localStorage.getItem('pft_mock_v2') || '{}'); } catch (e) { return {}; }
 }
 mSave(patch) {
 const d = Object.assign(this.mLoad(), patch);
-try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+try { localStorage.setItem('pft_mock_v2', JSON.stringify(d)); } catch (e) { this.mToast('本地存储不可用，未保存'); return false; }
 this.setState({ db: d });
+return true;
 }
 mDb() {
 return (this.state && this.state.db) || {};
@@ -152,42 +219,58 @@ v.toast = (this.state && this.state.toast) || '';
 return v;
 }
 
+restore(db) {
+  if (db.metricQuery) { this.setState(db.metricQuery); this.mSave({metricQuery:null}); }
+}
 vals() {
-const s = this.mS({ sel: ['A007', 'A008'], per: '本月', rt: true, dim: '商户', f: true, ders: ['本期值', '环比', '同比'], view: 'T', mq: '', def: false, loading: false });
-const MET = { A007: ['支付金额', '元', [5218400, 3904700, 3723200], '支付成功子单的成交金额，不扣退款', 1], A008: ['支付买家数', '人', [37150, 29860, 26240], '有支付的真实买家数（去重）', 0], A006: ['支付订单数', '单', [41820, 33510, 30160], '支付成功的子单数', 1], A015: ['退款金额', '元', [182300, 151200, 139800], '退款完成的金额', 1], A021: ['核销金额', '元', [4720100, 3511800, 3301200], '成功核销票对应的分摊单价', 1], A032: ['核销人次', '人次', [52100, 40220, 37610], '成功核销的票数', 1] };
-const PF = { '当日': [0.04, '2026-12-20', '12-19', '2025-12-20'], '本周': [0.31, '12-14 ~ 12-20', '12-07 ~ 12-13', '去年同周'], '本月': [1, '12-01 ~ 12-20', '11-01 ~ 11-20', '2025-12-01 ~ 12-20'], '上月': [1.42, '11-01 ~ 11-30', '10-01 ~ 10-31', '2025-11'], '近 30 日': [1.47, '11-21 ~ 12-20', '10-22 ~ 11-20', '去年同期'], '本年': [15.8, '01-01 ~ 12-20', '—', '2025-01-01 ~ 12-20'] };
-const pf = PF[s.per]; const ff = s.f ? 1 : 2.3;
-const mom = [9.6, 6.3, 8.1], yoy = [18.2, 12.4, 15.0];
-const names = s.dim === '商户' ? ['示例景区 A', '示例景区 B', '示例乐园 C'] : ['小程序', 'OTA', '官网'];
-const fmt = x => Math.round(x).toLocaleString('en-US');
-const pc = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1) + '%';
-const cols = []; s.sel.forEach(code => { const m = MET[code]; s.ders.forEach(d => cols.push(d === '本期值' ? m[0] + '（' + m[1] + '）' : m[0] + d)); });
-const cellOf = (code, i, d) => { const m = MET[code]; const v = m[2][i] * pf[0] * ff * (s.dim === '商户' ? 1 : [1.1, 0.8, 0.45][i]); const sh = m[2][i] / (m[2][0] + m[2][1] + m[2][2]);
-if (d === '本期值') return { v: fmt(v), c: '' }; if (d === '环比') return { v: pc(mom[i] - (code === 'A008' ? 4.6 : 0)), c: 'up' }; if (d === '同比') { const y = yoy[i] - (code === 'A008' ? 17 : 0); return { v: pc(y), c: y >= 0 ? 'up' : 'dn' }; } if (d === '日均') return { v: fmt(v / 20), c: '' }; return { v: (sh * 100).toFixed(1) + '%', c: '' }; };
-const rows = names.map((n, i) => ({ n, fw: 400, cells: [].concat.apply([], s.sel.map(code => s.ders.map(d => cellOf(code, i, d)))) }));
-rows.push({ n: '合计', fw: 600, cells: [].concat.apply([], s.sel.map(code => s.ders.map(d => { if (d === '本期值') { const m = MET[code]; const t = (m[2][0] + m[2][1] + m[2][2]) * pf[0] * ff * (m[4] ? 1 : 0.92676) * (s.dim === '商户' ? 1 : 0.78); return { v: fmt(t), c: '' }; } if (d === '占比') return { v: '100%', c: '' }; if (d === '日均') { const m = MET[code]; return { v: fmt((m[2][0] + m[2][1] + m[2][2]) * pf[0] * ff / 20), c: '' }; } return { v: d === '环比' ? '+8.2%' : '+15.6%', c: 'up' }; }))) });
-const kpis = s.sel.slice(0, 3).map(code => { const m = MET[code]; const t = (m[2][0] + m[2][1] + m[2][2]) * pf[0] * ff * (m[4] ? 1 : 0.92676); return { name: m[0] + '（' + m[1] + '）', v: fmt(t), mom: code === 'A008' ? '↑ 4.1%' : '↑ 8.2%', mc: 'up', yoy: code === 'A008' ? '↓ 2.3%' : '↑ 15.6%', yc: code === 'A008' ? 'dn' : 'up' }; });
-const c0 = s.sel[0] || 'A007'; const mx = Math.max.apply(null, MET[c0][2]);
-const db = this.mDb();
-const tog = (key, v, single) => () => { if (single) { this.setState({ [key]: v }); return; } const a = s[key].slice(); const i = a.indexOf(v); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(v); this.setState({ [key]: a }); };
+const defaults = {sel:['A007','A008'],per:'本月',rt:false,dim:'商户',f:false,ders:['本期值'],mq:'',view:'T',def:false};
+const s = this.mS(defaults);
+const q = {sel:s.sel,per:s.per,rt:s.rt,dim:s.dim,f:s.f,ders:s.ders};
+const t = this.mTrade(q);
+const fmt = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
+const name = code => t.metrics[code][0]+'（'+t.metrics[code][1]+'）';
+const toggle = (key,v) => () => {
+  const a = s[key];
+  if (a.includes(v) && (a.length === 1 || v === '本期值')) return;
+  const next = a.includes(v) ? a.filter(x=>x!==v) : [...a,v];
+  if (key==='sel' && (s.f || s.dim!=='商户') && next.some(x=>x!=='A007'))
+    return this.mToast('请先取消小程序筛选并切回商户维度');
+  if (key==='sel' && next.includes('A008')) this.setState({ders:['本期值']});
+  this.setState({[key]:next});
+};
+const channel = patch => {
+  if (!t.payOnly) return this.mToast('仅单选 A007 支付金额时支持渠道，请先移除其他指标');
+  this.setState(patch);
+};
+const row = (n,values,fw=400) => ({n,fw,cells:s.sel.flatMap(code=>s.ders.map(d=>{
+  const v=values[code];
+  return {c:'',v:d==='日均'?fmt(v/t.days):d==='占比'?(t.totals[code]?(100*v/t.totals[code]).toFixed(1)+'%':'—'):fmt(v)};
+}))});
+const c0=s.sel[0], max=Math.max(...t.items.map(v=>v[c0]),1);
+const n=s.sel.map(c=>t.metrics[c][0]).join('、')+' · '+s.per+' · 按'+s.dim+(s.f?' · 小程序':'');
+const choices=(key,values)=>values.map(label=>({label,cls:s[key]===label?'on':'',go:()=>key==='dim' && label!=='商户'?channel({dim:label}):this.setState({[key]:label})}));
+const db=this.mDb();
 return {
-mq: s.mq, onMq: e => this.setState({ mq: e.target.value }),
-tree: Object.keys(MET).filter(k => !s.mq || (k + MET[k][0]).indexOf(s.mq) >= 0).map(k => ({ code: k, name: MET[k][0], cls: s.sel.indexOf(k) >= 0 ? 'on' : '', tog: tog('sel', k) })),
-pers: Object.keys(PF).map(p => ({ label: p, cls: s.per === p ? 'on' : '', go: tog('per', p, true) })),
-range: '本期 ' + pf[1] + '；上期 ' + pf[2] + '；去年同期 ' + pf[3], rt: s.rt, togRt: () => this.setState({ rt: !s.rt }),
-dims: ['商户', '渠道类型'].map(d => ({ label: d, cls: s.dim === d ? 'on' : '', go: tog('dim', d, true) })), dimName: s.dim,
-fOn: s.f, fOff: !s.f, rmF: () => this.setState({ f: false }), addF: () => this.setState({ f: true }),
-ders: ['本期值', '环比', '同比', '日均', '占比'].map(d => ({ label: d, cls: s.ders.indexOf(d) >= 0 ? 'on' : '', go: tog('ders', d) })),
-resetQ: () => this.setState({ sel: ['A007', 'A008'], per: '本月', dim: '商户', f: true, ders: ['本期值', '环比', '同比'] }),
-runLabel: s.loading ? '查询中…' : '查询',
-run: () => { this.setState({ loading: true }); setTimeout(() => { this.setState({ loading: false }); const h = [{ type: '指标查询', n: s.sel.map(c => MET[c][0]).join('、') + ' · ' + s.per + ' · 按' + s.dim, time: new Date().toTimeString().slice(0, 5) }].concat(this.mLoad().history || []).slice(0, 20); this.mSave({ history: h }); this.mToast('查询完成 · 0.6 秒'); }, 500); },
-kpis, cols, rows, asof: s.rt && ['当日', '本周', '本月', '近 30 日', '本年'].indexOf(s.per) >= 0 ? '截至今日实时 10:42' : '截至 12-19（离线定版）', asofCls: s.rt ? 'in' : 'mu',
-vT: s.view === 'T' ? 'on' : '', vC: s.view === 'C' ? 'on' : '', toT: () => this.setState({ view: 'T' }), toC: () => this.setState({ view: 'C' }), isT: s.view === 'T', isC: s.view === 'C',
-chartName: MET[c0][0] + ' · ' + s.per, bars: names.map((n, i) => ({ n, v: fmt(MET[c0][2][i] * pf[0] * ff), w: Math.round(MET[c0][2][i] / mx * 100) + '%' })),
-showDef: s.def, togDef: () => this.setState({ def: !s.def }), defs: s.sel.map(c => ({ code: c, name: MET[c][0], def: MET[c][3] })),
-fav: () => { this.mSave({ fav: [{ n: s.sel.map(c => MET[c][0]).join('、') + ' · ' + s.per, t: '指标查询' }].concat(db.fav || []) }); this.mToast('已收藏'); },
-share: () => this.mToast('已复制分享链接，打开者按自己的权限查询'),
-exp: () => { this.mSave({ exports: [{ f: '指标查询_' + s.per + '.csv', rows: 4, st: '完成' }].concat(db.exports || []) }); this.mToast('已导出，可在「我的 · 导出任务」下载'); }
+mq:s.mq,onMq:e=>this.setState({mq:e.target.value}),
+tree:Object.entries(t.metrics).filter(([code,m])=>(code+m[0]+(code==='A007'?'GMV成交额':'')).includes(s.mq.trim().toUpperCase()))
+.map(([code,m])=>({code,name:m[0],cls:s.sel.includes(code)?'on':'',tog:toggle('sel',code)})),
+pers:choices('per',Object.keys(t.periods)),dims:choices('dim',['商户','渠道类型']),dimName:s.dim,
+range:t.range,rt:s.rt,togRt:()=>this.setState({rt:!s.rt}),reason:t.reason,source:t.source,
+quality:'3.0 · v1 · READY'+(t.live?' + 实时预估':'')+(s.rt&&!t.live?' · 未使用实时数据':''),
+fOn:s.f,fOff:!s.f,rmF:()=>this.setState({f:false}),addF:()=>channel({f:true}),
+ders:(s.sel.includes('A008')?['本期值']:['本期值','日均','占比']).map(label=>({label,cls:s.ders.includes(label)?'on':'',go:toggle('ders',label)})),
+resetQ:()=>this.setState(defaults),runLabel:'记录本次查询',
+run:()=>{const history=[{n,type:'指标查询',q,time:new Date().toTimeString().slice(0,5)},...(db.history||[])].slice(0,20);if(this.mSave({history})) this.mToast('已记录查询条件，可在「我的」重跑');},
+kpis:s.sel.map(c=>({name:name(c),v:fmt(t.totals[c])})),
+cols:s.sel.flatMap(c=>s.ders.map(d=>name(c)+(d==='本期值'?'':d))),
+rows:[...t.items.map((x,i)=>row(t.names[i],x)),row('合计',t.totals,600)],
+asof:t.asof,asofCls:t.live?'in':'mu',
+vT:s.view==='T'?'on':'',vC:s.view==='C'?'on':'',toT:()=>this.setState({view:'T'}),toC:()=>this.setState({view:'C'}),isT:s.view==='T',isC:s.view==='C',
+chartName:name(c0)+' · '+s.per,bars:t.items.map((v,i)=>({n:t.names[i],v:fmt(v[c0]),w:(100*v[c0]/max)+'%'})),
+showDef:s.def,togDef:()=>this.setState({def:!s.def}),defs:s.sel.map(c=>({code:c,name:name(c),def:t.metrics[c][2]})),
+fav:()=>{if(this.mSave({fav:[{n,t:'指标查询',q},...(db.fav||[])]}))this.mToast('已收藏查询条件');},
+share:()=>this.mToast('分享演示 · 接收人需要重新鉴权，本地不生成链接'),
+exp:()=>{if(this.mSave({exports:[{f:n+'.csv',rows:t.names.length+1,st:'模拟任务'},...(db.exports||[])]}))this.mToast('已登记模拟导出任务');}
 };
 }
 }

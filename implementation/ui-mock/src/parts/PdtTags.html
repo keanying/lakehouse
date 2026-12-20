@@ -1,0 +1,52 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「标签目录」的界面与交互。
+[POS]: PdtTags 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 标签目录
+CRUMB: PDT 标签中心
+ACTIONS: <a class="btn pri" href="PdtTagEdit.dc.html">新建标签</a>
+===
+.bar{height:8px;border-radius:4px;background:#1d4ed8}
+===
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><input class="inp" type="search" aria-label="搜索标签" placeholder="搜索标签" value="{{q}}" onChange="{{onQ}}" style="width: 240px"><div class="tabs"><sc-for list="{{objs}}" as="o" hint-placeholder-count="4"><button class="{{o.cls}}" onClick="{{o.go}}">{{o.label}}</button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 560px; padding: 0; overflow-x: auto">
+<table class="t" style="min-width: 600px">
+<thead><tr><th scope="col" style="width: 14%">编码</th><th scope="col" style="width: 28%">名称</th><th scope="col" style="width: 12%">类型</th><th scope="col" class="num" style="width: 14%">覆盖率</th><th scope="col" style="width: 16%">更新</th><th scope="col" style="width: 16%">状态</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr class="ck {{r.rs}}" onClick="{{r.pick}}"><td class="mono"><button class="lk" onClick="{{r.pick}}">{{r.code}}</button></td><th scope="row">{{r.name}}</th><td>{{r.type}}</td><td class="num">{{r.cov}}</td><td>{{r.upd}}</td><td><span class="st {{r.sc}}">{{r.status}}</span></td></tr></sc-for></tbody>
+</table>
+</section>
+<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+<div><div class="mut mono">{{cur.code}} · {{cur.type}}标签</div><h2 style="margin: 2px 0 0; font-size: 17px">{{cur.name}}</h2></div>
+<h3 class="ttl" style="font-size: 13px">值域分布</h3>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 72px; gap: 8px; align-items: center; font-size: 12px"><sc-for list="{{cur.dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.n}}</span></sc-for></div>
+<div style="display: flex; gap: 8px"><a class="btn" href="PdtCrowd.dc.html">去圈选</a><a class="btn" href="PdtTagEdit.dc.html">编辑</a></div>
+</aside>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const s = this.mS({ obj: '游客', q: '', cur: 'T0012' });
+const db = this.mDb();
+const D = (pairs) => { const mx = Math.max.apply(null, pairs.map(p => p[1])); return pairs.map(p => ({ v: p[0], n: p[1].toLocaleString('en-US'), w: Math.max(1, Math.round(p[1] / mx * 100)) + '%' })); };
+const T = [
+{ code: 'T0012', name: '近 90 日支付次数', type: '统计', cov: '100%', upd: '每日 · 12-19', status: '已认证', obj: '游客', dist: D([['0 次', 2840100], ['1 次', 1021300], ['2–4 次', 372600], ['5 次+', 39700]]) },
+{ code: 'T0003', name: '常驻城市', type: '属性', cov: '98%', upd: '每日 · 12-19', status: '已认证', obj: '游客', dist: D([['杭州', 612000], ['上海', 488500], ['苏州', 106000], ['其他', 2980000]]) },
+{ code: 'T0021', name: '偏好品类', type: '规则', cov: '72%', upd: '每日 · 12-19', status: '已认证', obj: '游客', dist: D([['主题乐园', 538900], ['自然景区', 1203000], ['文博', 402100], ['演艺', 933000]]) },
+{ code: 'T0030', name: '年卡状态', type: '属性', cov: '100%', upd: '每日 · 12-19', status: '已认证', obj: '游客', dist: D([['有效', 46200], ['即将到期', 8920], ['无', 4218580]]) },
+
+{ code: 'T0101', name: '经营分层', type: '规则', cov: '100%', upd: '每周 · 12-15', status: '已认证', obj: '商户', dist: D([['头部', 120], ['腰部', 860], ['长尾', 6420]]) },
+{ code: 'T0201', name: '热度等级', type: '统计', cov: '100%', upd: '每日 · 12-19', status: '已认证', obj: '产品', dist: D([['爆款', 210], ['常规', 8800], ['冷门', 15400]]) }
+];
+if(db.tag)T.unshift({code:'T0041',name:db.tag.name,type:'规则',cov:'100%',upd:'每日',status:({'已通过':'已认证','已驳回':'草稿'})[db.review?.T0041]||'评审中',obj:'游客',dist:D(db.tag.tiers.map((t,i)=>[t[0],db.tag.counts[i]]))});
+const SC = {'草稿':'wa', '已认证': 'ok', '评审中': 'in' };
+const rows = T.filter(t => t.obj === s.obj && (!s.q || t.name.indexOf(s.q) >= 0)).map(t => Object.assign({}, t, { sc: SC[t.status], rs: t.code === s.cur ? 'rs' : '', pick: () => this.setState({ cur: t.code }) }));
+const cur = T.find(t => t.code === s.cur) || T[0];
+return {
+objs: ['游客', '商户', '产品', '分销商'].map(o => ({ label: o, cls: s.obj === o ? 'on' : '', go: () => this.setState({ obj: o }) })),
+q: s.q, onQ: e => this.setState({ q: e.target.value }), rows, cur
+};
+}
+}

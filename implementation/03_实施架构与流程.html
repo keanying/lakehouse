@@ -1,4 +1,10 @@
 <!doctype html>
+<!--
+[INPUT]: 实施架构、人员与验收安排。
+[OUTPUT]: 独立查看的实施图。
+[POS]: 与实施方案和双版本查询验收表同步。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -111,7 +117,7 @@ td:first-child{white-space:nowrap;font-weight:600}
   <div style="display:flex;flex-direction:column">
     <div class="sec-t">横向支撑</div>
     <div class="frame side" style="flex:1">
-      <div class="b"><b>调度与质量（DataWorks · PDG）</b><span>工作流：加工 → 质检（阻断）→ 同步 → 登记 READY；失败或重跑标 STALE，服务自动退回上一版</span></div>
+      <div class="b"><b>调度与质量（DataWorks · PDG）</b><span>工作流：加工 → 质检（阻断）→ 同步 → 登记 READY；失败或重跑标 STALE，按完整区间降级，无就绪版本时拒绝</span></div>
       <div class="b"><b>研发工具链</b><span>字典（Excel / model.py）→ build.py 生成 SQL → sqlglot 校验 + 数据流三规则 → Git → 发布</span></div>
       <div class="b"><b>监控告警</b><span>Flink 延迟 · 调度失败 · 质检阻断 · 就绪超时</span></div>
     </div>

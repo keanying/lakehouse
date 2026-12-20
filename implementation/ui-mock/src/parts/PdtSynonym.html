@@ -1,0 +1,43 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「同义词」的界面与交互。
+[POS]: PdtSynonym 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 同义词
+CRUMB: PDT 标签中心
+ACTIONS: <button class="btn" onClick="{{imp}}">批量导入</button><button class="btn pri" onClick="{{openAdd}}">新增</button>
+===
+===
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><input class="inp" type="search" aria-label="搜索词条" placeholder="搜索词条" value="{{q}}" onChange="{{onQ}}" style="width: 240px"><div class="tabs"><sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div><button class="chip {{cfCls}}" onClick="{{togCf}}">只看冲突 <span class="st wa">{{cfN}}</span></button></div>
+<sc-if value="{{adding}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><input class="inp" aria-label="词条" placeholder="词条，如 流水" value="{{nw}}" onChange="{{onNw}}" style="width: 160px"><span class="mut">→</span><select class="inp" aria-label="指向" value="{{nt}}" onChange="{{onNt}}"><option value="A007 支付金额">A007 支付金额</option><option value="A021 核销金额">A021 核销金额</option><option value="A018 核销人次">A018 核销人次</option><option value="景区">景区（维度）</option></select><button class="btn pri" onClick="{{doAdd}}">保存</button><button class="btn" onClick="{{closeAdd}}">取消</button></section></sc-if>
+<section class="card" style="padding: 0; overflow-x: auto">
+<table class="t" style="min-width: 680px">
+<thead><tr><th scope="col" style="width: 16%">词条</th><th scope="col" style="width: 32%">指向</th><th scope="col" style="width: 12%">类型</th><th scope="col" class="num" style="width: 10%">权重</th><th scope="col" style="width: 12%">来源</th><th scope="col" style="width: 18%"><br></th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr style="background: {{r.bg}}"><th scope="row">{{r.w}}</th><td>{{r.t}}</td><td>{{r.k}}</td><td class="num">{{r.wt}}</td><td>{{r.src}}</td><td><sc-if value="{{r.cf}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; gap: 6px; align-items: center"><span class="st wa">冲突</span><button class="btn" style="height: 24px; font-size: 12px" onClick="{{r.fix}}">保留第一个</button></span></sc-if></td></tr></sc-for></tbody>
+</table>
+</section>
+===
+class Component extends DCLogic {
+renderVals() {
+const db = this.mDb();
+const BASE = [['GMV', 'A007 支付金额', '指标', '1.0', '字典导入'], ['成交额', 'A007 支付金额', '指标', '0.9', '字典导入'], ['流水', 'A007 支付金额 / A021 核销金额', '指标', '0.5 / 0.5', '回流'], ['小程序', '渠道类型 = MP', '修饰词', '1.0', '手工'], ['景点', '景区', '维度', '0.8', '回流'], ['人数', 'A008 支付买家数 / A018 核销人次', '指标', '0.6 / 0.4', '回流']];
+const fixed = db.synFix || {};
+let all = BASE.map(r => fixed[r[0]] ? [r[0], r[1].split(' / ')[0], r[2], '1.0', r[4]] : r).concat((db.syn || []).map(x => [x.w, x.t, x.t.indexOf('A') === 0 ? '指标' : '维度', '1.0', x.src || '手工']));
+const s = this.mS({ type: '全部', cf: false, q: '', adding: false, nw: '', nt: 'A007 支付金额' });
+const isCf = r => r[1].indexOf(' / ') >= 0;
+const rows = all.filter(r => (s.type === '全部' || r[2] === s.type) && (!s.cf || isCf(r)) && (!s.q || r[0].indexOf(s.q) >= 0)).map(r => ({
+w: r[0], t: r[1], k: r[2], wt: r[3], src: r[4], cf: isCf(r), bg: isCf(r) ? '#fffaf2' : 'transparent',
+fix: () => { const f = Object.assign({}, fixed); f[r[0]] = true; this.mSave({ synFix: f }); this.mToast('「' + r[0] + '」已指向 ' + r[1].split(' / ')[0]); }
+}));
+return {
+types: ['全部', '指标', '维度', '修饰词'].map(t => ({ label: t, cls: s.type === t ? 'on' : '', go: () => this.setState({ type: t }) })),
+cfCls: s.cf ? 'on' : '', togCf: () => this.setState({ cf: !s.cf }), cfN: all.filter(isCf).length,
+q: s.q, onQ: e => this.setState({ q: e.target.value }), rows,
+adding: s.adding, openAdd: () => this.setState({ adding: true }), closeAdd: () => this.setState({ adding: false }),
+nw: s.nw, onNw: e => this.setState({ nw: e.target.value }), nt: s.nt, onNt: e => this.setState({ nt: e.target.value }),
+doAdd: () => { if (!s.nw.trim()) { this.mToast('请输入词条'); return; } this.mSave({ syn: (db.syn || []).concat([{ w: s.nw.trim(), t: s.nt, src: '手工' }]) }); this.setState({ adding: false, nw: '' }); this.mToast('已新增同义词'); },
+imp: () => this.mToast('上传 CSV：词条, 指向编码, 权重（演示）')
+};
+}
+}

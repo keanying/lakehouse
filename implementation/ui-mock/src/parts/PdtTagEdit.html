@@ -1,0 +1,69 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「标签定义」的界面与交互。
+[POS]: PdtTagEdit 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 标签定义
+CRUMB: PDT 标签中心 / 标签目录
+ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class="btn pri" onClick="{{submit}}">提交评审</button>
+===
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
+.rg{display:grid;grid-template-columns:120px 90px 90px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:13px}
+.bar{height:8px;border-radius:4px;background:#1d4ed8}
+===
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 560px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<label class="fl">名称<input class="inp" value="{{name}}" onChange="{{onName}}"></label>
+<label class="fl">对象<select class="inp" disabled><option>游客（统一游客 ID）</option><option>商户</option></select></label>
+<label class="fl">类型<select class="inp" disabled><option>规则标签</option><option>统计标签</option><option>属性标签</option></select></label>
+<label class="fl">更新<select class="inp" disabled><option>每日</option><option>每周</option></select></label>
+</div>
+<div style="display: flex; align-items: center; gap: 6px"><h2 class="ttl">规则 · 按近 90 日支付次数分档</h2><span class="tip" title="规则编译成 DataWorks 任务，结果同步为 StarRocks 位图">!</span></div>
+<div class="rg mut" style="font-size: 12px"><span>值</span><span>下限</span><span>上限</span><span>条件</span><span></span></div>
+<sc-for list="{{tiers}}" as="t" hint-placeholder-count="4"><div class="rg"><input class="inp" aria-label="值" value="{{t.v}}" onChange="{{t.onV}}"><input class="inp" aria-label="下限" value="{{t.lo}}" onChange="{{t.onLo}}"><input class="inp" aria-label="上限" value="{{t.hi}}" onChange="{{t.onHi}}"><span class="mono">{{t.cond}}</span><button class="btn" aria-label="删除分档" style="padding: 0; justify-content: center" onClick="{{t.del}}">×</button></div></sc-for>
+<button class="chip" style="border-style: dashed; align-self: flex-start" onClick="{{addTier}}">＋ 分档</button>
+</section>
+<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<h2 class="ttl">预览覆盖</h2>
+<div style="font-size: 26px; font-weight: 700">{{total}} <span class="mut" style="font-size: 13px; font-weight: 400">人 · {{cov}}</span></div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12px"><sc-for list="{{dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.n}}</span></sc-for></div>
+<div style="display: flex; align-items: center; gap: 6px"><span class="st {{ovCls}}">{{ovText}}</span><span class="st {{fullCls}}">{{fullText}}</span></div>
+</aside>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const db=this.mDb();const saved=db.tagDraft||db.tag;
+const s = this.mS({name:saved?.name||'近 90 日活跃', tiers:saved?.tiers|| [['高活跃', '5', '∞'], ['活跃', '2', '4'], ['低活跃', '1', '1'], ['沉睡', '0', '0']] });
+const POP = [2840100, 1021300, 210400, 98300, 63900, 22100, 17600]; // 0,1,2,3,4,5,6+
+const n = (x) => x === '∞' ? 99 : parseInt(x, 10);
+const cnt = (lo, hi) => { let c = 0; for (let i = 0; i < POP.length; i++) { const k = i === 6 ? 6 : i; if (k >= lo && (k <= hi || (i === 6 && hi >= 6))) c += POP[i]; } return c; };
+const upd = (i, j, v) => { const t = s.tiers.map(x => x.slice()); t[i][j] = v; this.setState({ tiers: t }); };
+const counts = s.tiers.map(t => cnt(n(t[1]), n(t[2])));
+const total = counts.reduce((a, b) => a + b, 0);
+const all = POP.reduce((a, b) => a + b, 0);
+const mx = Math.max.apply(null, counts.concat([1]));
+const invalid=s.tiers.some(([v,l,h])=>!v.trim()||!/^\d$/.test(l)||!/^([0-5]|∞)$/.test(h)||n(l)>6||n(l)>n(h));
+const ranges=s.tiers.map(t=>[n(t[1]),n(t[2])]).sort((a,b)=>a[0]-b[0]);
+const over=invalid||ranges.some(([lo],i)=>i>0&&ranges[i-1][1]>=lo);
+const record={name:s.name,tiers:s.tiers,counts};
+return {
+name:s.name,onName:e=>this.setState({name:e.target.value}),
+tiers: s.tiers.map((t, i) => ({ v: t[0], lo: t[1], hi: t[2], cond: t[1] === t[2] ? '次数 = ' + t[1] : t[2] === '∞' ? '次数 ≥ ' + t[1] : t[1] + ' ≤ 次数 ≤ ' + t[2],
+onV: e => upd(i, 0, e.target.value), onLo: e => upd(i, 1, e.target.value), onHi: e => upd(i, 2, e.target.value), del: () => this.setState({ tiers: s.tiers.filter((_, k) => k !== i) }) })),
+addTier: () => this.setState({ tiers: s.tiers.concat([['新分档', '0', '0']]) }),
+total: total.toLocaleString('en-US'), cov: Math.round(total / all * 100) + '%',
+dist: s.tiers.map((t, i) => ({ v: t[0], n: counts[i].toLocaleString('en-US'), w: Math.max(1, Math.round(counts[i] / mx * 100)) + '%' })),
+ovCls: over ? 'ba' : 'ok', ovText: invalid?'区间无效，6 次以上请用 ∞':over ? '分档有重叠' : '分档无重叠', fullCls: total >= all ? 'ok' : 'wa', fullText: total >= all ? '全覆盖' : '未全覆盖',
+draft:()=>{if(this.mSave({tagDraft:record})) this.mToast('已存草稿');},
+submit:()=>{
+ if(over || total!==all || !s.name.trim())return this.mToast('请检查名称、分档边界与全覆盖');
+ if(db.tag && db.review?.T0041!=='已驳回')return this.mToast('T0041 已提交，请勿重复操作');
+ const review={...db.review};delete review.T0041;
+ if(this.mSave({tag:record,tagDraft:null,review})) this.mToast('T0041 已提交评审');
+}
+};
+}
+}

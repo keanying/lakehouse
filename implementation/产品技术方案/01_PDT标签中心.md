@@ -145,7 +145,7 @@ SQL 指标 = 用 SQL 定义的口径（PDT 模型表达不了时使用），只�
 | 对象 | 规则 | 示例 |
 |---|---|---|
 | 原子指标 | 沿用字典 A 编码 | A007 |
-| 字典生成的业务指标 | 沿用 B 编码（原子 × 周期 × 派生，共 26,523 个） | B0001 当日支付金额 |
+| 字典生成的业务指标 | 在来源版本内按 m、period、d 展开，共 26,523 个 | 3.0 的 M0001-D1-VAL 当日支付金额 |
 | 自定义派生 / 复合指标 | U + 6 位序号 | U000001 |
 | SQL 指标 | S + 6 位序号 | S000001 |
 | 维度 | 小写英文，与 ADS 列名一致 | `seller_tenant_id` |
@@ -213,7 +213,10 @@ SQL 指标 = 用 SQL 定义的口径（PDT 模型表达不了时使用），只�
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| metric_code | VARCHAR(32) PK | A007 / B0001 / U000001 |
+| metric_id | BIGINT PK | PDT 分配的稳定 ID |
+| metric_code | VARCHAR(64) | A007 / M0001-D1-VAL / U000001 |
+| source_version | VARCHAR(16) | 2.0 或 3.0，联合发布号、对象类型和编码唯一 |
+| dictionary_release | VARCHAR(64) | 不可变字典发布号 |
 | metric_name | VARCHAR(128) | 支付金额（GMV） |
 | metric_type | VARCHAR(16) | ATOMIC / DERIVED / COMPOSITE / SQL |
 | domain_code | VARCHAR(16) | ord / fin / cus …（命名规范的业务域） |
@@ -239,15 +242,15 @@ SQL 指标 = 用 SQL 定义的口径（PDT 模型表达不了时使用），只�
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| metric_code | VARCHAR(32) | — |
+| metric_id | BIGINT | 关联不可变指标 ID |
 | dataset_code | VARCHAR(64) | PDD 数据集编码，如 `ads_ord_tenant_trade_overview` |
 | value_expr | TEXT | 日值表达式：`{C}pay_amt`；去重 `{C}pay_buyer_bitmap`；比率 `{C}num / {C}den` |
 | grain_dims | JSON | 该表粒度维度，如 `["seller_tenant_id"]` |
 | priority | INT | 同粒度多个来源时的优先级 |
 
-**pdt_metric_version 版本**：metric_code、version、definition_json（完整定义快照）、change_note、changed_by、certified_by、certified_at。
+**pdt_metric_version 版本**：metric_id、version、definition_json（完整定义快照）、change_note、changed_by、certified_by、certified_at。
 
-**pdt_metric_scope 可用范围**：metric_code、scope_type（DIM / PERIOD / DERIVE）、scope_code。
+**pdt_metric_scope 可用范围**：metric_id、scope_type（DIM / PERIOD / DERIVE）、scope_code。
 
 **pdt_dimension 维度**：dim_code、dim_name、data_type、label_column（名称列，如 `seller_tenant_name`）、permission_field（TENANT / DISTRIBUTOR / ORG / 空）、dim_table（如 `dim_sup_tenant_zip`）、description。
 
@@ -282,10 +285,13 @@ SQL 指标 = 用 SQL 定义的口径（PDT 模型表达不了时使用），只�
 
 ### 5.4 指标定义对外格式
 
-PDD 取指标定义的结构（`GET /pdt/metrics/{code}`）：
+PDD 在来源版本和发布号下读取已认证定义。`GET /pdt/v1/metrics/{code}` 解析稳定 ID，返回以下结构。示例发布号仅用于验收。
 
 ```json
 {
+  "metricId": "10007",
+  "sourceVersion": "3.0",
+  "dictionaryRelease": "demo-v1",
   "code": "A007",
   "name": "支付金额（GMV）",
   "type": "ATOMIC",
@@ -296,8 +302,8 @@ PDD 取指标定义的结构（`GET /pdt/metrics/{code}`）：
   "timeCaliber": "支付成功时间（pay_time）",
   "bizDefinition": "支付成功子单的成交金额，不扣退款",
   "sources": [
-    {"dataset": "ads_ord_tenant_trade_overview", "valueExpr": "{C}pay_amt", "grainDims": ["seller_tenant_id"], "priority": 1},
-    {"dataset": "ads_ord_channel_sales_structure", "valueExpr": "{C}pay_amt", "grainDims": ["seller_tenant_id", "channel_type"], "priority": 1}
+    {"dataset":"ds.trade_overview","offline":"ads_ord_tenant_trade_overview_di","valueExpr":"{C}pay_amt","liveColumn":"pay_today_amt","grainDims":["seller_tenant_id"],"priority":1},
+    {"dataset":"ds.channel_sales","offline":"ads_ord_channel_sales_structure_di","valueExpr":"{C}pay_amt","liveColumn":null,"grainDims":["seller_tenant_id","channel_type"],"priority":2}
   ],
   "allowedDims": ["seller_tenant_id", "channel_type"],
   "allowedPeriods": ["D1","WTD","LW","MTD","LM","QTD","LQ","HTD","LH","YTD","LY","N7","N30","N90","N180","N365","HOL","CUS"],
@@ -308,15 +314,15 @@ PDD 取指标定义的结构（`GET /pdt/metrics/{code}`）：
 }
 ```
 
-`{C}` 是列占位符，PDD 生成 SQL 时替换为带区间条件的表达式（见 PDD 方案 5.4）。来源表示例中的第二张表与维度以字典为准，开工时核对。
+`{C}` 标记区间条件。渠道为逻辑维度，按白名单把 `mp_pay_amt` 等列转行。A008 只登记离线商户来源。版本、权限与降级遵循[双版本指标与查询验收](../技术方案/15_双版本指标与查询验收.md)。
 
 ### 5.5 字典导入
 
-1. 读 3.0 字典「DWS 口径」→ 原子指标（编码、名称、口径、公式、单位、时间口径、来源明细表）；
+1. 读现行 DWS 口径。保留原子、计算、派生三类及来源系统和发布号。
 2. 读 `ads_model.py` 的 ADS 指标体系 → 每个原子指标落在哪些 ADS 表的哪一列、聚合类型、粒度维度 → `pdt_metric_source`；
-3. 读字典「ADS 业务指标」→ B 编码业务指标（原子 × 周期 × 派生），作为派生指标导入；
+3. 按 ADS.fields 的 m、pers、d 展开本地业务编码，核对公式和来源字段。
 4. 读字段清单的上游字段 → 血缘；
-5. 导入后全部为「已认证」（客户字典已确认）；字典再次构建时增量比对，差异进评审台。
+5. 导入只生成待评审记录。指纹一致时跳过，变化时产生候选版本。双人复核后发布，旧版可查。
 
 导入脚本放在 builder 中（AI 完成），输出 JSON，由 pdt-service 的导入接口落库。
 
@@ -460,7 +466,7 @@ PDQ「我的 SQL」→ 提交
 | 下游使用 | PDD 数据集与 API 的字段引用、BI 报表登记 | 影响分析的终点 |
 | 关联质量 | 质量规则中的外键命中率（如 `dwd_ord_order_di.sku_id` 在 `dim_prd_sku_zip` 的命中率） | 显示在关联关系旁，命中率低的标黄 |
 
-2.0 的血缘取自 2.0 字典与重构映射表（873 张 Hive 表、416 张回流表），格式一致，2.0 切换前同时可查。
+2.0 的血缘取自 2.0 字典与重构映射表（703 张 Hive 表、173 张回流表），格式一致，2.0 切换前同时可查。
 
 #### 5.11.3 关联关系的规则
 
@@ -549,7 +555,7 @@ PDQ「我的 SQL」→ 提交
 | 圈选预估 | P95 ≤ 3 s（单日位图，≤ 10 个条件） |
 | 标签日更 | 日调度完成后 1 小时内登记 READY |
 | 可用性 | 读接口 99.9%；管理端 99.5% |
-| 容量 | 指标 ≥ 3 万（含 2.6 万 B 编码）、标签 ≥ 500、人群包 ≥ 1,000 |
+| 容量 | 指标 ≥ 3 万（含 2.6 万 周期组合）、标签 ≥ 500、人群包 ≥ 1,000 |
 
 ## 8 监控与运维
 
@@ -559,7 +565,7 @@ PDQ「我的 SQL」→ 提交
 
 | 类别 | 内容 |
 |---|---|
-| 导入正确性 | 原子指标数、B 编码数与字典一致；抽样定义逐字段核对 |
+| 导入正确性 | 原子指标数、周期组合数与字典一致；抽样定义逐字段核对 |
 | 口径一致性 | 同一指标在 PDQ、PDD 接口、BI 结果一致；同一指标用口径宏写的 SQL 与指标查询结果一致 |
 | SQL 上下文 | AI 写 SQL 评测集中，上下文召回覆盖期望用到的表与指标 |
 | 口径升级 | 三种分流（转自定义指标 / SQL 指标 / 数据集）各有用例 |

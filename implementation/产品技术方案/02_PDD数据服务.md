@@ -120,7 +120,7 @@ PDD 在架构出口层，位于 PDS 权限关口之下，是**系统取数的统
 |---|---|---|
 | ADS 日粒度表的 StarRocks 服务副本 | `3.0/sql/starrocks/` 目前只有财务服务副本 | 为 PDQ 首批开放的 ADS 表补服务副本：建表、T+1 同步、就绪登记（B 负责，见技术方案 05） |
 | `dim_opr_period_f`、`dim_opr_date_f` 服务副本 | Hive 有 | 同步到 StarRocks（不分区，整表替换） |
-| 实时视图 | 已有 15 个 `ads_view_*` | 与离线表字段对齐的才开启今日路由 |
+| 实时视图 | 10 个物化视图与 5 个财务逻辑视图 | 与离线表字段对齐的才开启今日路由 |
 | 就绪登记 `dim_opr_data_ready_f` | 已有 | 首批 ADS 副本接入登记 |
 
 ### 5.3 元数据
@@ -149,7 +149,7 @@ PDD 在架构出口层，位于 PDS 权限关口之下，是**系统取数的统
 
 数据集由 builder 从字典导出初稿，管理端补权限字段与实时映射后发布。
 
-**指标**：一期从 builder 导出的 JSON 读取（格式同 PDT 方案 5.4），5 月起改读 PDT 接口；引擎通过「元数据源」接口取定义，切换不改引擎。
+**指标**：一期从 builder 导出的 JSON 读取（格式同 PDT 方案 5.4），5 月起改读 已认证的 PDT 快照。切换前比对同批请求。引擎通过「元数据源」接口取定义，切换不改引擎。
 
 ### 5.4 查询引擎
 
@@ -164,10 +164,10 @@ PDD 在架构出口层，位于 PDS 权限关口之下，是**系统取数的统
 | 步骤 | 规则 |
 |---|---|
 | ① 校验 | 指标已认证；维度、周期、派生方式在指标的可用范围内；筛选字段是数据集字段；单次 ≤ 20 个指标、≤ 5 个维度 |
-| ② 数据范围 | 调 PDS，得到 `{filters: {TENANT: [...], DISTRIBUTOR: [...]}, hiddenFields: [...], allRows}`；`allRows=false` 且范围为空时直接返回空结果 |
+| ② 数据范围 | 按 [PDS 权限](../技术方案/11_PDS权限.md)求交。无有效授权或缺少范围字段时拒绝，合法空交集返回空 |
 | ③ 选来源 | 对每个指标，在其 sources 中选「粒度维度 ⊇ 请求维度 ∪ 筛选维度」的来源，取粒度维度最少的（表最小），同等时按 priority；多个指标能落在同一张表的合并为一次查询 |
-| ④ 截止日与区间 | 截止日 T：`asOf = TODAY`（默认）时取今天；若某来源无实时对象，或其离线定版日 < 今天 − 1，则 T 退到该来源的离线定版日，并在结果里返回 `dataAsOf` 与 `delayed=true`。区间从 `dim_opr_period_f` 按 (T, 周期) 取本期 / 上期 / 去年同期 / 周同比日；自定义周期由请求传起止日，上期、去年同期按等长规则计算 |
-| ⑤ 路由 | 离线定版日 F = `dim_opr_data_ready_f` 中该表最大 READY 日期（前置查询，主键点查）。日期 ≤ F 读离线服务副本；日期 = 今天且有实时对象读实时视图；两段 UNION ALL |
+| ④ 截止日与区间 | 对所有来源校验本期、上期和同期的每个分区，计算共同连续就绪的锚点并重算周期。固定区间缺数返回 DATA_NOT_READY |
+| ⑤ 路由 | 逐字段验证同义、类型、粒度和聚合能力。仅当实时可用且昨日完整才并入今日。降级时返回实际 dataAsOf、delayed 和 reason，见[双版本查询验收](../技术方案/15_双版本指标与查询验收.md) |
 | ⑥ 生成 SQL | 见 5.4.2 |
 | ⑦ 缓存 | 见 5.4.6 |
 | ⑧ 执行 | 设置 `query_timeout`（PDQ 30 s、API 10 s）；结果行数 > 上限则截断并返回 `truncated=true` |
@@ -187,45 +187,21 @@ PDD 在架构出口层，位于 PDS 权限关口之下，是**系统取数的统
 
 上期、去年同期把 [s, e] 换成 [prev_start, prev_end]、[ly_start, ly_end]；扫描范围用 `scan_start_date_no` 到 e，只扫需要的分区。
 
-**示例**：本月（MTD）各商户支付金额、环比、同比和支付买家数，今天 2027-03-15，离线定版至 03-14，调用方只能看租户 1001、1002。
+**组合查询示例**。请求日 2027-03-15，A007 与 A008 按商户查本月。离线定版至 03-14。今日视图的 pay_buyer_today_qty 来自分钟计数，不能跨分钟或 SKU 加总去重。两项统一锚定 03-14。PDS 仅允许商户 1001 和 1002。示例只展示本期值。
 
 ```sql
-WITH p AS (                                   -- ④ 时间表：截止日 T、周期 MTD
-  SELECT start_date_no, end_date_no, period_day_qty,
-         prev_start_date_no, prev_end_date_no, ly_start_date_no, ly_end_date_no, scan_start_date_no
-  FROM dim.dim_opr_period_f
-  WHERE anchor_date_no = '20270315' AND period_type_code = 'MTD'
-),
-a AS (                                        -- ⑤ 路由：往日离线 + 今日实时
-  SELECT travel_date, seller_tenant_id, seller_tenant_name, pay_amt, pay_buyer_bitmap
-  FROM ads.ads_ord_tenant_trade_overview_di
-  WHERE travel_date BETWEEN (SELECT scan_start_date_no FROM p) AND '20270314'
-    AND seller_tenant_id IN (1001, 1002)      -- ② PDS 注入
-  UNION ALL
-  SELECT travel_date, seller_tenant_id, seller_tenant_name, pay_amt, pay_buyer_bitmap
-  FROM ads.ads_view_ord_tenant_trade_overview_r_di
-  WHERE travel_date = '20270315'
-    AND seller_tenant_id IN (1001, 1002)
-),
-x AS (                                        -- ⑥ 一次扫描算本期 / 上期 / 去年同期
-  SELECT a.seller_tenant_id,
-         MAX(a.seller_tenant_name) AS seller_tenant_name,
-         SUM(CASE WHEN a.travel_date BETWEEN p.start_date_no AND p.end_date_no THEN a.pay_amt END)            AS pay_amt,
-         SUM(CASE WHEN a.travel_date BETWEEN p.prev_start_date_no AND p.prev_end_date_no THEN a.pay_amt END)  AS pay_prev_amt,
-         SUM(CASE WHEN a.travel_date BETWEEN p.ly_start_date_no AND p.ly_end_date_no THEN a.pay_amt END)      AS pay_ly_amt,
-         BITMAP_UNION_COUNT(CASE WHEN a.travel_date BETWEEN p.start_date_no AND p.end_date_no THEN a.pay_buyer_bitmap END) AS pay_buyer_qty
-  FROM a CROSS JOIN p
-  GROUP BY a.seller_tenant_id
-)
-SELECT seller_tenant_id, seller_tenant_name,
-       pay_amt,
-       (pay_amt - pay_prev_amt) * 100 / NULLIF(pay_prev_amt, 0) AS pay_mom_rate,   -- ⑨ 派生
-       (pay_amt - pay_ly_amt)   * 100 / NULLIF(pay_ly_amt, 0)   AS pay_yoy_rate,
-       pay_buyer_qty
-FROM x
-ORDER BY pay_amt DESC
+SELECT seller_tenant_id,
+       SUM(pay_amt) AS pay_amt,
+       BITMAP_UNION_COUNT(pay_buyer_bitmap) AS pay_buyer_qty
+FROM ads.ads_ord_tenant_trade_overview_di
+WHERE travel_date BETWEEN '20270301' AND '20270314'
+  AND seller_tenant_id IN (1001, 1002)
+GROUP BY seller_tenant_id
+ORDER BY pay_amt DESC, seller_tenant_id
 LIMIT 1000;
 ```
+
+单查 A007 可按 §5.4.9 合并今日。小程序筛选改走 ds.channel_sales，把 mp_pay_amt 映射为支付金额，当前没有渠道买家位图。A008 与渠道组合返回 UNSUPPORTED_DIMENSION。
 
 - 去年同期所在分区早于 `scan_start_date_no` 时自动扩大扫描范围（时间表已按 min(本期, 上期, 去年同期) 计算）；
 - 维度名称取数据集中 `labelOf` 指向的列；没有名称列的维度关联维表服务副本（当前版本，就绪分区）；
@@ -312,8 +288,8 @@ ORDER BY <字段> LIMIT <≤ 1000> OFFSET <n>
 
 #### 5.4.6 缓存
 
-- 键：`sha256(规范化 SQL + 数据范围)`；
-- 版本：所涉离线表的 READY 日期向量；查询前先取版本（与 ⑤ 的前置查询同一次），版本变了自然不命中；
+- 先鉴权，再按逻辑计划、参数值与类型、来源系统、业务时区、权限范围、策略及脱敏版本、接口版本、口径快照隔离缓存。
+- 记录所有扫描分区的表名、日期、ready_status、version_no、batch_no 及实时水位。同日重跑、历史同期重算或授权变更后旧值失效。执行后复查版本，禁止 STALE 命中。
 - 过期：只含离线数据 24 h；含今日实时数据 60 s；
 - 口径变更事件（PDT）到来时按指标清除；
 - 存 Redis，单条结果 > 2 MB 不缓存。
@@ -367,10 +343,12 @@ PDD 实际执行（今天 2027-03-15，离线定版至 03-14，调用方只能�
 ```sql
 SELECT seller_tenant_id, SUM(pay_amt) AS pay_amt
 FROM (
-  SELECT * FROM ads.ads_ord_tenant_trade_overview_di
-  WHERE travel_date <= '20270314' AND seller_tenant_id IN (1001, 1002)
+  SELECT seller_tenant_id, travel_date, pay_amt
+  FROM ads.ads_ord_tenant_trade_overview_di
+  WHERE travel_date BETWEEN '20270301' AND '20270314' AND seller_tenant_id IN (1001, 1002)
   UNION ALL
-  SELECT * FROM ads.ads_view_ord_tenant_trade_overview_r_di
+  SELECT seller_tenant_id, travel_date, pay_today_amt AS pay_amt
+  FROM ads.ads_view_ord_tenant_trade_overview_r_di
   WHERE travel_date = '20270315' AND seller_tenant_id IN (1001, 1002)
 ) AS ads_ord_tenant_trade_overview
 WHERE travel_date BETWEEN '20270301' AND '20270315'
@@ -426,7 +404,7 @@ POST /pds/v1/scope/resolve
 
 **pdd_api**：api_code（PK）、project_code、api_name、url_path、method、api_type（METRIC / DATASET / SQL）、dataset_code、metric_request（JSON，指标 API 的固定部分：指标、派生、可选维度）、sql_template、params_schema（JSON）、result_schema（JSON）、cache_ttl、cache_prewarm、rate_limit_qps、timeout_s、max_rows、version、status（DRAFT / PENDING / APPROVED / ONLINE / OFFLINE）、is_locked、deprecate_at、owner_id、approved_by、origin（PDD / PDT）。
 
-**pdd_api_metric**：api_code、metric_code、bind_mode（LATEST / PINNED）、metric_version、alias。
+**pdd_api_metric**：api_code、metric_id、source_version、bind_mode（LATEST / PINNED）、metric_version、alias。
 
 **pdd_api_release**：release_id、api_code、snapshot（JSON）、env（PRE / PROD）、diff（JSON）、status、approved_by、created_at。
 
@@ -452,6 +430,8 @@ POST /pds/v1/scope/resolve
 
 ```json
 {
+  "sourceVersion": "3.0",
+  "dictionaryRelease": "demo-v1",
   "metrics": [
     {"code": "A007", "derives": ["VAL", "MOM", "YOY"]},
     {"code": "A008", "derives": ["VAL"]}
@@ -459,7 +439,7 @@ POST /pds/v1/scope/resolve
   "period": {"code": "MTD"},
   "asOf": "TODAY",
   "dimensions": ["seller_tenant_id"],
-  "filters": [{"field": "channel_type", "op": "IN", "values": ["MP"]}],
+  "filters": [],
   "orderBy": [{"field": "A007.VAL", "direction": "DESC"}],
   "limit": 100
 }
@@ -481,8 +461,9 @@ POST /pds/v1/scope/resolve
     {"key": "A008.VAL", "label": "支付买家数", "unit": "人"}
   ],
   "rows": [[1001, "某景区", 128350.00, 12.4, -3.1, 2140]],
-  "period": {"code": "MTD", "start": "2027-03-01", "end": "2027-03-15", "prevStart": "2027-02-01", "prevEnd": "2027-02-15", "lyStart": "2026-03-01", "lyEnd": "2026-03-15"},
-  "explain": {"metrics": [{"code": "A007", "version": 3, "source": "ads_ord_tenant_trade_overview"}]}
+  "period": {"code":"MTD","start":"2027-03-01","end":"2027-03-14","prevStart":"2027-02-01","prevEnd":"2027-02-14","lyStart":"2026-03-01","lyEnd":"2026-03-14"},
+  "meta": {"traceId":"demo-001","sourceVersion":"3.0","dataAsOf":"2027-03-14","delayed":true,"reason":"DISTINCT_OFFLINE_ONLY","quality":"READY","truncated":false,"caliberVersion":{"A007":3,"A008":1}},
+  "explain": {"metrics":[{"code":"A007","source":"ds.trade_overview"},{"code":"A008","source":"ds.trade_overview"}]}
 }
 ```
 

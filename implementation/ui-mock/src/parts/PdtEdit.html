@@ -1,0 +1,84 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「新建指标」的界面与交互。
+[POS]: PdtEdit 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 新建指标
+CRUMB: PDT 标签中心 / 指标目录
+ACTIONS: <button class="btn" onClick="{{draft}}">存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{done}}">提交评审</button>
+===
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.step b{width:22px;height:22px;border-radius:50%;background:#1d4ed8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+===
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #f5f8ff; border-color: #dfe7fd; font-size: 13px"><span class="st in">评审中</span><span>{{code}} 已提交评审</span><a class="btn" href="PdtReview.dc.html" style="margin-left: auto">去评审台</a></section></sc-if>
+<div class="tabs" style="align-self: flex-start"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="3"><button class="{{k.cls}}" onClick="{{k.go}}">{{k.label}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 560px; display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{isDer}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div class="step"><b>1</b>原子指标</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{atoms}}" as="a" hint-placeholder-count="4"><button class="chip {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></div>
+<div class="step"><b>2</b>修饰词</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{mods}}" as="a" hint-placeholder-count="4"><button class="chip {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></div>
+<div class="step"><b>3</b>统计周期</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{pers}}" as="a" hint-placeholder-count="5"><button class="chip {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></div>
+<div class="step"><b>4</b>派生方式</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ders}}" as="a" hint-placeholder-count="4"><button class="chip {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></div>
+</div>
+</sc-if>
+<sc-if value="{{isAtom}}"><p>原子指标示例 · 退款金额 · ads_ord_tenant_trade_overview_di.refund_amt</p></sc-if>
+<sc-if value="{{isComp}}" hint-placeholder-val="{{ false }}"><label class="fl">表达式（只能引用已认证指标）<input class="inp mono" readonly value="A007 / NULLIF(A008, 0)"></label></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<label class="fl">名称<input class="inp" value="{{name}}" onChange="{{onName}}"></label>
+<label class="fl">负责人<select class="inp" value="{{owner}}" onChange="{{onOwner}}"><option>渠道组</option><option>交易组</option></select></label>
+</div>
+</section>
+<aside class="card" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="ttl">预览 <span class="tip" title="样例结果调 PDD 试算，按你的数据范围">!</span></h2>
+<div style="font-size: 18px; font-weight: 600">{{name}}</div>
+<div class="mut" style="font-size: 13px; line-height: 1.7">{{desc}}</div>
+<table class="t"><thead><tr><th scope="col" style="width: 55%">商户</th><th scope="col" class="num" style="width: 45%">样例值</th></tr></thead><tbody><sc-for list="{{sample}}" as="r" hint-placeholder-count="3"><tr><th scope="row">{{r.n}}</th><td class="num">{{r.v}}</td></tr></sc-for></tbody></table>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 12px"><span class="st {{dupCls}}">{{dupText}}</span></div>
+</aside>
+</div>
+===
+class Component extends DCLogic {
+renderVals() {
+const db=this.mDb();
+const s=this.mS({...{ kind: '派生', atom: '支付金额', mods: ['小程序'], per: '近 7 日', der: '本期值', name: '' },owner:'渠道组',...db.metricDraft});
+const one = (key, all) => all.map(v => ({ label: v, cls: s[key] === v ? 'on' : '', go: () => this.setState({ [key]: v, name: '' }) }));
+const multi = all => all.map(v => ({ label: v, cls: s.mods.indexOf(v) >= 0 ? 'on' : '', go: () => this.setState({ mods: s.mods.indexOf(v) >= 0 ? s.mods.filter(x => x !== v) : s.mods.concat([v]), name: '' }) }));
+const auto = (s.mods.length ? s.mods.join('_') + '_' : '') + s.atom + '_' + s.per.replace(/ /g, '') + (s.der === '本期值' ? '' : '_' + s.der);
+const name=s.name || (s.kind==='派生'?auto:s.kind==='原子'?'退款金额（示例）':'客单价（示例）');
+const base = { '支付金额': [1326800, 942150, 887400], '支付买家数': [9420, 7130, 6650], '核销金额': [1102300, 811900, 760200], '退款金额': [42100, 30800, 28650] }[s.kind==='原子'?'退款金额':s.atom];
+const f = { '当日': 0.15, '本月': 2.9, '近 7 日': 1, '近 30 日': 4.1, '节假日': 1.6 }[s.per] * (s.mods.indexOf('小程序') >= 0 ? 1 : 2.2);
+const dup = s.kind==='派生' && s.atom === '支付金额' && s.per === '近 7 日' && s.mods.length === 1 && s.mods[0] === '小程序' && s.der === '本期值';
+const done=!!s.sent;
+const code=s.sent || 'U'+String(13+(db.newMetrics||[]).length).padStart(4,'0');
+const [atom,field]={'支付金额':['A007','pay_amt'],'支付买家数':['A008','pay_buyer_bitmap'],'核销金额':['A021','verify_amt'],'退款金额':['A025','refund_amt']}[s.atom];
+const src=s.kind==='派生'&&s.mods.length?(s.mods.length===1&&s.mods[0]==='小程序'&&atom==='A007'?'ads_ord_channel_sales_structure_di.mp_pay_amt':'待评审映射'):'ads_ord_tenant_trade_overview_di.'+(s.kind==='原子'?'refund_amt':field);
+const def=s.kind==='派生'?[s.per,...s.mods,s.atom,s.der].join(' · '):s.kind==='原子'?'退款完成的金额':'支付金额除以去重支付买家数';
+const formula=s.kind==='派生'?[atom,...s.mods,s.per,s.der].join(' × '):s.kind==='原子'?'SUM(refund_amt)':'A007 / NULLIF(A008,0)';
+const config={kind:s.kind,atom:s.atom,mods:s.mods,per:s.per,der:s.der,name,owner:s.owner};
+return {
+kinds: ['原子', '派生', '复合'].map(k => ({ label: k + '指标', cls: s.kind === k ? 'on' : '', go: () => this.setState({ kind: k, name:'' }) })),
+isDer: s.kind === '派生', isAtom: s.kind === '原子', isComp: s.kind === '复合',
+atoms: one('atom', ['支付金额', '支付买家数', '核销金额', '退款金额']), mods: multi(['小程序', 'OTA', '年卡用户', '成人票']),
+pers: one('per', ['当日', '本月', '近 7 日', '近 30 日', '节假日']), ders: one('der', ['本期值', '日均', '环比', '同比']),
+name, onName: e => this.setState({ name: e.target.value }),
+desc:def, owner:s.owner,onOwner:e=>this.setState({owner:e.target.value}),
+sample: ['示例景区 A', '示例景区 B', '示例乐园 C'].map((n, i) => ({ n, v: s.kind==='复合'?([1326800,942150,887400][i]/[9420,7130,6650][i]).toFixed(2):s.kind==='原子'?base[i].toLocaleString('en-US'):s.der!=='本期值'||s.mods.some(m=>m!=='小程序')||(s.mods.length&&s.atom!=='支付金额')?'暂无该组合样本':Math.round(base[i]*f).toLocaleString('en-US') })),
+dupCls: dup ? 'wa' : 'ok', dupText: dup ? '与现有小程序支付金额样例相似，请复核' : '无重复', done, code,
+draft:()=>{if(!done && this.mSave({metricDraft:config}))this.mToast('草稿已保存');},
+submit:()=>{
+  if(done || !name.trim()) return;
+  const list=this.mLoad().newMetrics||[];
+  if(list.some(n=>n.code===code || n.name===name)) return this.mToast('名称或编码重复，请检查已有指标');
+  const rec={code,name,owner:s.owner,type:s.kind,def,formula,src:s.kind==='复合'?'A007、A008':src};
+  if(this.mSave({newMetrics:[...list,rec],metricDraft:null})){this.setState({sent:code});this.mToast('已提交评审');}
+}
+};
+}
+}

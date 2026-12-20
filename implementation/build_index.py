@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# [INPUT]: 实施方案 Markdown、HTML 图和原型入口。
+# [OUTPUT]: 实施方案离线索引。
+# [POS]: 打包本目录的阅读页，保留源文档链接。
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
 
 用法：在 implementation 目录下运行  python3 build_index.py
@@ -9,7 +13,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MOCK_URL = 'https://claude.ai/artifact/8PR16KJz3uUno8UffzihGL'
+MOCK_URL = 'ui-mock/index.html'
 
 GROUPS = [
     ('总体方案', '', r'^0\d_.*'),
@@ -37,7 +41,7 @@ def collect():
         items = []
         for name in sorted(os.listdir(folder)):
             full = os.path.join(folder, name)
-            if not os.path.isfile(full) or not re.match(pat, name):
+            if name == 'AGENTS.md' or not os.path.isfile(full) or not re.match(pat, name):
                 continue
             rel = (sub + '/' if sub else '') + name
             if name.endswith('.md'):
@@ -149,7 +153,7 @@ function md(src) {
       out.push((ordered ? '<ol>' : '<ul>') + buf.join('') + (ordered ? '</ol>' : '</ul>')); continue;
     }
     if (!l.trim()) { i++; continue; }
-    const buf = []; while (i < L.length && L[i].trim() && !/^(#{1,4} |```|>|\s*\||\s*([-*]|\d+\.)\s+|---+\s*$)/.test(L[i])) buf.push(inline(L[i++]));
+    const buf = [inline(L[i++])]; while (i < L.length && L[i].trim() && !/^(#{1,4} |```|>|\s*\||\s*([-*]|\d+\.)\s+|---+\s*$)/.test(L[i])) buf.push(inline(L[i++]));
     out.push('<p>' + buf.join('<br>') + '</p>');
   }
   return out.join('\n');
@@ -161,8 +165,8 @@ function home() {
   '<div class="cards">' +
   card('总体方案', '需求理解、数据流架构、实施架构与流程、技术方案与里程碑、排期', [['需求理解', '01_需求理解与方案框架.md', 1], ['实施架构图', '03_实施架构与流程.html'], ['里程碑', '04_技术方案与里程碑.html'], ['排期', '05_里程碑与排期.html']]) +
   card('产品技术方案', 'PDT 标签中心、PDD 数据服务、PDQ 即席自助的最细方案', [['PDT', '产品技术方案/01_PDT标签中心.md', 1], ['PDD', '产品技术方案/02_PDD数据服务.md', 1], ['PDQ', '产品技术方案/03_PDQ即席自助.md', 1]]) +
-  card('技术方案', '00 总览到 14 运维监控，每个部分怎么做', [['总览', '技术方案/00_总览.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1]]) +
-  card('UI Mock', '24 页可交互原型，按产品技术架构走闭环', [['打开在线原型', MOCK + '#play-Main'], ['页面清单', 'UI页面清单.md', 1], ['源文件', 'ui-mock/README.md', 1]]) +
+  card('技术方案', '00 总览至 15 双版本指标与查询验收', [['总览', '技术方案/00_总览.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1], ['查询验收', '技术方案/15_双版本指标与查询验收.md', 1]]) +
+  card('UI Mock', '24 页离线交互原型，使用本机演示数据', [['打开本地原型', 'ui-mock/index.html'], ['页面清单', 'UI页面清单.md', 1], ['源文件', 'ui-mock/README.md', 1]]) +
   card('架构', '项目原有的 AI + 数据平台总体架构图', [['总体架构图', '../architecture/AI＋数据平台_总体架构图.html']]) +
   '</div><div class="doc">' + (DOCS['README.md'] ? md(DOCS['README.md']) : '') + '</div></div>';
   bindLinks();
@@ -178,6 +182,9 @@ function show(id) {
   bindLinks(id); history.replaceState(null, '', '#' + encodeURIComponent(id)); window.scrollTo(0, 0);
 }
 function bindLinks(from) {
+  if (from === 'ui-mock/README.md') {
+    main.querySelectorAll('a[href^="index.html"]').forEach(a => a.setAttribute('href', 'ui-mock/' + a.getAttribute('href')));
+  }
   main.querySelectorAll('[data-link]').forEach(a => a.onclick = e => {
     e.preventDefault(); let t = a.dataset.link;
     if (from && from.indexOf('/') > 0 && !(t in DOCS)) { const base = from.slice(0, from.lastIndexOf('/') + 1); const parts = (base + t).split('/'); const st = []; parts.forEach(p => p === '..' ? st.pop() : st.push(p)); t = st.join('/'); }
@@ -190,7 +197,7 @@ function tree(filter) {
     const items = g.items.filter(x => !f || (x.label + x.file).indexOf(f) >= 0);
     if (!items.length) return '';
     return '<h3>' + g.name + '</h3>' + items.map(x => '<button data-id="' + esc(x.id) + '">' + esc(x.label) + (x.kind === 'html' ? '<small>页面 ↗</small>' : '') + '</button>').join('');
-  }).join('') + '<h3>在线</h3><button data-url="' + MOCK + '#play-Main">UI 原型（可交互）<small>↗</small></button><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>';
+  }).join('') + '<h3>原型</h3><button data-url="' + MOCK + '#Main">UI 原型（可交互）<small>↗</small></button><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>';
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => b.dataset.url ? window.open(b.dataset.url, '_blank') : show(b.dataset.id));
 }
 document.getElementById('q').oninput = e => tree(e.target.value);

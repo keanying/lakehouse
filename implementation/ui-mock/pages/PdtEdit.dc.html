@@ -9,20 +9,25 @@
 <x-dc>
 <helmet>
 <style>
+*{box-sizing:border-box}
+:focus-visible{outline:3px solid #1644bf;outline-offset:3px}
+:disabled{cursor:not-allowed}
+.tip{position:relative}.tip:focus:after,.tip:hover:after{content:attr(aria-label);position:absolute;top:115%;right:-10px;z-index:10;background:#213552;color:white;font:13px/1.6 system-ui;padding:8px 12px;border-radius:6px;width:min(230px,60vw);white-space:normal}
+@media(max-width:760px){.nav{max-height:190px;overflow:auto}main{padding:12px!important}header{gap:10px}.card{overflow:auto}main>div{max-width:100%}}
 body{margin:0;background:#f5f7fb}
 .nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
-.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#1d4ed8;font-weight:600}
 .nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
 .card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
 .ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
-.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
-.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
-.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #7889a5;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#1d4ed8;background:#eef2ff;color:#1d4ed8}
 .st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
-.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
-.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
-.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#1d4ed8}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #7889a5;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
 .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
 .t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
 .t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
@@ -31,18 +36,18 @@ body{margin:0;background:#f5f7fb}
 .mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
 .tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
 .tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
-.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.tabs .on{background:#fff;color:#1d4ed8;box-shadow:0 1px 2px rgba(36,52,80,.1)}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
 .ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
-.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#1d4ed8;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
 .fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
 .step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
-.step b{width:22px;height:22px;border-radius:50%;background:#2c65f5;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.step b{width:22px;height:22px;border-radius:50%;background:#1d4ed8;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 </style>
 </helmet>
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
-<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
-<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<nav class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #1d4ed8; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
 <a href="Main.dc.html">总览</a>
 <h3>PDQ 即席自助</h3>
 <a href="PdqHome.dc.html">首页</a>
@@ -53,7 +58,7 @@ body{margin:0;background:#f5f7fb}
 <a href="PdqMine.dc.html">我的</a>
 <h3>PDT 标签中心</h3>
 <a href="PdtMetrics.dc.html">指标目录</a>
-<a class="on" href="PdtEdit.dc.html">新建指标</a>
+<a class="on" aria-current="page" href="PdtEdit.dc.html">新建指标</a>
 <a href="PdtReview.dc.html">评审台</a>
 <a href="PdtElements.dc.html">元素管理</a>
 <a href="PdtSynonym.dc.html">同义词</a>
@@ -70,12 +75,13 @@ body{margin:0;background:#f5f7fb}
 <a href="PddApps.dc.html">应用管理</a>
 <a href="PddStats.dc.html">调用统计</a>
 <a href="PddAudit.dc.html">审计查询</a>
-</aside>
+</nav>
 <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
 <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
 <div><div style="font-size: 12px; color: #5b6b85">PDT 标签中心 / 指标目录</div><h1 style="margin: 2px 0 0; font-size: 20px">新建指标</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><button class="btn" onClick="{{draft}}">存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{done}}">提交评审</button></div>
 </header>
+<div class="mut" style="font-size:12px">交互演示 · 3.0 字典 · 模拟数据日 2026-12-20 · 操作仅存本机，不调用生产服务</div>
 <sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
 <sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #f5f8ff; border-color: #dfe7fd; font-size: 13px"><span class="st in">评审中</span><span>{{code}} 已提交评审</span><a class="btn" href="PdtReview.dc.html" style="margin-left: auto">去评审台</a></section></sc-if>
 <div class="tabs" style="align-self: flex-start"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="3"><button class="{{k.cls}}" onClick="{{k.go}}">{{k.label}}</button></sc-for></div>
@@ -93,15 +99,15 @@ body{margin:0;background:#f5f7fb}
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ders}}" as="a" hint-placeholder-count="4"><button class="chip {{a.cls}}" onClick="{{a.go}}">{{a.label}}</button></sc-for></div>
 </div>
 </sc-if>
-<sc-if value="{{isAtom}}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px"><label class="fl">来源表<select class="inp"><option>dws_sup_tenant_trade_di</option></select></label><label class="fl">来源列<select class="inp"><option>refund_fee_amt</option></select></label><label class="fl">聚合类型<select class="inp"><option>可加</option><option>去重</option><option>比率</option></select></label><label class="fl">时间口径<input class="inp" value="退款完成时间"></label></div></sc-if>
-<sc-if value="{{isComp}}" hint-placeholder-val="{{ false }}"><label class="fl">表达式（只能引用已认证指标）<input class="inp mono" value="{A007} / {A008}"></label></sc-if>
+<sc-if value="{{isAtom}}"><p>原子指标示例 · 退款金额 · ads_ord_tenant_trade_overview_di.refund_amt</p></sc-if>
+<sc-if value="{{isComp}}" hint-placeholder-val="{{ false }}"><label class="fl">表达式（只能引用已认证指标）<input class="inp mono" readonly value="A007 / NULLIF(A008, 0)"></label></sc-if>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
 <label class="fl">名称<input class="inp" value="{{name}}" onChange="{{onName}}"></label>
-<label class="fl">负责人<select class="inp"><option>渠道组</option><option>交易组</option></select></label>
+<label class="fl">负责人<select class="inp" value="{{owner}}" onChange="{{onOwner}}"><option>渠道组</option><option>交易组</option></select></label>
 </div>
 </section>
 <aside class="card" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 12px">
-<h2 class="ttl">预览 <span class="tip" title="样例结果调 PDD 试算，按你的数据范围">!</span></h2>
+<h2 class="ttl">预览 <span class="tip" tabindex="0" role="note" aria-label="样例结果调 PDD 试算，按你的数据范围">?</span></h2>
 <div style="font-size: 18px; font-weight: 600">{{name}}</div>
 <div class="mut" style="font-size: 13px; line-height: 1.7">{{desc}}</div>
 <table class="t"><thead><tr><th scope="col" style="width: 55%">商户</th><th scope="col" class="num" style="width: 45%">样例值</th></tr></thead><tbody><sc-for list="{{sample}}" as="r" hint-placeholder-count="3"><tr><th scope="row">{{r.n}}</th><td class="num">{{r.v}}</td></tr></sc-for></tbody></table>
@@ -116,6 +122,7 @@ class Component extends DCLogic {
 componentDidMount() {
 this._h = () => this.setState({ db: this.mLoad() });
 this._h();
+if (this.restore) this.restore(this.mLoad());
 window.addEventListener('storage', this._h);
 }
 componentWillUnmount() {
@@ -123,12 +130,13 @@ window.removeEventListener('storage', this._h);
 clearTimeout(this._t);
 }
 mLoad() {
-try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+try { return JSON.parse(localStorage.getItem('pft_mock_v2') || '{}'); } catch (e) { return {}; }
 }
 mSave(patch) {
 const d = Object.assign(this.mLoad(), patch);
-try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+try { localStorage.setItem('pft_mock_v2', JSON.stringify(d)); } catch (e) { this.mToast('本地存储不可用，未保存'); return false; }
 this.setState({ db: d });
+return true;
 }
 mDb() {
 return (this.state && this.state.db) || {};
@@ -148,28 +156,39 @@ return v;
 }
 
 vals() {
-const s = this.mS({ kind: '派生', atom: '支付金额', mods: ['小程序'], per: '近 7 日', der: '本期值', name: '' });
+const db=this.mDb();
+const s=this.mS({...{ kind: '派生', atom: '支付金额', mods: ['小程序'], per: '近 7 日', der: '本期值', name: '' },owner:'渠道组',...db.metricDraft});
 const one = (key, all) => all.map(v => ({ label: v, cls: s[key] === v ? 'on' : '', go: () => this.setState({ [key]: v, name: '' }) }));
 const multi = all => all.map(v => ({ label: v, cls: s.mods.indexOf(v) >= 0 ? 'on' : '', go: () => this.setState({ mods: s.mods.indexOf(v) >= 0 ? s.mods.filter(x => x !== v) : s.mods.concat([v]), name: '' }) }));
 const auto = (s.mods.length ? s.mods.join('_') + '_' : '') + s.atom + '_' + s.per.replace(/ /g, '') + (s.der === '本期值' ? '' : '_' + s.der);
-const name = s.name || auto;
-const base = { '支付金额': [1326800, 942150, 887400], '支付买家数': [9420, 7130, 6650], '核销金额': [1102300, 811900, 760200], '退款金额': [42100, 30800, 28650] }[s.atom];
+const name=s.name || (s.kind==='派生'?auto:s.kind==='原子'?'退款金额（示例）':'客单价（示例）');
+const base = { '支付金额': [1326800, 942150, 887400], '支付买家数': [9420, 7130, 6650], '核销金额': [1102300, 811900, 760200], '退款金额': [42100, 30800, 28650] }[s.kind==='原子'?'退款金额':s.atom];
 const f = { '当日': 0.15, '本月': 2.9, '近 7 日': 1, '近 30 日': 4.1, '节假日': 1.6 }[s.per] * (s.mods.indexOf('小程序') >= 0 ? 1 : 2.2);
-const dup = s.atom === '支付金额' && s.per === '近 7 日' && s.mods.length === 1 && s.mods[0] === '小程序' && s.der === '本期值';
-const code = s.kind === '自定义' ? 'U0013' : 'U0013';
-const db = this.mDb();
-const done = !!(db.newMetrics || []).find(n => n.code === code);
+const dup = s.kind==='派生' && s.atom === '支付金额' && s.per === '近 7 日' && s.mods.length === 1 && s.mods[0] === '小程序' && s.der === '本期值';
+const done=!!s.sent;
+const code=s.sent || 'U'+String(13+(db.newMetrics||[]).length).padStart(4,'0');
+const [atom,field]={'支付金额':['A007','pay_amt'],'支付买家数':['A008','pay_buyer_bitmap'],'核销金额':['A021','verify_amt'],'退款金额':['A025','refund_amt']}[s.atom];
+const src=s.kind==='派生'&&s.mods.length?(s.mods.length===1&&s.mods[0]==='小程序'&&atom==='A007'?'ads_ord_channel_sales_structure_di.mp_pay_amt':'待评审映射'):'ads_ord_tenant_trade_overview_di.'+(s.kind==='原子'?'refund_amt':field);
+const def=s.kind==='派生'?[s.per,...s.mods,s.atom,s.der].join(' · '):s.kind==='原子'?'退款完成的金额':'支付金额除以去重支付买家数';
+const formula=s.kind==='派生'?[atom,...s.mods,s.per,s.der].join(' × '):s.kind==='原子'?'SUM(refund_amt)':'A007 / NULLIF(A008,0)';
+const config={kind:s.kind,atom:s.atom,mods:s.mods,per:s.per,der:s.der,name,owner:s.owner};
 return {
-kinds: ['原子', '派生', '复合'].map(k => ({ label: k + '指标', cls: s.kind === k ? 'on' : '', go: () => this.setState({ kind: k }) })),
+kinds: ['原子', '派生', '复合'].map(k => ({ label: k + '指标', cls: s.kind === k ? 'on' : '', go: () => this.setState({ kind: k, name:'' }) })),
 isDer: s.kind === '派生', isAtom: s.kind === '原子', isComp: s.kind === '复合',
 atoms: one('atom', ['支付金额', '支付买家数', '核销金额', '退款金额']), mods: multi(['小程序', 'OTA', '年卡用户', '成人票']),
 pers: one('per', ['当日', '本月', '近 7 日', '近 30 日', '节假日']), ders: one('der', ['本期值', '日均', '环比', '同比']),
 name, onName: e => this.setState({ name: e.target.value }),
-desc: s.per + (s.mods.length ? '，' + s.mods.join('、') : '') + '，' + s.atom + '（' + s.der + '）',
-sample: ['示例景区 A', '示例景区 B', '示例乐园 C'].map((n, i) => ({ n, v: Math.round(base[i] * f).toLocaleString('en-US') })),
-dupCls: dup ? 'wa' : 'ok', dupText: dup ? '与 B10583 口径一致，建议复用' : '无重复', done, code,
-draft: () => this.mToast('已存草稿'),
-submit: () => { if (done) return; const nm = (db.newMetrics || []).concat([{ code, name, type: '派生', def: s.per + (s.mods.length ? '，' + s.mods.join('、') : '') + '的' + s.atom, formula: 'A007 + 修饰词 + 周期' }]); this.mSave({ newMetrics: nm }); this.mToast('已提交评审'); }
+desc:def, owner:s.owner,onOwner:e=>this.setState({owner:e.target.value}),
+sample: ['示例景区 A', '示例景区 B', '示例乐园 C'].map((n, i) => ({ n, v: s.kind==='复合'?([1326800,942150,887400][i]/[9420,7130,6650][i]).toFixed(2):s.kind==='原子'?base[i].toLocaleString('en-US'):s.der!=='本期值'||s.mods.some(m=>m!=='小程序')||(s.mods.length&&s.atom!=='支付金额')?'暂无该组合样本':Math.round(base[i]*f).toLocaleString('en-US') })),
+dupCls: dup ? 'wa' : 'ok', dupText: dup ? '与现有小程序支付金额样例相似，请复核' : '无重复', done, code,
+draft:()=>{if(!done && this.mSave({metricDraft:config}))this.mToast('草稿已保存');},
+submit:()=>{
+  if(done || !name.trim()) return;
+  const list=this.mLoad().newMetrics||[];
+  if(list.some(n=>n.code===code || n.name===name)) return this.mToast('名称或编码重复，请检查已有指标');
+  const rec={code,name,owner:s.owner,type:s.kind,def,formula,src:s.kind==='复合'?'A007、A008':src};
+  if(this.mSave({newMetrics:[...list,rec],metricDraft:null})){this.setState({sent:code});this.mToast('已提交评审');}
+}
 };
 }
 }

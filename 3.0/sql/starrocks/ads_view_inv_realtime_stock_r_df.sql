@@ -45,6 +45,11 @@ merged AS (                                              -- 按粒度键汇总�
 sku_cur AS (                                             -- 「SKU维度」当前有效版本，只取名称类字段
   SELECT sku_id, sku_name
   FROM dim.dim_prd_sku_zip
+  JOIN (
+    SELECT MAX(biz_date) AS ready_day
+    FROM dim.dim_opr_data_ready_f
+    WHERE table_name = 'dim.dim_prd_sku_zip' AND ready_status = 'READY'
+  ) snap ON travel_date = snap.ready_day
   WHERE end_date = '9999-12-31'                          -- 只取拉链当前有效版本
 )
 SELECT

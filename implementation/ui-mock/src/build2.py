@@ -1,6 +1,10 @@
-import sys, os, re, json
+# [INPUT]: NAV、parts 页面片段和本地预览脚本。
+# [OUTPUT]: 画布页面和可双击的本地原型。
+# [POS]: 统一注入导航、存储和无障碍样式。
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
+import sys, os, re
 
-import os
+from pathlib import Path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAV = [
     (None, [('Main', '总览')]),
@@ -9,7 +13,12 @@ NAV = [
     ('PDD 数据服务', [('PddDatasets', '数据集'), ('PddApis', 'API 管理'), ('PddPublish', 'API 编辑'), ('PddApps', '应用管理'), ('PddStats', '调用统计'), ('PddAudit', '审计查询')]),
 ]
 
-CSS = r"""body{margin:0;background:#f5f7fb}
+CSS = r"""*{box-sizing:border-box}
+:focus-visible{outline:3px solid #1644bf;outline-offset:3px}
+:disabled{cursor:not-allowed}
+.tip{position:relative}.tip:focus:after,.tip:hover:after{content:attr(aria-label);position:absolute;top:115%;right:-10px;z-index:10;background:#213552;color:white;font:13px/1.6 system-ui;padding:8px 12px;border-radius:6px;width:min(230px,60vw);white-space:normal}
+@media(max-width:760px){.nav{max-height:190px;overflow:auto}main{padding:12px!important}header{gap:10px}.card{overflow:auto}main>div{max-width:100%}}
+body{margin:0;background:#f5f7fb}
 .nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
 .nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
 .nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
@@ -21,7 +30,7 @@ CSS = r"""body{margin:0;background:#f5f7fb}
 .chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
 .st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
 .ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
-.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
 .inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
 .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
 .t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
@@ -41,6 +50,7 @@ CSS = r"""body{margin:0;background:#f5f7fb}
 COMMON = """componentDidMount() {
 this._h = () => this.setState({ db: this.mLoad() });
 this._h();
+if (this.restore) this.restore(this.mLoad());
 window.addEventListener('storage', this._h);
 }
 componentWillUnmount() {
@@ -48,12 +58,13 @@ window.removeEventListener('storage', this._h);
 clearTimeout(this._t);
 }
 mLoad() {
-try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+try { return JSON.parse(localStorage.getItem('pft_mock_v2') || '{}'); } catch (e) { return {}; }
 }
 mSave(patch) {
 const d = Object.assign(this.mLoad(), patch);
-try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+try { localStorage.setItem('pft_mock_v2', JSON.stringify(d)); } catch (e) { this.mToast('本地存储不可用，未保存'); return false; }
 this.setState({ db: d });
+return true;
 }
 mDb() {
 return (this.state && this.state.db) || {};
@@ -80,7 +91,7 @@ def nav_html(active):
         if group:
             out.append(f'<h3>{group}</h3>')
         for f, label in items:
-            cls = ' class="on"' if f == active else ''
+            cls = ' class="on" aria-current="page"' if f == active else ''
             out.append(f'<a{cls} href="{f}.dc.html">{label}</a>')
     return '\n'.join(out)
 
@@ -98,6 +109,10 @@ def build(name):
     script = parts[2].strip() if len(parts) > 2 else "class Component extends DCLogic {\nvals() {\nreturn {};\n}\n}"
     script = script.replace('renderVals()', 'vals()', 1)
     script = script.replace('class Component extends DCLogic {', 'class Component extends DCLogic {\n' + COMMON, 1)
+    if name in {'PdqMetric', 'PdqAsk', 'PdqHome', 'PdqSql', 'PddApis'}:
+        trade = (Path(ROOT) / 'src/trade.js').read_text(encoding='utf-8')
+        methods = trade.split('class Trade extends DCLogic {', 1)[1].rsplit('}', 1)[0]
+        script = script.replace('class Component extends DCLogic {', 'class Component extends DCLogic {' + methods, 1)
     actions = meta.get('ACTIONS', '').strip()
     crumb_html = f'<div style="font-size: 12px; color: #5b6b85">{crumb}</div>' if crumb else ''
     html = f'''<!doctype html>
@@ -116,14 +131,15 @@ def build(name):
 </style>
 </helmet>
 <div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
-<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<nav class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
 {nav_html(name)}
-</aside>
+</nav>
 <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
 <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
 <div>{crumb_html}<h1 style="margin: 2px 0 0; font-size: 20px">{title}</h1></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">{actions}</div>
 </header>
+<div class="mut" style="font-size:12px">交互演示 · 3.0 字典 · 模拟数据日 2026-12-20 · 操作仅存本机，不调用生产服务</div>
 <sc-if value="{{{{toast}}}}" hint-placeholder-val="{{{{ false }}}}"><div class="toast" role="status">{{{{toast}}}}</div></sc-if>
 {body}
 </main>
@@ -135,10 +151,15 @@ def build(name):
 </body>
 </html>
 '''
+    html = html.replace('#2c65f5', '#1d4ed8').replace('#dce4f3', '#7889a5')
+    html = re.sub(r'<span class="tip" title="([^"]*)">!</span>',
+                  r'<span class="tip" tabindex="0" role="note" aria-label="\1">?</span>', html)
     open(f'{ROOT}/pages/{name}.dc.html', 'w', encoding='utf-8').write(html)
     return len(html)
 
 
 if __name__ == '__main__':
-    for n in sys.argv[1:]:
+    for n in sys.argv[1:] or [n for _, group in NAV for n, _ in group]:
         print(n, build(n))
+    from preview import bundle
+    bundle(Path(ROOT), NAV)

@@ -1,0 +1,108 @@
+<!--
+[INPUT]: 共享导航、演示数据与本机状态。
+[OUTPUT]: 「指标查询」的界面与交互。
+[POS]: PdqMetric 由 build2.py 编译到画布和离线入口。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+TITLE: 指标查询
+CRUMB: PDQ 即席自助
+ACTIONS: <span class="st in">数据范围：3 个商户</span>
+===
+.tree button{display:flex;justify-content:space-between;width:100%;padding:6px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
+.tree button.on{background:#eef2ff;color:#1d4ed8}
+.tree p{margin:8px 8px 2px;font-size:12px;color:#5b6b85}
+.lbl{width:40px;color:#5b6b85;font-size:13px;flex:none}
+.kpi b{display:block;font-size:24px;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.hbar{height:18px;border-radius:4px;background:#1d4ed8}
+===
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card tree" aria-label="指标目录" style="flex: 1 1 210px; display: flex; flex-direction: column; gap: 2px; padding: 12px">
+<input class="inp" type="search" aria-label="搜索指标" placeholder="名称 / 编码 / 同义词" value="{{mq}}" onChange="{{onMq}}" style="margin-bottom: 6px">
+<p>▾ 交易 · 核销</p>
+<sc-for list="{{tree}}" as="m" hint-placeholder-count="6"><button class="{{m.cls}}" onClick="{{m.tog}}">{{m.name}} <span>{{m.code}}</span></button></sc-for>
+<p>仅展示当前可查询的交易指标</p>
+</section>
+<div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" aria-label="查询条件" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="lbl">周期</span>
+<sc-for list="{{pers}}" as="p" hint-placeholder-count="6"><button class="chip {{p.cls}}" onClick="{{p.go}}">{{p.label}}</button></sc-for>
+<span class="tip" title="{{range}}">!</span>
+<label style="display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px"><input type="checkbox" checked="{{rt}}" onChange="{{togRt}}"> 申请今日实时</label></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="lbl">维度</span><sc-for list="{{dims}}" as="d" hint-placeholder-count="2"><button class="chip {{d.cls}}" onClick="{{d.go}}">{{d.label}}</button></sc-for>
+<span class="lbl" style="margin-left: 16px">筛选</span><sc-if value="{{fOn}}" hint-placeholder-val="{{ true }}"><button class="chip on" onClick="{{rmF}}">渠道类型 = 小程序 ×</button></sc-if><sc-if value="{{fOff}}" hint-placeholder-val="{{ false }}"><button class="chip" style="border-style: dashed" onClick="{{addF}}">＋ 渠道类型 = 小程序</button></sc-if></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span class="lbl">派生</span>
+<sc-for list="{{ders}}" as="d" hint-placeholder-count="5"><button class="chip {{d.cls}}" onClick="{{d.go}}">{{d.label}}</button></sc-for>
+<span style="flex: 1"></span><button class="btn" onClick="{{resetQ}}">重置</button><button class="btn pri" onClick="{{run}}">{{runLabel}}</button></div>
+</section>
+<div class="card" style="font-size:13px;line-height:1.8"><b>{{range}} · {{reason}}</b><br><span class="mut">{{source}} · {{quality}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="2"><div class="card kpi"><div class="ttl">{{k.name}}</div><b>{{k.v}}</b><span class="mut">{{asof}}</span></div></sc-for>
+</div>
+<section class="card" aria-label="查询结果" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><div class="tabs"><button class="{{vT}}" onClick="{{toT}}">表格</button><button class="{{vC}}" onClick="{{toC}}">图表</button></div><span class="st {{asofCls}}">{{asof}}</span><span class="tip" title="{{reason}}">!</span></div>
+<div style="display: flex; gap: 8px"><button class="btn" onClick="{{togDef}}">口径</button><button class="btn" onClick="{{fav}}">收藏</button><button class="btn" onClick="{{share}}">分享</button><button class="btn" onClick="{{exp}}">导出</button></div>
+</div>
+<sc-if value="{{showDef}}" hint-placeholder-val="{{ false }}"><div style="background: #f7f9fd; border-radius: 8px; padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{defs}}" as="d" hint-placeholder-count="2"><div><strong>{{d.code}} {{d.name}}</strong>　<span class="mut">{{d.def}}</span></div></sc-for><a class="lk" href="PdtMetrics.dc.html" style="font-size: 12px">在 PDT 查看完整口径</a></div></sc-if>
+<sc-if value="{{isT}}" hint-placeholder-val="{{ true }}"><div style="overflow-x: auto"><table class="t" style="min-width: 640px"><thead><tr><th scope="col">{{dimName}}</th><sc-for list="{{cols}}" as="c" hint-placeholder-count="4"><th scope="col" class="num">{{c}}</th></sc-for></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="3"><tr><th scope="row" style="font-weight: {{r.fw}}">{{r.n}}</th><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td class="num"><span class="{{c.c}}" style="font-weight: {{r.fw}}">{{c.v}}</span></td></sc-for></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{isC}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px"><div class="mut" style="font-size: 12px">{{chartName}}</div><sc-for list="{{bars}}" as="b" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) 100px; gap: 10px; align-items: center"><span>{{b.n}}</span><div class="hbar" style="width: {{b.w}}"></div><span class="num">{{b.v}}</span></div></sc-for></div></sc-if>
+</section>
+</div>
+</div>
+===
+class Component extends DCLogic {
+restore(db) {
+  if (db.metricQuery) { this.setState(db.metricQuery); this.mSave({metricQuery:null}); }
+}
+renderVals() {
+const defaults = {sel:['A007','A008'],per:'本月',rt:false,dim:'商户',f:false,ders:['本期值'],mq:'',view:'T',def:false};
+const s = this.mS(defaults);
+const q = {sel:s.sel,per:s.per,rt:s.rt,dim:s.dim,f:s.f,ders:s.ders};
+const t = this.mTrade(q);
+const fmt = n => n.toLocaleString('en-US',{maximumFractionDigits:2});
+const name = code => t.metrics[code][0]+'（'+t.metrics[code][1]+'）';
+const toggle = (key,v) => () => {
+  const a = s[key];
+  if (a.includes(v) && (a.length === 1 || v === '本期值')) return;
+  const next = a.includes(v) ? a.filter(x=>x!==v) : [...a,v];
+  if (key==='sel' && (s.f || s.dim!=='商户') && next.some(x=>x!=='A007'))
+    return this.mToast('请先取消小程序筛选并切回商户维度');
+  if (key==='sel' && next.includes('A008')) this.setState({ders:['本期值']});
+  this.setState({[key]:next});
+};
+const channel = patch => {
+  if (!t.payOnly) return this.mToast('仅单选 A007 支付金额时支持渠道，请先移除其他指标');
+  this.setState(patch);
+};
+const row = (n,values,fw=400) => ({n,fw,cells:s.sel.flatMap(code=>s.ders.map(d=>{
+  const v=values[code];
+  return {c:'',v:d==='日均'?fmt(v/t.days):d==='占比'?(t.totals[code]?(100*v/t.totals[code]).toFixed(1)+'%':'—'):fmt(v)};
+}))});
+const c0=s.sel[0], max=Math.max(...t.items.map(v=>v[c0]),1);
+const n=s.sel.map(c=>t.metrics[c][0]).join('、')+' · '+s.per+' · 按'+s.dim+(s.f?' · 小程序':'');
+const choices=(key,values)=>values.map(label=>({label,cls:s[key]===label?'on':'',go:()=>key==='dim' && label!=='商户'?channel({dim:label}):this.setState({[key]:label})}));
+const db=this.mDb();
+return {
+mq:s.mq,onMq:e=>this.setState({mq:e.target.value}),
+tree:Object.entries(t.metrics).filter(([code,m])=>(code+m[0]+(code==='A007'?'GMV成交额':'')).includes(s.mq.trim().toUpperCase()))
+.map(([code,m])=>({code,name:m[0],cls:s.sel.includes(code)?'on':'',tog:toggle('sel',code)})),
+pers:choices('per',Object.keys(t.periods)),dims:choices('dim',['商户','渠道类型']),dimName:s.dim,
+range:t.range,rt:s.rt,togRt:()=>this.setState({rt:!s.rt}),reason:t.reason,source:t.source,
+quality:'3.0 · v1 · READY'+(t.live?' + 实时预估':'')+(s.rt&&!t.live?' · 未使用实时数据':''),
+fOn:s.f,fOff:!s.f,rmF:()=>this.setState({f:false}),addF:()=>channel({f:true}),
+ders:(s.sel.includes('A008')?['本期值']:['本期值','日均','占比']).map(label=>({label,cls:s.ders.includes(label)?'on':'',go:toggle('ders',label)})),
+resetQ:()=>this.setState(defaults),runLabel:'记录本次查询',
+run:()=>{const history=[{n,type:'指标查询',q,time:new Date().toTimeString().slice(0,5)},...(db.history||[])].slice(0,20);if(this.mSave({history})) this.mToast('已记录查询条件，可在「我的」重跑');},
+kpis:s.sel.map(c=>({name:name(c),v:fmt(t.totals[c])})),
+cols:s.sel.flatMap(c=>s.ders.map(d=>name(c)+(d==='本期值'?'':d))),
+rows:[...t.items.map((x,i)=>row(t.names[i],x)),row('合计',t.totals,600)],
+asof:t.asof,asofCls:t.live?'in':'mu',
+vT:s.view==='T'?'on':'',vC:s.view==='C'?'on':'',toT:()=>this.setState({view:'T'}),toC:()=>this.setState({view:'C'}),isT:s.view==='T',isC:s.view==='C',
+chartName:name(c0)+' · '+s.per,bars:t.items.map((v,i)=>({n:t.names[i],v:fmt(v[c0]),w:(100*v[c0]/max)+'%'})),
+showDef:s.def,togDef:()=>this.setState({def:!s.def}),defs:s.sel.map(c=>({code:c,name:name(c),def:t.metrics[c][2]})),
+fav:()=>{if(this.mSave({fav:[{n,t:'指标查询',q},...(db.fav||[])]}))this.mToast('已收藏查询条件');},
+share:()=>this.mToast('分享演示 · 接收人需要重新鉴权，本地不生成链接'),
+exp:()=>{if(this.mSave({exports:[{f:n+'.csv',rows:t.names.length+1,st:'模拟任务'},...(db.exports||[])]}))this.mToast('已登记模拟导出任务');}
+};
+}
+}
