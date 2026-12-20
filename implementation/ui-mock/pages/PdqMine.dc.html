@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>我的</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a class="on" href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDQ 即席自助</div><h1 style="margin: 2px 0 0; font-size: 20px">我的</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div class="tabs" style="align-self: flex-start"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
+<section class="card" style="padding: 0; overflow-x: auto">
+<table class="t" style="min-width: 640px">
+<thead><tr><sc-for list="{{head}}" as="h" hint-placeholder-count="4"><th scope="col">{{h}}</th></sc-for><th scope="col"><br></th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td>{{c}}</td></sc-for><td><a class="btn" style="height: 26px" href="{{r.href}}" onClick="{{r.go}}">{{r.act}}</a></td></tr></sc-for></tbody>
+</table>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">暂无记录</div></sc-if>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const db = this.mDb();
+const s = this.mS({ tab: 'h' });
+const H = { '指标查询': 'PdqMetric', 'SQL': 'PdqSql', '数据集': 'PdqDataset', '问数': 'PdqAsk' };
+const T = {
+h: { l: '查询历史', head: ['时间', '类型', '内容'], rows: (db.history || []).concat([{ time: '10:42', type: '指标查询', n: '支付金额、支付买家数 · 本月 · 按商户' }, { time: '10:41', type: 'SQL', n: '小程序 Top10 商户' }, { time: '昨天', type: '数据集', n: '订单明细 · 近 7 日 · 已退款' }]).map(h => ({ cells: [h.time, h.type, h.n], href: H[h.type] + '.dc.html', act: '重跑' })) },
+f: { l: '收藏', head: ['名称', '类型', '收藏时间'], rows: (db.fav || []).map(f => ({ cells: [f.n, f.t, '刚刚'], href: H[f.t] + '.dc.html', act: '打开' })).concat([{ cells: ['各商户本月 GMV 与同比', '指标查询', '12-12'], href: 'PdqMetric.dc.html', act: '打开' }]) },
+s: { l: '分享', head: ['名称', '分享给', '有效期'], rows: [{ cells: ['上周各景区核销率', '运营群', '12-27'], href: 'PdqMetric.dc.html', act: '打开' }] },
+e: { l: '导出任务', head: ['文件', '行数', '状态'], rows: (db.exports || []).map(x => ({ cells: [x.f, String(x.rows), x.st], href: '#', act: x.st === '完成' ? '下载' : '查看', go: x.st === '完成' ? () => this.mToast('开始下载 ' + x.f) : null })).concat([{ cells: ['订单明细_20261214-20.csv', '1,284', '完成'], href: '#', act: '下载', go: () => this.mToast('开始下载') }]) },
+q: { l: '我的 SQL', head: ['名称', '口径', '更新'], rows: [{ cells: ['小程序 Top10 商户', '认证', '10:41'], href: 'PdqSql.dc.html', act: '打开' }, { cells: ['春节-五一复购', db.promoted ? '自定义 · 已提交升级' : '自定义', '09:58'], href: 'PdqSql.dc.html', act: '打开' }] }
+};
+const t = T[s.tab];
+return {
+tabs: Object.keys(T).map(k => ({ label: T[k].l, cls: s.tab === k ? 'on' : '', go: () => this.setState({ tab: k }) })),
+head: t.head, rows: t.rows.map(r => Object.assign({ go: null }, r)), empty: t.rows.length === 0
+};
+}
+}
+</script>
+</body>
+</html>

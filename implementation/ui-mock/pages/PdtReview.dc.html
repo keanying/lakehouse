@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>评审台</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.it{padding:10px 12px;border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:13px;cursor:pointer;border:0;background:none;text-align:left;font-family:inherit;color:#243450;width:100%}
+.it.on{background:#eef2ff}
+.del{background:#fdecec;color:#b42318;text-decoration:line-through}.add{background:#e8f7ef;color:#137a4b}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a class="on" href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDT 标签中心</div><h1 style="margin: 2px 0 0; font-size: 20px">评审台</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" aria-label="评审列表" style="flex: 1 1 260px; padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<div class="tabs" style="margin: 4px 4px 8px; align-self: flex-start"><button class="{{tP}}" onClick="{{toP}}">待我评审 {{nP}}</button><button class="{{tD}}" onClick="{{toD}}">已处理 {{nD}}</button></div>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="4"><button class="it {{i.cls}}" onClick="{{i.pick}}"><span style="display: flex; justify-content: space-between; width: 100%"><strong>{{i.code}} {{i.name}}</strong><span class="st {{i.kc}}">{{i.kind}}</span></span><span class="mut">{{i.who}}</span></button></sc-for>
+<sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 16px; font-size: 13px; text-align: center">没有待评审的内容</div></sc-if>
+</section>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="ttl">{{cur.code}} {{cur.name}} · {{cur.kind}}</h2><span class="mut" style="font-size: 12px">{{cur.who}}</span></div>
+<table class="t">
+<thead><tr><th scope="col" style="width: 18%">字段</th><th scope="col" style="width: 41%">当前</th><th scope="col" style="width: 41%">提交</th></tr></thead>
+<tbody><sc-for list="{{cur.diff}}" as="d" hint-placeholder-count="3"><tr><th scope="row">{{d.f}}</th><td>{{d.a}}</td><td><span class="{{d.cls}}">{{d.b}}</span></td></tr></sc-for></tbody>
+</table>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span class="st wa">{{cur.impact}}</span><a class="lk" href="PdtLineage.dc.html" style="font-size: 12px">影响分析</a></div>
+</section>
+<sc-if value="{{pending}}" hint-placeholder-val="{{ true }}"><section class="card" style="display: flex; flex-direction: column; gap: 10px">
+<label class="mut" style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">评审意见<textarea rows="3" class="inp" style="height: auto; padding: 8px 10px; resize: vertical" placeholder="驳回时必填" value="{{note}}" onChange="{{onNote}}"></textarea></label>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn" onClick="{{reject}}">驳回</button><button class="btn pri" onClick="{{approve}}">通过并认证</button></div>
+</section></sc-if>
+<sc-if value="{{handled}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span class="st {{cur.rc}}">{{cur.result}}</span><span>已处理</span><a class="btn" href="PdtMetrics.dc.html" style="margin-left: auto">去指标目录</a></section></sc-if>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const db = this.mDb();
+const I = (code, name, kind, kc, who, diff, impact) => ({ code, name, kind, kc, who, diff, impact });
+const D = (f, a, b, cls) => ({ f, a, b, cls: cls || '' });
+let ALL = [
+I('U0012', '年卡用户_支付金额', '新建', 'in', '运营分析 · 今天 09:20', [D('口径', '—', '年卡状态有效的游客的支付金额', 'add'), D('公式', '—', 'A007 + 修饰词 年卡有效', 'add'), D('负责人', '—', '运营分析', 'add')], '新增，无下游影响'),
+I('A015', '退款金额 v3', '修改', 'wa', '交易组 · 昨天', [D('口径', '退款完成的金额', '退款完成的金额，含手续费退回', 'add'), D('公式', 'SUM(refund_amt)', 'SUM(refund_amt + refund_fee_amt)', 'add'), D('来源', 'dws_ord_tenant_refund_di', 'dws_ord_tenant_refund_di')], '影响 2 个 API、38 个派生指标'),
+I('S0003', '春节-五一复购率', '口径升级', 'in', 'PDQ 提交 · 12-18', [D('类型', '—', 'SQL 指标', 'add'), D('定义', '—', '引用 ds.order_detail 与口径宏 period:HOL', 'add'), D('来源', '—', 'PDQ 我的 SQL「春节-五一复购」', 'add')], '新增，无下游影响'),
+I('T0041', '近 90 日活跃', '标签', 'in', '营销组 · 12-17', [D('对象', '—', '游客', 'add'), D('规则', '—', '近 90 日支付次数分 4 档', 'add')], '新增，无下游影响')
+];
+ALL = (db.newMetrics || []).map(n => I(n.code, n.name, '新建', 'in', '渠道组 · 刚刚', [D('口径', '—', n.def || '—', 'add'), D('公式', '—', n.formula || '—', 'add')], '新增，无下游影响')).concat(ALL);
+const rv = db.review || {};
+const s = this.mS({ tab: 'P', cur: ALL[0].code, note: '' });
+const list = ALL.filter(i => s.tab === 'P' ? !rv[i.code] : !!rv[i.code]);
+const cr = ALL.find(i => i.code === s.cur) || list[0] || ALL[0];
+const decide = (ok) => {
+if (!ok && !s.note.trim()) { this.mToast('驳回需填写意见'); return; }
+const review = Object.assign({}, rv); review[cr.code] = ok ? '已通过' : '已驳回';
+const ms = Object.assign({}, db.metricStatus); ms[cr.code] = ok ? '已认证' : '草稿';
+this.mSave({ review, metricStatus: ms }); this.setState({ note: '' }); this.mToast(ok ? cr.code + ' 已认证，指标目录可见' : '已驳回');
+};
+const res = rv[cr.code];
+return {
+tP: s.tab === 'P' ? 'on' : '', tD: s.tab === 'D' ? 'on' : '', toP: () => this.setState({ tab: 'P' }), toD: () => this.setState({ tab: 'D' }),
+nP: ALL.filter(i => !rv[i.code]).length, nD: ALL.filter(i => rv[i.code]).length,
+items: list.map(i => Object.assign({}, i, { cls: i.code === cr.code ? 'on' : '', pick: () => this.setState({ cur: i.code }) })), noItems: list.length === 0,
+cur: Object.assign({}, cr, { result: res || '', rc: res === '已通过' ? 'ok' : 'ba' }), pending: !res, handled: !!res,
+note: s.note, onNote: e => this.setState({ note: e.target.value }), approve: () => decide(true), reject: () => decide(false)
+};
+}
+}
+</script>
+</body>
+</html>

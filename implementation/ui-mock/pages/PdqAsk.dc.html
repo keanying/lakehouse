@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>智能问数</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.bub{align-self:flex-end;max-width:70%;background:#2c65f5;color:#fff;padding:9px 14px;border-radius:12px 12px 2px 12px;font-size:14px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a class="on" href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDQ 即席自助</div><h1 style="margin: 2px 0 0; font-size: 20px">智能问数</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="tip" title="大模型只理解问题、写查询；数字由 PDD 按数据范围计算，业务数据不发给大模型">!</span><span class="st in">数据范围：3 个商户</span><button class="btn" onClick="{{clear}}">新对话</button></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="card mut" style="text-align: center; padding: 40px; font-size: 14px">问一个数据问题，或点右侧示例</div></sc-if>
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 14px">
+<div class="bub">{{m.q}}</div>
+<section class="card" style="display: flex; flex-direction: column; gap: 12px; max-width: 820px">
+<sc-if value="{{m.loading}}" hint-placeholder-val="{{ false }}"><span class="mut">理解问题、查询中…</span></sc-if>
+<sc-if value="{{m.isAns}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="st ok">认证指标</span><sc-for list="{{m.slots}}" as="x" hint-placeholder-count="3"><span class="st mu">{{x}}</span></sc-for></div>
+<table class="t"><thead><tr><sc-for list="{{m.h}}" as="h" hint-placeholder-count="3"><th scope="col">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{m.rows}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r}}" as="c" hint-placeholder-count="3"><td>{{c}}</td></sc-for></tr></sc-for></tbody></table>
+<div style="font-size: 14px">{{m.text}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><a class="btn" href="PdqMetric.dc.html">在指标查询中打开</a><span style="flex: 1"></span><button class="btn" onClick="{{m.up}}">有用</button><button class="btn" onClick="{{m.down}}">纠错</button></div>
+</div></sc-if>
+<sc-if value="{{m.isSql}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 8px"><span class="st wa">SQL 草稿</span><span class="tip" title="认证指标表达不了，已按口径写成 SQL；运行后结果标「自定义口径」">!</span></div><pre class="code">{{m.sql}}</pre><div style="display: flex; gap: 8px"><a class="btn pri" href="PdqSql.dc.html">在 SQL 查询中确认</a></div></div></sc-if>
+<sc-if value="{{m.isClar}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><span>您说的「流水」是指：</span><div style="display: flex; gap: 8px"><button class="chip" onClick="{{m.pickA}}">支付金额（GMV）</button><button class="chip" onClick="{{m.pickB}}">核销金额</button></div></div></sc-if>
+</section>
+</div></sc-for>
+<div class="card" style="display: flex; gap: 8px; padding: 8px; max-width: 820px"><input class="inp" aria-label="输入问题" placeholder="问一个数据问题" value="{{input}}" onChange="{{onInput}}" style="flex: 1; border: 0; font-size: 14px"><button class="btn pri" onClick="{{send}}">发送</button></div>
+</div>
+<aside style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 8px"><h2 class="ttl">可以这样问</h2><sc-for list="{{sugs}}" as="x" hint-placeholder-count="4"><button class="chip" style="height: auto; padding: 7px 12px; border-radius: 8px; text-align: left" onClick="{{x.go}}">{{x.t}}</button></sc-for></section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+componentDidUpdate() {
+const q = (this.mLoad() || {}).askQ;
+if (q && !this._asked) { this._asked = true; this.mSave({ askQ: '' }); this.ask(q); }
+}
+ask(q) {
+const list = ((this.state && this.state.msgs) || []).concat([{ q, kind: 'loading' }]);
+this.setState({ msgs: list, input: '' });
+setTimeout(() => {
+let kind = 'gmv';
+if (q.indexOf('核销率') >= 0) kind = 'verify'; else if (q.indexOf('又') >= 0 || q.indexOf('复购') >= 0) kind = 'sql'; else if (q.indexOf('流水') >= 0) kind = 'clar';
+const m = (this.state.msgs || []).slice(); m[m.length - 1] = { q, kind }; this.setState({ msgs: m });
+}, 700);
+}
+vals() {
+const o = '{' + '{', c = '}' + '}';
+const s = this.mS({ msgs: [], input: '' });
+const A = {
+verify: { slots: ['核销率 B2031', '上月', '按景区', '同比（百分点）'], h: ['景区', '核销率', '同比变化'], rows: [['示例景区 A', '91.4%', '+2.1 pp'], ['示例景区 B', '87.9%', '−0.8 pp'], ['示例乐园 C', '84.6%', '+3.5 pp']], text: '上月核销率 84.6% ~ 91.4%，示例乐园 C 同比提升最多（+3.5 个百分点）。' },
+gmv: { slots: ['支付金额 A007', '本月', '按商户'], h: ['商户', '支付金额（元）', '同比'], rows: [['示例景区 A', '5,218,400', '+18.2%'], ['示例景区 B', '3,904,700', '+12.4%'], ['示例乐园 C', '3,723,200', '+15.0%']], text: '本月 3 个商户支付金额合计 12,846,300 元，同比 +15.6%。' },
+gmvW: { slots: ['支付金额 A007', '上周', '按景区'], h: ['景区', '支付金额（元）', '环比'], rows: [['示例景区 A', '1,402,600', '+5.1%'], ['示例景区 B', '1,058,300', '+2.7%'], ['示例乐园 C', '996,100', '+4.4%']], text: '上周按支付金额理解「流水」。如果指的是核销金额，请点纠错。' },
+verW: { slots: ['核销金额 A021', '上周', '按景区'], h: ['景区', '核销金额（元）', '环比'], rows: [['示例景区 A', '1,268,000', '+3.9%'], ['示例景区 B', '941,700', '+1.8%'], ['示例乐园 C', '902,400', '+3.1%']], text: '上周各景区核销金额如上。' }
+};
+const sqlDraft = 'WITH spring AS (\n  SELECT DISTINCT buyer_id FROM ds.order_detail\n  WHERE ' + o + 'period:HOL:2026春节' + c + ' AND pay_status = 1\n), mayday AS (\n  SELECT DISTINCT buyer_id FROM ds.order_detail\n  WHERE ' + o + 'period:HOL:2026劳动节' + c + ' AND pay_status = 1\n)\nSELECT COUNT(m.buyer_id) * 1.0 / COUNT(s.buyer_id) AS repurchase_rate\nFROM spring s LEFT JOIN mayday m ON s.buyer_id = m.buyer_id';
+const setKind = (i, kind) => { const m = s.msgs.slice(); m[i] = Object.assign({}, m[i], { kind }); this.setState({ msgs: m }); };
+const msgs = s.msgs.map((m, i) => { const a = A[m.kind] || {}; return Object.assign({ q: m.q, loading: m.kind === 'loading', isAns: !!A[m.kind], isSql: m.kind === 'sql', isClar: m.kind === 'clar', sql: sqlDraft, slots: [], h: [], rows: [], text: '' }, a, {
+up: () => this.mToast('感谢反馈'),
+down: () => { const db = this.mLoad(); this.mSave({ fbNew: [{ id: 'n' + Date.now(), src: 'PDQ 问数', q: m.q, p: (a.slots || []).join(' · '), rate: '纠错', w: m.q.indexOf('流水') >= 0 ? '流水' : '' }].concat(db.fbNew || []) }); this.mToast('已回流到 PDT 回流待办'); },
+pickA: () => setKind(i, 'gmvW'), pickB: () => setKind(i, 'verW') }); });
+return {
+msgs, empty: msgs.length === 0, input: s.input, onInput: e => this.setState({ input: e.target.value }),
+send: () => { if (s.input.trim()) this.ask(s.input.trim()); }, clear: () => this.setState({ msgs: [] }),
+sugs: ['上个月各景区的核销率是多少，和去年比呢', '本月各商户支付金额同比', '上周景区流水多少', '今年春节买过票的人里，五一又来买票的占多少'].map(t => ({ t, go: () => this.ask(t) }))
+};
+}
+}
+</script>
+</body>
+</html>

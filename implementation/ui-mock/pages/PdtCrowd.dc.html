@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>人群圈选</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.cond{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;font-size:13px}
+.vt{padding:2px 8px;background:#fff;border:1px solid #dce4f3;border-radius:4px}
+.bar{height:8px;border-radius:4px;background:#2c65f5}
+.lib button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:6px 8px;border-radius:6px;font:inherit;font-size:13px;color:#435370;cursor:pointer;text-align:left}
+.lib button:hover{background:#f1f4fa}.lib p{margin:8px 8px 2px;font-size:12px;color:#5b6b85}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a class="on" href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDT 标签中心</div><h1 style="margin: 2px 0 0; font-size: 20px">人群圈选</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><a class="btn" href="PdtCrowdPkg.dc.html">人群包</a><button class="btn pri" onClick="{{saveCrowd}}">保存为人群包</button></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card lib" aria-label="标签库" style="flex: 1 1 200px; padding: 12px">
+<p>点击添加到「且」条件组</p>
+<sc-for list="{{lib}}" as="l" hint-placeholder-count="7"><button onClick="{{l.add}}" disabled="{{l.used}}">{{l.n}} <span class="mut">{{l.mark}}</span></button></sc-for>
+</section>
+<section class="card" aria-label="条件" style="flex: 999 1 460px; display: flex; flex-direction: column; gap: 10px">
+<input class="inp" aria-label="人群名称" value="{{name}}" onChange="{{onName}}" style="max-width: 320px; font-weight: 600">
+<div style="border: 1px solid #dfe7fd; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<span class="st in" style="align-self: flex-start">且</span>
+<sc-for list="{{conds}}" as="c" hint-placeholder-count="3"><div class="cond"><strong>{{c.n}}</strong><span>{{c.op}}</span><span class="vt">{{c.v}}</span><span style="flex: 1"></span><span class="mut">{{c.cnt}}</span><button class="btn" aria-label="删除条件" style="height: 24px; padding: 0 6px" onClick="{{c.del}}">×</button></div></sc-for>
+<sc-if value="{{noCond}}" hint-placeholder-val="{{ false }}"><span class="mut" style="font-size: 13px">从左侧添加标签条件</span></sc-if>
+</div>
+<span class="st mu" style="align-self: flex-start">或</span>
+<div style="border: 1px solid #dfe7fd; border-radius: 10px; padding: 10px"><div class="cond"><strong>年卡状态</strong><span>=</span><span class="vt">有效</span><span style="flex: 1"></span><span class="mut">46,200</span><label style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px"><input type="checkbox" checked="{{orOn}}" onChange="{{togOr}}"> 启用</label></div></div>
+<span class="st ba" style="align-self: flex-start">排除</span>
+<div class="cond" style="background: #fef6f6; border-color: #f8dada"><strong>近 30 日有退款</strong><span>=</span><span class="vt">是</span><span style="flex: 1"></span><span class="mut">23,700</span><label style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px"><input type="checkbox" checked="{{exOn}}" onChange="{{togEx}}"> 启用</label></div>
+</section>
+<aside style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 16px">
+<section class="card"><div class="ttl">预估人数 <span class="tip" title="位图实时计算；标签数据截至 12-19">!</span></div><div style="font-size: 30px; font-weight: 700; color: #2c65f5; margin-top: 6px; font-variant-numeric: tabular-nums">{{est}}</div></section>
+<section class="card" style="display: flex; flex-direction: column; gap: 10px; font-size: 12px">
+<div class="tabs" style="align-self: flex-start"><sc-for list="{{dtabs}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 36px; gap: 8px; align-items: center"><sc-for list="{{dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.p}}</span></sc-for></div>
+</section>
+<section class="card" style="font-size: 13px; display: flex; flex-direction: column; gap: 8px"><div class="ttl">更新方式</div><div style="display: flex; gap: 16px"><label><input type="radio" name="u" checked="{{once}}" onChange="{{toOnce}}"> 一次性</label><label><input type="radio" name="u" checked="{{daily}}" onChange="{{toDaily}}"> 每日</label></div></section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const LIB = [['近 90 日支付次数', '≥', '2', 412300, 0.34], ['常驻城市', '属于', '杭州 / 上海 / 苏州', 1206500, 0.42], ['偏好品类', '包含', '主题乐园', 538900, 0.55], ['年龄段', '属于', '26–45', 1650000, 0.7], ['偏好渠道', '=', '小程序', 1960000, 0.62], ['累计支付金额', '≥', '1,000 元', 286000, 0.4], ['年卡状态', '=', '即将到期', 8920, 0.05]];
+const s = this.mS({ conds: [0, 1, 2], or: true, ex: true, dt: 0, mode: 'daily', name: '长三角高频乐园客群' });
+let est = 0;
+if (s.conds.length) { est = LIB[s.conds[0]][3]; s.conds.slice(1).forEach(i => { est *= LIB[i][4] * 1.1; }); est = Math.round(est * 0.92 * 1.1095); }
+if (s.or) est += 46200 * (s.conds.length ? 0.35 : 1) | 0;
+if (s.ex) est = Math.round(est * 0.96);
+const DT = [[['小程序', 46], ['OTA', 28], ['官网', 15], ['线下', 11]], [['18–25', 19], ['26–35', 37], ['36–45', 29], ['46+', 15]], [['杭州', 44], ['上海', 39], ['苏州', 17]]];
+const d = DT[s.dt]; const mx = Math.max.apply(null, d.map(x => x[1]));
+const db = this.mDb();
+return {
+lib: LIB.map((l, i) => ({ n: l[0], used: s.conds.indexOf(i) >= 0, mark: s.conds.indexOf(i) >= 0 ? '已添加' : '＋', add: () => this.setState({ conds: s.conds.concat([i]) }) })),
+conds: s.conds.map(i => ({ n: LIB[i][0], op: LIB[i][1], v: LIB[i][2], cnt: LIB[i][3].toLocaleString('en-US'), del: () => this.setState({ conds: s.conds.filter(x => x !== i) }) })),
+noCond: !s.conds.length, orOn: s.or, exOn: s.ex, togOr: () => this.setState({ or: !s.or }), togEx: () => this.setState({ ex: !s.ex }),
+est: est.toLocaleString('en-US'), name: s.name, onName: e => this.setState({ name: e.target.value }),
+dtabs: ['偏好渠道', '年龄段', '城市'].map((t, i) => ({ label: t, cls: s.dt === i ? 'on' : '', go: () => this.setState({ dt: i }) })),
+dist: d.map(x => ({ v: x[0], p: x[1] + '%', w: Math.round(x[1] / mx * 100) + '%' })),
+once: s.mode === 'once', daily: s.mode === 'daily', toOnce: () => this.setState({ mode: 'once' }), toDaily: () => this.setState({ mode: 'daily' }),
+saveCrowd: () => { const cr = (db.crowds || []).filter(c => c.name !== s.name).concat([{ name: s.name, count: est, mode: s.mode === 'daily' ? '每日' : '一次性' }]); this.mSave({ crowds: cr }); this.mToast('已保存为人群包'); }
+};
+}
+}
+</script>
+</body>
+</html>

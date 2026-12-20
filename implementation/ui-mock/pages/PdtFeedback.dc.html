@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>回流待办</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a class="on" href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDT 标签中心</div><h1 style="margin: 2px 0 0; font-size: 20px">回流待办</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div class="tabs" style="align-self: flex-start"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.go}}">{{t.label}}</button></sc-for></div>
+<sc-if value="{{synFor}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px"><span>为「{{synWord}}」补同义词 →</span><select class="inp" aria-label="指向" value="{{synTarget}}" onChange="{{onTarget}}"><option value="A007 支付金额">A007 支付金额</option><option value="A021 核销金额">A021 核销金额</option><option value="A032 核销人次">A032 核销人次</option></select><button class="btn pri" onClick="{{doSyn}}">保存并关闭</button><button class="btn" onClick="{{cancelSyn}}">取消</button></section></sc-if>
+<section class="card" style="padding: 0; overflow-x: auto">
+<table class="t" style="min-width: 820px">
+<thead><tr><th scope="col" style="width: 10%">来源</th><th scope="col" style="width: 26%">问题</th><th scope="col" style="width: 22%">解析为</th><th scope="col" style="width: 10%">评价</th><th scope="col" style="width: 32%">处理</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td>{{r.src}}</td><td>{{r.q}}</td><td>{{r.p}}</td><td><span class="st {{r.rc}}">{{r.rate}}</span></td><td><sc-if value="{{r.open}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; gap: 6px"><button class="btn" style="height: 26px" onClick="{{r.syn}}">补同义词</button><a class="btn" style="height: 26px" href="PdtEdit.dc.html" onClick="{{r.fix}}">修口径</a><button class="btn" style="height: 26px" onClick="{{r.skip}}">不处理</button></span></sc-if><sc-if value="{{r.closed}}" hint-placeholder-val="{{ false }}"><span class="st mu">{{r.res}}</span></sc-if></td></tr></sc-for></tbody>
+</table>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 20px; text-align: center; font-size: 13px">没有记录</div></sc-if>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const db = this.mDb();
+let ALL = [
+{ id: 'f1', src: 'PDQ 问数', q: '上周景区流水多少', p: 'A007 支付金额 · 上周 · 景区', rate: '点踩', w: '流水' },
+{ id: 'f2', src: 'PDQ 问数', q: '今年年卡卖了多少张', p: '未识别「年卡」', rate: '点踩', w: '年卡' },
+{ id: 'f3', src: 'BI', q: '商户看板退款金额与财务报表差 2%', p: 'A015 退款金额', rate: '纠错', w: '' },
+{ id: 'f4', src: 'PDQ 问数', q: '国庆期间入园人数', p: 'A032 核销人次 · 国庆', rate: '点踩', w: '入园人数' }
+];
+ALL = (db.fbNew || []).concat(ALL);
+const fb = db.fb || {};
+const s = this.mS({ tab: 'open', synFor: '', synTarget: 'A007 支付金额' });
+const done = (id, res) => { const f = Object.assign({}, fb); f[id] = res; this.mSave({ fb: f }); };
+const list = ALL.filter(r => s.tab === 'open' ? !fb[r.id] : s.tab === 'skip' ? fb[r.id] === '不处理' : fb[r.id] && fb[r.id] !== '不处理');
+const sf = ALL.find(r => r.id === s.synFor);
+return {
+tabs: [['open', '待处理 ' + ALL.filter(r => !fb[r.id]).length], ['done', '已处理'], ['skip', '不处理']].map(t => ({ label: t[1], cls: s.tab === t[0] ? 'on' : '', go: () => this.setState({ tab: t[0] }) })),
+rows: list.map(r => ({ src: r.src, q: r.q, p: r.p, rate: r.rate, rc: r.rate === '纠错' ? 'wa' : 'ba', open: !fb[r.id], closed: !!fb[r.id], res: fb[r.id] || '',
+syn: () => this.setState({ synFor: r.id }), fix: () => done(r.id, '已修口径'), skip: () => { done(r.id, '不处理'); this.mToast('已标记不处理'); } })),
+empty: list.length === 0, synFor: !!sf, synWord: sf ? (sf.w || sf.q) : '', synTarget: s.synTarget, onTarget: e => this.setState({ synTarget: e.target.value }),
+cancelSyn: () => this.setState({ synFor: '' }),
+doSyn: () => { if (!sf) return; this.mSave({ syn: (this.mLoad().syn || []).concat([{ w: sf.w || sf.q, t: s.synTarget, src: '回流' }]) }); done(sf.id, '已补同义词'); this.setState({ synFor: '' }); this.mToast('已补同义词，问数立即生效'); }
+};
+}
+}
+</script>
+</body>
+</html>

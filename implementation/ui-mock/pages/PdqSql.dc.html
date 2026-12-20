@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SQL 查询</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.col h2{margin:0;font-size:13px}
+.col .li{display:flex;justify-content:space-between;gap:6px;width:100%;padding:6px 8px;border-radius:6px;font-size:12px;color:#435370;border:0;background:none;font-family:inherit;cursor:pointer;text-align:left}
+.col .li.on{background:#eef2ff;color:#2c65f5}
+.ed{margin:0;padding:10px 14px 10px 12px;color:#243450;font:13px/1.75 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto;flex:1}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a class="on" href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDQ 即席自助</div><h1 style="margin: 2px 0 0; font-size: 20px">SQL 查询</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="tip" title="基于即席查询模板（hq_data · devui）：数据资源、校验、运行、口径标识接 PDD；AI 输入条为新增">!</span><span class="st in">数据范围：3 个商户</span></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div class="card" style="display: flex; flex-wrap: wrap; padding: 0; overflow: hidden">
+<section class="col" aria-label="查询目录" style="flex: 1 1 160px; border-right: 1px solid #e5ebf5; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+<h2>查询目录</h2>
+<button class="btn" onClick="{{newQ}}">＋ 新建查询</button>
+<div class="mut" style="font-size: 12px; padding: 4px 8px 0">⌄ 我的查询</div>
+<sc-for list="{{qs}}" as="q" hint-placeholder-count="3"><button class="li {{q.cls}}" onClick="{{q.go}}"><span>{{q.n}}</span><span class="st {{q.cc}}">{{q.cal}}</span></button></sc-for>
+<div class="mut" style="font-size: 12px; padding: 4px 8px">› 团队共享</div>
+</section>
+<section class="col" aria-label="数据资源" style="flex: 1 1 190px; border-right: 1px solid #e5ebf5; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+<h2>数据资源</h2>
+<div class="tabs" style="align-self: flex-start"><button class="{{rT}}" onClick="{{toRT}}">逻辑表</button><button class="{{rM}}" onClick="{{toRM}}">口径</button></div>
+<sc-for list="{{res}}" as="r" hint-placeholder-count="5"><button class="li" onClick="{{r.ins}}" title="点击插入"><span class="mono">{{r.a}}</span><span class="{{r.bc}}">{{r.b}}</span></button></sc-for>
+</section>
+<div style="flex: 999 1 500px; min-width: 0; display: flex; flex-direction: column; border-right: 1px solid #e5ebf5">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px"><button class="btn pri" onClick="{{run}}">{{runLabel}}</button><button class="btn" onClick="{{validate}}">校验</button><button class="btn" onClick="{{fmt}}">格式化</button><button class="btn" onClick="{{saveQ}}">保存</button><button class="btn" onClick="{{promote}}" disabled="{{noPromote}}">口径升级</button><span class="mut" style="margin-left: auto; font-size: 12px">{{savedAt}}</span></div>
+<div style="margin: 0 12px; display: flex; gap: 8px; align-items: center; padding: 6px 6px 6px 10px; background: #f7f5ff; border: 1px solid #e4dcfd; border-radius: 8px">
+<span style="font-size: 12px; font-weight: 700; color: #6d28d9">AI</span>
+<input class="inp" aria-label="描述要查什么" value="{{ai}}" onChange="{{onAi}}" style="flex: 1; border-color: #e4dcfd">
+<button class="btn pri" style="background: #6d28d9; border-color: #6d28d9" onClick="{{gen}}">{{genLabel}}</button><button class="btn" onClick="{{explain}}">解释</button>
+<span class="tip" title="AI 只拿到表结构与口径定义，不接触业务数据；生成后自动校验，由用户点运行">!</span>
+</div>
+<sc-if value="{{note}}" hint-placeholder-val="{{ false }}"><div style="margin: 8px 12px 0; padding: 8px 10px; background: #faf8ff; border-radius: 6px; font-size: 12px; color: #4c1d95; line-height: 1.6">{{note}}</div></sc-if>
+<div style="display: flex; margin-top: 10px; border-top: 1px solid #eef2f8; border-bottom: 1px solid #eef2f8">
+<pre aria-hidden="true" style="margin: 0; padding: 10px 8px; width: 26px; text-align: right; color: #5b6b85; background: #fbfcfe; font: 13px/1.75 Consolas,monospace; border-right: 1px solid #eef2f8">{{lines}}</pre>
+<pre class="ed">{{sql}}</pre>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; align-items: center; min-height: 22px"><sc-for list="{{checks}}" as="c" hint-placeholder-count="4"><span class="st {{c.c}}">{{c.t}}</span></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid #e5ebf5">
+<div class="tabs"><button class="{{pR}}" onClick="{{toPR}}">查询结果</button><button class="{{pH}}" onClick="{{toPH}}">查询历史</button></div>
+<sc-if value="{{ran}}" hint-placeholder-val="{{ true }}"><span class="st {{calCls}}">{{cal}}</span><span class="mut" style="font-size: 12px">{{meta}}</span></sc-if>
+</div>
+<sc-if value="{{showRes}}" hint-placeholder-val="{{ true }}"><div style="overflow-x: auto; padding: 0 12px 12px"><table class="t" style="min-width: 440px"><thead><tr><sc-for list="{{rh}}" as="h" hint-placeholder-count="4"><th scope="col">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{rr}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r}}" as="c" hint-placeholder-count="4"><td>{{c}}</td></sc-for></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{notRan}}" hint-placeholder-val="{{ false }}"><div class="mut" style="padding: 24px; text-align: center; font-size: 13px">点「运行」查看结果</div></sc-if>
+<sc-if value="{{showHist}}" hint-placeholder-val="{{ false }}"><div style="padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px"><sc-for list="{{hist}}" as="h" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between"><span>{{h.n}}</span><span class="mut">{{h.time}}</span></div></sc-for></div></sc-if>
+</div>
+<aside class="col" aria-label="参数设置" style="flex: 1 1 160px; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-size: 12px">
+<div style="display: flex; align-items: center; gap: 6px"><h2>参数设置</h2><span class="tip" title="运行时作为命名参数交给 PDD 绑定，不拼接进 SQL">!</span></div>
+<label style="display: flex; flex-direction: column; gap: 4px" class="mut">bizdate<input class="inp" value="20261220"></label>
+<label style="display: flex; flex-direction: column; gap: 4px" class="mut">top_n<input class="inp" value="{{topn}}" onChange="{{onTopn}}"></label>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const o = '{' + '{', c = '}' + '}';
+const Q = [
+{ n: '小程序 Top10 商户', cal: '认证', ai: '本月小程序渠道各商户的支付金额、环比和支付买家数，取前 10', sql: ['SELECT', '    merchant_name,', '    ' + o + 'metric:A007' + c + '      AS pay_amt,', '    ' + o + 'metric:A007:MOM' + c + '  AS pay_amt_mom,', '    ' + o + 'metric:A008' + c + '      AS pay_buyer_qty', 'FROM ds.trade_overview', 'WHERE ' + o + 'period:MTD' + c, "  AND channel_type = '小程序'", 'GROUP BY merchant_name', 'ORDER BY pay_amt DESC', 'LIMIT ${top_n}'], h: ['merchant_name', 'pay_amt', 'pay_amt_mom', 'pay_buyer_qty'], r: [['示例景区 A', '5,218,400.00', '+9.6%', '37,150'], ['示例景区 B', '3,904,700.00', '+6.3%', '29,860'], ['示例乐园 C', '3,723,200.00', '+8.1%', '26,240']], note: '用了 3 个认证口径：支付金额、支付金额环比、支付买家数；周期本月；筛选小程序。' },
+{ n: '春节-五一复购', cal: '自定义', ai: '今年春节买过票的人里，五一又来买票的占多少', sql: ['WITH spring AS (', '  SELECT DISTINCT buyer_id FROM ds.order_detail', '  WHERE ' + o + 'period:HOL:2026春节' + c + ' AND pay_status = 1', '), mayday AS (', '  SELECT DISTINCT buyer_id FROM ds.order_detail', '  WHERE ' + o + 'period:HOL:2026劳动节' + c + ' AND pay_status = 1', ')', 'SELECT COUNT(m.buyer_id) * 1.0 / COUNT(s.buyer_id) AS repurchase_rate', 'FROM spring s LEFT JOIN mayday m ON s.buyer_id = m.buyer_id'], h: ['repurchase_rate'], r: [['0.1842']], note: '「两段时间都买过」认证指标表达不了，用了周期口径宏 + 自定义逻辑，结果标自定义口径。' },
+{ n: '核销率分时段', cal: '自定义', ai: '昨天各景区按小时的核销率', sql: ['SELECT scenic_name, HOUR(verify_time) AS h,', '       SUM(verify_ticket_qty) * 1.0 / SUM(pay_ticket_qty) AS verify_rate', 'FROM ds.verify_detail', 'WHERE ' + o + 'period:D1' + c, 'GROUP BY scenic_name, h'], h: ['scenic_name', 'h', 'verify_rate'], r: [['示例景区 A', '9', '0.412'], ['示例景区 A', '10', '0.586'], ['示例景区 B', '9', '0.377']], note: '核销率按小时重新计算，属于自定义口径。' }
+];
+const db = this.mDb();
+const s = this.mS({ q: 0, rt: 'T', pane: 'R', ran: false, running: false, gen: false, note: '', checks: [], topn: '10', saved: '' });
+const cur = Q[s.q];
+const ai = s.ai !== undefined ? s.ai : cur.ai;
+const sql = (s.gen || s.q !== 0 ? cur.sql : cur.sql).join('\n');
+const CH = [['✓ 只读', 'ok'], ['✓ 有权限', 'ok'], ['✓ 带时间条件', 'ok'], ['✓ 预估 1.2 万行', 'ok']];
+const custom = cur.cal === '自定义';
+const runIt = () => { this.setState({ running: true, checks: [['校验中…', 'in']], pane: 'R' }); setTimeout(() => { this.setState({ running: false, ran: true, checks: CH }); this.mSave({ sqlRun: true, history: [{ type: 'SQL', n: cur.n, time: new Date().toTimeString().slice(0, 5) }].concat(this.mLoad().history || []).slice(0, 20) }); }, 700); };
+const RT = [['ds.trade_overview', '实时', 'st in'], ['ds.order_detail', '实时', 'st in'], ['ds.verify_detail', '实时', 'st in'], ['ds.fin_fund_flow', 'T+1', 'st mu']];
+const RM = [[o + 'metric:A007' + c, '支付金额', 'mut'], [o + 'metric:A008' + c, '支付买家数', 'mut'], [o + 'metric:A032' + c, '核销人次', 'mut'], [o + 'period:MTD' + c, '本月', 'mut'], [o + 'period:HOL' + c, '节假日', 'mut']];
+return {
+qs: Q.map((q, i) => ({ n: q.n, cal: q.cal, cc: q.cal === '认证' ? 'ok' : 'wa', cls: i === s.q ? 'on' : '', go: () => this.setState({ q: i, ran: false, checks: [], note: '', ai: undefined, gen: false }) })),
+newQ: () => this.mToast('新建查询（演示）'),
+rT: s.rt === 'T' ? 'on' : '', rM: s.rt === 'M' ? 'on' : '', toRT: () => this.setState({ rt: 'T' }), toRM: () => this.setState({ rt: 'M' }),
+res: (s.rt === 'T' ? RT : RM).map(r => ({ a: r[0], b: r[1], bc: r[2], ins: () => this.mToast('已插入 ' + r[0]) })),
+ai, onAi: e => this.setState({ ai: e.target.value }), genLabel: s.genning ? '生成中…' : '生成',
+gen: () => { this.setState({ genning: true }); setTimeout(() => this.setState({ genning: false, gen: true, note: cur.note, checks: CH, ran: false }), 800); },
+explain: () => this.setState({ note: '这段 SQL：' + cur.note }), note: s.note,
+sql, lines: cur.sql.map((_, i) => i + 1).join('\n'), checks: s.checks.map(x => ({ t: x[0], c: x[1] })),
+runLabel: s.running ? '运行中…' : '▷ 运行', run: runIt, validate: () => this.setState({ checks: CH }), fmt: () => this.mToast('已格式化'),
+saveQ: () => this.setState({ saved: '已保存 ' + new Date().toTimeString().slice(0, 5) }), savedAt: s.saved,
+noPromote: !(custom && s.ran), promote: () => { this.mSave({ promoted: true }); this.mToast('已提交口径升级，PDT 评审台可见'); },
+pR: s.pane === 'R' ? 'on' : '', pH: s.pane === 'H' ? 'on' : '', toPR: () => this.setState({ pane: 'R' }), toPH: () => this.setState({ pane: 'H' }),
+ran: s.ran, cal: custom ? '自定义口径' : '认证口径', calCls: custom ? 'wa' : 'ok', meta: cur.r.length + ' 行 · 0.8 秒 · 截至今日实时 10:42',
+showRes: s.pane === 'R' && s.ran, notRan: s.pane === 'R' && !s.ran, showHist: s.pane === 'H',
+rh: ['#'].concat(cur.h), rr: cur.r.map((r, i) => [String(i + 1)].concat(r)),
+hist: (db.history || []).filter(h => h.type === 'SQL').concat([{ n: '小程序 Top10 商户', time: '10:41' }]).slice(0, 6),
+topn: s.topn, onTopn: e => this.setState({ topn: e.target.value })
+};
+}
+}
+</script>
+</body>
+</html>

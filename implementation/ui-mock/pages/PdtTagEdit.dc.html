@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>标签定义</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
+.rg{display:grid;grid-template-columns:120px 90px 90px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:13px}
+.bar{height:8px;border-radius:4px;background:#2c65f5}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a class="on" href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDT 标签中心 / 标签目录</div><h1 style="margin: 2px 0 0; font-size: 20px">标签定义</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><button class="btn" onClick="{{draft}}">存草稿</button><button class="btn pri" onClick="{{submit}}">提交评审</button></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 560px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<label class="fl">名称<input class="inp" value="近 90 日活跃"></label>
+<label class="fl">对象<select class="inp"><option>游客（统一游客 ID）</option><option>商户</option></select></label>
+<label class="fl">类型<select class="inp"><option>规则标签</option><option>统计标签</option><option>属性标签</option></select></label>
+<label class="fl">更新<select class="inp"><option>每日</option><option>每周</option></select></label>
+</div>
+<div style="display: flex; align-items: center; gap: 6px"><h2 class="ttl">规则 · 按近 90 日支付次数分档</h2><span class="tip" title="规则编译成 DataWorks 任务，结果同步为 StarRocks 位图">!</span></div>
+<div class="rg mut" style="font-size: 12px"><span>值</span><span>下限</span><span>上限</span><span>条件</span><span></span></div>
+<sc-for list="{{tiers}}" as="t" hint-placeholder-count="4"><div class="rg"><input class="inp" aria-label="值" value="{{t.v}}" onChange="{{t.onV}}"><input class="inp" aria-label="下限" value="{{t.lo}}" onChange="{{t.onLo}}"><input class="inp" aria-label="上限" value="{{t.hi}}" onChange="{{t.onHi}}"><span class="mono">{{t.cond}}</span><button class="btn" aria-label="删除分档" style="padding: 0; justify-content: center" onClick="{{t.del}}">×</button></div></sc-for>
+<button class="chip" style="border-style: dashed; align-self: flex-start" onClick="{{addTier}}">＋ 分档</button>
+</section>
+<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<h2 class="ttl">预览覆盖</h2>
+<div style="font-size: 26px; font-weight: 700">{{total}} <span class="mut" style="font-size: 13px; font-weight: 400">人 · {{cov}}</span></div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 80px; gap: 8px; align-items: center; font-size: 12px"><sc-for list="{{dist}}" as="d" hint-placeholder-count="4"><span>{{d.v}}</span><div class="bar" style="width: {{d.w}}"></div><span class="num">{{d.n}}</span></sc-for></div>
+<div style="display: flex; align-items: center; gap: 6px"><span class="st {{ovCls}}">{{ovText}}</span><span class="st {{fullCls}}">{{fullText}}</span></div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const s = this.mS({ tiers: [['高活跃', '5', '∞'], ['活跃', '2', '4'], ['低活跃', '1', '1'], ['沉睡', '0', '0']] });
+const POP = [2840100, 1021300, 210400, 98300, 63900, 22100, 17600]; // 0,1,2,3,4,5,6+
+const n = (x) => x === '∞' ? 99 : parseInt(x, 10);
+const cnt = (lo, hi) => { let c = 0; for (let i = 0; i < POP.length; i++) { const k = i === 6 ? 6 : i; if (k >= lo && (k <= hi || (i === 6 && hi >= 6))) c += POP[i]; } return c; };
+const upd = (i, j, v) => { const t = s.tiers.map(x => x.slice()); t[i][j] = v; this.setState({ tiers: t }); };
+const counts = s.tiers.map(t => cnt(n(t[1]), n(t[2])));
+const total = counts.reduce((a, b) => a + b, 0);
+const all = POP.reduce((a, b) => a + b, 0);
+const mx = Math.max.apply(null, counts.concat([1]));
+let over = false; const used = {};
+s.tiers.forEach(t => { for (let k = n(t[1]); k <= Math.min(n(t[2]), 6); k++) { if (used[k]) over = true; used[k] = 1; } });
+return {
+tiers: s.tiers.map((t, i) => ({ v: t[0], lo: t[1], hi: t[2], cond: t[1] === t[2] ? '次数 = ' + t[1] : t[2] === '∞' ? '次数 ≥ ' + t[1] : t[1] + ' ≤ 次数 ≤ ' + t[2],
+onV: e => upd(i, 0, e.target.value), onLo: e => upd(i, 1, e.target.value), onHi: e => upd(i, 2, e.target.value), del: () => this.setState({ tiers: s.tiers.filter((_, k) => k !== i) }) })),
+addTier: () => this.setState({ tiers: s.tiers.concat([['新分档', '0', '0']]) }),
+total: total.toLocaleString('en-US'), cov: Math.round(total / all * 100) + '%',
+dist: s.tiers.map((t, i) => ({ v: t[0], n: counts[i].toLocaleString('en-US'), w: Math.max(1, Math.round(counts[i] / mx * 100)) + '%' })),
+ovCls: over ? 'ba' : 'ok', ovText: over ? '分档有重叠' : '分档无重叠', fullCls: total >= all ? 'ok' : 'wa', fullText: total >= all ? '全覆盖' : '未全覆盖',
+draft: () => this.mToast('已存草稿'),
+submit: () => { if (over) { this.mToast('分档有重叠，请调整'); return; } this.mToast('已提交评审，评审台可见'); }
+};
+}
+}
+</script>
+</body>
+</html>

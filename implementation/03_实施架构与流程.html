@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实施架构与流程</title>
+<style>
+:root{--bg:#F7F7F5;--frame:#B9BCC2;--ink:#1F2328;--sub:#3E444C;--muted:#6B7280;
+--gray:#C9CACC;--blue:#6FA8EE;--orange:#F08C5A;--line:#2B2F36;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#16181B;--frame:#3A3F46;--ink:#E8EAED;--sub:#C9CDD3;--muted:#9AA1AB;
+--gray:#3B3F45;--blue:#2F5F9E;--orange:#A8542C;--line:#C9CDD3;--card:#1E2125}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:24px;margin:0 0 22px}
+.sec-t{font-size:15px;color:var(--sub);margin:0 0 6px 4px}
+.frame{border:1.5px solid var(--frame);border-radius:10px;padding:16px;background:var(--card)}
+.sec{margin-bottom:26px}
+/* 块 */
+.b{border-radius:8px;padding:9px 10px;text-align:center;background:var(--gray);color:var(--ink);display:flex;flex-direction:column;justify-content:center;min-height:52px}
+.b b{font-size:13px}
+.b span{font-size:12px;color:var(--sub)}
+.b.blue{background:var(--blue)}
+.b.orange{background:var(--orange)}
+.b.db{border-radius:50% / 14px;min-height:60px}
+/* ① */
+.top{display:grid;grid-template-columns:1fr 320px;gap:22px}
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
+.lab{font-weight:600;font-size:13px}
+.lab small{display:block;font-weight:400;color:var(--muted)}
+.cells{display:grid;gap:12px}
+.n1{grid-template-columns:1fr}.n4{grid-template-columns:repeat(4,1fr)}.n2{grid-template-columns:1fr 1fr}.n5{grid-template-columns:repeat(5,1fr)}
+.side{display:flex;flex-direction:column;gap:14px;height:100%}
+.side .b{flex:1}
+/* 箭头 */
+.arr{flex:0 0 34px;height:2px;background:var(--line);position:relative;align-self:center}
+.arr::after{content:"";position:absolute;right:-1px;top:-5px;border-left:9px solid var(--line);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.chain{display:flex;align-items:stretch;gap:0}
+.chain .b{flex:1 1 0}
+/* ② */
+.run{display:grid;grid-template-columns:1fr 34px 250px;gap:0;align-items:stretch}
+.lanes{display:flex;flex-direction:column;gap:22px}
+.lane{display:grid;grid-template-columns:70px 1fr;align-items:center}
+.merge{display:flex;flex-direction:column;justify-content:space-around}
+.merge .arr{flex:0 0 2px;width:34px}
+.note{text-align:center;color:var(--muted);font-size:12px;margin-top:12px}
+/* ④ 阶段 */
+.phase{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:stretch}
+.plabel{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:8px;background:var(--gray);font-weight:700;font-size:16px;text-align:center}
+.plabel small{display:block;font-weight:400;font-size:11px;color:var(--sub);margin-top:2px}
+.flow3{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;gap:0;align-items:stretch}
+.flow3>div{display:flex;flex-direction:column}
+.colh{font-size:12px;color:var(--muted);text-align:center;margin-bottom:6px}
+.col{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:center}
+.flow3 .arr{flex:none;width:100%;align-self:center;margin-top:20px}
+.card{background:var(--card);border:1.5px solid var(--frame);border-radius:10px;padding:12px 14px}
+.card h4{margin:0 0 3px;font-size:14px}
+.work{color:var(--sub);font-size:12.5px;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.chips span{background:var(--gray);border-radius:5px;padding:1px 7px;font-size:12px}
+.st{font-size:12px;line-height:1.7;border-top:1px dashed var(--frame);padding-top:6px}
+.st .ok::before{content:"✓ ";font-weight:700}
+.st .todo{color:var(--muted)}.st .todo::before{content:"○ "}
+.st span{display:block}
+.later{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.divider{border-top:1.5px dashed var(--frame);margin:18px 0}
+/* ④ */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--frame);vertical-align:top}
+th{font-weight:600}
+td:first-child{white-space:nowrap;font-weight:600}
+.dep{margin-top:10px;font-size:13px}
+@media (max-width:900px){.flow3{grid-template-columns:1fr}.flow3>.arr{transform:rotate(90deg);width:34px;margin:12px auto}.later{grid-template-columns:1fr}.phase{grid-template-columns:1fr}.top{grid-template-columns:1fr}.n5{grid-template-columns:1fr 1fr}.chain{flex-direction:column}.arr{transform:rotate(90deg);margin:10px auto}.run{grid-template-columns:1fr}.merge{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>实施架构与流程</h1>
+
+<div class="sec top">
+  <div>
+    <div class="sec-t">① 实施架构（部署组件）</div>
+    <div class="frame rows">
+      <div class="row"><div class="lab">服务出口<small>独立服务</small></div><div class="cells n4">
+        <div class="b"><b>数据服务（PDQ + PDD）</b><span>即席自助 · 数据 API</span></div>
+        <div class="b"><b>PDT 标签中心</b><span>指标 · 标签 · 人群圈选</span></div>
+        <div class="b"><b>PDS 权限网关</b><span>租户/景区隔离 · 脱敏</span></div>
+        <div class="b"><b>3.0 产品报表</b><span>财务报表一期上线</span></div>
+      </div></div>
+      <div class="row"><div class="lab">服务存储</div><div class="cells n1">
+        <div class="b orange"><b>StarRocks 集群：<span style="font-weight:400;color:inherit">实时表（主键模型）· 物化视图（1 分钟刷新）· 离线服务副本 · 就绪登记表</span></b></div>
+      </div></div>
+      <div class="row"><div class="lab">计算</div><div class="cells n2">
+        <div class="b blue"><b>Flink（DataWorks · PDE）</b><span>CDC 采集作业 + 实时 SQL（DWD / DWS）</span></div>
+        <div class="b"><b>Spark（DataWorks · PDG）</b><span>离线日调度加工 3.0 + 2.0</span></div>
+      </div></div>
+      <div class="row"><div class="lab">离线存储</div><div class="cells n1">
+        <div class="b"><b>Hive 数仓：<span style="font-weight:400;color:inherit">ODS → DIM → DWD → DWS → ADS · 按 travel_date 分区</span></b></div>
+      </div></div>
+      <div class="row"><div class="lab">采集</div><div class="cells n2">
+        <div class="b blue"><b>Flink CDC</b><span>订阅 3.0 业务库 binlog</span></div>
+        <div class="b"><b>离线同步</b><span>3.0：工具待定 · 2.0：DataWorks 增量 + 读端脱敏</span></div>
+      </div></div>
+      <div class="row"><div class="lab">数据源</div><div class="cells n2">
+        <div class="b db"><b>3.0 业务库</b><span>MySQL · 85 张表</span></div>
+        <div class="b db"><b>2.0 业务库</b><span>MySQL · PolarDB · 368 张表</span></div>
+      </div></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column">
+    <div class="sec-t">横向支撑</div>
+    <div class="frame side" style="flex:1">
+      <div class="b"><b>调度与质量（DataWorks · PDG）</b><span>工作流：加工 → 质检（阻断）→ 同步 → 登记 READY；失败或重跑标 STALE，服务自动退回上一版</span></div>
+      <div class="b"><b>研发工具链</b><span>字典（Excel / model.py）→ build.py 生成 SQL → sqlglot 校验 + 数据流三规则 → Git → 发布</span></div>
+      <div class="b"><b>监控告警</b><span>Flink 延迟 · 调度失败 · 质检阻断 · 就绪超时</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec-t">② 日常运行流程</div>
+  <div class="frame">
+    <div class="run">
+      <div class="lanes">
+        <div class="lane"><div class="lab">实时</div><div class="chain">
+          <div class="b blue"><b>binlog 变更</b><span>业务库实时写入</span></div><i class="arr"></i>
+          <div class="b blue"><b>Flink CDC</b><span>实时 ODS</span></div><i class="arr"></i>
+          <div class="b blue"><b>Flink SQL</b><span>实时 DWD / DWS</span></div><i class="arr"></i>
+          <div class="b blue"><b>写入 StarRocks</b><span>实时表（今日分区）</span></div><i class="arr"></i>
+          <div class="b blue"><b>物化视图</b><span>每 1 分钟刷新</span></div>
+        </div></div>
+        <div class="lane"><div class="lab">离线 T+1</div><div class="chain">
+          <div class="b"><b>同步入 ODS</b><span>按天增量</span></div><i class="arr"></i>
+          <div class="b"><b>Spark 分层加工</b><span>DIM → DWD → DWS → ADS</span></div><i class="arr"></i>
+          <div class="b"><b>质检</b><span>阻断级规则</span></div><i class="arr"></i>
+          <div class="b"><b>同步服务副本</b><span>临时分区原子交换</span></div><i class="arr"></i>
+          <div class="b"><b>登记 READY</b><span>覆盖当日实时定版</span></div>
+        </div></div>
+      </div>
+      <div class="merge"><i class="arr"></i><i class="arr"></i></div>
+      <div class="b orange"><b>服务读取</b><span>今日：读实时表与物化视图<br>往日：读最近 READY 的服务副本<br>页面标注「数据截至」</span></div>
+    </div>
+    <div class="note">质检失败或重跑：该表标 STALE，服务自动退回上一个 READY 分区，不读半成品</div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec-t">③ 研发上线流程</div>
+  <div class="frame chain">
+    <div class="b"><b>1 需求 / 口径</b><span>确认指标、粒度、来源</span></div><i class="arr"></i>
+    <div class="b"><b>2 改字典</b><span>Excel / model.py</span></div><i class="arr"></i>
+    <div class="b"><b>3 生成与校验</b><span>build.py · sqlglot · 三规则</span></div><i class="arr"></i>
+    <div class="b"><b>4 测试环境跑数</b><span>与旧系统 / 业务对数</span></div><i class="arr"></i>
+    <div class="b"><b>5 上线调度</b><span>加工 + 质检 + 就绪登记</span></div><i class="arr"></i>
+    <div class="b"><b>6 发布字典页</b><span>血缘 · 口径同步更新</span></div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec-t">④ 实施阶段与输出</div>
+  <div class="frame">
+    <div class="phase">
+      <div class="plabel">一期<small>财务优先</small></div>
+      <div class="flow3">
+        <div><div class="colh">基础</div><div class="col"><div class="card"><h4>环境与规范</h4><div class="work">DataWorks 工作空间、StarRocks、账号权限、共用维表</div><div class="chips"><span>环境部署清单</span><span>命名规范</span><span>数据流规范</span><span>日期维表脚本</span></div><div class="st"><span class="ok">规范与脚本已有</span><span class="todo">环境清单</span></div></div></div></div>
+        <i class="arr"></i>
+        <div><div class="colh">数据链路 · 并行</div><div class="col"><div class="card"><h4>3.0 离线</h4><div class="work">DataWorks 上分层建表与加工、调度工作流、质量规则</div><div class="chips"><span>DDL</span><span>Spark SQL</span><span>调度配置</span><span>质检规则</span><span>字典页</span></div><div class="st"><span class="ok">字典与 SQL 已生成</span><span class="todo">上线跑数</span></div></div><div class="card"><h4>3.0 实时</h4><div class="work">DataWorks 上 Flink CDC 作业、实时 DWD / DWS、StarRocks 物化视图</div><div class="chips"><span>Flink SQL</span><span>StarRocks 表与视图</span></div><div class="st"><span class="ok">SQL 已生成</span><span class="todo">部署</span></div></div></div></div>
+        <i class="arr"></i>
+        <div><div class="colh">服务与应用</div><div class="col"><div class="card"><h4>数据服务一期（即席自助）</h4><div class="work">PDQ 与 PDD 合一的服务，一期先上即席自助；查 StarRocks 实时表与离线服务副本</div><div class="chips"><span>数据服务（即席自助）</span><span>副本同步作业</span><span>就绪登记表</span></div><div class="st"><span class="ok">同步与就绪登记已设计</span><span class="todo">数据服务</span></div></div><div class="card"><h4>财务报表</h4><div class="work">预收、预付、余额、确认收入、确认成本 5 张；今日实时 + T+1 定版、关账重述</div><div class="chips"><span>订单资金 / 资金流水服务表</span><span>日终快照 ×2</span><span>报表列定义</span><span>报表服务拼装 SQL</span><span>对外视图</span></div><div class="st"><span class="ok">已与原型对数（12-15）</span><span class="todo">上线</span></div></div></div></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="phase">
+      <div class="plabel">后续<small>一期之后</small></div>
+      <div class="later"><div class="card"><h4>2.0 改造</h4><div class="work">新链路并行 → 对数 → 下游切换 → 旧任务下线</div><div class="chips"><span>旧表映射</span><span>标准化 SQL</span><span>对数报告</span><span>下线清单</span></div><div class="st"><span class="ok">映射与 SQL 已有</span><span class="todo">对数、下线</span></div></div><div class="card"><h4>核心服务与其余</h4><div class="work">PDT 标签中心（指标 → 标签与人群圈选）、数据服务二期（数据 API、统一权限）、BI 与 3.0 其余产品报表</div><div class="chips"><span>PDT 标签中心</span><span>数据 API</span><span>统一权限</span><span>看板与报表接口</span></div><div class="st"><span class="todo">全部待做</span></div></div></div>
+    </div>
+  </div>
+</div>
+</div>
+</body>
+</html>

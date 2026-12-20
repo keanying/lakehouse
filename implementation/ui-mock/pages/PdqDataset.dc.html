@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>数据集浏览</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.dl button{display:flex;justify-content:space-between;width:100%;padding:7px 8px;border:0;background:none;font:inherit;font-size:13px;color:#435370;border-radius:6px;cursor:pointer;text-align:left}
+.dl button.on{background:#eef2ff;color:#2c65f5}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a class="on" href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDQ 即席自助</div><h1 style="margin: 2px 0 0; font-size: 20px">数据集浏览</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="st in">数据范围：3 个商户</span></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card dl" aria-label="数据集" style="flex: 1 1 200px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{list}}" as="d" hint-placeholder-count="3"><button class="{{d.cls}}" onClick="{{d.go}}">{{d.n}} <span class="st in">实时</span></button></sc-for>
+</section>
+<div style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<label class="mut" style="font-size: 13px">时间 <select class="inp" value="{{range}}" onChange="{{onRange}}"><option value="7">近 7 日</option><option value="30">近 30 日</option></select></label>
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="2"><button class="chip on" onClick="{{c.rm}}">{{c.l}} ×</button></sc-for>
+<span style="flex: 1"></span><button class="btn pri" onClick="{{run}}">查询</button>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><div style="display: flex; align-items: center; gap: 8px"><h2 class="ttl">{{cur.n}}</h2><span class="mut" style="font-size: 12px">共 {{total}} 行</span><span class="tip" title="手机号等 L3 字段已按权限脱敏">!</span></div><div style="display: flex; gap: 8px"><button class="btn" onClick="{{fav}}">收藏</button><button class="btn" onClick="{{exp}}">导出</button></div></div>
+<div style="overflow-x: auto"><table class="t" style="min-width: 680px"><thead><tr><sc-for list="{{cur.h}}" as="h" hint-placeholder-count="6"><th scope="col">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr><sc-for list="{{r}}" as="c" hint-placeholder-count="6"><td><span class="{{c.c}}">{{c.v}}</span></td></sc-for></tr></sc-for></tbody></table></div>
+<div class="mut" style="display: flex; justify-content: flex-end; gap: 6px; align-items: center; font-size: 13px"><button class="btn" onClick="{{prev}}">‹</button><span>{{page}} / {{pages}}</span><button class="btn" onClick="{{next}}">›</button></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const s = this.mS({ ds: 0, range: '7', f1: true, f2: true, page: 1 });
+const C = (v, c) => ({ v, c: c || '' });
+const DS = [
+{ n: '订单明细', h: ['子单号', '商户', '产品', '渠道', '实付（元）', '状态', '买家手机'], rows: i => [C('OD26122' + String(1093 - i * 37).padStart(5, '0')), C(i % 2 ? '示例景区 B' : '示例景区 A'), C(['成人票 · 日场', '亲子套票', '夜场票', '年卡'][i % 4]), C(['小程序', 'OTA', '官网'][i % 3]), C((120 + i * 37 % 400).toFixed(2)), C(s.f1 ? '已退款' : ['已支付', '已核销', '已退款'][i % 3], s.f1 || i % 3 === 2 ? 'st ba' : 'st ok'), C('13' + (5 + i % 4) + '****' + (2201 + i * 13) % 10000)], base: 1284 },
+{ n: '核销明细', h: ['票号', '景区', '核销点', '核销时间', '票数', '核销金额（元）', '方式'], rows: i => [C('TK' + (880312 - i * 11)), C(i % 2 ? '示例景区 B' : '示例景区 A'), C(['东门', '南门', '索道'][i % 3]), C('12-20 ' + String(9 + i % 3).padStart(2, '0') + ':' + String(10 + i * 7 % 50)), C(String(1 + i % 3)), C((118 + i * 23 % 200).toFixed(2)), C(['闸机', '手持', '人工'][i % 3])], base: 5068 },
+{ n: '资金流水', h: ['流水号', '商户', '类型', '金额（元）', '账户', '时间', '状态'], rows: i => [C('FF' + (503210 - i * 9)), C(i % 2 ? '示例景区 B' : '示例景区 A'), C(['支付入账', '退款出账', '分账'][i % 3]), C((300 + i * 71 % 900).toFixed(2)), C('预收户'), C('12-20 10:' + String(40 - i).padStart(2, '0')), C('成功', 'st ok')], base: 9214 }
+];
+const d = DS[s.ds];
+const total = Math.round(d.base * (s.range === '30' ? 4.2 : 1) * (s.f1 || s.ds ? 1 : 3) * (s.f2 ? 1 : 1.6));
+const pages = Math.max(1, Math.ceil(total / 20));
+const db = this.mDb();
+const chips = [];
+if (s.ds === 0 && s.f1) chips.push({ l: '状态 = 已退款', rm: () => this.setState({ f1: false, page: 1 }) });
+if (s.f2) chips.push({ l: '商户 ∈ 示例景区 A, B', rm: () => this.setState({ f2: false, page: 1 }) });
+return {
+list: DS.map((x, i) => ({ n: x.n, cls: i === s.ds ? 'on' : '', go: () => this.setState({ ds: i, page: 1 }) })),
+range: s.range, onRange: e => this.setState({ range: e.target.value, page: 1 }), chips,
+cur: d, total: total.toLocaleString('en-US'), rows: [0, 1, 2, 3, 4].map(i => d.rows(i + (s.page - 1) * 5)),
+page: s.page, pages, prev: () => this.setState({ page: Math.max(1, s.page - 1) }), next: () => this.setState({ page: Math.min(pages, s.page + 1) }),
+run: () => this.mToast('查询完成 · ' + total.toLocaleString('en-US') + ' 行'),
+fav: () => { this.mSave({ fav: [{ n: d.n + ' · 近 ' + s.range + ' 日', t: '数据集' }].concat(db.fav || []) }); this.mToast('已收藏'); },
+exp: () => { this.mSave({ exports: [{ f: d.n + '_近' + s.range + '日.csv', rows: total, st: total > 10000 ? '生成中' : '完成' }].concat(db.exports || []) }); this.mToast(total > 10000 ? '超过 1 万行，已转异步导出' : '已导出'); }
+};
+}
+}
+</script>
+</body>
+</html>

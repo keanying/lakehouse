@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>调用统计</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.kpi b{display:block;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
+.hb{flex:1;background:#b9cbfb;border-radius:3px 3px 0 0}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a class="on" href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDD 数据服务</div><h1 style="margin: 2px 0 0; font-size: 20px">调用统计</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div class="tabs"><sc-for list="{{rng}}" as="r" hint-placeholder-count="3"><button class="{{r.cls}}" onClick="{{r.go}}">{{r.label}}</button></sc-for></div></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="5"><div class="card kpi"><div class="ttl">{{k.label}}</div><b>{{k.v}}</b></div></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 520px; display: flex; flex-direction: column; gap: 10px">
+<h2 class="ttl">{{chartTitle}}</h2>
+<div role="img" aria-label="调用量柱状图" style="height: 150px; display: flex; align-items: flex-end; gap: 5px; border-bottom: 1px solid #e5ebf5">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="12"><div class="hb" style="height: {{b.h}}; background: {{b.c}}" title="{{b.t}}"></div></sc-for>
+</div>
+<div class="mut" style="display: flex; justify-content: space-between; font-size: 11px"><sc-for list="{{ticks}}" as="t" hint-placeholder-count="5"><span>{{t}}</span></sc-for></div>
+<h2 class="ttl" style="margin-top: 8px">按应用</h2>
+<table class="t">
+<thead><tr><th scope="col" style="width: 40%">应用</th><th scope="col" class="num" style="width: 20%">调用量</th><th scope="col" class="num" style="width: 20%">错误率</th><th scope="col" class="num" style="width: 20%">P95</th></tr></thead>
+<tbody><sc-for list="{{apps}}" as="a" hint-placeholder-count="5"><tr><th scope="row">{{a.n}}</th><td class="num">{{a.c}}</td><td class="num"><span class="{{a.ec}}">{{a.e}}</span></td><td class="num">{{a.p}}</td></tr></sc-for></tbody>
+</table>
+</section>
+<aside class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+<h2 class="ttl">慢查询 Top <span class="tip" title="自定义 SQL 走独立资源组 pdd_adhoc，不影响报表与 API">!</span></h2>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span>PDQ · 自定义 SQL · 订单明细</span><span class="st wa">12.4 s</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span>财务 · 确认收入 · 年度</span><span class="st wa">4.8 s</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span>crowd.count · 6 个条件</span><span class="st mu">1.9 s</span></div>
+<a class="lk" href="PddAudit.dc.html" style="font-size: 12px">在审计查询中查看</a>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const s = this.mS({ r: 'd' });
+const D = {
+d: { k: ['1,284,600', '0.21%', '186 ms', '312', '63%'], t: '每小时调用量', h: [8, 5, 4, 4, 6, 12, 30, 62, 88, 100, 82, 47], ticks: ['00', '03', '06', '09', '11'], f: 1 },
+w: { k: ['8,912,300', '0.19%', '178 ms', '1,906', '61%'], t: '每日调用量', h: [72, 70, 74, 69, 90, 100, 84], ticks: ['12-14', '12-16', '12-18', '12-20'], f: 6.9 },
+m: { k: ['36,540,800', '0.23%', '181 ms', '8,214', '60%'], t: '每日调用量', h: [60, 62, 58, 64, 70, 88, 92, 66, 61, 63, 65, 72, 95, 100, 70, 64, 66, 68, 71, 80, 90, 74, 69, 70, 72, 75, 86, 98, 82, 76], ticks: ['11-21', '12-01', '12-10', '12-20'], f: 28.4 }
+}[s.r];
+const L = ['调用量', '错误率', 'P95 耗时', '限流拒绝', '缓存命中'];
+const base = [['票付通 3.0 产品报表', 812400, '0.08%', '142 ms'], ['示例景区 A · 小程序', 301800, '0.31%', '96 ms'], ['财务报表服务', 96300, '0.02%', '310 ms'], ['PDQ 即席自助', 58700, '0.65%', '920 ms'], ['分销商开放平台', 15400, '1.40%', '204 ms']];
+const audit = this.mDb().audit || [];
+const apps = base.map(a => ({ n: a[0], c: Math.round(a[1] * D.f).toLocaleString('en-US'), e: a[2], ec: a[2] === '1.40%' ? 'st ba' : '', p: a[3] }));
+if (audit.length) apps.push({ n: '在线调试（今天）', c: String(audit.length), e: '0%', ec: '', p: '186 ms' });
+return {
+rng: [['d', '今天'], ['w', '近 7 日'], ['m', '近 30 日']].map(r => ({ label: r[1], cls: s.r === r[0] ? 'on' : '', go: () => this.setState({ r: r[0] }) })),
+kpis: D.k.map((v, i) => ({ label: L[i], v })), chartTitle: D.t, ticks: D.ticks,
+bars: D.h.map((h, i) => ({ h: h + '%', c: h === 100 ? '#2c65f5' : '#b9cbfb', t: String(h) })), apps
+};
+}
+}
+</script>
+</body>
+</html>

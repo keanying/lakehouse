@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>API 编辑</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f5f7fb}
+.nav a{display:block;padding:6px 12px;border-radius:6px;color:#435370;text-decoration:none;font-size:13px}
+.nav a:hover{background:#f1f4fa}.nav a.on{background:#eef2ff;color:#2c65f5;font-weight:600}
+.nav h3{margin:12px 12px 4px;font-size:11px;font-weight:600;color:#5b6b85}
+.card{background:#fff;border:1px solid #e5ebf5;border-radius:10px;padding:16px;box-sizing:border-box;min-width:0}
+.ttl{margin:0;font-size:14px;font-weight:600;color:#243450;display:flex;align-items:center;gap:6px}
+.btn{height:32px;padding:0 14px;border-radius:6px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:13px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;box-sizing:border-box;white-space:nowrap}
+.btn.pri{background:#2c65f5;border-color:#2c65f5;color:#fff}
+.chip{height:28px;padding:0 12px;border-radius:999px;border:1px solid #dce4f3;background:#fff;font:inherit;font-size:12px;color:#435370;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.chip.on{border-color:#2c65f5;background:#eef2ff;color:#2c65f5}
+.st{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;white-space:nowrap}
+.ok{background:#e8f7ef;color:#137a4b}.wa{background:#fff4e5;color:#a35200}.ba{background:#fdecec;color:#b42318}.in{background:#eef2ff;color:#2c65f5}.mu{background:#f1f4fa;color:#5b6b85}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #9aa8bf;color:#5b6b85;font-size:10px;font-weight:700;cursor:help;flex:none}
+.inp{height:32px;padding:0 10px;border:1px solid #dce4f3;border-radius:6px;font:inherit;font-size:13px;color:#243450;background:#fff;box-sizing:border-box;min-width:0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t th,.t td{padding:10px 12px;border-bottom:1px solid #eef2f8;text-align:left;font-weight:400;color:#243450}
+.t thead th{background:#f7f9fd;color:#5b6b85;font-weight:600;font-size:12px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.code{margin:0;padding:12px 14px;background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;color:#243450;font:12px/1.7 Consolas,'JetBrains Mono',monospace;white-space:pre;overflow-x:auto}
+.mut{color:#5b6b85}.num{text-align:right;font-variant-numeric:tabular-nums}.up{color:#137a4b}.dn{color:#b42318}.mono{font-family:Consolas,monospace;font-size:12px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:#f1f4fa;border-radius:8px}
+.tabs button,.tabs a{border:0;background:none;padding:4px 12px;border-radius:6px;font:inherit;font-size:13px;color:#5b6b85;cursor:pointer;text-decoration:none}
+.tabs .on{background:#fff;color:#2c65f5;box-shadow:0 1px 2px rgba(36,52,80,.1)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#243450;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(36,52,80,.25)}
+.ck{cursor:pointer}.ck:hover td,.ck:hover th{background:#f9fbff}.rs td,.rs th{background:#f0f5ff !important}
+.btn[disabled]{opacity:.45;cursor:not-allowed}.lk{color:#2c65f5;text-decoration:none;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+.sp{display:flex;align-items:center;gap:6px;font-size:13px;color:#5b6b85}
+.sp b{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#f1f4fa}
+.sp.on{color:#243450;font-weight:600}.sp.on b{background:#2c65f5;color:#fff}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b85}
+.res{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px}
+.res:hover{background:#f5f8ff}
+.sl{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:6px;background:#eef2ff;color:#2c65f5;font-size:13px}
+.sl button{border:0;background:none;color:#2c65f5;cursor:pointer;font:inherit;padding:0 4px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif; color: #243450">
+<aside class="nav" aria-label="主菜单" style="flex: 1 1 190px; background: #fff; border-right: 1px solid #e5ebf5; padding: 16px 10px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 12px 10px"><span style="width: 24px; height: 24px; border-radius: 6px; background: #2c65f5; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">P</span><strong style="font-size: 15px">票付通数据平台</strong></div>
+<a href="Main.dc.html">总览</a>
+<h3>PDQ 即席自助</h3>
+<a href="PdqHome.dc.html">首页</a>
+<a href="PdqMetric.dc.html">指标查询</a>
+<a href="PdqDataset.dc.html">数据集浏览</a>
+<a href="PdqSql.dc.html">SQL 查询</a>
+<a href="PdqAsk.dc.html">智能问数</a>
+<a href="PdqMine.dc.html">我的</a>
+<h3>PDT 标签中心</h3>
+<a href="PdtMetrics.dc.html">指标目录</a>
+<a href="PdtEdit.dc.html">新建指标</a>
+<a href="PdtReview.dc.html">评审台</a>
+<a href="PdtElements.dc.html">元素管理</a>
+<a href="PdtSynonym.dc.html">同义词</a>
+<a href="PdtFeedback.dc.html">回流待办</a>
+<a href="PdtLineage.dc.html">血缘追溯</a>
+<a href="PdtTags.dc.html">标签目录</a>
+<a href="PdtTagEdit.dc.html">标签定义</a>
+<a href="PdtCrowd.dc.html">人群圈选</a>
+<a href="PdtCrowdPkg.dc.html">人群包</a>
+<h3>PDD 数据服务</h3>
+<a href="PddDatasets.dc.html">数据集</a>
+<a href="PddApis.dc.html">API 管理</a>
+<a class="on" href="PddPublish.dc.html">API 编辑</a>
+<a href="PddApps.dc.html">应用管理</a>
+<a href="PddStats.dc.html">调用统计</a>
+<a href="PddAudit.dc.html">审计查询</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><div style="font-size: 12px; color: #5b6b85">PDD 数据服务 / API 管理</div><h1 style="margin: 2px 0 0; font-size: 20px">API 编辑</h1></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span class="tip" title="配置方式参考 dynamic-api-system：项目分组、参数定义、缓存限流、草稿 → 审批 → 上线、预发 → 生产">!</span><button class="btn" onClick="{{test}}">在线测试</button><button class="btn" onClick="{{saveDraft}}">保存草稿</button><button class="btn pri" onClick="{{submit}}" disabled="{{submitted}}">提交审核</button></div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{toast}}</div></sc-if>
+<section class="card" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="4"><div class="sp {{st.cls}}"><b>{{st.n}}</b>{{st.label}}</div></sc-for>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px"><span class="st in">{{origin}}</span><span class="st mu">预发</span></span>
+</section>
+<sc-if value="{{submitted}}" hint-placeholder-val="{{ false }}"><section class="card" style="display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #f5f8ff; border-color: #dfe7fd; font-size: 13px"><span class="st in">审核中</span><span>已提交，等待数据服务负责人审批</span><a class="btn" href="PddApis.dc.html" style="margin-left: auto">去 API 管理</a></section></sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 14px">
+<div class="tabs" style="align-self: flex-start"><button class="{{tabM}}" onClick="{{toM}}">选指标</button><button class="{{tabD}}" onClick="{{toD}}">选数据集</button><button class="{{tabS}}" onClick="{{toS}}">写 SQL</button></div>
+<sc-if value="{{isM}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px"><sc-for list="{{sel}}" as="m" hint-placeholder-count="2"><span class="sl">{{m.code}} {{m.name}}<button aria-label="移除" onClick="{{m.del}}">×</button></span></sc-for><sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}"><span class="mut" style="font-size: 13px">从下方搜索 PDT 指标添加</span></sc-if></div>
+<div style="border: 1px solid #e5ebf5; border-radius: 8px; padding: 8px">
+<input class="inp" type="search" aria-label="搜索 PDT 指标" placeholder="搜索 PDT 指标：名称 / 编码 / 同义词" value="{{q}}" onChange="{{onQ}}" style="width: 100%">
+<sc-for list="{{results}}" as="m" hint-placeholder-count="4"><div class="res"><span><span class="mono mut">{{m.code}}</span>　{{m.name}} <span class="mut" style="font-size: 12px">{{m.syn}}</span></span><button class="btn" style="height: 24px; font-size: 12px" onClick="{{m.add}}" disabled="{{m.added}}">{{m.btn}}</button></div></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px">
+<span class="mut">维度</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{dims}}" as="d" hint-placeholder-count="4"><button class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
+<span class="mut">周期</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{pers}}" as="d" hint-placeholder-count="5"><button class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
+<span class="mut">派生</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ders}}" as="d" hint-placeholder-count="4"><button class="chip {{d.cls}}" onClick="{{d.tog}}">{{d.label}}</button></sc-for></div>
+<span class="mut">口径</span><div style="display: flex; gap: 16px; align-items: center"><label><input type="radio" name="b" checked="{{bLatest}}" onChange="{{toLatest}}"> 跟随最新</label><label><input type="radio" name="b" checked="{{bPin}}" onChange="{{toPin}}"> 固定版本</label><span class="tip" title="跟随最新：PDT 口径变更后自动生效并通知调用方；固定版本：出新版本时提示负责人确认">!</span></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isD}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px"><label class="fl">数据集<select class="inp"><option>订单明细 ds.order_detail</option><option>核销明细 ds.verify_detail</option></select></label><div class="mut">字段</div><div style="display: flex; flex-wrap: wrap; gap: 6px"><button class="chip on">order_no</button><button class="chip on">merchant_name</button><button class="chip on">pay_amt</button><button class="chip">channel_type</button><button class="chip">order_status</button></div><div class="mut">筛选：<span class="mono">travel_date BETWEEN :start AND :end</span>，<span class="mono">order_status = :status</span>（可选）</div></div></sc-if>
+<sc-if value="{{isS}}" hint-placeholder-val="{{ false }}"><pre class="code">{{sqlTpl}}</pre></sc-if>
+</section>
+
+<section class="card" style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="ttl">参数 <span class="st mu">自动生成</span></h2>
+<table class="t">
+<thead><tr><th scope="col" style="width: 22%">参数</th><th scope="col" style="width: 14%">类型</th><th scope="col" style="width: 10%">必填</th><th scope="col" style="width: 18%">默认</th><th scope="col" style="width: 36%">说明</th></tr></thead>
+<tbody><sc-for list="{{params}}" as="p" hint-placeholder-count="4"><tr><td class="mono">{{p.name}}</td><td>{{p.type}}</td><td>{{p.req}}</td><td class="mono">{{p.def}}</td><td>{{p.desc}}</td></tr></sc-for></tbody>
+</table>
+</section>
+</div>
+
+<aside style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h2 class="ttl">基础配置</h2>
+<label class="fl">名称<input class="inp" value="{{name}}" onChange="{{onName}}"></label>
+<label class="fl">项目<select class="inp" value="{{project}}" onChange="{{onProject}}"><option value="merchant">merchant · 商户后台</option><option value="fin">fin · 财务</option><option value="mp">mp · 小程序</option><option value="trf">trf · 分销</option></select></label>
+<label class="fl">路径<input class="inp mono" value="{{path}}" onChange="{{onPath}}"></label>
+<div class="mono mut" style="font-size: 12px; word-break: break-all">{{url}}</div>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 12px">
+<h2 class="ttl">高级配置 <span class="tip" title="数据范围不在这里配置：调用时按应用绑定的商户由 PDS 注入">!</span></h2>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<label class="fl">缓存<select class="inp"><option>按数据就绪</option><option>60 秒</option><option>关闭</option></select></label>
+<label class="fl">预热<select class="inp"><option>开</option><option>关</option></select></label>
+<label class="fl">限流<input class="inp" value="200 QPS"></label>
+<label class="fl">超时<input class="inp" value="10 s"></label>
+<label class="fl">行数上限<input class="inp" value="1,000"></label>
+<label class="fl">方法<select class="inp"><option>POST</option><option>GET</option></select></label>
+</div>
+</section>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+componentDidMount() {
+this._h = () => this.setState({ db: this.mLoad() });
+this._h();
+window.addEventListener('storage', this._h);
+}
+componentWillUnmount() {
+window.removeEventListener('storage', this._h);
+clearTimeout(this._t);
+}
+mLoad() {
+try { return JSON.parse(localStorage.getItem('pft_mock_v1') || '{}'); } catch (e) { return {}; }
+}
+mSave(patch) {
+const d = Object.assign(this.mLoad(), patch);
+try { localStorage.setItem('pft_mock_v1', JSON.stringify(d)); } catch (e) {}
+this.setState({ db: d });
+}
+mDb() {
+return (this.state && this.state.db) || {};
+}
+mToast(t) {
+this.setState({ toast: t });
+clearTimeout(this._t);
+this._t = setTimeout(() => this.setState({ toast: '' }), 2600);
+}
+mS(def) {
+return Object.assign({}, def, this.state || {});
+}
+renderVals() {
+const v = this.vals() || {};
+v.toast = (this.state && this.state.toast) || '';
+return v;
+}
+
+vals() {
+const CAT = [
+['A007', '支付金额', 'GMV、成交额'], ['A008', '支付买家数', ''], ['A006', '支付订单数', ''], ['A021', '核销金额', ''],
+['A032', '核销人次', '入园人数'], ['B2031', '核销率', ''], ['A015', '退款金额', ''], ['B1024', '客单价', '']
+];
+const db = this.mDb();
+const s = this.mS({ src: 'M', q: '', dims: ['商户', '景区'], pers: ['当日', '本月', '近 30 日', '自定义'], ders: ['本期值', '同比'], bind: 'latest', name: '商户交易与核销概览', project: 'merchant', path: '/trade-verify' });
+const selCodes = s.selCodes || db.apiSel || ['A007', 'A008'];
+const api = (db.apis || {})['merchant/trade-verify'] || {};
+const submitted = !!s.submitted || ['审核中', '待上线', '已上线'].indexOf(api.status) >= 0;
+const stIdx = { '审核中': 1, '待上线': 2, '已上线': 3 }[api.status] || (s.submitted ? 1 : 0);
+const togl = (key, v) => () => { const a = s[key].slice(); const i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); this.setState({ [key]: a }); };
+const chips = (key, all) => all.map(v => ({ label: v, cls: s[key].indexOf(v) >= 0 ? 'on' : '', tog: togl(key, v) }));
+const setSel = (a) => { this.setState({ selCodes: a }); this.mSave({ apiSel: a }); };
+const q = s.q.trim();
+const results = CAT.filter(c => !q || (c[0] + c[1] + c[2]).indexOf(q) >= 0).slice(0, 5).map(c => {
+const added = selCodes.indexOf(c[0]) >= 0;
+return { code: c[0], name: c[1], syn: c[2] ? '同义词：' + c[2] : '', added, btn: added ? '已添加' : '添加', add: () => setSel(selCodes.concat([c[0]])) };
+});
+const sel = selCodes.map(code => { const c = CAT.find(x => x[0] === code) || [code, code]; return { code, name: c[1], del: () => setSel(selCodes.filter(x => x !== code)) }; });
+const PC = { '当日': 'D1', '本月': 'MTD', '近 30 日': 'N30', '节假日': 'HOL', '自定义': 'CUS' };
+const params = [{ name: 'period', type: '枚举', req: '是', def: s.pers.indexOf('本月') >= 0 ? 'MTD' : (PC[s.pers[0]] || ''), desc: s.pers.map(p => PC[p]).join(' / ') }];
+if (s.pers.indexOf('自定义') >= 0) params.push({ name: 'start, end', type: '日期', req: '否', def: '', desc: 'period = CUS 时必填' });
+params.push({ name: 'asOf', type: '字符串', req: '否', def: 'TODAY', desc: '含今日实时 / LATEST_READY' });
+const DP = { '商户': ['merchantId', '商户筛选'], '景区': ['scenicId', '景区筛选'], '产品': ['productId', '产品筛选'], '渠道类型': ['channelType', '渠道筛选'] };
+s.dims.forEach(d => params.push({ name: DP[d][0], type: '数组', req: '否', def: '', desc: DP[d][1] + '，自动 IN 展开' }));
+const steps = ['草稿', '审核中', '待上线', '已上线'].map((l, i) => ({ n: i + 1, label: l, cls: i === stIdx ? 'on' : '' }));
+const path = s.path.replace(/^\/+/, '');
+const o = '{' + '{', c = '}' + '}';
+return {
+steps, submitted, origin: db.apiSel ? '来自 PDT 指标目录' : 'PDD 新建',
+tabM: s.src === 'M' ? 'on' : '', tabD: s.src === 'D' ? 'on' : '', tabS: s.src === 'S' ? 'on' : '',
+toM: () => this.setState({ src: 'M' }), toD: () => this.setState({ src: 'D' }), toS: () => this.setState({ src: 'S' }),
+isM: s.src === 'M', isD: s.src === 'D', isS: s.src === 'S',
+sel, noSel: sel.length === 0, results, q: s.q, onQ: e => this.setState({ q: e.target.value }),
+dims: chips('dims', ['商户', '景区', '产品', '渠道类型']), pers: chips('pers', ['当日', '本月', '近 30 日', '节假日', '自定义']), ders: chips('ders', ['本期值', '同比', '环比', '日均']),
+bLatest: s.bind === 'latest', bPin: s.bind === 'pin', toLatest: () => this.setState({ bind: 'latest' }), toPin: () => this.setState({ bind: 'pin' }),
+params, name: s.name, onName: e => this.setState({ name: e.target.value }), project: s.project, onProject: e => this.setState({ project: e.target.value }),
+path: s.path, onPath: e => this.setState({ path: e.target.value }), url: 'POST /pdd/v1/data/' + s.project + '/' + path,
+sqlTpl: 'SELECT merchant_name,\n       ' + o + 'metric:A007' + c + ' AS pay_amt\nFROM ds.trade_overview\nWHERE ' + o + 'period:MTD' + c + '\n$if(!empty(scenicId))$ AND scenic_id IN :scenicId $endif$\nGROUP BY merchant_name',
+test: () => this.mToast(sel.length ? '测试通过 · 200 · 186 ms' : '请先添加指标'),
+saveDraft: () => { const apis = Object.assign({}, db.apis); apis['merchant/trade-verify'] = { name: s.name, status: '草稿', src: '指标' }; this.mSave({ apis }); this.mToast('已保存草稿'); },
+submit: () => { if (!sel.length) { this.mToast('请先添加指标'); return; } const apis = Object.assign({}, db.apis); apis['merchant/trade-verify'] = { name: s.name, status: '审核中', src: '指标', metrics: selCodes }; this.mSave({ apis }); this.setState({ submitted: true }); this.mToast('已提交审核'); }
+};
+}
+}
+</script>
+</body>
+</html>
