@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # [INPUT]: 实施方案 Markdown、HTML 图、原型和双版本数仓字典。
-# [OUTPUT]: 实施方案阅读器：首页给出阅读顺序，左侧目录读全部方案；UTF-8 原文视图和下载；按需加载本地 Mermaid。
+# [OUTPUT]: 实施方案阅读器：首页给出阅读顺序，左侧目录读全部方案；正文首个单行表转信息条、开头引用收进「!」、按节分页（节标签 + 本节小标题 + 上一节 / 下一节）、长表折叠；UTF-8 原文视图和下载；按需加载本地 Mermaid。
 # [POS]: 项目总入口（../index.html）之下的方案层。服务卡片与数仓入口只放总入口，这里不重复。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
@@ -107,11 +107,17 @@ main{flex:1;min-width:0;padding:24px 32px 60px}
 .line{justify-content:space-between;margin:8px 0 14px}
 .primary{background:var(--blue);color:white;padding:9px 16px;border-radius:8px;font-weight:600}
 .primary:hover{background:#194ecb;text-decoration:none}
-.steps{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:10px;counter-reset:s}
-.steps li{background:#fff;border:1px solid #dfe6f2;border-radius:12px;padding:13px 18px 13px 58px;position:relative;counter-increment:s}
-.steps li::before{content:counter(s);position:absolute;left:18px;top:15px;width:26px;height:26px;border-radius:50%;background:#eef3ff;color:var(--blue);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.steps{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:8px;counter-reset:s}
+.steps li{background:#fff;border:1px solid #dfe6f2;border-radius:10px;padding:11px 18px 11px 54px;position:relative;counter-increment:s;display:grid;grid-template-columns:170px 1fr auto;gap:4px 16px;align-items:center}
+.steps li p{margin:0}.steps li .go{margin:0!important;justify-content:flex-end}
+@media(max-width:900px){.steps li{grid-template-columns:1fr}.steps li .go{justify-content:flex-start}}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:calc(50% - 13px);width:26px;height:26px;border-radius:50%;background:#eef3ff;color:var(--blue);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 .steps h2{font-size:15px}
 .steps .go{font-size:13px;gap:4px 16px;margin-top:4px}
+.needs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:0 0 26px}
+.need{background:#fff;border:1px solid #dfe6f2;border-radius:12px;padding:12px 16px}
+.need h2{font-size:14.5px}.need p{margin:2px 0 6px}.need .go{font-size:12.5px;gap:4px 12px}
+.need .ms{font-size:11px;color:#b25e00;background:#fff4e5;border-radius:4px;padding:0 6px;margin-left:6px;font-weight:400}
 .more{display:flex;flex-wrap:wrap;gap:8px}
 .more a{background:#fff;border:1px solid #dfe6f2;border-radius:8px;padding:7px 14px;font-size:13px}
 .home .doc{max-width:none}
@@ -121,10 +127,35 @@ nav input{height:38px;border-radius:8px;background:#f6f8fc}
 nav button.on{box-shadow:inset 3px 0 var(--blue)}
 .bar{flex-wrap:wrap}
 @media(max-width:620px){.line{gap:8px}.steps li{padding-left:50px}.steps li::before{left:14px}}
-.doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px 32px;max-width:1100px}
+.doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px 36px;max-width:1100px;min-width:0;flex:1}
+.reader{display:flex;gap:20px;align-items:flex-start;max-width:1340px}
+.toc{position:sticky;top:20px;width:210px;flex:none;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;padding:4px 0}
+.toc b{display:block;font-size:12px;color:var(--mut);margin:0 0 6px 12px}
+.toc button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 12px;border-left:2px solid var(--line);color:#4a5b78;cursor:pointer;font:inherit;line-height:1.5}
+.toc button.sub{padding-left:24px;font-size:12px;color:var(--mut)}
+.toc button:hover{color:var(--blue)}.toc button.on{border-left-color:var(--blue);color:var(--blue);font-weight:600}
+.doc .title{display:flex;align-items:center;gap:8px;margin:0 0 10px}.doc .title h1{margin:0}
+.tip{width:20px;height:20px;border-radius:50%;border:1.5px solid #9aa8bf;background:#fff;color:#7a879c;font:700 12px/16px sans-serif;cursor:pointer;flex:none;padding:0}
+.tip[aria-expanded=true]{border-color:var(--blue);color:var(--blue)}
+.tipbox{background:#f7f9fd;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--mut);margin:0 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 8px}
+.meta span{background:#f3f6fb;border-radius:6px;padding:3px 10px;font-size:12.5px;color:var(--ink)}
+.meta em{font-style:normal;color:var(--mut);margin-right:6px}
+.tbl{overflow-x:auto;margin:10px 0}
+.secnav{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 0;padding:0 0 0;border-bottom:1px solid var(--line)}
+.secnav button{border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.secnav button:hover{color:var(--blue)}.secnav button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.doc .sec{display:none}.doc .sec.on{display:block}
+.doc .sec>h2:first-child{border-top:0;margin-top:22px;padding-top:0}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:28px 0 0;padding-top:14px;border-top:1px solid #eef2f8}
+.pager button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:13px;color:var(--blue);cursor:pointer;max-width:48%;text-align:left}
+.pager button:disabled{visibility:hidden}
+.more-rows{border:0;background:none;color:var(--blue);cursor:pointer;font:inherit;font-size:13px;padding:4px 10px}
+@media(max-width:1279px){.toc{display:none}}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;max-width:1100px;font-size:12px;color:var(--mut)}
-.doc h1{font-size:22px;margin:0 0 12px}.doc h2{font-size:18px;margin:28px 0 10px;padding-top:10px;border-top:1px solid #eef2f8}.doc h3{font-size:15px;margin:20px 0 8px}.doc h4{font-size:14px;margin:16px 0 6px}
-.doc table{border-collapse:separate;border-spacing:0;width:100%;margin:10px 0;font-size:13px;display:block;overflow-x:auto}
+.doc h1{font-size:22px;margin:0 0 12px}.doc h2{font-size:18px;margin:36px 0 12px;padding-top:18px;border-top:1px solid #eef2f8;scroll-margin-top:16px}.doc h3{scroll-margin-top:16px}.doc h3{font-size:15px;margin:20px 0 8px}.doc h4{font-size:14px;margin:16px 0 6px}
+.doc table{border-collapse:separate;border-spacing:0;width:100%;margin:0;font-size:13px}
+.doc tr.fold{display:none}
 .doc th,.doc td{border-bottom:1px solid #eef2f8;padding:7px 10px;text-align:left;vertical-align:top}
 .doc th{background:#f7f9fd;color:var(--mut);font-weight:600;white-space:nowrap}
 .doc code{background:#f1f4fa;border-radius:4px;padding:1px 5px;font:12px Consolas,monospace}
@@ -141,7 +172,7 @@ nav button.on{box-shadow:inset 3px 0 var(--blue)}
 .diagram:fullscreen{display:flex;flex-direction:column;border:0;border-radius:0}
 .diagram:fullscreen .diagram-view{max-height:none;flex:1}
 .doc blockquote{margin:10px 0;padding:6px 14px;border-left:3px solid #dce4f3;color:var(--mut);background:#fafbfe}
-.doc hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.doc hr{display:none}
 .doc ul,.doc ol{padding-left:22px}
 .tag{display:inline-block;padding:0 8px;border-radius:4px;font-size:12px;line-height:20px;background:#eef2ff;color:var(--blue)}
 @media(max-width:800px){
@@ -240,6 +271,16 @@ const PROTOS = {
   '技术方案/08_PDD数据服务.md': ['数据服务', 'PddApis'],
   '技术方案/09_PDQ即席自助.md': ['即席自助', 'PdqHome']
 };
+const needs = [
+  ['财务报表', 'M2 年前', '5 张报表年前在 3.0 试运行', [['方案', '技术方案/06_财务报表.md', 1]]],
+  ['实时计算', 'M3', '订单、核销、资金分钟级可见', [['实时数仓', '技术方案/04_3.0实时数仓.md', 1], ['服务层', '技术方案/05_StarRocks服务层.md', 1]]],
+  ['即席分析', 'M3', '业务自己按指标、周期、维度查，或写 SQL', [['PDQ', '技术方案/09_PDQ即席自助.md', 1], ['PDD', '技术方案/08_PDD数据服务.md', 1]]],
+  ['自定义指标', 'M6', '一处定义口径，处处一致；业务自组派生指标', [['PDT', '技术方案/07_PDT标签中心.md', 1]]],
+  ['开放查询', 'M8', '业务系统经数据服务 API 取数，全程鉴权', [['PDD', '技术方案/08_PDD数据服务.md', 1], ['PDS', '技术方案/11_PDS权限.md', 1]]],
+  ['3.0 离线 + 实时 0→1', 'M3', '3.0 全量分层与服务层上线', [['离线', '技术方案/03_3.0离线数仓.md', 1], ['采集', '技术方案/02_数据集成.md', 1]]],
+  ['2.0 离线改造', 'M7 · M8', '并行、对数、切换、旧任务下线', [['方案', '技术方案/10_2.0离线改造.md', 1]]],
+  ['3.0 数据应用', 'M8', 'BI 与 3.0 产品报表统一从服务层取数', [['方案', '技术方案/12_BI与3.0产品报表.md', 1]]]
+];
 const steps = [
   ['需求理解与方案框架', '需求拆解、模块边界与待确认事项', [['阅读', '01_需求理解与方案框架.md', 1]]],
   ['数据流架构', '2.0 改造、3.0 离线与实时汇入统一服务层', [['阅读', '02_数据流架构.md', 1]]],
@@ -257,6 +298,8 @@ function home() {
   main.innerHTML = `<div class="home"><div class="line"><div><h1>实施方案</h1>
     <p>票付通文旅票务数仓 · ${count} 篇方案与图表，左侧目录可直接阅读</p></div>
     <a class="primary" href="__MOCK__#Main">打开工作台 →</a></div>
+    <div class="line"><h2>需求与方案</h2></div>
+    <div class="needs">${needs.map(([t, m, p, links]) => '<div class="need"><h2>' + t + '<span class="ms">' + m + '</span></h2><p>' + p + '</p><div class="go">' + links.map(link).join('') + '</div></div>').join('')}</div>
     <div class="line"><h2>阅读顺序</h2></div>
     <ol class="steps">${steps.map(([t, p, links]) => '<li><h2>' + t + '</h2><p>' + p + '</p><div class="go">' + links.map(link).join('') + '</div></li>').join('')}</ol>
     <div class="line"><h2>字典与架构</h2></div>
@@ -337,6 +380,7 @@ let downloadUrl;
 function render(id, source = false) {
   if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
   main.dataset.id = id;
+  window.onscroll = null;
   contents.setAttribute('aria-expanded', 'false');
   highlight(id);
   if (!id) { home(); window.scrollTo(0, 0); return; }
@@ -344,7 +388,7 @@ function render(id, source = false) {
   const actions = source
     ? `<a href="#${path}">返回阅读</a><a class="download">下载 Markdown</a>`
     : `<a href="#source/${path}">查看原文</a><a href="#${path}" target="_blank" rel="noopener">新窗口阅读 ↗</a>`;
-  main.innerHTML = `<div class="bar"><span><span class="tag">MD</span> ${esc(id)}</span><span class="actions">${actions}</span></div><div class="doc"></div>`;
+  main.innerHTML = `<div class="bar"><span><span class="tag">MD</span> ${esc(id)}</span><span class="actions">${actions}</span></div><div class="reader"><div class="doc"></div></div>`;
   const doc = main.querySelector('.doc');
   if (source) {
     const pre = document.createElement('pre');
@@ -359,10 +403,81 @@ function render(id, source = false) {
     return;
   }
   doc.innerHTML = md(DOCS[id]);
+  polish(doc);
   const entry = PROTOS[id];
   if (entry) main.querySelector('.actions').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[1]}">进入${entry[0]}原型 →</a>`);
   renderDiagrams();
   bindLinks(id); window.scrollTo(0, 0);
+}
+// ---- 阅读排版：信息条、「!」说明、本页目录、长表折叠 ----
+function polish(doc) {
+  const h1 = doc.querySelector('h1');
+  doc.querySelectorAll('hr').forEach(x => x.remove());
+  doc.querySelectorAll('table').forEach(t => {
+    const box = document.createElement('div'); box.className = 'tbl'; t.before(box); box.append(t);
+    const rows = [...t.querySelectorAll('tbody tr')];
+    if (rows.length > 12) {
+      rows.slice(8).forEach(r => r.classList.add('fold'));
+      const b = document.createElement('button'); b.className = 'more-rows';
+      const label = open => b.textContent = open ? '收起' : `展开全部 ${rows.length} 行`;
+      label(false);
+      b.onclick = () => { const open = !rows[8].classList.contains('fold'); rows.slice(8).forEach(r => r.classList.toggle('fold', open)); label(!open); };
+      box.after(b);
+    }
+  });
+  if (h1) {
+    const head = document.createElement('div'); head.className = 'title'; h1.before(head); head.append(h1);
+    let el = head.nextElementSibling;
+    const tips = [];
+    while (el && el.tagName !== 'H2') {
+      const next = el.nextElementSibling;
+      const t = el.classList.contains('tbl') && el.querySelector('table');
+      if (t && t.tBodies[0] && t.tBodies[0].rows.length === 1 && !doc.querySelector('.meta')) {
+        const keys = [...t.tHead.rows[0].cells].map(c => c.innerHTML);
+        const vals = [...t.tBodies[0].rows[0].cells].map(c => c.innerHTML);
+        const meta = document.createElement('div'); meta.className = 'meta';
+        meta.innerHTML = keys.map((k, i) => vals[i] && vals[i] !== '—' ? `<span><em>${k}</em>${vals[i]}</span>` : '').join('');
+        el.replaceWith(meta);
+      } else if (el.tagName === 'BLOCKQUOTE') { tips.push(el.innerHTML); el.remove(); }
+      el = next;
+    }
+    if (tips.length) {
+      const b = document.createElement('button'); b.className = 'tip'; b.textContent = '!'; b.title = '说明'; b.setAttribute('aria-expanded', 'false');
+      const box = document.createElement('div'); box.className = 'tipbox'; box.hidden = true; box.innerHTML = tips.join('<br>');
+      b.onclick = () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden)); };
+      head.append(b); head.after(box);
+    }
+  }
+  const h2s = [...doc.querySelectorAll(':scope > h2')];
+  if (h2s.length < 3 || doc.querySelector('.diagram-source')) return;
+  // 一次只显示一节：顶部节标签，右侧本节小标题，底部上一节 / 下一节
+  const secs = h2s.map(h => {
+    const sec = document.createElement('section'); sec.className = 'sec'; h.before(sec);
+    let el = h; while (el && !(el !== h && el.tagName === 'H2')) { const n = el.nextElementSibling; sec.append(el); el = n && n.tagName === 'SECTION' ? null : n; }
+    return sec;
+  });
+  const nav = document.createElement('div'); nav.className = 'secnav';
+  secs[0].before(nav);
+  const toc = document.createElement('aside'); toc.className = 'toc'; doc.after(toc);
+  const tabs = h2s.map((h, i) => { const b = document.createElement('button'); b.textContent = h.textContent; b.onclick = () => open(i, true); nav.append(b); return b; });
+  secs.forEach((sec, i) => {
+    const pg = document.createElement('div'); pg.className = 'pager';
+    const prev = document.createElement('button'), next = document.createElement('button');
+    prev.textContent = i ? '← ' + h2s[i - 1].textContent : ''; prev.disabled = !i; prev.onclick = () => open(i - 1, true);
+    next.textContent = i < secs.length - 1 ? h2s[i + 1].textContent + ' →' : ''; next.disabled = i === secs.length - 1; next.onclick = () => open(i + 1, true);
+    pg.append(prev, next); sec.append(pg);
+  });
+  function open(i, scroll) {
+    secs.forEach((x, k) => x.classList.toggle('on', k === i));
+    tabs.forEach((x, k) => x.classList.toggle('on', k === i));
+    const subs = [...secs[i].querySelectorAll('h3')];
+    toc.innerHTML = subs.length > 1 ? '<b>本节</b>' : '';
+    const buttons = subs.length > 1 ? subs.map(h => { const b = document.createElement('button'); b.textContent = h.textContent; b.onclick = () => h.scrollIntoView({behavior: 'smooth'}); toc.append(b); return b; }) : [];
+    window.onscroll = buttons.length ? () => { let k = 0; subs.forEach((h, j) => { if (h.getBoundingClientRect().top < 120) k = j; }); buttons.forEach((b, j) => b.classList.toggle('on', j === k)); } : null;
+    if (window.onscroll) window.onscroll();
+    if (scroll) nav.scrollIntoView({block: 'start'});
+  }
+  open(0, false);
 }
 function bindLinks(from) {
   if (from === 'ui-mock/README.md') {

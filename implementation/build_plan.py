@@ -204,6 +204,12 @@ th{color:var(--mut);font-weight:600;white-space:nowrap;background:#f8fafd}
 .over{color:#c0392b;font-weight:600}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-bottom:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
 ol{margin:0;padding-left:20px}li{margin:4px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:22px 0 4px;flex-wrap:wrap}
+.tabs button,.who button{border:0;background:none;padding:9px 14px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.who{display:flex;gap:6px;margin:0 0 10px}.who button{border:1px solid var(--line);border-radius:16px;padding:3px 12px;font-size:12.5px}
+.who button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+section[data-tab]{display:none}section[data-tab].on{display:block}
 @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.wrap{padding:0 12px}}
 '''
 
@@ -216,14 +222,14 @@ def gantt_people():
     head = '<tr><th>编号</th><th>任务</th><th>人周</th>' + ''.join(f'<th class="m">{m} 月</th>' for m in MONTHS) + '</tr>'
     parts = []
     for p, desc in PEOPLE.items():
-        parts.append(f'<tr><th colspan="{3 + len(MONTHS)}">{p} · {esc(desc)}</th></tr>')
+        parts.append(f'<tr data-p="{p}"><th colspan="{3 + len(MONTHS)}">{p} · {esc(desc)}</th></tr>')
         for t in [x for x in WBS if x[1] == p]:
             s, e = MONTHS.index(t[3]), MONTHS.index(t[4])
             cells = ''.join('<td class="cell"></td>' for _ in range(s))
             cells += f'<td class="cell" colspan="{e - s + 1}"><div class="bar p{p.lower()}" title="{esc(t[2])}">{esc(t[0])}</div></td>'
             cells += ''.join('<td class="cell"></td>' for _ in range(len(MONTHS) - e - 1))
             ms = f' <span class="ms">{t[7]}</span>' if t[7] != '—' else ''
-            parts.append(f'<tr><td>{t[0]}</td><td>{esc(t[2])}{ms}</td><td>{t[5]:g}</td>{cells}</tr>')
+            parts.append(f'<tr data-p="{p}"><td>{t[0]}</td><td>{esc(t[2])}{ms}</td><td>{t[5]:g}</td>{cells}</tr>')
     return '<table class="gantt">' + head + ''.join(parts) + '</table>'
 
 
@@ -269,14 +275,25 @@ def page():
 <div class="kpi"><b>M8 8 月</b><span>全部完成</span></div>
 <div class="kpi"><b>{total:g} / {cap:g}</b><span>计划 / 可用人周</span></div>
 </div>
-<h2>里程碑</h2><div class="box">{gantt_milestones()}</div>
-<h2>里程碑与门禁</h2><div class="box"><table><tr><th>节点</th><th>时间</th><th>交付</th><th>门禁</th></tr>{ms_rows}</table></div>
-<h2>三人排期</h2><div class="box"><div class="legend"><span><i class="pa" style="background:var(--a)"></i>A 离线</span><span><i style="background:var(--b)"></i>B 实时与服务层</span><span><i style="background:var(--c)"></i>C 服务应用</span><span><span class="ms">Mx</span> 对应里程碑</span></div>{gantt_people()}</div>
-<h2>容量核算（计划 / 可用人周）</h2><div class="box"><table><tr><th>人</th><th>主线</th><th>一期 12 – 3 月</th><th>后续 4 – 8 月</th></tr>{cap_rows}</table>
+<div class="tabs" role="tablist"><button class="on" data-t="ms">里程碑与门禁</button><button data-t="plan">三人排期</button><button data-t="cap">容量与关键路径</button><button data-t="dec">冻结期与待决策</button></div>
+<section data-tab="ms" class="on"><h2>里程碑</h2><div class="box">{gantt_milestones()}</div>
+<h2>门禁</h2><div class="box"><table><tr><th>节点</th><th>时间</th><th>交付</th><th>门禁</th></tr>{ms_rows}</table></div></section>
+<section data-tab="plan"><h2>三人排期</h2><div class="box"><div class="who"><button class="on" data-w="">全部</button><button data-w="A">A 离线</button><button data-w="B">B 实时与服务层</button><button data-w="C">C 服务应用</button></div>{gantt_people()}</div></section>
+<section data-tab="cap"><h2>容量（计划 / 可用人周）</h2><div class="box"><table><tr><th>人</th><th>主线</th><th>一期 12 – 3 月</th><th>后续 4 – 8 月</th></tr>{cap_rows}</table>
 <p class="sub" style="margin:10px 0 0">每人每月可用：{"、".join(f"{m} 月 {CAPACITY[m]:g}" for m in MONTHS)} 人周。红色为超出。</p></div>
-<h2>关键路径</h2><div class="box"><ol>{crit}</ol></div>
-<h2>节假日冻结</h2><div class="box"><table><tr><th>假期</th><th>日期</th></tr>{fr}</table><p class="sub" style="margin:10px 0 0">假期前 2 个工作日起至假期结束只值守、不上线。</p></div>
-<h2>待决策</h2><div class="box"><table><tr><th>编号</th><th>事项</th><th>最晚</th><th>建议</th></tr>{dec_rows}</table></div>
+<h2>关键路径</h2><div class="box"><ol>{crit}</ol></div></section>
+<section data-tab="dec"><h2>节假日冻结</h2><div class="box"><table><tr><th>假期</th><th>日期</th></tr>{fr}</table><p class="sub" style="margin:10px 0 0">假期前 2 个工作日起至假期结束只值守、不上线。</p></div>
+<h2>待决策</h2><div class="box"><table><tr><th>编号</th><th>事项</th><th>最晚</th><th>建议</th></tr>{dec_rows}</table></div></section>
+<script>
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {{
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section[data-tab]').forEach(s => s.classList.toggle('on', s.dataset.tab === b.dataset.t));
+}});
+document.querySelectorAll('.who button').forEach(b => b.onclick = () => {{
+  document.querySelectorAll('.who button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('tr[data-p]').forEach(r => r.hidden = !!b.dataset.w && r.dataset.p !== b.dataset.w);
+}});
+</script>
 </main></body></html>
 '''
 

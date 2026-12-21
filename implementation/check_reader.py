@@ -83,8 +83,8 @@ def check_reader(browser, url):
         assert '�' not in page.inner_text('main'), name
         links += check_links(page)
         if name == SAMPLE:
-            assert page.locator('.doc > ol > li').count() == 9
-            assert page.locator('.doc > ol > li > ul > li').count() == 6
+            assert page.evaluate("[...document.querySelectorAll('.doc ol')].filter(o => !o.closest('li')).reduce((n, o) => n + o.children.length, 0)") == 9
+            assert page.locator('.doc ol > li > ul > li').count() == 6
             with page.expect_popup() as opened:
                 page.get_by_text('新窗口阅读 ↗').click()
             tab = opened.value
