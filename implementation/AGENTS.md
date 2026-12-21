@@ -15,7 +15,9 @@
 - UI页面清单.md 对照原型与演示路线。
 - ui-mock/ 从同一份页面定义生成画布和本地入口。
 - build_index.py 打包 Markdown，并列展示各服务的方案和原型，连接双版本数仓字典、工作台和独立图表。
-- index.html 按版本聚合数仓建设入口。文档锚点支持前进和后退。
+- mermaid.min.js 提供 Mermaid 11.17.2 离线渲染。仅图表页加载。
+- mermaid.LICENSE 保留 Mermaid 的 MIT 许可。
+- index.html 支持图表缩放和全屏。按版本聚合数仓建设入口。文档锚点支持前进和后退。
 - check_contract.py 读取双版本构建结果，核对指标和视图。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md

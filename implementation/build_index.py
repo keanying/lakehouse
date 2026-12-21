@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # [INPUT]: 实施方案 Markdown、HTML 图、原型和双版本数仓字典。
-# [OUTPUT]: 实施方案离线索引。
+# [OUTPUT]: 实施方案离线索引。按需加载本地 Mermaid 渲染流程图。
 # [POS]: 连接产品原型、数仓建设方案和双版本字典。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
@@ -65,6 +65,12 @@ def collect():
 
 
 HTML = r'''<!doctype html>
+<!--
+[INPUT]: build_index.py 内嵌的方案与本地 mermaid.min.js。
+[OUTPUT]: 离线阅读、架构图缩放和原型导航。
+[POS]: 实施方案入口。修改生成器后重新构建。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -142,6 +148,14 @@ nav button.on{box-shadow:inset 3px 0 var(--blue)}
 .doc code{background:#f1f4fa;border-radius:4px;padding:1px 5px;font:12px Consolas,monospace}
 .doc pre{background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;padding:12px 14px;overflow-x:auto}
 .doc pre code{background:none;padding:0;font-size:12px;line-height:1.6}
+.diagram{margin:12px 0;border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden}
+.diagram-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 12px;background:#f7f9fd}
+.diagram-tools button{background:white;border:1px solid #dae3f2;border-radius:6px;padding:4px 10px;color:#2452b0;cursor:pointer;font:inherit}
+.diagram-tools button:hover{background:#eef3ff}
+.diagram-view{overflow:auto;padding:12px;max-height:78vh}
+.diagram-view svg{display:block;height:auto;margin:auto;max-width:none!important}
+.diagram:fullscreen{display:flex;flex-direction:column;border:0;border-radius:0}
+.diagram:fullscreen .diagram-view{max-height:none;flex:1}
 .doc blockquote{margin:10px 0;padding:6px 14px;border-left:3px solid #dce4f3;color:var(--mut);background:#fafbfe}
 .doc hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 .doc ul,.doc ol{padding-left:22px}
@@ -192,7 +206,14 @@ function md(src) {
   const L = src.replace(/\r/g, '').split('\n'); let out = [], i = 0;
   while (i < L.length) {
     let l = L[i];
-    if (/^```/.test(l)) { const buf = []; i++; while (i < L.length && !/^```/.test(L[i])) buf.push(L[i++]); i++; out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>'); continue; }
+    if (/^```/.test(l)) {
+      const diagram = l.slice(3).trim().toLowerCase() === 'mermaid';
+      const buf = []; i++;
+      while (i < L.length && !/^```/.test(L[i])) buf.push(L[i++]);
+      i++;
+      out.push('<pre' + (diagram ? ' class="diagram-source"' : '') + '><code>' + esc(buf.join('\n')) + '</code></pre>');
+      continue;
+    }
     if (/^#{1,4} /.test(l)) { const n = l.match(/^#+/)[0].length; out.push('<h' + n + '>' + inline(l.slice(n + 1)) + '</h' + n + '>'); i++; continue; }
     if (/^---+\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
     if (/^\s*\|/.test(l) && i + 1 < L.length && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])) {
@@ -265,6 +286,67 @@ function show(id) {
   if (location.hash !== hash) location.hash = hash;
   else render(id);
 }
+// ---- 离线图表：仅图表页加载脚本，切换文档后丢弃旧结果 ----
+let diagramLib, diagramId = 0;
+function loadDiagrams() {
+  if (!diagramLib) diagramLib = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'mermaid.min.js';
+    script.onload = () => resolve(window.mermaid);
+    script.onerror = reject;
+    document.head.append(script);
+  }).then(lib => {
+    lib.initialize({startOnLoad:false, securityLevel:'strict', theme:'base',
+      themeVariables:{fontFamily:'Microsoft YaHei, sans-serif', primaryColor:'#eef4ff',
+        primaryBorderColor:'#779deb', primaryTextColor:'#13294c', lineColor:'#5875a5',
+        clusterBkg:'#f8faff', clusterBorder:'#c5d5f0'},
+      flowchart:{useMaxWidth:false, nodeSpacing:22, rankSpacing:32, padding:10}});
+    return lib;
+  });
+  return diagramLib;
+}
+async function renderDiagrams() {
+  for (const source of main.querySelectorAll('.diagram-source')) {
+    source.hidden = true;
+    try {
+      const lib = await loadDiagrams();
+      if (!source.isConnected) return;
+      const {svg} = await lib.render('flow-' + (++diagramId), source.textContent);
+      if (!source.isConnected) return;
+      const box = document.createElement('figure');
+      box.className = 'diagram';
+      box.innerHTML = '<div class="diagram-tools"></div><div class="diagram-view" tabindex="0" aria-label="架构图"></div>';
+      const view = box.lastElementChild;
+      view.innerHTML = svg;
+      const graph = view.querySelector('svg');
+      let zoom = 100;
+      function scale(value) {
+        zoom = Math.min(1200, Math.max(50, value));
+        graph.style.width = zoom + '%';
+        reset.textContent = zoom + '%';
+      }
+      function button(label, title, action) {
+        const b = document.createElement('button');
+        b.textContent = label; b.title = title; b.setAttribute('aria-label', title);
+        b.onclick = action; box.firstElementChild.append(b);
+        return b;
+      }
+      button('−', '缩小', () => scale(zoom - 25));
+      const reset = button('100%', '适应宽度', () => scale(100));
+      button('+', '放大', () => scale(zoom + 25));
+      button('原始大小', '按原始尺寸显示', () => scale(Math.ceil(graph.viewBox.baseVal.width * 100 / (view.clientWidth - 24))));
+      if (document.fullscreenEnabled) {
+        const full = button('全屏', '切换全屏', () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen());
+        box.onfullscreenchange = () => { full.textContent = document.fullscreenElement ? '退出全屏' : '全屏'; };
+      }
+      scale(100);
+      source.replaceWith(box);
+    } catch {
+      source.hidden = false;
+      source.before('图表未能渲染，以下为原始内容。');
+    }
+  }
+}
 function render(id) {
   contents.setAttribute('aria-expanded', 'false');
   document.querySelectorAll('nav [data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
@@ -272,6 +354,7 @@ function render(id) {
   main.innerHTML = '<div class="bar"><span><span class="tag">MD</span> ' + esc(id) + '</span><a href="' + encodeURI(id) + '" target="_blank" rel="noopener">打开原文件 ↗</a></div><div class="doc">' + md(DOCS[id]) + '</div>';
   const entry = services.find(item => id === '产品技术方案/' + item[2] + '.md');
   if (entry) main.querySelector('.bar').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[3]}">进入${entry[1]}原型 →</a>`);
+  renderDiagrams();
   bindLinks(id); window.scrollTo(0, 0);
 }
 function bindLinks(from) {
