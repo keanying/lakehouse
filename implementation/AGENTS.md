@@ -14,10 +14,10 @@
 - 产品技术方案/ 定义 PDT、PDD、PDQ 的接口与交互。
 - UI页面清单.md 对照原型与演示路线。
 - ui-mock/ 从同一份页面定义生成画布和本地入口。
-- build_index.py 打包 Markdown。同名方案仅展示 HTML 入口。并列展示各服务的方案和原型，连接双版本数仓字典、工作台和独立图表。
+- build_index.py 打包 Markdown。同名方案仅展示 HTML 入口。首页只给阅读顺序和字典、架构链接；服务卡片只放根目录总入口。
 - mermaid.min.js 提供 Mermaid 11.17.2 离线渲染。仅图表页加载。
 - mermaid.LICENSE 保留 Mermaid 的 MIT 许可。
-- index.html 支持图表缩放和全屏。按版本聚合数仓建设入口。文档与原文用独立锚点。下载使用内嵌 UTF-8 文本。
+- index.html 是方案阅读器（生成物）。支持图表缩放和全屏。文档与原文用独立锚点。下载使用内嵌 UTF-8 文本。
 - check_reader.py 用 Chrome 和 Playwright 验证离线与 HTTP 阅读。
 - check_contract.py 读取双版本构建结果，核对指标和视图。
 

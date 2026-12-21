@@ -1,98 +1,125 @@
 <!doctype html>
 <!--
-[INPUT]: 方案阅读器的文档锚点、原型页面名及独立图表与字典。
-[OUTPUT]: 票付通数据平台项目主页。
-[POS]: 项目统一入口。按服务并列展示方案与原型，保留各目录独立运行。
+[INPUT]: implementation 方案阅读器、ui-mock 离线原型、architecture 架构图、2.0/3.0 数仓字典。
+[OUTPUT]: 项目总入口：三个服务的方案与原型、两版数仓建设、实施方案与架构排期。
+[POS]: 仓库根目录唯一入口。配色与阅读器、原型一致（#2c65f5）。手写维护，不由脚本生成。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>项目主页 · 票付通数据平台</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>票付通数据平台 · 项目主页</title>
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--ink:#162943;--sub:#536784;--line:#e3eaf4;--blue:#174dbf;--hover:#f1f6ff}
+:root{--blue:#2c65f5;--ink:#243450;--mut:#5b6b85;--line:#e5ebf5;--bg:#f5f7fb}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-header{background:var(--card);border-bottom:1px solid var(--line)}
-main,.top{width:min(1060px,calc(100% - 48px));margin:auto}
-.top,.brand,.heading,.entry,.service,.module{display:flex;align-items:center;gap:10px}
-.top,.heading,.entry{justify-content:space-between}
-.top{min-height:70px}.brand{font-weight:700;font-size:17px}
-.logo{display:flex;align-items:end;gap:3px;padding:7px 6px;background:#1d4ed8;border-radius:9px}
-.logo:before,.logo:after,.logo b{content:"";width:4px;background:white;border-radius:3px;height:9px}
-.logo b{height:16px}.logo:after{height:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif}
 a{color:var(--blue);text-decoration:none}
-a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-a:hover{text-decoration:underline}
-.primary{color:white;background:#1d4ed8;font-weight:600;border-radius:7px;padding:9px 16px}
-.primary:hover{background:#163fae;text-decoration:none}
-h1{margin:30px 0 18px;font-size:25px}h2{font-size:17px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:40px}
-section{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px 10px}
-.heading{margin-bottom:8px}.heading a,.service a{font-size:13px}
-.entry,.service{min-height:49px;border-top:1px solid var(--line)}
-.heading+.entry,.heading+.service{border:0}
-.entry{color:var(--ink)}.entry:after{content:"";width:6px;height:6px;border:solid var(--sub);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin-right:5px}
-.entry:hover{color:var(--blue);text-decoration:none;background:var(--hover)}
-.module{flex:1;font-weight:600;flex-wrap:wrap;gap:2px 10px}
-.module small{color:var(--sub);font:12px/1.5 system-ui;min-width:30px}
-.service a{padding:6px 8px;border-radius:6px}
-.service a:last-child{background:var(--hover)}
-@media(max-width:760px){
-main,.top{width:calc(100% - 26px)}.grid{grid-template-columns:1fr;gap:14px}
-.top{min-height:58px}.brand{font-size:14px;gap:6px}.primary{padding:8px 10px;font-size:13px}
-h1{margin:18px 0 12px;font-size:21px}section{padding:14px 14px 6px}
-.service{gap:4px}.service a{padding:10px 6px}.module{gap:3px 6px}
-}
-@media(prefers-color-scheme:dark){
-:root{--bg:#111722;--card:#1a2332;--ink:#e6efff;--sub:#acbed7;--line:#304058;--blue:#9ec1ff;--hover:#253854}
-}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:auto;padding:0 24px}
+header .wrap{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--ink)}
+.brand svg{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#568aff,#1749c5);padding:7px;color:#fff}
+.top{display:flex;align-items:center;gap:18px;font-size:13px}
+.primary{background:var(--blue);color:#fff;padding:8px 16px;border-radius:8px;font-weight:600}
+.primary:hover{background:#194ecb}
+main{padding:32px 0 56px}
+h1{margin:0;font-size:26px}
+.sub{margin:4px 0 22px;color:var(--mut);font-size:13px}
+h2{font-size:16px;margin:0}
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.box{background:#fff;border:1px solid #dfe6f2;border-radius:14px;padding:20px 22px}
+.svc{display:flex;flex-direction:column;gap:14px}
+.svc-h{display:flex;align-items:center;gap:12px}
+.svc-h svg{width:44px;height:44px;padding:10px;border-radius:12px;color:var(--blue);background:#eaf1ff;flex:none}
+.svc-h small{display:block;font:600 12px monospace;letter-spacing:.12em;color:var(--blue)}
+.svc-h h2{font-size:19px}
+.svc p,.ware p{margin:0;color:var(--mut);font-size:13px}
+.go{display:flex;gap:9px}
+.go a{flex:1;text-align:center;padding:8px 2px;border-radius:8px;background:#eef3ff;font-weight:600;font-size:13px}
+.go a.on{background:var(--blue);color:#fff}
+.go a:hover{filter:brightness(.95)}
+.quick{display:flex;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+.quick a{color:#425576}
+.quick a:hover,.list a:hover{color:var(--blue)}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.head a{font-size:13px}
+.ware{display:grid;gap:8px}
+.ware .quick{border:0;padding:0;align-items:center}
+.ware .quick a:first-child{background:#edf3ff;color:#1747bd;padding:4px 10px;border-radius:7px;font-weight:600}
+.list a{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);color:var(--ink)}
+.list a:last-child{border-bottom:0}
+.list a::after{content:'›';color:#9aa8bf;font-size:18px;line-height:1}
+.list small{color:var(--mut);font-size:12px;margin:0 10px 0 auto}
+@media(max-width:960px){.g3{grid-template-columns:1fr}}
+@media(max-width:680px){.g2{grid-template-columns:1fr}.top .txt{display:none}.wrap{padding:0 14px}}
 </style>
 </head>
 <body>
-<header><div class="top">
-  <div class="brand"><i class="logo" aria-hidden="true"><b></b></i>票付通数据平台</div>
-  <a class="primary" href="implementation/ui-mock/index.html#Main">进入工作台 →</a>
+<header><div class="wrap">
+  <a class="brand" href="index.html"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="10" width="3.4" height="10" rx="1.7"/><rect x="10.3" y="4" width="3.4" height="16" rx="1.7"/><rect x="16.6" y="12" width="3.4" height="8" rx="1.7"/></svg>票付通数据平台</a>
+  <nav class="top"><a class="txt" href="implementation/index.html">实施方案</a><a class="primary" href="implementation/ui-mock/index.html#Main">进入工作台 →</a></nav>
 </div></header>
-<main>
-<h1>项目主页</h1>
-<div class="grid">
-  <section>
-    <div class="heading"><h2>实施方案</h2><a href="implementation/index.html">全部方案 →</a></div>
-    <a class="entry" href="implementation/index.html#01_需求理解与方案框架.md">需求理解与方案框架</a>
-    <a class="entry" href="implementation/index.html#02_数据流架构.md">数据流架构</a>
-    <a class="entry" href="implementation/index.html#技术方案/00_总览.md">技术方案总览</a>
-    <a class="entry" href="implementation/index.html#技术方案/15_双版本指标与查询验收.md">双版本指标与查询验收</a>
-  </section>
-  <section>
-    <div class="heading"><h2>产品方案与交互原型</h2><a href="implementation/index.html#UI页面清单.md">页面清单 →</a></div>
-    <div class="service"><span class="module"><small>PDQ</small>即席自助</span>
-      <a href="implementation/index.html#产品技术方案/03_PDQ即席自助.md" aria-label="即席自助方案">看方案</a>
-      <a href="implementation/ui-mock/index.html#PdqHome" aria-label="即席自助原型">看原型</a></div>
-    <div class="service"><span class="module"><small>PDT</small>标签中心</span>
-      <a href="implementation/index.html#产品技术方案/01_PDT标签中心.md" aria-label="标签中心方案">看方案</a>
-      <a href="implementation/ui-mock/index.html#PdtMetrics" aria-label="标签中心原型">看原型</a></div>
-    <div class="service"><span class="module"><small>PDD</small>数据服务</span>
-      <a href="implementation/index.html#产品技术方案/02_PDD数据服务.md" aria-label="数据服务方案">看方案</a>
-      <a href="implementation/ui-mock/index.html#PddApis" aria-label="数据服务原型">看原型</a></div>
-    <a class="entry" href="implementation/ui-mock/index.html#PdqMetric">指标查询</a>
-  </section>
-  <section>
-    <div class="heading"><h2>架构与排期</h2></div>
-    <a class="entry" href="architecture/AI＋数据平台_总体架构图.html">AI 与数据平台总体架构图</a>
-    <a class="entry" href="implementation/03_实施架构与流程.html">实施架构与流程</a>
-    <a class="entry" href="implementation/04_技术方案与里程碑.html">技术方案与里程碑</a>
-    <a class="entry" href="implementation/05_里程碑与排期.html">里程碑与排期</a>
-  </section>
-  <section>
-    <div class="heading"><h2>数仓字典</h2></div>
-    <a class="entry" href="3.0/dist/index.html"><span class="module">3.0 数仓字典<small>新系统</small></span></a>
-    <a class="entry" href="2.0/dist/index.html"><span class="module">2.0 数仓字典<small>DataWorks</small></span></a>
-    <a class="entry" href="implementation/index.html#技术方案/03_3.0离线数仓.md">3.0 离线数仓方案</a>
-    <a class="entry" href="implementation/index.html#技术方案/10_2.0离线改造.md">2.0 离线改造方案</a>
-  </section>
-</div>
+<main class="wrap">
+  <h1>项目主页</h1>
+  <p class="sub">文旅票务数仓 · 方案、交互原型与数仓字典</p>
+
+  <div class="grid g3">
+    <section class="box svc">
+      <div class="svc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h10l9 9-10 10-9-9z M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg><div><small>PDT</small><h2>标签中心</h2></div></div>
+      <p>指标与标签目录、口径评审、血缘追溯、人群圈选。</p>
+      <div class="go"><a href="implementation/index.html#产品技术方案/01_PDT标签中心.md">查看方案</a><a class="on" href="implementation/ui-mock/index.html#PdtMetrics">进入原型 →</a></div>
+      <div class="quick"><a href="implementation/ui-mock/index.html#PdtMetrics">指标目录</a><a href="implementation/ui-mock/index.html#PdtLineage">血缘追溯</a><a href="implementation/ui-mock/index.html#PdtCrowd">人群圈选</a></div>
+    </section>
+    <section class="box svc">
+      <div class="svc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0"/></svg><div><small>PDD</small><h2>数据服务</h2></div></div>
+      <p>逻辑数据集、指标 / SQL 生成数据服务 API、应用授权。</p>
+      <div class="go"><a href="implementation/index.html#产品技术方案/02_PDD数据服务.md">查看方案</a><a class="on" href="implementation/ui-mock/index.html#PddApis">进入原型 →</a></div>
+      <div class="quick"><a href="implementation/ui-mock/index.html#PddDatasets">数据集</a><a href="implementation/ui-mock/index.html#PddApis">API 管理</a><a href="implementation/ui-mock/index.html#PddStats">调用统计</a></div>
+    </section>
+    <section class="box svc">
+      <div class="svc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 3v17h17 M9 15V9m5 6V4m5 11v-4"/></svg><div><small>PDQ</small><h2>即席自助</h2></div></div>
+      <p>按指标和维度查询，自写 SQL 或由 AI 生成 SQL。</p>
+      <div class="go"><a href="implementation/index.html#产品技术方案/03_PDQ即席自助.md">查看方案</a><a class="on" href="implementation/ui-mock/index.html#PdqHome">进入原型 →</a></div>
+      <div class="quick"><a href="implementation/ui-mock/index.html#PdqMetric">指标查询</a><a href="implementation/ui-mock/index.html#PdqSql">SQL 查询</a><a href="implementation/ui-mock/index.html#PdqAsk">智能问数</a></div>
+    </section>
+  </div>
+
+  <div class="grid g2">
+    <section class="box ware">
+      <h2>3.0 数仓建设</h2>
+      <p>新系统离线分层、实时计算与 StarRocks 服务层</p>
+      <div class="quick"><a href="3.0/dist/index.html">数仓字典</a><a href="implementation/index.html#技术方案/03_3.0离线数仓.md">离线数仓</a><a href="implementation/index.html#技术方案/04_3.0实时数仓.md">实时数仓</a><a href="implementation/index.html#技术方案/05_StarRocks服务层.md">服务层</a></div>
+    </section>
+    <section class="box ware">
+      <h2>2.0 数仓建设</h2>
+      <p>DataWorks 旧链路改造、标准化字典与切换对数</p>
+      <div class="quick"><a href="2.0/dist/index.html">数仓字典</a><a href="implementation/index.html#技术方案/10_2.0离线改造.md">离线改造</a><a href="implementation/index.html#技术方案/15_双版本指标与查询验收.md">双版本验收</a></div>
+    </section>
+  </div>
+
+  <div class="grid g2">
+    <section class="box">
+      <div class="head"><h2>实施方案</h2><a href="implementation/index.html">全部方案 →</a></div>
+      <div class="list">
+        <a href="implementation/index.html#01_需求理解与方案框架.md">需求理解与方案框架</a>
+        <a href="implementation/index.html#02_数据流架构.md">数据流架构</a>
+        <a href="implementation/index.html#技术方案/00_总览.md">技术方案总览<small>00–15</small></a>
+        <a href="implementation/index.html#UI页面清单.md">UI 页面清单<small>含闭环演示路线</small></a>
+      </div>
+    </section>
+    <section class="box">
+      <div class="head"><h2>架构与排期</h2></div>
+      <div class="list">
+        <a href="architecture/AI＋数据平台_总体架构图.html">AI 与数据平台总体架构图</a>
+        <a href="implementation/03_实施架构与流程.html">实施架构与流程</a>
+        <a href="implementation/04_技术方案与里程碑.html">技术方案与里程碑</a>
+        <a href="implementation/05_里程碑与排期.html">里程碑与排期</a>
+      </div>
+    </section>
+  </div>
 </main>
 </body>
 </html>

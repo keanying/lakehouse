@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # [INPUT]: 实施方案 Markdown、HTML 图、原型和双版本数仓字典。
-# [OUTPUT]: 实施方案离线索引、UTF-8 原文视图和下载。按需加载本地 Mermaid 渲染流程图。
-# [POS]: 连接产品原型、数仓建设方案和双版本字典。用文档路径定位正文。
+# [OUTPUT]: 实施方案阅读器：首页给出阅读顺序，左侧目录读全部方案；UTF-8 原文视图和下载；按需加载本地 Mermaid。
+# [POS]: 项目总入口（../index.html）之下的方案层。服务卡片与数仓入口只放总入口，这里不重复。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
 
@@ -86,7 +86,6 @@ a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
 .wrap{display:flex;min-height:100vh}
 nav{width:270px;flex:none;background:#fff;border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{display:flex;align-items:center;gap:8px;padding:4px 10px 12px}
-.brand b{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
 .brand span{font-weight:700;font-size:15px}
 .project{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
 .project a,.project button{color:#1747bd;padding:6px 8px;font-size:13px}
@@ -100,47 +99,29 @@ nav button:hover{background:#f1f4fa}nav button.on{background:#eef2ff;color:var(-
 nav button small{font-size:11px;color:var(--mut);font-weight:400;flex:none}
 main{flex:1;min-width:0;padding:24px 32px 60px}
 
-.home{max-width:1320px;margin:auto}
+.home{max-width:1100px;margin:auto}
 .home h1,.home h2,.home p{margin:0}
 .home h1{font-size:clamp(22px,2.2vw,30px);letter-spacing:.02em}
 .home h2{font-size:17px}
 .home p{color:var(--mut);font-size:13px}
-.line,.service-title,.go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.line{justify-content:space-between;margin:8px 0 18px}
+.line,.go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.line{justify-content:space-between;margin:8px 0 14px}
 .primary{background:var(--blue);color:white;padding:9px 16px;border-radius:8px;font-weight:600}
 .primary:hover{background:#194ecb;text-decoration:none}
-.services,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
-.service,.card{background:white;border:1px solid #dfe6f2;border-radius:14px;box-shadow:0 3px 8px #16376a04}
-.service{padding:22px;display:flex;flex-direction:column;gap:16px;--accent:#235ade;--tint:#eaf1ff}
-.service:nth-child(2){--accent:#007b70;--tint:#e2f7f2}
-.service:nth-child(3){--accent:#7141c7;--tint:#f3ecff}
-.service svg{width:46px;height:46px;padding:10px;border-radius:13px;color:var(--accent);background:var(--tint)}
-.service-title{line-height:1.4}
-.service-title small{font:bold 12px monospace;letter-spacing:.12em;color:var(--accent)}
-.service-title h2{font-size:20px}
-.service .go{margin-top:auto;gap:9px}
-.service a{color:var(--accent);font-size:13px;font-weight:600}
-.service .go a{flex:1;text-align:center;padding:8px 2px;border-radius:8px;background:var(--tint)}
-.service .go a:last-child{background:var(--accent);color:white}
-.service .go a:hover{text-decoration:none;filter:brightness(.94)}
-.quick{display:flex;gap:8px 16px;border-top:1px solid var(--line);padding-top:14px;flex-wrap:wrap}
-.quick a{font-weight:400;color:#425576}
-.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{padding:16px 20px;display:grid;gap:4px}
-.card h2{font-size:15px}.card .go{font-size:13px;margin-top:5px}
-.warehouse .go a:first-child{background:#edf3ff;padding:5px 10px;border-radius:7px;font-weight:600;color:#1747bd}
-.warehouse .go a:not(:first-child){color:#425576}
+.steps{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{background:#fff;border:1px solid #dfe6f2;border-radius:12px;padding:13px 18px 13px 58px;position:relative;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:18px;top:15px;width:26px;height:26px;border-radius:50%;background:#eef3ff;color:var(--blue);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.steps h2{font-size:15px}
+.steps .go{font-size:13px;gap:4px 16px;margin-top:4px}
+.more{display:flex;flex-wrap:wrap;gap:8px}
+.more a{background:#fff;border:1px solid #dfe6f2;border-radius:8px;padding:7px 14px;font-size:13px}
 .home .doc{max-width:none}
-.brand b{background:linear-gradient(145deg,#568aff,#1749c5);height:32px;width:32px;border-radius:9px}
+.brand svg{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#568aff,#1749c5);padding:7px;color:#fff;flex:none}
 nav h3{font-size:12px;color:#495c7a;margin-top:20px}
 nav input{height:38px;border-radius:8px;background:#f6f8fc}
 nav button.on{box-shadow:inset 3px 0 var(--blue)}
 .bar{flex-wrap:wrap}
-@media(min-width:801px) and (max-width:1190px),(max-width:760px){
-.services{grid-template-columns:1fr}.service{padding:16px;gap:10px}
-.service .go{width:100%}
-}
-@media(max-width:620px){.cards{grid-template-columns:1fr}.line{gap:8px}.services{gap:12px}}
+@media(max-width:620px){.line{gap:8px}.steps li{padding-left:50px}.steps li::before{left:14px}}
 .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px 32px;max-width:1100px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;max-width:1100px;font-size:12px;color:var(--mut)}
 .doc h1{font-size:22px;margin:0 0 12px}.doc h2{font-size:18px;margin:28px 0 10px;padding-top:10px;border-top:1px solid #eef2f8}.doc h3{font-size:15px;margin:20px 0 8px}.doc h4{font-size:14px;margin:16px 0 6px}
@@ -177,10 +158,10 @@ main{padding:12px}.doc{padding:14px}.doc h1{font-size:19px}.bar{overflow-wrap:an
 <body>
 <div class="wrap">
 <nav aria-label="文档目录">
-<div class="brand"><b>P</b><span>票付通数据平台</span></div>
+<div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="10" width="3.4" height="10" rx="1.7"/><rect x="10.3" y="4" width="3.4" height="16" rx="1.7"/><rect x="16.6" y="12" width="3.4" height="8" rx="1.7"/></svg><span>票付通数据平台</span></div>
 <div class="project">
 <a href="../index.html">项目主页</a>
-<button data-id="" class="on">方案目录</button>
+<button data-id="" class="on">实施方案</button>
 <a href="__MOCK__#Main">工作台</a>
 <button id="contents" aria-expanded="false" aria-controls="catalog">章节</button>
 </div>
@@ -255,48 +236,33 @@ function md(src) {
   return out.join('\n');
 }
 const main = document.getElementById('main');
-const services = [
-  ['PDT','标签中心','01_PDT标签中心','PdtMetrics','按业务域和数据域查找模型，核对指标口径。','M3 3h10l9 9-10 10-9-9z M9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',[['指标目录','PdtMetrics'],['标签目录','PdtTags'],['人群圈选','PdtCrowd']]],
-  ['PDD','数据服务','02_PDD数据服务','PddApis','将认证指标发布为 API，配置应用授权。','M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0',[['数据集','PddDatasets'],['API 管理','PddApis'],['调用统计','PddStats']]],
-  ['PDQ','即席自助','03_PDQ即席自助','PdqHome','按维度查询指标，使用 SQL 或自然语言提问。','M4 3v17h17 M9 15V9m5 6V4m5 11v-4',[['指标查询','PdqMetric'],['SQL 查询','PdqSql'],['智能问数','PdqAsk']]]
+const PROTOS = {
+  '产品技术方案/01_PDT标签中心.md': ['标签中心', 'PdtMetrics'],
+  '产品技术方案/02_PDD数据服务.md': ['数据服务', 'PddApis'],
+  '产品技术方案/03_PDQ即席自助.md': ['即席自助', 'PdqHome']
+};
+const steps = [
+  ['需求理解与方案框架', '需求拆解、模块边界与待确认事项', [['阅读', '01_需求理解与方案框架.md', 1]]],
+  ['数据流架构', '2.0 改造、3.0 离线与实时汇入统一服务层', [['阅读', '02_数据流架构.md', 1]]],
+  ['实施架构与流程', '部署、日常运行、研发上线与阶段输出', [['打开图', '03_实施架构与流程.html']]],
+  ['技术方案', '00 总览至 15 双版本验收，按模块分册', [['总览', '技术方案/00_总览.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1]]],
+  ['产品技术方案', 'PDT、PDD、PDQ 的表结构、接口与交互', [['PDT 标签中心', '产品技术方案/01_PDT标签中心.md', 1], ['PDD 数据服务', '产品技术方案/02_PDD数据服务.md', 1], ['PDQ 即席自助', '产品技术方案/03_PDQ即席自助.md', 1]]],
+  ['里程碑与排期', '三人分工、里程碑节点与月度排期', [['技术方案与里程碑', '04_技术方案与里程碑.html'], ['排期明细', '05_里程碑与排期.html']]],
+  ['验收与演示', '双版本指标与查询验收、原型闭环演示路线', [['查询验收', '技术方案/15_双版本指标与查询验收.md', 1], ['页面清单', 'UI页面清单.md', 1], ['打开原型', '__MOCK__#Main']]]
 ];
-function service([code,name,file,page,desc,path,links]) {
-  return `<section class="service">
-    <div class="service-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${path}"/></svg>
-    <div><small>${code}</small><h2>${name}</h2></div></div>
-    <p>${desc}</p><div class="go"><a href="#" data-link="产品技术方案/${file}.md" aria-label="${name}方案">查看方案</a>
-    <a href="__MOCK__#${page}" aria-label="${name}原型">进入原型 →</a></div>
-    <div class="quick">${links.map(([label,id])=>`<a href="__MOCK__#${id}">${label}</a>`).join('')}</div></section>`;
+function link(l) {
+  return l[2] ? '<a href="#" data-link="' + l[1] + '">' + l[0] + '</a>' : '<a href="' + encodeURI(l[1]).replace(/%23/g, '#') + '" target="_blank" rel="noopener">' + l[0] + ' ↗</a>';
 }
 function home() {
   const count = GROUPS.reduce((sum, group) => sum + group.items.length, 0);
-  main.innerHTML = `<div class="home"><div class="line"><div><h1>数据平台实施中心</h1>
-    <p>票付通文旅票务数仓 · ${count} 个目录条目 · 24 个原型页面</p></div>
+  main.innerHTML = `<div class="home"><div class="line"><div><h1>实施方案</h1>
+    <p>票付通文旅票务数仓 · ${count} 篇方案与图表，左侧目录可直接阅读</p></div>
     <a class="primary" href="__MOCK__#Main">打开工作台 →</a></div>
-    <div class="services">${services.map(service).join('')}</div>
-    <div class="line" id="warehouse"><h2>数仓建设</h2><a href="#" data-link="技术方案/15_双版本指标与查询验收.md">双版本指标与查询验收 →</a></div>
-    <div class="cards warehouse">
-      ${card('2.0 数仓建设', 'DataWorks 旧链路改造、标准化字典与切换对数', [
-        ['数仓字典', '../2.0/dist/index.html'],
-        ['离线改造方案', '技术方案/10_2.0离线改造.md', 1],
-        ['数据流架构', '02_数据流架构.md', 1]])}
-      ${card('3.0 数仓建设', '新系统离线分层、实时计算与 StarRocks 服务层', [
-        ['数仓字典', '../3.0/dist/index.html'],
-        ['离线数仓', '技术方案/03_3.0离线数仓.md', 1],
-        ['实时数仓', '技术方案/04_3.0实时数仓.md', 1],
-        ['服务层', '技术方案/05_StarRocks服务层.md', 1]])}
-    </div>
-    <div class="line"><h2>实施资料</h2><a href="#" data-link="UI页面清单.md">查看页面清单 →</a></div>
-    <div class="cards">` +
-  card('总体方案', '需求理解、数据流架构、实施架构与流程、技术方案与里程碑、排期', [['需求理解', '01_需求理解与方案框架.md', 1], ['实施架构图', '03_实施架构与流程.html'], ['里程碑', '04_技术方案与里程碑.html'], ['排期', '05_里程碑与排期.html']]) +
-  card('技术方案', '00 总览至 15 双版本指标与查询验收', [['总览', '技术方案/00_总览.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1], ['查询验收', '技术方案/15_双版本指标与查询验收.md', 1]]) +
-  card('原型与演示', '24 页离线交互原型，使用本机演示数据', [['打开本地原型', 'ui-mock/index.html'], ['页面清单', 'UI页面清单.md', 1], ['源文件', 'ui-mock/README.md', 1]]) +
-  card('总体架构', '查看 AI 与数据平台的总体架构图', [['总体架构图', '../architecture/AI＋数据平台_总体架构图.html']]) +
-  '</div><div class="doc">' + (DOCS['README.md'] ? md(DOCS['README.md']) : '') + '</div></div>';
+    <div class="line"><h2>阅读顺序</h2></div>
+    <ol class="steps">${steps.map(([t, p, links]) => '<li><h2>' + t + '</h2><p>' + p + '</p><div class="go">' + links.map(link).join('') + '</div></li>').join('')}</ol>
+    <div class="line"><h2>字典与架构</h2></div>
+    <div class="more">${[['3.0 数仓字典', '../3.0/dist/index.html'], ['2.0 数仓字典', '../2.0/dist/index.html'], ['总体架构图', '../architecture/AI＋数据平台_总体架构图.html']].map(link).join('')}</div></div>`;
   bindLinks();
-}
-function card(t, p, links) {
-  return '<div class="card"><h2>' + t + '</h2><p>' + p + '</p><div class="go">' + links.map(l => l[2] ? '<a href="#" data-link="' + l[1] + '">' + l[0] + '</a>' : '<a href="' + encodeURI(l[1]).replace(/%23/g, '#') + '" target="_blank" rel="noopener">' + l[0] + ' ↗</a>').join('') + '</div></div>';
 }
 const contents = document.getElementById('contents');
 contents.onclick = () => contents.setAttribute('aria-expanded', contents.getAttribute('aria-expanded') !== 'true');
@@ -394,8 +360,8 @@ function render(id, source = false) {
     return;
   }
   doc.innerHTML = md(DOCS[id]);
-  const entry = services.find(item => id === '产品技术方案/' + item[2] + '.md');
-  if (entry) main.querySelector('.actions').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[3]}">进入${entry[1]}原型 →</a>`);
+  const entry = PROTOS[id];
+  if (entry) main.querySelector('.actions').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[1]}">进入${entry[0]}原型 →</a>`);
   renderDiagrams();
   bindLinks(id); window.scrollTo(0, 0);
 }

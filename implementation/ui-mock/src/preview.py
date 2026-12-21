@@ -1,5 +1,5 @@
 # [INPUT]: 已生成的画布页、导航和 runtime.js。
-# [OUTPUT]: 包含实施中心和方案导航的 ui-mock/index.html。
+# [OUTPUT]: 包含实施方案和方案导航的 ui-mock/index.html。
 # [POS]: 仅离线预览加入仓库内的相对链接。画布保留产品导航。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 import json
@@ -23,7 +23,7 @@ def project_links(template, name):
         addition = f'<nav class="project-links" aria-label="项目导航">{links}</nav>'
     else:
         plan = PLANS[name[:3]]
-        links = home + f'<a href="../index.html">实施中心</a><a href="../index.html#产品技术方案/{plan}">{name[:3].upper()} 方案</a>'
+        links = home + f'<a href="../index.html">实施方案</a><a href="../index.html#产品技术方案/{plan}">{name[:3].upper()} 方案</a>'
         marker = '<summary>菜单</summary>'
         addition = f'<div class="project-links">{links}</div>'
     if marker not in template:

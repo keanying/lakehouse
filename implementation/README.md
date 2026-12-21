@@ -1,8 +1,6 @@
 # implementation（实施）
 
-本版入口包括[离线交互原型](ui-mock/index.html)与[双版本指标和查询验收](技术方案/15_双版本指标与查询验收.md)。外部画布保留原发布版本。
-
-数据平台建设的实施方案材料：建设规划、技术方案、里程碑，以及过程中需要留存的图和文档。
+数据平台建设的实施方案材料：建设规划、技术方案、里程碑，以及过程中需要留存的图和文档。双击 [index.html](index.html) 按阅读顺序浏览；总入口在仓库根目录 [../index.html](../index.html)。
 
 | 文件 | 内容 |
 |---|---|
@@ -18,6 +16,8 @@
 
 依据：`architecture/AI＋数据平台_总体架构图.html`、`3.0/`、`2.0/` 下的字典、SQL 与设计文档。
 
-- [UI页面清单.md](UI页面清单.md)：PDQ / PDT / PDD 全部 23 个页面 + 总览，与 Mock 画布一一对应
+- [UI页面清单.md](UI页面清单.md)：PDQ / PDT / PDD 23 个页面 + 工作台（共 24 页）与闭环演示路线
 - [ui-mock/](ui-mock/README.md)：UI Mock 源文件（24 页画布页面、每页源码与生成脚本）；[打开本地交互版](ui-mock/index.html)
-- [index.html](index.html)：**主入口**，双击打开；左侧目录可直接阅读全部 MD，HTML 页面、在线 UI 原型、总体架构图都从这里进。文档改动后运行 `python3 build_index.py` 重新生成
+- [index.html](index.html)：方案阅读器，双击打开；首页给出阅读顺序，左侧目录可读全部 MD 并下载原文。由 `build_index.py` 生成，文档改动后运行 `python3 build_index.py`
+- `mermaid.min.js`（含 `mermaid.LICENSE`）：阅读器离线渲染流程图用，勿删
+- `check_reader.py`：阅读器回归测试（Playwright + Chrome）；`check_contract.py`：核对 2.0 / 3.0 字典与 StarRocks 视图
