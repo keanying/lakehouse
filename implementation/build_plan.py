@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # [INPUT]: 本文件内的里程碑、任务分解、容量、节假日与决策数据。
-# [OUTPUT]: 05_里程碑与排期.html（排期图示）；04_技术方案与里程碑.md 中 plan:begin / plan:end 之间的表格。
+# [OUTPUT]: 05_里程碑与排期.html 的正文（沿用原页面样式，保留文件头与 CSS）；04_技术方案与里程碑.md 中 plan:begin / plan:end 之间的表格。
 # [POS]: 排期唯一数据源。改排期只改这里，再运行 python3 build_plan.py。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成排期图示与里程碑表。用法：在 implementation 目录下运行 python3 build_plan.py"""
@@ -178,129 +178,131 @@ def md_tables():
     return '\n'.join(out)
 
 
-CSS = '''
-:root{--blue:#2c65f5;--ink:#243450;--mut:#5b6b85;--line:#e5ebf5;--bg:#f5f7fb;--a:#2c65f5;--b:#0f9d8a;--c:#7a5af8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif}
-a{color:var(--blue);text-decoration:none}
-header{background:#fff;border-bottom:1px solid var(--line)}
-.wrap{max-width:1240px;margin:auto;padding:0 24px}
-header .wrap{height:56px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
-header nav{display:flex;gap:16px}
-h1{font-size:24px;margin:24px 0 4px}h2{font-size:17px;margin:28px 0 12px}
-.sub{color:var(--mut);margin:0 0 18px;font-size:13px}
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.kpi{background:#fff;border:1px solid #dfe6f2;border-radius:12px;padding:14px 16px}
-.kpi b{display:block;font-size:20px}.kpi span{color:var(--mut);font-size:12px}
-.box{background:#fff;border:1px solid #dfe6f2;border-radius:12px;padding:16px 18px;overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
-th{color:var(--mut);font-weight:600;white-space:nowrap;background:#f8fafd}
-.gantt td.cell{padding:4px 2px;border-left:1px solid #f0f3f9;min-width:52px}
-.gantt th.m{text-align:center;min-width:52px}
-.bar{height:20px;border-radius:5px;color:#fff;font-size:11px;line-height:20px;padding:0 6px;white-space:nowrap;overflow:hidden}
-.pa{background:var(--a)}.pb{background:var(--b)}.pc{background:var(--c)}
-.ms{display:inline-block;background:#fff4e5;color:#b25e00;border:1px solid #ffd8a8;border-radius:5px;padding:0 6px;font-size:11px;margin:1px}
-.tag{display:inline-block;font-size:11px;border-radius:4px;padding:0 6px;background:#eef3ff;color:var(--blue)}
-.over{color:#c0392b;font-weight:600}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-bottom:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
-ol{margin:0;padding-left:20px}li{margin:4px 0}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:22px 0 4px;flex-wrap:wrap}
-.tabs button,.who button{border:0;background:none;padding:9px 14px;font:inherit;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
-.tabs button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
-.who{display:flex;gap:6px;margin:0 0 10px}.who button{border:1px solid var(--line);border-radius:16px;padding:3px 12px;font-size:12.5px}
-.who button.on{background:var(--blue);border-color:var(--blue);color:#fff}
-section[data-tab]{display:none}section[data-tab].on{display:block}
-@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.wrap{padding:0 12px}}
-'''
+# 排期明细（按人、按阶段的粗粒度行，用于 05 页面；细项见 WBS）
+ROWS = {
+    'A': [
+        (12, 12, '12 月', True, 'DataWorks 空间、18 个业务库数据源、共用时间维表；财务链路 ODS 32 张同步'),
+        (1, 1, '1 月 – 年前', True, '财务离线：DIM 18、DWD 9、两张日终快照；财务对数、关账与重述演练'),
+        (2, 3, '2 – 3 月', False, '3.0 其余 DIM 26 / DWD 29 / DWS 32 / ADS 30、调度与质检，待确认清零，一期对数'),
+        (4, 4, '4 月', False, '2.0 DDL 补齐、ODS 170 张增量同步、DIM / DWD 新链路并行'),
+        (5, 5, '5 月', False, '2.0 DWS / ADS 并行，新旧对数与签认'),
+        (6, 6, '6 月', False, '2.0 下游切换（消费清单 187 项）'),
+        (7, 8, '7 – 8 月', False, '旧 Hive 表下线；数易BI 与 3.0 其余产品报表接入'),
+    ],
+    'B': [
+        (12, 12, '12 月', True, 'Flink、StarRocks 环境与账号，CDC 连通'),
+        (1, 1, '1 月 – 年前', True, '资金流水、订单资金实时作业；11 张维表副本与财务服务表、就绪登记；春节压测与值守'),
+        (2, 3, '2 – 3 月', False, '3.0 其余 ODS 49 张同步、其余实时 5 个作业；PDD 首批 ADS 副本；物化视图、对账与监控'),
+        (4, 5, '4 – 5 月', False, '2.0 服务副本与视图；回流改造并行'),
+        (6, 6, '6 月', False, '2.0 切换值守与回流下线；实时去重改位图'),
+        (7, 8, '7 – 8 月', False, 'PDD 二期：数据服务 API、应用接入与计量；完整 PDS；数据开放平台迁移'),
+    ],
+    'C': [
+        (12, 12, '12 月', True, '报表服务方案与测试环境'),
+        (1, 1, '1 月 – 年前', True, '报表服务部署：finsql、列定义、关账重述；财务对数与试运行'),
+        (2, 3, '2 – 3 月', False, 'PDD 一期：查询引擎、SQL 网关、最小权限 → PDQ 一期：指标查询、受控 SQL'),
+        (4, 5, '4 – 5 月', False, 'PDT 指标中心：字典导入、血缘、认证、自定义指标；PDD / PDQ 切到 PDT；AI 写 SQL 内测'),
+        (6, 8, '6 – 8 月', False, 'PDT 标签：身份归并、标签计算、位图圈选、人群包'),
+    ],
+}
+ROLE = {'A': '离线', 'B': '实时 + 服务层', 'C': '服务应用'}
+DUTY = {
+    'A': ('财务离线链路 → 3.0 其余离线', '2.0 改造主力，最后接 BI'),
+    'B': ('财务实时与服务层 → 3.0 其余 ODS 与实时、PDD 首批副本', '2.0 服务层与回流 → PDD 二期、完整 PDS'),
+    'C': ('财务报表服务 → PDD 一期 + PDQ 一期', 'PDT 指标中心 → 标签与人群圈选'),
+}
+RISKS = [
+    ('交付优先级', '财务报表年前在 3.0 试运行，其余内容同步推进'),
+    ('开工时间', '12 月下旬开工，开工时间变动则整体平移'),
+    ('3.0 生产数据', '财务报表试运行的前提是 3.0 已有生产数据，否则测试库跑通即算技术完成'),
+    ('人力负荷', 'A、C 一期满负荷（12.5 / 12.5 人周），M3 前不接新需求'),
+    ('待决策', 'D1 离线同步工具、D2 报表服务归属、D3 3.0 产品报表负责方、D4 技术栈须在 M0 前定'),
+    ('高峰期冻结', '元旦、春节、清明、劳动节、端午：假期前 2 个工作日起只值守、不上线'),
+    ('排期依据', '49 项任务逐项估人周：计划 93.5 / 可用 99.9，明细见《技术方案与里程碑》'),
+]
+# 里程碑在时间轴上的位置（%）与样式
+DOTS = {'M0': (5.556, 'start'), 'M1': (16.111, ''), 'M2': (21.667, 'fin'), 'M3': (40.0, 'key'), 'M4': (51.111, ''),
+        'M5': (59.0, ''), 'M6': (65.5, ''), 'M7': (73.333, ''), 'M8': (95.556, 'end')}
+P1 = ('M0', 'M1', 'M2', 'M3')
 
 
 def esc(s):
     return html.escape(str(s))
 
 
-def gantt_people():
-    head = '<tr><th>编号</th><th>任务</th><th>人周</th>' + ''.join(f'<th class="m">{m} 月</th>' for m in MONTHS) + '</tr>'
-    parts = []
-    for p, desc in PEOPLE.items():
-        parts.append(f'<tr data-p="{p}"><th colspan="{3 + len(MONTHS)}">{p} · {esc(desc)}</th></tr>')
-        for t in [x for x in WBS if x[1] == p]:
-            s, e = MONTHS.index(t[3]), MONTHS.index(t[4])
-            cells = ''.join('<td class="cell"></td>' for _ in range(s))
-            cells += f'<td class="cell" colspan="{e - s + 1}"><div class="bar p{p.lower()}" title="{esc(t[2])}">{esc(t[0])}</div></td>'
-            cells += ''.join('<td class="cell"></td>' for _ in range(len(MONTHS) - e - 1))
-            ms = f' <span class="ms">{t[7]}</span>' if t[7] != '—' else ''
-            parts.append(f'<tr data-p="{p}"><td>{t[0]}</td><td>{esc(t[2])}{ms}</td><td>{t[5]:g}</td>{cells}</tr>')
-    return '<table class="gantt">' + head + ''.join(parts) + '</table>'
+def pct(m):
+    return MONTHS.index(m) * 100 / len(MONTHS)
 
 
-def gantt_milestones():
-    head = '<tr><th>节点</th>' + ''.join(f'<th class="m">{m} 月</th>' for m in MONTHS) + '</tr>'
-    rows = []
+def mini(s, e, cls):
+    w = 100 / len(MONTHS)
+    gl = ''.join(f'<i class="gl" style="left:{w * k:.3f}%"></i>' for k in range(1, len(MONTHS)))
+    span = (MONTHS.index(e) - MONTHS.index(s) + 1) * w
+    return f'<td class="mini"><div class="mt">{gl}<i class="mb{cls}" style="left:{pct(s):.3f}%;width:{span:.3f}%"></i></div></td>'
+
+
+def phase(first):
+    return '<span class="pill p1">一期</span>' if first else '<span class="pill p2">后续</span>'
+
+
+def body():
+    w = 100 / len(MONTHS)
+    ticks = ''.join(f'<i class="tk" style="left:{i * w:.3f}%;width:{w:.3f}%"><span>{m} 月</span></i>' for i, m in enumerate(MONTHS))
+    dots = []
+    for i, m in enumerate(MILESTONES):
+        left, kind = DOTS[m[0]]
+        cls = {'fin': 'fin', 'key': 'key'}.get(kind, '') + (' up' if i % 2 == 0 else ' dn')
+        cls += {'start': ' start', 'end': ' end'}.get(kind, '')
+        dots.append(f'<div class="dot {cls}" style="left:{left:.3f}%"><i></i><div class="lb"><b>{m[0]} {esc(m[1])}</b><span>{m[3]}</span></div></div>')
+    ms = []
     for m in MILESTONES:
-        i = MONTHS.index(m[2])
-        cells = ''.join('<td class="cell"></td>' for _ in range(i)) + f'<td class="cell"><span class="ms">{m[0]} {m[3]}</span></td>' + ''.join('<td class="cell"></td>' for _ in range(len(MONTHS) - i - 1))
-        rows.append(f'<tr><td>{m[0]} {esc(m[1])}</td>{cells}</tr>')
-    return '<table class="gantt">' + head + ''.join(rows) + '</table>'
-
-
-def page():
-    ld = load()
-    total = sum(t[5] for t in WBS)
-    cap = sum(CAPACITY.values()) * len(PEOPLE)
-    cap_rows = ''.join(
-        f'<tr><td>{p}</td><td>{esc(d)}</td>' + ''.join(
-            f'<td class="{"over" if ld[(p, n)][0] > ld[(p, n)][1] else ""}">{ld[(p, n)][0]:g} / {ld[(p, n)][1]:g}</td>' for n, _ in PHASES) + '</tr>'
-        for p, d in PEOPLE.items())
-    ms_rows = ''.join(f'<tr><td><b>{m[0]}</b> {esc(m[1])}</td><td>{m[3]}</td><td>{esc(m[4])}</td><td>{esc(m[5])}</td></tr>' for m in MILESTONES)
-    dec_rows = ''.join(f'<tr><td>{d[0]}</td><td>{esc(d[1])}</td><td><span class="tag">{d[2]}</span></td><td>{esc(d[3])}</td></tr>' for d in DECISIONS)
-    fr = ''.join(f'<tr><td>{a}</td><td>{esc(b)}</td></tr>' for a, b in FREEZE)
-    crit = ''.join(f'<li>{esc(c)}</li>' for c in CRITICAL)
-    return f'''<!doctype html>
-<!--
-[INPUT]: build_plan.py 内的排期数据。
-[OUTPUT]: 里程碑、门禁、三人排期甘特、容量、关键路径、冻结期与待决策。
-[POS]: 生成物，勿手改。改排期改 build_plan.py。
-[PROTOCOL]: Update this header on change, then check AGENTS.md
--->
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>里程碑与排期</title><style>{CSS}</style></head><body>
-<header><div class="wrap"><b>里程碑与排期</b><nav><a href="index.html#04_技术方案与里程碑.md">技术方案与里程碑</a><a href="index.html">实施方案</a><a href="../index.html">项目主页</a></nav></div></header>
-<main class="wrap">
-<h1>里程碑与排期</h1>
-<p class="sub">12 月开工 · 3 人 · AI 辅助开发 · 财务报表年前试运行 · 8 月全部完成。文字版与依据见《技术方案与里程碑》。</p>
-<div class="kpis">
-<div class="kpi"><b>M2 年前</b><span>财务报表试运行</span></div>
-<div class="kpi"><b>M3 3 月</b><span>一期验收</span></div>
-<div class="kpi"><b>M6 5 月</b><span>PDT 指标中心上线</span></div>
-<div class="kpi"><b>M8 8 月</b><span>全部完成</span></div>
-<div class="kpi"><b>{total:g} / {cap:g}</b><span>计划 / 可用人周</span></div>
-</div>
-<div class="tabs" role="tablist"><button class="on" data-t="ms">里程碑与门禁</button><button data-t="plan">三人排期</button><button data-t="cap">容量与关键路径</button><button data-t="dec">冻结期与待决策</button></div>
-<section data-tab="ms" class="on"><h2>里程碑</h2><div class="box">{gantt_milestones()}</div>
-<h2>门禁</h2><div class="box"><table><tr><th>节点</th><th>时间</th><th>交付</th><th>门禁</th></tr>{ms_rows}</table></div></section>
-<section data-tab="plan"><h2>三人排期</h2><div class="box"><div class="who"><button class="on" data-w="">全部</button><button data-w="A">A 离线</button><button data-w="B">B 实时与服务层</button><button data-w="C">C 服务应用</button></div>{gantt_people()}</div></section>
-<section data-tab="cap"><h2>容量（计划 / 可用人周）</h2><div class="box"><table><tr><th>人</th><th>主线</th><th>一期 12 – 3 月</th><th>后续 4 – 8 月</th></tr>{cap_rows}</table>
-<p class="sub" style="margin:10px 0 0">每人每月可用：{"、".join(f"{m} 月 {CAPACITY[m]:g}" for m in MONTHS)} 人周。红色为超出。</p></div>
-<h2>关键路径</h2><div class="box"><ol>{crit}</ol></div></section>
-<section data-tab="dec"><h2>节假日冻结</h2><div class="box"><table><tr><th>假期</th><th>日期</th></tr>{fr}</table><p class="sub" style="margin:10px 0 0">假期前 2 个工作日起至假期结束只值守、不上线。</p></div>
-<h2>待决策</h2><div class="box"><table><tr><th>编号</th><th>事项</th><th>最晚</th><th>建议</th></tr>{dec_rows}</table></div></section>
-<script>
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {{
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('section[data-tab]').forEach(s => s.classList.toggle('on', s.dataset.tab === b.dataset.t));
-}});
-document.querySelectorAll('.who button').forEach(b => b.onclick = () => {{
-  document.querySelectorAll('.who button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('tr[data-p]').forEach(r => r.hidden = !!b.dataset.w && r.dataset.p !== b.dataset.w);
-}});
-</script>
-</main></body></html>
-'''
+        cls = 'fin' if m[0] == 'M2' else 'key' if m[0] == 'M3' else ''
+        ms.append(f'<tr class="{cls}"><td><b>{m[0]}</b> {esc(m[1])}</td><td class="num">{m[3]}</td><td>{phase(m[0] in P1)}</td><td>{esc(m[4])}</td><td>{esc(m[5])}</td></tr>')
+    mh = ''.join(f'<span style="left:{i * w:.3f}%;width:{w:.3f}%">{m}月</span>' for i, m in enumerate(MONTHS))
+    grps = []
+    for p, rows in ROWS.items():
+        trs = []
+        for st, en, lab, fin, txt in rows:
+            first = MONTHS.index(st) < 4
+            tag = '<span class="ftag">财务</span>' if fin else ''
+            cls = ' f' if fin else ('' if first else ' m2')
+            trs.append(f'<tr><td class="num">{lab}</td><td>{phase(first)}</td><td>{tag}{esc(txt)}</td>{mini(st, en, cls)}</tr>')
+        grps.append(f'<div class="grp"><div class="gh"><span class="who">{p}</span><b>{ROLE[p]}</b></div>\n'
+                    '<table class="st"><colgroup><col style="width:110px"><col style="width:64px"><col><col style="width:38%"></colgroup>\n'
+                    f'<tr><th>时间</th><th>阶段</th><th>工作内容</th><th><div class="mh">{mh}</div></th></tr>{"".join(trs)}</table></div>')
+    cards = ''.join(f'<div class="card"><div class="ch"><span class="who">{p}</span><b>{ROLE[p]}</b></div><div class="kv"><span>一期</span>{esc(DUTY[p][0])}</div><div class="kv"><span>后续</span>{esc(DUTY[p][1])}</div></div>' for p in ROLE)
+    risks = ''.join(f'<div class="risk"><b>{a}</b><span>{esc(b)}</span></div>' for a, b in RISKS)
+    out = [
+        '<body>\n<div class="page">',
+        '<a href="../index.html" style="color:#174dbf;display:inline-block;margin-bottom:10px">← 项目主页</a>',
+        '<h1>里程碑与排期</h1>',
+        '<p class="lead">3 人 · AI 辅助开发 · <b>财务报表年前交付 3.0 使用</b> · 核心：数据服务（PDQ + PDD）与 PDT 标签中心</p>',
+        '<div class="kpis"><div class="kpi"><span>开工</span><b>12 月</b></div><div class="kpi fin"><span>财务报表投入使用</span><b>年前</b></div><div class="kpi"><span>一期验收</span><b>3 月</b></div><div class="kpi"><span>全部完成</span><b>8 月</b></div><div class="kpi"><span>人员</span><b>3 人</b></div></div>',
+        '<h2><i></i>里程碑</h2>',
+        f'<div class="box"><div class="tl"><div class="track"><i class="ph1" style="width:{4 * w:.3f}%"></i>{ticks}</div>{"".join(dots)}</div>'
+        '<div class="tl-leg"><span><i class="lg1"></i>一期 12 – 3 月</span><span><i class="lg2"></i>后续 4 – 8 月</span><span><i class="lgo"></i>M2 财务报表年前投入使用</span><span><i class="lgk"></i>M3 一期验收</span></div></div>',
+        f'<div class="box" style="margin-top:12px"><table><tr><th>节点</th><th>时间</th><th>阶段</th><th>交付</th><th>门禁（不满足不进入下一阶段）</th></tr>{"".join(ms)}</table></div>',
+        '<h2><i></i>排期明细</h2>',
+        f'<div class="box">{"".join(grps)}</div>',
+        '<h2><i></i>分工</h2>',
+        f'<div class="cards">{cards}</div>',
+        '<h2><i></i>研发方式</h2>',
+        '<div class="cards"><div class="card"><div class="ch"><b>人</b></div><p>口径确认、对数签认、上线决策</p></div>'
+        '<div class="card"><div class="ch"><b>AI</b></div><p>补全「待确认」字段的 SQL（3.0 离线 86 处、实时 11 处，2.0 183 个字段）；生成 DataWorks 节点、调度与质检配置、对数脚本；编写报表服务、PDD、PDQ、PDT 代码</p></div>'
+        '<div class="card"><div class="ch"><b>上线前检查</b></div><p>SQL 语法与输出列校验、数据流三条规则、财务报表回归测试、每层对数报告，全部通过才上线</p></div></div>',
+        '<h2><i></i>前提与风险</h2>',
+        f'<div class="box"><div class="risks">{risks}</div></div>',
+        '</div></body></html>\n',
+    ]
+    return '\n'.join(out)
 
 
 def main():
-    with open(os.path.join(HERE, '05_里程碑与排期.html'), 'w', encoding='utf-8') as f:
-        f.write(page())
+    page = os.path.join(HERE, '05_里程碑与排期.html')
+    with open(page, encoding='utf-8') as f:
+        head = f.read().split('<body', 1)[0]
+    with open(page, 'w', encoding='utf-8') as f:
+        f.write(head + body())
     md = os.path.join(HERE, '04_技术方案与里程碑.md')
     with open(md, encoding='utf-8') as f:
         text = f.read()

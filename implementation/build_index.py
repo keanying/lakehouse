@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # [INPUT]: 实施方案 Markdown、HTML 图、原型和双版本数仓字典。
-# [OUTPUT]: 实施方案阅读器：首页给出阅读顺序，左侧目录读全部方案；正文首个单行表转信息条、开头引用收进「!」、按节分页（节标签 + 本节小标题 + 上一节 / 下一节）、长表折叠；UTF-8 原文视图和下载；按需加载本地 Mermaid。
+# [OUTPUT]: 实施方案阅读器：首页给出阅读顺序，左侧目录读全部方案；正文首个单行表转信息条、开头引用收进「!」、按节分页（节标签、小节较多时再按小节切换、上一节 / 下一节）、长表折叠；UTF-8 原文视图和下载；按需加载本地 Mermaid。
 # [POS]: 项目总入口（../index.html）之下的方案层。服务卡片与数仓入口只放总入口，这里不重复。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
@@ -143,10 +143,14 @@ nav button.on{box-shadow:inset 3px 0 var(--blue)}
 .meta em{font-style:normal;color:var(--mut);margin-right:6px}
 .tbl{overflow-x:auto;margin:10px 0}
 .secnav{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 0;padding:0 0 0;border-bottom:1px solid var(--line)}
-.secnav button{border:0;background:none;padding:8px 12px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.secnav button{border:0;background:none;padding:8px 10px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .secnav button:hover{color:var(--blue)}.secnav button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
 .doc .sec{display:none}.doc .sec.on{display:block}
 .doc .sec>h2:first-child{border-top:0;margin-top:22px;padding-top:0}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.subnav button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:3px 12px;font:inherit;font-size:12.5px;color:#4a5b78;cursor:pointer}
+.subnav button.on{background:#eef3ff;border-color:#c9d8fb;color:var(--blue);font-weight:600}
+.doc .sub{display:none}.doc .sub.on{display:block}.doc .sub>h3:first-child{margin-top:4px}
 .pager{display:flex;justify-content:space-between;gap:10px;margin:28px 0 0;padding-top:14px;border-top:1px solid #eef2f8}
 .pager button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:13px;color:var(--blue);cursor:pointer;max-width:48%;text-align:left}
 .pager button:disabled{visibility:hidden}
@@ -287,7 +291,7 @@ const steps = [
   ['实施架构与流程', '部署、日常运行、研发上线与阶段输出', [['打开图', '03_实施架构与流程.html']]],
   ['数据底座方案', '环境、采集、3.0 离线与实时、服务层、财务报表、2.0 改造', [['总览', '技术方案/00_总览.md', 1], ['3.0 离线', '技术方案/03_3.0离线数仓.md', 1], ['服务层', '技术方案/05_StarRocks服务层.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1]]],
   ['核心服务方案', 'PDT、PDD、PDQ、PDS 的功能、数据模型、接口与上线计划', [['PDT 标签中心', '技术方案/07_PDT标签中心.md', 1], ['PDD 数据服务', '技术方案/08_PDD数据服务.md', 1], ['PDQ 即席自助', '技术方案/09_PDQ即席自助.md', 1], ['PDS 权限', '技术方案/11_PDS权限.md', 1]]],
-  ['里程碑与排期', '里程碑门禁、任务分解、三人容量与关键路径', [['技术方案与里程碑', '04_技术方案与里程碑.md', 1], ['排期图', '05_里程碑与排期.html'], ['审查意见', '06_方案审查意见.md', 1]]],
+  ['里程碑与排期', '里程碑门禁、任务分解、三人容量与关键路径', [['技术方案与里程碑', '04_技术方案与里程碑.html'], ['里程碑与排期', '05_里程碑与排期.html'], ['任务分解', '04_技术方案与里程碑.md', 1], ['审查意见', '06_方案审查意见.md', 1]]],
   ['验收与演示', '双版本指标与查询验收、原型闭环演示路线', [['查询验收', '技术方案/15_双版本指标与查询验收.md', 1], ['页面清单', 'UI页面清单.md', 1], ['打开原型', '__MOCK__#Main']]]
 ];
 function link(l) {
@@ -436,7 +440,10 @@ function polish(doc) {
         const keys = [...t.tHead.rows[0].cells].map(c => c.innerHTML);
         const vals = [...t.tBodies[0].rows[0].cells].map(c => c.innerHTML);
         const meta = document.createElement('div'); meta.className = 'meta';
-        meta.innerHTML = keys.map((k, i) => vals[i] && vals[i] !== '—' ? `<span><em>${k}</em>${vals[i]}</span>` : '').join('');
+        const MAIN = ['负责', '时间', '里程碑'];
+        meta.innerHTML = keys.map((k, i) => MAIN.includes(k) && vals[i] && vals[i] !== '—' ? `<span><em>${k}</em>${vals[i]}</span>` : '').join('');
+        const rest = keys.map((k, i) => !MAIN.includes(k) && vals[i] && vals[i] !== '—' ? `${k}：${vals[i]}` : '').filter(Boolean);
+        if (rest.length) tips.unshift(rest.join(' · '));
         el.replaceWith(meta);
       } else if (el.tagName === 'BLOCKQUOTE') { tips.push(el.innerHTML); el.remove(); }
       el = next;
@@ -458,8 +465,23 @@ function polish(doc) {
   });
   const nav = document.createElement('div'); nav.className = 'secnav';
   secs[0].before(nav);
-  const toc = document.createElement('aside'); toc.className = 'toc'; doc.after(toc);
-  const tabs = h2s.map((h, i) => { const b = document.createElement('button'); b.textContent = h.textContent; b.onclick = () => open(i, true); nav.append(b); return b; });
+  const toc = document.createElement('aside');  // 不再显示右侧目录，节与小节都用标签切换
+  const tabs = h2s.map((h, i) => { const b = document.createElement('button'); b.textContent = h.textContent.replace(/（.*?）/g, ''); b.onclick = () => open(i, true); nav.append(b); return b; });
+  // 小节较多的节再按小节分页，一次只看一个小节
+  secs.forEach(sec => {
+    const h3s = [...sec.querySelectorAll(':scope > h3')];
+    if (h3s.length < 4) return;
+    const subs = h3s.map(h => {
+      const box = document.createElement('div'); box.className = 'sub'; h.before(box);
+      let el = h; while (el && !(el !== h && (el.tagName === 'H3' || el.tagName === 'DIV' && el.classList.contains('sub')))) { const n = el.nextElementSibling; box.append(el); el = n; }
+      return box;
+    });
+    const nav = document.createElement('div'); nav.className = 'subnav'; subs[0].before(nav);
+    const pills = h3s.map((h, i) => { const b = document.createElement('button'); b.textContent = h.textContent.replace(/（.*?）/g, ''); b.onclick = () => show(i); nav.append(b); return b; });
+    const show = i => { subs.forEach((x, k) => x.classList.toggle('on', k === i)); pills.forEach((x, k) => x.classList.toggle('on', k === i)); };
+    show(0);
+    sec.dataset.paged = '1';
+  });
   secs.forEach((sec, i) => {
     const pg = document.createElement('div'); pg.className = 'pager';
     const prev = document.createElement('button'), next = document.createElement('button');
@@ -470,7 +492,7 @@ function polish(doc) {
   function open(i, scroll) {
     secs.forEach((x, k) => x.classList.toggle('on', k === i));
     tabs.forEach((x, k) => x.classList.toggle('on', k === i));
-    const subs = [...secs[i].querySelectorAll('h3')];
+    const subs = secs[i].dataset.paged ? [] : [...secs[i].querySelectorAll('h3')];
     toc.innerHTML = subs.length > 1 ? '<b>本节</b>' : '';
     const buttons = subs.length > 1 ? subs.map(h => { const b = document.createElement('button'); b.textContent = h.textContent; b.onclick = () => h.scrollIntoView({behavior: 'smooth'}); toc.append(b); return b; }) : [];
     window.onscroll = buttons.length ? () => { let k = 0; subs.forEach((h, j) => { if (h.getBoundingClientRect().top < 120) k = j; }); buttons.forEach((b, j) => b.classList.toggle('on', j === k)); } : null;
