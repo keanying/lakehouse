@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # [INPUT]: 实施方案 Markdown、HTML 图、原型和双版本数仓字典。
-# [OUTPUT]: 实施方案离线索引。按需加载本地 Mermaid 渲染流程图。
+# [OUTPUT]: 实施方案离线索引、UTF-8 原文视图和下载。按需加载本地 Mermaid 渲染流程图。
 # [POS]: 连接产品原型、数仓建设方案和双版本字典。用文档路径定位正文。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 """生成 implementation/index.html：项目实施文档主入口。
@@ -47,9 +47,11 @@ def collect():
             if name.endswith('.md'):
                 with open(full, encoding='utf-8') as f:
                     docs[rel] = f.read()
+                if os.path.isfile(full[:-3] + '.html'):
+                    continue
                 items.append({'id': rel, 'label': title_of(full, name), 'file': name, 'kind': 'md'})
             elif name.endswith('.html') and name != 'index.html':
-                items.append({'id': rel, 'label': os.path.splitext(name)[0].split('_', 1)[-1] + '（页面）', 'file': name, 'kind': 'html'})
+                items.append({'id': rel, 'label': os.path.splitext(name)[0].split('_', 1)[-1], 'file': name, 'kind': 'html'})
         if gname == 'UI':
             items.append({'id': 'ui-mock/README.md', 'label': 'UI Mock 源文件说明', 'file': 'ui-mock/README.md', 'kind': 'md'})
             p = os.path.join(HERE, 'ui-mock', 'README.md')
@@ -67,7 +69,7 @@ def collect():
 HTML = r'''<!doctype html>
 <!--
 [INPUT]: build_index.py 内嵌的方案与本地 mermaid.min.js。
-[OUTPUT]: 离线阅读、架构图缩放和原型导航。
+[OUTPUT]: 同名方案优先展示 HTML。支持离线阅读、原文下载和架构图缩放。
 [POS]: 实施方案入口。修改生成器后重新构建。
 [PROTOCOL]: Update this header on change, then check AGENTS.md
 -->
@@ -147,6 +149,8 @@ nav button.on{box-shadow:inset 3px 0 var(--blue)}
 .doc th{background:#f7f9fd;color:var(--mut);font-weight:600;white-space:nowrap}
 .doc code{background:#f1f4fa;border-radius:4px;padding:1px 5px;font:12px Consolas,monospace}
 .doc pre{background:#f7f9fd;border:1px solid #eef2f8;border-radius:8px;padding:12px 14px;overflow-x:auto}
+.bar .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.doc .source{white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;font:14px/1.8 Consolas,monospace}
 .doc pre code{background:none;padding:0;font-size:12px;line-height:1.6}
 .diagram{margin:12px 0;border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden}
 .diagram-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 12px;background:#f7f9fd}
@@ -204,6 +208,26 @@ function inline(s) {
 }
 function md(src) {
   const L = src.replace(/\r/g, '').split('\n'); let out = [], i = 0;
+  // 每层只消费同缩进、同类型的列表项。
+  const marker = line => /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(line);
+  function list() {
+    const [, indent, first] = marker(L[i]);
+    const ordered = first.endsWith('.');
+    const tag = ordered ? 'ol' : 'ul';
+    const start = ordered && first !== '1.' ? ' start="' + parseInt(first, 10) + '"' : '';
+    let html = '<' + tag + start + '>';
+    while (i < L.length) {
+      const item = marker(L[i]);
+      if (!item || item[1] !== indent || item[2].endsWith('.') !== ordered) break;
+      i++;
+      html += '<li>' + inline(item[3]);
+      while (i < L.length && L[i].trim() && L[i].search(/\S/) > indent.length) {
+        html += marker(L[i]) ? list() : ' ' + inline(L[i++].trim());
+      }
+      html += '</li>';
+    }
+    return html + '</' + tag + '>';
+  }
   while (i < L.length) {
     let l = L[i];
     if (/^```/.test(l)) {
@@ -223,11 +247,7 @@ function md(src) {
       out.push('<table><thead><tr>' + h.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table>'); continue;
     }
     if (/^>\s?/.test(l)) { const buf = []; while (i < L.length && /^>\s?/.test(L[i])) buf.push(inline(L[i++].replace(/^>\s?/, ''))); out.push('<blockquote>' + buf.join('<br>') + '</blockquote>'); continue; }
-    if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
-      const ordered = /^\s*\d+\./.test(l); const buf = [];
-      while (i < L.length && /^\s*([-*]|\d+\.)\s+/.test(L[i])) { let item = L[i++].replace(/^\s*([-*]|\d+\.)\s+/, ''); while (i < L.length && /^\s{2,}\S/.test(L[i]) && !/^\s*([-*]|\d+\.)\s+/.test(L[i])) item += ' ' + L[i++].trim(); buf.push('<li>' + inline(item) + '</li>'); }
-      out.push((ordered ? '<ol>' : '<ul>') + buf.join('') + (ordered ? '</ol>' : '</ul>')); continue;
-    }
+    if (marker(l)) { out.push(list()); continue; }
     if (!l.trim()) { i++; continue; }
     const buf = [inline(L[i++])]; while (i < L.length && L[i].trim() && !/^(#{1,4} |```|>|\s*\||\s*([-*]|\d+\.)\s+|---+\s*$)/.test(L[i])) buf.push(inline(L[i++]));
     out.push('<p>' + buf.join('<br>') + '</p>');
@@ -249,9 +269,9 @@ function service([code,name,file,page,desc,path,links]) {
     <div class="quick">${links.map(([label,id])=>`<a href="__MOCK__#${id}">${label}</a>`).join('')}</div></section>`;
 }
 function home() {
-  const count = Object.keys(DOCS).length;
+  const count = GROUPS.reduce((sum, group) => sum + group.items.length, 0);
   main.innerHTML = `<div class="home"><div class="line"><div><h1>数据平台实施中心</h1>
-    <p>票付通文旅票务数仓 · ${count} 篇文档 · 24 个原型页面</p></div>
+    <p>票付通文旅票务数仓 · ${count} 个目录条目 · 24 个原型页面</p></div>
     <a class="primary" href="__MOCK__#Main">打开工作台 →</a></div>
     <div class="services">${services.map(service).join('')}</div>
     <div class="line" id="warehouse"><h2>数仓建设</h2><a href="#" data-link="技术方案/15_双版本指标与查询验收.md">双版本指标与查询验收 →</a></div>
@@ -281,7 +301,7 @@ function card(t, p, links) {
 const contents = document.getElementById('contents');
 contents.onclick = () => contents.setAttribute('aria-expanded', contents.getAttribute('aria-expanded') !== 'true');
 function show(id) {
-  if (id && !Object.hasOwn(DOCS, id)) { window.open(encodeURI(id), '_blank', 'noopener'); return; }
+  if (id && !Object.hasOwn(DOCS, id)) return;
   const hash = id ? '#' + encodeURIComponent(id) : '';
   if (location.hash !== hash) location.hash = hash;
   else render(id);
@@ -347,13 +367,35 @@ async function renderDiagrams() {
     }
   }
 }
-function render(id) {
+// 使用已打包的 UTF-8 文本，避免静态服务器为 .md 猜测字符集。
+let downloadUrl;
+function render(id, source = false) {
+  if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
+  main.dataset.id = id;
   contents.setAttribute('aria-expanded', 'false');
-  document.querySelectorAll('nav [data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  highlight(id);
   if (!id) { home(); window.scrollTo(0, 0); return; }
-  main.innerHTML = '<div class="bar"><span><span class="tag">MD</span> ' + esc(id) + '</span><a href="' + encodeURI(id) + '" target="_blank" rel="noopener">打开原文件 ↗</a></div><div class="doc">' + md(DOCS[id]) + '</div>';
+  const path = encodeURIComponent(id);
+  const actions = source
+    ? `<a href="#${path}">返回阅读</a><a class="download">下载 Markdown</a>`
+    : `<a href="#source/${path}">查看原文</a><a href="#${path}" target="_blank" rel="noopener">新窗口阅读 ↗</a>`;
+  main.innerHTML = `<div class="bar"><span><span class="tag">MD</span> ${esc(id)}</span><span class="actions">${actions}</span></div><div class="doc"></div>`;
+  const doc = main.querySelector('.doc');
+  if (source) {
+    const pre = document.createElement('pre');
+    pre.className = 'source';
+    pre.textContent = DOCS[id];
+    doc.append(pre);
+    const link = main.querySelector('.download');
+    downloadUrl = URL.createObjectURL(new Blob([DOCS[id]], {type:'text/markdown;charset=utf-8'}));
+    link.href = downloadUrl;
+    link.download = id.split('/').pop();
+    window.scrollTo(0, 0);
+    return;
+  }
+  doc.innerHTML = md(DOCS[id]);
   const entry = services.find(item => id === '产品技术方案/' + item[2] + '.md');
-  if (entry) main.querySelector('.bar').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[3]}">进入${entry[1]}原型 →</a>`);
+  if (entry) main.querySelector('.actions').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[3]}">进入${entry[1]}原型 →</a>`);
   renderDiagrams();
   bindLinks(id); window.scrollTo(0, 0);
 }
@@ -361,11 +403,17 @@ function bindLinks(from) {
   if (from === 'ui-mock/README.md') {
     main.querySelectorAll('a[href^="index.html"]').forEach(a => a.setAttribute('href', 'ui-mock/' + a.getAttribute('href')));
   }
-  main.querySelectorAll('[data-link]').forEach(a => a.onclick = e => {
-    e.preventDefault(); let t = a.dataset.link;
-    if (from && from.indexOf('/') > 0 && !(t in DOCS)) { const base = from.slice(0, from.lastIndexOf('/') + 1); const parts = (base + t).split('/'); const st = []; parts.forEach(p => p === '..' ? st.pop() : st.push(p)); t = st.join('/'); }
-    show(t);
+  main.querySelectorAll('[data-link]').forEach(a => {
+    const path = (from || '').split('/').slice(0, -1);
+    for (const part of a.dataset.link.split('/')) {
+      if (part === '..') path.pop();
+      else if (part && part !== '.') path.push(part);
+    }
+    a.href = '#' + encodeURIComponent(path.join('/'));
   });
+}
+function highlight(id) {
+  document.querySelectorAll('nav [data-id]').forEach(b => b.classList.toggle('on', b.dataset.id === id));
 }
 function tree(filter) {
   const f = (filter || '').trim().toLowerCase();
@@ -373,15 +421,18 @@ function tree(filter) {
     const items = g.items.filter(x => !f || (x.label + x.file).toLowerCase().indexOf(f) >= 0);
     if (!items.length) return '';
     return '<h3>' + g.name + '</h3>' + items.map(x => '<button data-id="' + esc(x.id) + '">' + esc(x.label) + (x.kind === 'html' ? '<small>页面 ↗</small>' : '') + '</button>').join('');
-  }).join('') + '<h3>架构</h3><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>';
-  document.querySelectorAll('nav [data-id], nav [data-url]').forEach(b => b.onclick = () => b.dataset.url ? window.open(b.dataset.url, '_blank') : show(b.dataset.id));
+  }).join('') + (!f || '总体架构图'.includes(f) ? '<h3>架构</h3><button data-url="../architecture/AI＋数据平台_总体架构图.html">总体架构图<small>↗</small></button>' : '');
+  highlight(main.dataset.id || '');
+  document.querySelectorAll('nav [data-id], nav [data-url]').forEach(b => b.onclick = () => (b.dataset.url || b.dataset.id.endsWith('.html')) ? window.open(b.dataset.url || b.dataset.id, '_blank', 'noopener') : show(b.dataset.id));
 }
 document.getElementById('q').oninput = e => tree(e.target.value);
 tree();
 function route() {
   let id = '';
   try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* 无效锚点回到目录 */ }
-  render(Object.hasOwn(DOCS, id) ? id : '');
+  const source = id.startsWith('source/');
+  if (source) id = id.slice(7);
+  render(Object.hasOwn(DOCS, id) ? id : '', source);
 }
 window.addEventListener('hashchange', route);
 route();
