@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | 一期 C（查询能力）· 二期 B（开放与调用管理） | 2 – 3 月 · 5 月切 PDT · 7 – 8 月 | 一期 / 后续 | M3 M6 M8 | C4 C5 C6 B6 B12 – B15 | 05 07 11 | 06 09 12 外部应用 |
 
-> 原「产品技术方案」已并入本篇。标「建议」的是方案设计，标「待定」的需开工前确认。依据：`architecture/AI＋数据平台_总体架构图.html`、3.0 字典、`3.0/builder/ads_model.py`、`3.0/sql/starrocks/`、`finsql.js`；数据服务 API 参考 `keanying/dynamic-api-system`。
+> 本篇讲做什么、为什么；怎么做（建表、接口、任务卡、测试用例）见 [开发手册](../开发手册/08_PDD开发手册.md)。原「产品技术方案」已并入本篇。标「建议」的是方案设计，标「待定」的需开工前确认。依据：`architecture/AI＋数据平台_总体架构图.html`、3.0 字典、`3.0/builder/ads_model.py`、`3.0/sql/starrocks/`、`finsql.js`；数据服务 API 参考 `keanying/dynamic-api-system`。
 
 ## 1 概述
 

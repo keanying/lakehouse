@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|
 | C | 2 – 3 月一期 · 4 – 5 月 AI 写 SQL 内测 · 智能问数待定 | 一期 / 后续 | M3 | C7 C12 | 07 08 11 | 业务人员 |
 
-> 原「产品技术方案」已并入本篇。标「建议」的是方案设计，标「待定」的需开工前确认。依据：`architecture/AI＋数据平台_总体架构图.html`、3.0 字典、`3.0/builder/ads_model.py`；SQL 查询页基于即席查询模板 `keanying/hq_data` → `pft_dw/devui/web/query.js`。
+> 本篇讲做什么、为什么；怎么做（建表、接口、任务卡、测试用例）见 [开发手册](../开发手册/09_PDQ开发手册.md)。原「产品技术方案」已并入本篇。标「建议」的是方案设计，标「待定」的需开工前确认。依据：`architecture/AI＋数据平台_总体架构图.html`、3.0 字典、`3.0/builder/ads_model.py`；SQL 查询页基于即席查询模板 `keanying/hq_data` → `pft_dw/devui/web/query.js`。
 
 ## 1 概述
 

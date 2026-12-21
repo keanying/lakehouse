@@ -18,6 +18,7 @@ MOCK_URL = 'ui-mock/index.html'
 GROUPS = [
     ('总体方案', '', r'^0\d_.*'),
     ('技术方案', '技术方案', r'.*'),
+    ('开发手册', '开发手册', r'.*'),
     ('UI', '', r'^UI页面清单\.md$'),
 ]
 
@@ -273,7 +274,15 @@ const main = document.getElementById('main');
 const PROTOS = {
   '技术方案/07_PDT标签中心.md': ['标签中心', 'PdtMetrics'],
   '技术方案/08_PDD数据服务.md': ['数据服务', 'PddApis'],
-  '技术方案/09_PDQ即席自助.md': ['即席自助', 'PdqHome']
+  '技术方案/09_PDQ即席自助.md': ['即席自助', 'PdqHome'],
+  '开发手册/07_PDT开发手册.md': ['标签中心', 'PdtMetrics'],
+  '开发手册/08_PDD开发手册.md': ['数据服务', 'PddApis'],
+  '开发手册/09_PDQ开发手册.md': ['即席自助', 'PdqHome']
+};
+const HANDBOOK = {
+  '技术方案/07_PDT标签中心.md': '开发手册/07_PDT开发手册.md',
+  '技术方案/08_PDD数据服务.md': '开发手册/08_PDD开发手册.md',
+  '技术方案/09_PDQ即席自助.md': '开发手册/09_PDQ开发手册.md'
 };
 const needs = [
   ['财务报表', 'M2 年前', '5 张报表年前在 3.0 试运行', [['方案', '技术方案/06_财务报表.md', 1]]],
@@ -291,6 +300,7 @@ const steps = [
   ['实施架构与流程', '部署、日常运行、研发上线与阶段输出', [['打开图', '03_实施架构与流程.html']]],
   ['数据底座方案', '环境、采集、3.0 离线与实时、服务层、财务报表、2.0 改造', [['总览', '技术方案/00_总览.md', 1], ['3.0 离线', '技术方案/03_3.0离线数仓.md', 1], ['服务层', '技术方案/05_StarRocks服务层.md', 1], ['财务报表', '技术方案/06_财务报表.md', 1], ['2.0 改造', '技术方案/10_2.0离线改造.md', 1]]],
   ['核心服务方案', 'PDT、PDD、PDQ、PDS 的功能、数据模型、接口与上线计划', [['PDT 标签中心', '技术方案/07_PDT标签中心.md', 1], ['PDD 数据服务', '技术方案/08_PDD数据服务.md', 1], ['PDQ 即席自助', '技术方案/09_PDQ即席自助.md', 1], ['PDS 权限', '技术方案/11_PDS权限.md', 1]]],
+  ['开发手册', '开工准备、建表、接口、任务卡与测试用例，拿到就能开工', [['PDT', '开发手册/07_PDT开发手册.md', 1], ['PDD', '开发手册/08_PDD开发手册.md', 1], ['PDQ', '开发手册/09_PDQ开发手册.md', 1]]],
   ['里程碑与排期', '里程碑门禁、任务分解、三人容量与关键路径', [['技术方案与里程碑', '04_技术方案与里程碑.html'], ['里程碑与排期', '05_里程碑与排期.html'], ['任务分解', '04_技术方案与里程碑.md', 1], ['审查意见', '06_方案审查意见.md', 1]]],
   ['验收与演示', '双版本指标与查询验收、原型闭环演示路线', [['查询验收', '技术方案/15_双版本指标与查询验收.md', 1], ['页面清单', 'UI页面清单.md', 1], ['打开原型', '__MOCK__#Main']]]
 ];
@@ -409,6 +419,7 @@ function render(id, source = false) {
   doc.innerHTML = md(DOCS[id]);
   polish(doc);
   const entry = PROTOS[id];
+  if (HANDBOOK[id]) main.querySelector('.actions').insertAdjacentHTML('beforeend', `<a href="#${encodeURIComponent(HANDBOOK[id])}">开发手册 →</a>`);
   if (entry) main.querySelector('.actions').insertAdjacentHTML('beforeend', `<a class="primary" href="__MOCK__#${entry[1]}">进入${entry[0]}原型 →</a>`);
   renderDiagrams();
   bindLinks(id); window.scrollTo(0, 0);
