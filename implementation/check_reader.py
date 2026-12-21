@@ -14,7 +14,7 @@ from build_index import collect
 
 ROOT = Path(__file__).resolve().parent
 GROUPS, DOCS = collect()
-SAMPLE = '技术方案/03_3.0离线数仓.md'
+SAMPLE = '01_需求理解与方案框架.md'
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -83,12 +83,12 @@ def check_reader(browser, url):
         assert '�' not in page.inner_text('main'), name
         links += check_links(page)
         if name == SAMPLE:
-            assert page.locator('.doc > ol > li').count() == 7
+            assert page.locator('.doc > ol > li').count() == 9
             assert page.locator('.doc > ol > li > ul > li').count() == 6
             with page.expect_popup() as opened:
                 page.get_by_text('新窗口阅读 ↗').click()
             tab = opened.value
-            assert '离线数仓' in tab.inner_text('.doc h1')
+            assert '需求理解' in tab.inner_text('.doc h1')
             tab.close()
         if '```mermaid' in text:
             page.wait_for_selector('.diagram svg')
@@ -118,7 +118,7 @@ def check_reader(browser, url):
     page.wait_for_selector('.doc h1')
     page.set_viewport_size(dict(width=390, height=844))
     page.click('#contents')
-    page.fill('#q', '03 3.0 离线数仓')
+    page.fill('#q', '需求理解')
     buttons.first.click()
     page.wait_for_function('id => main.dataset.id === id', arg=SAMPLE)
     assert not page.is_visible('#catalog')

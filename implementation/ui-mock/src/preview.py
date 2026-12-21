@@ -7,9 +7,9 @@ import re
 
 
 PLANS = {
-    'Pdq': '03_PDQ即席自助.md',
-    'Pdt': '01_PDT标签中心.md',
-    'Pdd': '02_PDD数据服务.md',
+    'Pdq': '09_PDQ即席自助.md',
+    'Pdt': '07_PDT标签中心.md',
+    'Pdd': '08_PDD数据服务.md',
 }
 
 
@@ -23,7 +23,7 @@ def project_links(template, name):
         addition = f'<nav class="project-links" aria-label="项目导航">{links}</nav>'
     else:
         plan = PLANS[name[:3]]
-        links = home + f'<a href="../index.html">实施方案</a><a href="../index.html#产品技术方案/{plan}">{name[:3].upper()} 方案</a>'
+        links = home + f'<a href="../index.html">实施方案</a><a href="../index.html#技术方案/{plan}">{name[:3].upper()} 方案</a>'
         marker = '<summary>菜单</summary>'
         addition = f'<div class="project-links">{links}</div>'
     if marker not in template:
